@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b105" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b106" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -1682,7 +1682,7 @@ function configStore:StartAutoSave()
 	connections:Add("configautosave",RunService.Heartbeat:Connect(function()
 		if not cfg or not state or not self.ready or not state.config then return end
 		local now=os.clock()
-		if self.checked and now-self.checked<0.5 then return end
+		if self.checked and now-self.checked<1.5 then return end -- KIT_CET: nén cả config mỗi 0.5s gây giật trên máy yếu
 		self.checked=now
 		local ok,encoded=pcall(HttpService.JSONEncode,HttpService,cfg)
 		if not ok then
@@ -9149,7 +9149,7 @@ do
 	connections:Add("hourlyinventory",RunService.Heartbeat:Connect(function()
 		if not cfg or not inventory or (state and state.disconnect) then return end
 		local now=os.clock()
-		if rates.lastSample and now-rates.lastSample<0.1 then return end
+		if rates.lastSample and now-rates.lastSample<(rates.rbcActive and 0.1 or 0.5) then return end -- KIT_CET: ngoài RBC đo 2 lần/giây là đủ
 		rates.lastSample=now
 		rates:Sample()
 	end))
@@ -10009,11 +10009,17 @@ do
 		AlignOrientation.Parent = rootPart
 		humanoid:ChangeState(Enum.HumanoidStateType.Physics)
 
+		local kcParts, kcPartsAt = {}, -1 -- KIT_CET: nhớ danh sách bộ phận, làm mới mỗi 0.25s (trước đây quét hết nhân vật mỗi khung hình)
 		state.tweennoclip = RunService.PreSimulation:Connect(function()
-			for n, n in ipairs(character:GetDescendants()) do
-				if n:IsA("BasePart") and n.CanCollide then
-					n.CanCollide = false
+			if os.clock() - kcPartsAt > 0.25 then
+				kcPartsAt = os.clock()
+				table.clear(kcParts)
+				for _, n in ipairs(character:GetDescendants()) do
+					if n:IsA("BasePart") then table.insert(kcParts, n) end
 				end
+			end
+			for _, n in ipairs(kcParts) do
+				if n.CanCollide then n.CanCollide = false end
 			end
 		end)
 
@@ -58996,8 +59002,14 @@ end
 								pcall(function() getHumanoid():ChangeState(Enum.HumanoidStateType.Freefall) end)
 								return
 							end
-							for _, part in ipairs(character:GetDescendants()) do
-								if part:IsA("BasePart") and part.CanCollide then part.CanCollide = false end
+							if os.clock() - (h.partsAt or -1) > 0.25 then
+								h.partsAt, h.parts = os.clock(), {}
+								for _, part in ipairs(character:GetDescendants()) do
+									if part:IsA("BasePart") then table.insert(h.parts, part) end
+								end
+							end
+							for _, part in ipairs(h.parts) do
+								if part.CanCollide then part.CanCollide = false end
 							end
 						end)
 						getHumanoid():ChangeState(Enum.HumanoidStateType.Physics)
@@ -79106,7 +79118,7 @@ end
 				}
 				-- Cập nhật tiến độ + trạng thái mỗi 2 giây
 				task.spawn(function()
-					while cfg and state and not state.stop do
+					while cfg and state do
 						task.wait(2)
 						pcall(function()
 							statusLabel.Text = q.enabled and bq.status or "Đang tắt"
@@ -79767,7 +79779,7 @@ more accurate dodging]],
 
 					task.spawn(function()
 						local endSeen = false
-						while cfg and state and not state.stop do
+						while cfg and state do
 							task.wait(1)
 							pcall(function()
 								local r = currentRound()
@@ -82856,7 +82868,7 @@ Are you sure you want to enable it?]])
 				task.spawn(function()
 					local Stats = game:GetService("Stats")
 					local highSince = nil
-					while cfg and state and not state.stop do
+					while cfg and state do
 						frames = 0
 						task.wait(2)
 						perf.fps = math.floor(frames / 2 + 0.5)
@@ -84195,6 +84207,7 @@ Are you sure you want to enable it?]])
 						return true, "Đã dừng roll"
 					end
 					state.kcRemoteActions = actions
+					state.kcRemotePost = function(body) return post(asciiJson(body)) end
 					local function handle(cmd)
 						local fn = type(cmd) == "table" and actions[cmd.a]
 						if not fn then
@@ -84514,6 +84527,278 @@ Are you sure you want to enable it?]])
 					end)
 				end local kcOk, kcErr = pcall(kitcetToolsInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetToolsInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 
+				do local function kitcetPlusInit()
+				-- ===== KIT_CET: So sánh field + HUD nhỏ + báo cáo cuối ngày + điều khiển farm từ web =====
+					if type(cfg.kcplus) ~= "table" then cfg.kcplus = {} end
+					local opt = cfg.kcplus
+					if opt.fieldstats == nil then opt.fieldstats = true end
+					if opt.hud == nil then opt.hud = false end
+					if opt.daily == nil then opt.daily = false end
+					if tonumber(opt.dailyhour) == nil then opt.dailyhour = 22 end
+					local FILE = "kitcet_stats_" .. localPlayer.Name .. ".json"
+					local db = nil
+					pcall(function() if isfile and isfile(FILE) then db = HttpService:JSONDecode(readfile(FILE)) end end)
+					if type(db) ~= "table" then db = {} end
+					if type(db.fields) ~= "table" then db.fields = {} end
+					local function today() return os.date("%Y-%m-%d") end
+					local function newDay() return { date = today(), honey = 0, farm = 0, run = 0, fields = {}, errors = 0 } end
+					if type(db.day) ~= "table" or type(db.day.fields) ~= "table" then db.day = newDay() end
+					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+					local function save() if writefile then pcall(function() writefile(FILE, HttpService:JSONEncode(db)) end) end end
+
+					-- Chỉ xếp hạng field đã farm từ 3 phút trở lên
+					local function ranking(source)
+						local list = {}
+						for name, e in pairs(source) do
+							if type(e) == "table" and (tonumber(e.t) or 0) >= 180 then table.insert(list, { name = name, rate = e.g / e.t * 3600, t = e.t }) end
+						end
+						table.sort(list, function(a, b) return a.rate > b.rate end)
+						return list
+					end
+
+					local live = { samples = {}, gained = 0 }
+					local function honeyRate()
+						local s = live.samples
+						if #s < 2 then return 0 end
+						local span = s[#s][1] - s[1][1]
+						return span >= 60 and (s[#s][2] - s[1][2]) / span * 3600 or 0
+					end
+					state.kcHoneyRate = honeyRate
+					local function fieldNow()
+						local ok, f = pcall(function() return getFieldAt(getRootPart().Position) end)
+						return ok and f and f.Name or nil
+					end
+
+					local function setField(name)
+						if type(name) ~= "string" or not availableFields[name] then return false, "Chưa mở được field này" end
+						if type(cfg.kcalt) == "table" then cfg.kcalt.autofield = false end -- giữ field vừa chọn, Progression không tự đổi lại
+						if cfg.autofarm.field1 == name then return true, "Đang farm sẵn ở " .. name end
+						cfg.autofarm.field1 = name
+						if controls.Field and controls.Field.SetValue then pcall(controls.Field.SetValue, name) end
+						pcall(saveConfig)
+						if threads:Get("Autofarm") and not state.stop then
+							threads:Cancel("Autofarm")
+							pcall(stopMovement)
+							threads:Add("Autofarm", autofarmLoop)
+						end
+						return true, "Đã chuyển sang " .. name
+					end
+
+					-- UI
+					local statFolder = controls.farming.AddFolder("So sánh field + HUD")
+					statFolder.AddSwitch("Đo field nào farm tốt nhất", nil, "kcplus", "fieldstats", { Tooltip = "Cộng phấn + mật thu được khi đang đứng trong từng field rồi chia theo giờ.\nField phải farm từ 3 phút mới được xếp hạng." })
+					local rankLabels = {}
+					for i = 1, 5 do rankLabels[i] = statFolder.AddLabel(i == 1 and "Chưa đủ dữ liệu (cần farm mỗi field từ 3 phút)" or "") end
+					local function renderRank()
+						local list = ranking(db.fields)
+						for i = 1, 5 do
+							local r = list[i]
+							rankLabels[i].Text = r and (i .. ". " .. r.name .. ": " .. short(r.rate) .. "/giờ (đã đo " .. math.floor(r.t / 60) .. " phút)")
+								or (i == 1 and "Chưa đủ dữ liệu (cần farm mỗi field từ 3 phút)" or "")
+						end
+					end
+					statFolder.AddButton("Chuyển sang field tốt nhất", function()
+						local list = ranking(db.fields)
+						if #list < 2 then ui.Notify("So sánh field", "Cần đo ít nhất 2 field, mỗi field từ 3 phút.") return end
+						local ok, msg = setField(list[1].name)
+						ui.Notify("So sánh field", msg)
+					end)
+					statFolder.AddButton("Xoá số liệu field", function() table.clear(db.fields) save() renderRank() end)
+
+					-- HUD
+					local hudGui, hudText
+					local function hudClose() if hudGui then pcall(function() hudGui:Destroy() end) end hudGui, hudText = nil, nil end
+					local function hudOpen()
+						hudClose()
+						if not _G.atlas then return end
+						hudGui = Instance.new("ScreenGui")
+						hudGui.Name = "KitcetHud"
+						hudGui.ResetOnSpawn = false
+						hudGui.DisplayOrder = 5
+						local frame = Instance.new("Frame")
+						frame.Size = UDim2.fromOffset(210, 78)
+						frame.Position = UDim2.fromOffset(tonumber(opt.hudx) or 12, tonumber(opt.hudy) or 120)
+						frame.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
+						frame.BackgroundTransparency = 0.25
+						frame.BorderSizePixel = 0
+						frame.Active = true
+						frame.Parent = hudGui
+						local corner = Instance.new("UICorner")
+						corner.CornerRadius = UDim.new(0, 8)
+						corner.Parent = frame
+						hudText = Instance.new("TextLabel")
+						hudText.Size = UDim2.new(1, -16, 1, -8)
+						hudText.Position = UDim2.fromOffset(8, 4)
+						hudText.BackgroundTransparency = 1
+						hudText.TextColor3 = Color3.fromRGB(240, 240, 240)
+						hudText.Font = Enum.Font.Gotham
+						hudText.TextSize = 13
+						hudText.TextXAlignment = Enum.TextXAlignment.Left
+						hudText.TextWrapped = true
+						hudText.Text = "Đang đo..."
+						hudText.Parent = frame
+						-- kéo bằng chuột hoặc ngón tay
+						local dragStart, startPos, dragInput
+						frame.InputBegan:Connect(function(i)
+							if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+								dragStart, startPos, dragInput = i.Position, frame.Position, i
+								i.Changed:Connect(function()
+									if i.UserInputState == Enum.UserInputState.End and dragInput == i then
+										dragInput = nil
+										opt.hudx, opt.hudy = frame.Position.X.Offset, frame.Position.Y.Offset
+									end
+								end)
+							end
+						end)
+						connections:Cancel("kcHudDrag")
+						connections:Add("kcHudDrag", UserInputService.InputChanged:Connect(function(i)
+							if not dragInput or not frame.Parent then return end
+							if i.UserInputType == Enum.UserInputType.MouseMovement or i == dragInput then
+								local d = i.Position - dragStart
+								frame.Position = UDim2.fromOffset(startPos.X.Offset + d.X, startPos.Y.Offset + d.Y)
+							end
+						end))
+						hudGui.Parent = _G.atlas.Parent
+						_G.atlas.Destroying:Connect(hudClose)
+					end
+					statFolder.AddSwitch("Hiện HUD nhỏ trên màn hình", function(on) if on then pcall(hudOpen) else hudClose() end end, "kcplus", "hud", { Tooltip = "Khung nhỏ: mật/giờ, đang ở đâu, balo, món sắp mua. Kéo để đổi chỗ." })
+					statFolder.AddButton("Đưa HUD về góc trái", function()
+						opt.hudx, opt.hudy = 12, 120
+						if opt.hud then pcall(hudOpen) end
+					end)
+
+					-- Báo cáo cuối ngày
+					local function dailyEmbed(day)
+						local lines = {}
+						for i, r in ipairs(ranking(day.fields)) do
+							if i > 3 then break end
+							table.insert(lines, i .. ". " .. r.name .. ": " .. short(r.rate) .. "/giờ")
+						end
+						local hours = (day.run or 0) / 3600
+						return {
+							title = "📅 Báo cáo ngày " .. tostring(day.date) .. " • " .. localPlayer.Name,
+							color = 0x3FC07A,
+							fields = {
+								{ name = "🍯 Mật kiếm được", value = short(day.honey), inline = true },
+								{ name = "📈 Trung bình / giờ", value = hours > 0.05 and short(day.honey / hours) or "chưa đủ dữ liệu", inline = true },
+								{ name = "⏱️ Script chạy", value = string.format("%d giờ %d phút", math.floor(hours), math.floor(hours * 60) % 60), inline = true },
+								{ name = "🌼 Ở trong field", value = math.floor((day.farm or 0) / 60) .. " phút", inline = true },
+								{ name = "⚠️ Số lỗi", value = tostring(day.errors or 0), inline = true },
+								{ name = "🏆 Field tốt nhất", value = #lines > 0 and table.concat(lines, "\n") or "chưa đủ dữ liệu" },
+							},
+							footer = { text = "KIT_CET " .. tostring(_G.KitcetBuild or "?") },
+							timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+						}
+					end
+					local function sendDaily(day)
+						local ok = false
+						pcall(function() ok = state.kcSendEmbed and state.kcSendEmbed(dailyEmbed(day)) end)
+						return ok and true or false
+					end
+					local dayFolder = controls.webhook.AddFolder("Báo cáo cuối ngày", true)
+					dayFolder.AddSwitch("Gửi báo cáo mỗi ngày", nil, "kcplus", "daily", { Tooltip = "Mỗi ngày gửi 1 tin về Webhook (hoặc bot Discord): mật kiếm được, thời gian chạy, field tốt nhất, số lỗi." })
+					dayFolder.AddSlider("Giờ gửi (giờ trên máy)", nil, 0, 23, "kcplus", "dailyhour", { Left = true })
+					dayFolder.AddButton("Gửi thử báo cáo hôm nay", function()
+						ui.Notify("Báo cáo cuối ngày", sendDaily(db.day) and "Đã gửi" or "Chưa gửi được: nhập Webhook URL ở tab Webhook hoặc bật Discord Control")
+					end)
+
+					-- Điều khiển farm từ web: 1 tin nhỏ "F|{...}"
+					local function farmState()
+						local fields = {}
+						for name, on in pairs(availableFields) do if on then table.insert(fields, name) end end
+						table.sort(fields)
+						local rank = {}
+						for i, r in ipairs(ranking(db.fields)) do if i > 5 then break end table.insert(rank, { r.name, math.floor(r.rate) }) end
+						local near = state.kcProgNear
+						return {
+							acc = localPlayer.Name, t = os.time(), b = _G.KitcetBuild, farm = cfg.autofarm.enabled == true, stop = state.stop == true,
+							field = cfg.autofarm.field1, at = fieldNow(), honey = math.floor(localPlayer.CoreStats.Honey.Value), rate = math.floor(honeyRate()),
+							day = math.floor(db.day.honey), nxt = near and os.clock() - near.at < 300 and near.item or nil, fields = fields, rank = rank,
+						}
+					end
+					local acts = state.kcRemoteActions
+					if type(acts) == "table" and state.kcRemotePost then
+						local function push() task.spawn(function() task.wait(0.5) pcall(function() state.kcRemotePost("F|" .. HttpService:JSONEncode(farmState())) end) end) end
+						local function switch(name, on)
+							local c = controls[name] or (_G.KitcetCtl and _G.KitcetCtl[string.lower(name)] and _G.KitcetCtl[string.lower(name)].api)
+							if not c or not c.Set then return false end
+							return (pcall(c.Set, on))
+						end
+						acts.farmget = function() push() return true, "Đã cập nhật" end
+						acts.farmset = function(cmd)
+							local on = cmd.on == true
+							if on and state.stop then push() return false, "Stop Everything đang bật, tắt nó trước" end
+							local ok = switch("Autofarm", on)
+							push()
+							return ok and (cfg.autofarm.enabled == true) == on, on and "Đã bật farm" or "Đã tắt farm"
+						end
+						acts.stopset = function(cmd)
+							local on = cmd.on == true
+							switch("Stop Everything", on)
+							push()
+							if (state.stop == true) ~= on then return false, "Chưa đổi được Stop Everything (có chức năng khác đang chạy riêng)" end
+							return true, on and "Đã dừng mọi thứ" or "Đã cho chạy lại"
+						end
+						acts.farmfield = function(cmd) local ok, msg = setField(cmd.field) push() return ok, msg end
+					end
+
+					-- Vòng đo mỗi giây
+					threads:Cancel("kcPlus")
+					threads:Add("kcPlus", function()
+						local lastHoney, lastPollen, lastAt, saveAt, uiAt, errSeen = nil, nil, os.clock(), os.clock(), 0, state.kitcetErrors and #state.kitcetErrors or 0
+						while task.wait(1) do
+							pcall(function()
+								local now = os.clock()
+								local dt = math.min(now - lastAt, 5)
+								lastAt = now
+								if db.day.date ~= today() then
+									if opt.daily and db.day.sent ~= db.day.date and (db.day.run or 0) > 600 then sendDaily(db.day) end
+									db.day = newDay()
+								end
+								local day = db.day
+								local honey, pollen = localPlayer.CoreStats.Honey.Value, localPlayer.CoreStats.Pollen.Value
+								local gainH = lastHoney and math.max(0, honey - lastHoney) or 0
+								local gainP = lastPollen and math.max(0, pollen - lastPollen) or 0
+								lastHoney, lastPollen = honey, pollen
+								live.gained += gainH
+								table.insert(live.samples, { now, live.gained })
+								while #live.samples > 2 and now - live.samples[1][1] > 600 do table.remove(live.samples, 1) end
+								day.honey += gainH
+								day.run += dt
+								local errs = state.kitcetErrors and #state.kitcetErrors or 0
+								if errs > errSeen then day.errors += errs - errSeen end
+								errSeen = errs
+								local at = fieldNow()
+								if at and opt.fieldstats and cfg.autofarm.enabled and not state.stop then
+									day.farm += dt
+									for _, set in ipairs({ db.fields, day.fields }) do
+										local e = set[at]
+										if type(e) ~= "table" then e = { g = 0, t = 0 } set[at] = e end
+										e.g += gainH + gainP
+										e.t += dt
+										-- quá 5 giờ thì thu nhỏ lại để số liệu mới có trọng lượng hơn (đồ và ong đã khác)
+										if e.t > 18000 then e.g, e.t = e.g / 2, e.t / 2 end
+									end
+								end
+								if opt.daily and day.sent ~= day.date and tonumber(os.date("%H")) == math.floor(tonumber(opt.dailyhour) or 22) and now - (state.kcDailyTry or -999) > 300 then
+									state.kcDailyTry = now
+									if sendDaily(day) then day.sent = day.date save() end
+								end
+								if hudText then
+									local near = state.kcProgNear
+									local cap = math.max(1, localPlayer.CoreStats.Capacity.Value)
+									hudText.Text = "Mật: " .. short(honey) .. "  (" .. (honeyRate() > 0 and short(honeyRate()) .. "/giờ" or "đang đo") .. ")\n"
+										.. (state.stop and "Đang DỪNG" or (at or "Ngoài field")) .. "\nBalo: " .. math.floor(pollen / cap * 100) .. "%"
+										.. (cfg.toys.prog and near and now - near.at < 300 and "\nSắp mua: " .. near.item or "")
+								end
+								if now - uiAt > 5 then uiAt = now renderRank() end
+								if opt.hud and not hudGui then hudOpen() end
+								if now - saveAt > 60 then saveAt = now save() end
+							end)
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetPlusInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetPlusInit: " .. tostring(kcErr)) end end
+
 				do local function kitcetVicScoutInit()
 				-- ===== KIT_CET: Vic Scout - alt nhảy server dò Vicious, báo Discord, acc Main nhảy vào đánh =====
 					if type(cfg.vicscout) ~= "table" then cfg.vicscout = { role = "Off" } end
@@ -84602,7 +84887,8 @@ Are you sure you want to enable it?]])
 						if (not cfg.discordctl or not cfg.discordctl.enabled) and not writefile then
 							pcall(ui.Notify, "Vic Scout", "Executor không có writefile: bật Discord Control để Scout báo được cho Main")
 						end
-						while cfg and state and cfg.vicscout.role == "Scout" and not state.stop do
+						while cfg and state and cfg.vicscout.role == "Scout" do
+							if state.stop then task.wait(1) continue end -- KIT_CET: Stop chỉ tạm dừng, tắt Stop là chạy tiếp
 							local ok, err = pcall(function()
 								local char = localPlayer.Character or localPlayer.CharacterAdded:Wait()
 								char:WaitForChild("HumanoidRootPart", 20)
@@ -84786,7 +85072,8 @@ Are you sure you want to enable it?]])
 					scout.writeReport = writeReport
 
 					local function mainFileLoop()
-						while cfg and state and cfg.vicscout.role == "Main" and not state.stop do
+						while cfg and state and cfg.vicscout.role == "Main" do
+							if state.stop then task.wait(1) continue end -- KIT_CET: Stop chỉ tạm dừng, tắt Stop là chạy tiếp
 							if not scout.joining and not (state.viciousHop and state.viciousHop.fighting) then
 								local best = nil
 								local reports = readReports()
@@ -85028,7 +85315,8 @@ Are you sure you want to enable it?]])
 
 					local function scoutLoop()
 						cfg.sprouts.hop = false -- Scout tự nhảy, tắt Sprout Hop thường
-						while cfg and state and ss.role == "Scout" and not state.stop do
+						while cfg and state and ss.role == "Scout" do
+							if state.stop then task.wait(1) continue end -- KIT_CET: Stop chỉ tạm dừng, tắt Stop là chạy tiếp
 							local ok, err = pcall(function()
 								local char = localPlayer.Character or localPlayer.CharacterAdded:Wait()
 								char:WaitForChild("HumanoidRootPart", 20)
@@ -85103,7 +85391,8 @@ Are you sure you want to enable it?]])
 					end
 
 					local function mainFileLoop()
-						while cfg and state and ss.role == "Main" and not state.stop do
+						while cfg and state and ss.role == "Main" do
+							if state.stop then task.wait(1) continue end -- KIT_CET: Stop chỉ tạm dừng, tắt Stop là chạy tiếp
 							if not sc.joining then
 								local best = nil
 								local reports = readReports()
@@ -85385,7 +85674,7 @@ Are you sure you want to enable it?]])
 
 					-- Vòng lặp: cập nhật số liệu + gửi định kỳ
 					task.spawn(function()
-						while cfg and state and not state.stop do
+						while cfg and state do
 							task.wait(30)
 							pcall(checkRare)
 							pcall(function()
@@ -85495,7 +85784,7 @@ Are you sure you want to enable it?]])
 
 					-- Đồng bộ hiển thị với nút gốc + trạng thái mỗi giây
 					task.spawn(function()
-						while cfg and state and not state.stop do
+						while cfg and state do
 							for _, m in ipairs(mirrors) do
 								local ok, v = pcall(m.get)
 								if ok and v ~= m.last then
@@ -85564,8 +85853,9 @@ Are you sure you want to enable it?]])
 					task.spawn(function()
 						local highSince = nil
 						local lastHop = 0
-						while cfg and state and not state.stop do
+						while cfg and state do
 							task.wait(5)
+							if state.stop then task.wait(1) continue end -- KIT_CET: Stop chỉ tạm dừng, tắt Stop là chạy tiếp
 							pcall(function()
 								local ping = math.floor(localPlayer:GetNetworkPing() * 1000)
 								label.Text = "Ping: " .. ping .. " ms" .. (highSince and (" (cao " .. math.floor(os.clock() - highSince) .. "s)") or "")
@@ -85625,7 +85915,8 @@ Are you sure you want to enable it?]])
 					local started = os.clock()
 					task.spawn(function()
 						task.wait(10) -- đợi menu và config nạp xong
-						while cfg and state and not state.stop do
+						while cfg and state do
+							if state.stop then task.wait(1) continue end -- KIT_CET: Stop chỉ tạm dừng, tắt Stop là chạy tiếp
 							pcall(function()
 								local h = tonumber(os.date("%H")) or 0
 								local parts = {}
