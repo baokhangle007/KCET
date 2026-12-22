@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b115" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b116" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -87140,6 +87140,167 @@ Are you sure you want to enable it?]])
 						end
 					end)
 				end local kcOk, kcErr = pcall(kitcetPlusInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetPlusInit: " .. tostring(kcErr)) end end
+				do local function kitcetRescueInit()
+				-- ===== KIT_CET b116: tự cứu khi bật farm mà phấn và mật đứng yên: reset nhân vật -> chạy lại script -> vào lại game =====
+				local tab = controls.farming
+				if not tab then return end
+				if type(cfg.kcplus) ~= "table" then cfg.kcplus = {} end
+				local opt = cfg.kcplus
+				if opt.rescue == nil then opt.rescue = false end
+				if tonumber(opt.rescuemins) == nil then opt.rescuemins = 8 end
+				if opt.rescuerejoin == nil then opt.rescuerejoin = true end
+				local FILE = "kitcet_cuu_" .. localPlayer.Name .. ".json"
+				-- lưu ra tệp vì chạy lại script / vào lại game là mất hết biến
+				local db = nil
+				pcall(function() if isfile(FILE) then db = HttpService:JSONDecode(readfile(FILE)) end end)
+				if type(db) ~= "table" then db = {} end
+				if type(db.joins) ~= "table" then db.joins = {} end
+				if os.time() - (tonumber(db.at) or 0) > 900 then db.step = 0 end
+				db.step = tonumber(db.step) or 0
+				local function save() pcall(function() writefile(FILE, HttpService:JSONEncode(db)) end) end
+
+				local folder = tab.AddFolder("Tự cứu khi kẹt", true)
+				folder.AddLabel("Đang bật Autofarm mà phấn và mật đứng yên quá lâu thì tự gỡ.\nLần lượt: reset nhân vật, chạy lại script, vào lại game.")
+				controls["KC Rescue"] = folder.AddSwitch("Tự cứu khi mật không tăng", nil, "kcplus", "rescue", { Tooltip = "Không can thiệp khi đang Stop, RBC, Ant Challenge, làm Scout hoặc đánh boss." })
+				folder.AddSlider("Đứng yên bao lâu thì cứu (phút)", nil, 3, 60, "kcplus", "rescuemins", { Left = true })
+				folder.AddSwitch("Cho phép vào lại game", nil, "kcplus", "rescuerejoin", { Tooltip = "Tắt: chỉ reset nhân vật và chạy lại script.\nBật: hai cách đó không được thì vào lại game, nhiều nhất 3 lần trong 2 giờ." })
+				local label = folder.AddLabel("Đang tắt")
+
+				local TEN = { "reset nhân vật", "chạy lại script", "vào lại game" }
+				local function note(title, text, color)
+					logger.log("Tự cứu:", title, text)
+					task.spawn(function() pcall(function()
+						if state.kcSendEmbed then state.kcSendEmbed({ title = title, description = text, color = color, footer = { text = localPlayer.Name .. " • KIT_CET " .. tostring(_G.KitcetBuild or "?") } }) end
+					end) end)
+				end
+				local function busy()
+					if state.stop then return "đang Stop" end
+					if not cfg.autofarm.enabled then return "Autofarm đang tắt" end
+					if state.kcCopying then return "đang chép cài đặt" end
+					if threads.kcExclusive and threads.kcExclusive() then return "đang làm việc riêng" end
+					if (cfg.vicscout and cfg.vicscout.role == "Scout") or (cfg.sproutscout and cfg.sproutscout.role == "Scout") then return "acc này làm Scout" end
+					local ok, inside = pcall(function() return gameGui.RBChallenge.Visible and gameGui.RBChallenge.Position.X.Scale < 0.9 end)
+					if ok and inside then return "đang trong RBC" end
+					if buffs.AntChallenge then return "đang Ant Challenge" end
+					return nil
+				end
+				-- đánh boss thì đứng lâu không có phấn là bình thường
+				local function fighting()
+					local ok, yes = pcall(function()
+						for mob in pairs(tracked.mobs) do
+							local target = mob:FindFirstChild("Target")
+							if mob.Parent and target and target.Value and target.Value.Name == localPlayer.Name then return true end
+						end
+						return false
+					end)
+					return ok and yes
+				end
+				local function canJoin()
+					if not opt.rescuerejoin then return false, "bạn không cho vào lại game" end
+					if not (queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)) then return false, "executor không tự chạy lại script được sau khi vào lại" end
+					if cfg.kchop and cfg.kchop.autoreload == false then return false, "bạn đang tắt tự chạy lại script khi đổi server" end
+					local ok, private = pcall(function() return game.PrivateServerId ~= "" end)
+					if ok and private then return false, "đang ở server riêng" end
+					for i = #db.joins, 1, -1 do if os.time() - (tonumber(db.joins[i]) or 0) > 7200 then table.remove(db.joins, i) end end
+					if #db.joins >= 3 then return false, "đã vào lại 3 lần trong 2 giờ mà vẫn kẹt" end
+					return true
+				end
+
+				local idle, fight, good, rest = 0, 0, 0, 0
+				local hits, lastHoney, lastPollen = {}, nil, nil
+				local act = {}
+				act[1] = function()
+					threads:Cancel("Autofarm")
+					pcall(stopMovement)
+					pcall(function() getHumanoid().Health = 0 end)
+					task.wait(8)
+					if cfg and state and cfg.autofarm.enabled and not state.stop and not threads:Get("Autofarm") then threads:Add("Autofarm", autofarmLoop) end
+					return true
+				end
+				act[2] = function()
+					local ok, src = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua") end)
+					local run = ok and type(src) == "string" and #src > 1000 and loadstring(src)
+					if not run then return false, "không tải được script" end
+					saveConfig()
+					_G.AtlasByBlubRequestedConfig = tostring(state.config) .. ".json"
+					task.delay(2, run)
+					return true
+				end
+				act[3] = function()
+					local ok, why = canJoin()
+					if not ok then return false, why end
+					table.insert(db.joins, os.time())
+					save()
+					saveConfig()
+					pcall(_G.KitcetQueueSelf)
+					task.wait(2)
+					return (pcall(function() TeleportService:Teleport(game.PlaceId, localPlayer) end))
+				end
+				local function rescue(minutes)
+					local step = math.min(db.step + 1, 3)
+					while step <= 3 do
+						db.step, db.at = step, os.time()
+						db.last = os.date("%H:%M %d/%m") .. ": " .. TEN[step]
+						save()
+						if step < 3 or canJoin() then note("🛟 Farm đứng yên, đang " .. TEN[step], "Đã " .. minutes .. " phút không thêm phấn hay mật.", 0xF1A13C) end
+						ui.Notify("Tự cứu", "Farm đứng yên, đang " .. TEN[step])
+						local ok, why = act[step]()
+						if ok then return end
+						if step == 3 then
+							db.step, rest = 0, os.time() + 1800
+							db.last = db.last .. " (không được: " .. tostring(why or "lỗi") .. ")"
+							save()
+							note("⚠️ Chưa tự cứu được", "Lý do: " .. tostring(why or "không vào lại được game") .. ".\n30 phút nữa thử lại từ đầu.", 0xE5484D)
+						end
+						step += 1
+					end
+				end
+				local function tick(dt)
+					local honey, pollen = localPlayer.CoreStats.Honey.Value, localPlayer.CoreStats.Pollen.Value
+					local now = os.clock()
+					if lastHoney and (honey > lastHoney or pollen > lastPollen) then table.insert(hits, now) end
+					lastHoney, lastPollen = honey, pollen
+					while hits[1] and now - hits[1] > 60 do table.remove(hits, 1) end
+					local last = db.last and ("\nLần cuối: " .. db.last) or ""
+					if not opt.rescue then idle, fight = 0, 0 label.Text = "Đang tắt" .. last return end
+					local why = busy()
+					if why then idle, fight = 0, 0 label.Text = "Tạm nghỉ: " .. why .. last return end
+					if #hits >= 5 then -- vài lần lẻ (nhặt quà, lãi mật) chưa tính là đang farm
+						idle, fight = 0, 0
+						good += dt
+						if db.step > 0 and good >= 60 then
+							note("✅ Đã farm lại bình thường", "Sau khi " .. TEN[db.step] .. ".", 0x3FC07A)
+							db.step = 0
+							save()
+						end
+						label.Text = "Farm đang chạy tốt" .. last
+						return
+					end
+					good = 0
+					if rest > os.time() then label.Text = "Chưa cứu được, thử lại sau " .. math.ceil((rest - os.time()) / 60) .. " phút" .. last return end
+					if fight < 900 and fighting() then fight += dt label.Text = "Tạm nghỉ: đang đánh quái" .. last return end
+					idle += dt
+					local limit = db.step == 0 and math.max(3, tonumber(opt.rescuemins) or 8) * 60 or db.step == 1 and 180 or 240
+					label.Text = string.format("Đứng yên %d / %d phút", math.floor(idle / 60), math.floor(limit / 60)) .. last
+					if idle >= limit then
+						local minutes = math.floor(idle / 60)
+						idle, fight, hits = 0, 0, {}
+						rescue(minutes)
+					end
+				end
+				threads:Cancel("kcRescue")
+				threads:Add("kcRescue", function()
+					local at = os.clock()
+					while cfg and state do
+						task.wait(2)
+						local now = os.clock()
+						local dt = math.min(now - at, 10)
+						at = now
+						local ok, err = pcall(tick, dt)
+						if not ok and not state.kcRescueErr then state.kcRescueErr = true logger.warn("Tự cứu lỗi:", tostring(err)) end
+					end
+				end)
+				end local kcOk, kcErr = pcall(kitcetRescueInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetRescueInit: " .. tostring(kcErr)) end end
 
 				do local function kitcetVicScoutInit()
 				-- ===== KIT_CET: Vic Scout - alt nhảy server dò Vicious, báo Discord, acc Main nhảy vào đánh =====
