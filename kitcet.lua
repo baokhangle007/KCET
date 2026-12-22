@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b121" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b122" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -87,8 +87,14 @@ do
 end
 
 if _G.AtlasByBlubFlush then pcall(_G.AtlasByBlubFlush) end
-if _G.loading then return end
+-- KIT_CET: lần chạy trước chết giữa chừng thì khoá này không được mở, chạy lại bao nhiêu lần cũng thoát ngay -> luồng cũ đã chết thì bỏ khoá
+if _G.loading then
+	local old = _G.KitcetLoadThread
+	if type(old) == "thread" and coroutine.status(old) ~= "dead" then return end
+	warn("[KIT_CET] lần chạy trước bị dừng giữa chừng, đang tải lại từ đầu")
+end
 _G.loading = true
+_G.KitcetLoadThread = coroutine.running()
 if not getthreadidentity or getthreadidentity()<8 then return(cloneref and cloneref(game:GetService("StarterGui")) or game:GetService("StarterGui")):SetCore("SendNotification",{Title="Warning",Text="Your executor is not supported.",Duration=10})end
 
 
