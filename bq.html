@@ -9,6 +9,7 @@
   --bg:#121417;--panel:#1a1d21;--card:#20242a;--line:#2c3138;--ink:#e8eaed;--muted:#8b929b;
   --green:#34c38f;--yellow:#f1c232;--red:#e5484d;--blue:#4c8dff;--orange:#f59e0b;
 }
+html{color-scheme:dark;overflow-anchor:none}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button{font:inherit;color:inherit;cursor:pointer}
@@ -18,7 +19,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pill.ok{color:var(--green);border-color:#1f5b44}
 .pill.demo{color:var(--orange);border-color:#5a4210}
 .spacer{flex:1}
-.toast{margin:14px 22px 0;padding:11px 16px;border:1px solid #1f5b44;background:#14231d;border-radius:10px;display:none;justify-content:space-between;align-items:center}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:20;width:max-content;max-width:min(560px,94vw);gap:12px;white-space:pre-line;box-shadow:0 8px 30px #0008;padding:11px 16px;border:1px solid #1f5b44;background:#14231d;border-radius:10px;display:none;justify-content:space-between;align-items:center}
 .toast.err{border-color:#5b1f22;background:#2a1517}
 .toast.show{display:flex}
 .toast button{background:none;border:0;color:var(--muted)}
@@ -123,6 +124,55 @@ button{font:inherit;color:inherit;cursor:pointer}
 .accc .fhead{justify-content:space-between}.accc .actions .btn{padding:5px 11px;font-size:13px}
 .full{grid-column:1/-1}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.mwrap,.dash,.wrap{padding-bottom:80px!important}
+.nav{display:flex;gap:6px;padding:12px 22px 0;flex-wrap:wrap}
+.nav button{background:none;border:1px solid transparent;border-radius:10px;padding:9px 16px;color:var(--muted);font-weight:600}
+.nav button.on{background:var(--card);border-color:var(--line);color:var(--ink)}
+[hidden]{display:none!important}
+.mwrap{display:grid;grid-template-columns:210px minmax(0,1fr);gap:18px;padding:18px 22px}
+.mside{display:flex;flex-direction:column;gap:2px;align-self:start;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.mside button{text-align:left;background:none;border:0;border-radius:9px;padding:9px 12px;color:var(--muted);font-weight:600;white-space:nowrap}
+.mside button:hover{background:var(--card)}
+.mside button.on{background:var(--blue);color:#fff}
+.mtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.mtop h2{margin:0;font-size:20px}
+.mtop .search{margin-left:auto;flex:0 1 280px;min-width:0}
+.folds{columns:2;column-gap:14px}
+.fold{break-inside:avoid;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:0 0 14px;padding:4px 16px 8px}
+.fold summary{cursor:pointer;font-weight:700;padding:10px 0;list-style-position:inside}
+.fold summary small{color:var(--muted);font-weight:400}
+.it{display:flex;align-items:center;gap:12px;min-height:44px;padding:7px 0;border-top:1px solid var(--line)}
+.it>.nm{flex:1;min-width:0;overflow-wrap:anywhere}
+.it .tip{display:block;color:var(--muted);font-size:12px;white-space:pre-line}
+.it.col{flex-direction:column;align-items:stretch;gap:7px}
+.it.wait{opacity:.55}
+.it.note{color:var(--muted);font-size:13px;min-height:0;white-space:pre-line}
+.sw{flex:none;position:relative;width:44px;height:25px;border-radius:99px;border:0;background:#3a4049;padding:0}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw[aria-checked=true]{background:var(--green)}
+.sw[aria-checked=true]::after{transform:translateX(19px)}
+.it select,.it input[type=text],.it input[type=number],.pick input[type=text]{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);font:inherit;min-width:0}
+.it select{max-width:55%;flex:0 1 230px}
+.it .line{display:flex;gap:10px;align-items:center}
+.it .line input[type=range]{flex:1;min-width:0;accent-color:var(--blue)}
+.it .line input[type=number]{width:84px}
+.it .line input[type=text]{flex:1}
+.it .btn{padding:7px 13px}
+.it .multi{max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
+.pick{width:min(620px,94vw);max-height:88vh;display:flex;flex-direction:column}
+.pick .body{overflow:auto;margin:10px 0 14px;flex:1}
+.pick label{display:flex;gap:10px;align-items:center;padding:9px 4px;border-top:1px solid var(--line);cursor:pointer}
+.pick input[type=checkbox]{width:18px;height:18px;accent-color:var(--green);flex:none}
+.pick .row{border-top:1px solid var(--line);padding:4px 0}
+.pick .row>b{display:block;padding-top:8px}
+.pick .row .it{border-top:0;padding:4px 0}
+.hgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.hgrid button{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 2px;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.hgrid button.on{border-color:var(--green);color:var(--green)}
+.empty{color:var(--muted);padding:40px 10px;text-align:center}
+@media (max-width:1150px){.folds{columns:1}}
+@media (max-width:800px){.mwrap{grid-template-columns:minmax(0,1fr);padding:12px 14px;gap:12px}.nav{padding:10px 14px 0}.nav button{padding:8px 12px}
+.mside{position:static;flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:6px}.mside button{background:var(--card);flex:none}.mtop .search{flex:1 1 100%;margin:0}}
 </style>
 </head>
 <body>
@@ -131,11 +181,21 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <span class="pill demo" id="conn">Xem thử · dữ liệu mẫu</span>
   <span class="spacer"></span>
   <span class="sub" id="acc">Acc: (chưa kết nối)</span>
-  <button class="btn" id="refresh" style="display:none" onclick="sendCmd({a:'get'},true)">Làm mới</button>
+  <button class="btn" id="refresh" style="display:none" onclick="toast('Đang tải lại từ game...');sendCmd({a:'mget'},true);sendCmd({a:'get'},true)">Làm mới</button>
 </div>
 <div class="toast" id="toast"><span id="toastText"></span><button onclick="hideToast()">✕</button></div>
 
-<div class="dash">
+<div class="nav" id="nav"><button data-view="menu">Menu trong game</button><button data-view="farm">Bảng farm</button><button data-view="hive">Tổ ong</button></div>
+
+<div class="mwrap" id="vMenu">
+  <div class="mside" id="mTabs"></div>
+  <div style="min-width:0">
+    <div class="mtop"><div><h2 id="mName"></h2><div class="sub" id="mInfo"></div></div><input class="search" id="mSearch" placeholder="Tìm trong cả menu..."></div>
+    <div class="folds" id="mFolds"></div>
+  </div>
+</div>
+
+<div class="dash" id="vFarm">
   <div class="panel" id="farm">
     <div class="fhead"><h2>Farm</h2><span class="state" id="fState"></span><span class="sub" id="fAge"></span></div>
     <div class="tiles" id="fTiles"></div>
@@ -162,7 +222,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   </div>
 </div>
 
-<div class="wrap">
+<div class="wrap" id="vHive">
   <div class="panel">
     <div class="hivehead">
       <div><h2>Hive</h2><div class="sub">Lưới 5×10 · Bấm ô ong để xem / đổi ong</div></div>
@@ -197,6 +257,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <h3 id="mTitle"></h3><p id="mText"></p>
   <div class="actions"><button class="btn" onclick="closeModal()">Huỷ</button><button class="btn primary" id="mOk">Xác nhận</button></div>
 </div></div>
+
+<div class="modal" id="pick"><div class="mbox pick"><h3 id="pTitle"></h3><input type="text" id="pFind" placeholder="Tìm..."><div class="body" id="pBody"></div><div class="actions" id="pActs"></div></div></div>
 
 <script>
 // ---------- dữ liệu mẫu (sau này thay bằng dữ liệu thật từ script trong game) ----------
@@ -337,11 +399,22 @@ function renderCards(){
 }
 function renderAll(){renderHive();renderWaxInv();renderDetail();renderCards()}
 
-// ---------- KẾT NỐI THẬT: link dạng .../bq.html#<mã bí mật> (mã lấy từ KIT CET: Webhook → Điều khiển Beequip / Wax từ web → Copy link) ----------
+// ---------- KẾT NỐI THẬT: link dạng .../bq.html#<mã bí mật> (mã lấy từ KIT CET: Webhook → Điều khiển từ web → Copy link) ----------
 const KEY = (location.hash||"").slice(1).replace(/[^a-z0-9]/gi,"");
 const LIVE = KEY.length >= 20;
-const NTFY = "https://ntfy.sh/kc_"+KEY;
-const CMDHOST = "https://ntfy.envs.net/kc_"+KEY; // ntfy.sh chặn trình duyệt gửi tin, lệnh đi qua ntfy.envs.net
+// 2 máy chủ trung chuyển: trang gửi lệnh lên cả 2 và nghe cả 2, script trong game dùng cái nào cũng gặp
+const HOSTS = ["https://ntfy.adminforge.de","https://ntfy.hostux.net"];
+const putCmd = async (k,cmd)=>{const body=JSON.stringify(cmd),r=await Promise.allSettled(HOSTS.map(h=>fetch(h+"/kc_"+k+"_c",{method:"POST",body}).then(x=>{if(!x.ok)throw new Error("máy chủ báo "+x.status)})));if(!r.some(x=>x.status==="fulfilled"))throw r[0].reason};
+// tin dài hơn 4KB thì nằm trong tệp đính kèm
+const evText = async ev=>ev.attachment&&HOSTS.some(h=>String(ev.attachment.url).startsWith(h+"/file/"))?(await fetch(ev.attachment.url)).text():ev.message;
+async function readState(k,since){
+  const all=[];
+  await Promise.allSettled(HOSTS.map(async h=>{const r=await fetch(h+"/kc_"+k+"_s/json?poll=1&since="+since);if(!r.ok)return;for(const line of (await r.text()).split("\n")){if(!line)continue;try{const ev=JSON.parse(line);if(ev.event==="message")all.push(ev)}catch(e){}}}));
+  all.sort((a,b)=>a.time-b.time);
+  const big=all.filter(e=>e.attachment).slice(-5), out=[];
+  for(const ev of all){if(ev.attachment&&!big.includes(ev))continue;try{out.push(await evText(ev))}catch(e){}}
+  return out;
+}
 let parts = {}, lastSnapT = 0, pending = {}, CAP = null;
 const can = a => !LIVE || !CAP || CAP.includes(a);
 // KIT_CET: tạm ẩn gắn wax / gắn-tháo beequip / Storage (chưa hỗ trợ)
@@ -424,20 +497,20 @@ function renderAccs(){
     b3.disabled=a.k===KEY; b3.onclick=()=>{ACCS=ACCS.filter(o=>o.k!==a.k);saveAccs();renderAccs()};
     x.append(b1,b2,b3); c.append(x); return c}));
 }
-const accSend=(k,cmd)=>fetch("https://ntfy.envs.net/kc_"+k+"_c",{method:"POST",body:JSON.stringify({id:Math.random().toString(36).slice(2,10),...cmd})}).catch(()=>{});
-async function accRead(k){try{const r=await fetch("https://ntfy.sh/kc_"+k+"_s/json?poll=1&since=15m");for(const line of (await r.text()).split("\n")){if(!line)continue;try{const ev=JSON.parse(line);if(ev.event==="message"&&String(ev.message).startsWith("F|")){const f=JSON.parse(ev.message.slice(2));ASTATE[k]=f;if(f.acc)addAcc(k,f.acc)}}catch(e){}}}catch(e){}}
+const accSend=(k,cmd)=>putCmd(k,{id:Math.random().toString(36).slice(2,10),...cmd}).catch(()=>{});
+async function accRead(k){try{for(const m of await readState(k,"15m"))if(m.startsWith("F|"))try{const f=JSON.parse(m.slice(2));ASTATE[k]=f;if(f.acc)addAcc(k,f.acc)}catch(e){}}catch(e){}}
 async function accPull(ask){
   if(!LIVE)return;
   const others=ACCS.filter(a=>a.k!==KEY);
-  if(ask){sendCmd({a:"farmget"},true);await Promise.all(others.map(a=>accSend(a.k,{a:"farmget"})));await new Promise(r=>setTimeout(r,9000))}
+  if(ask){sendCmd({a:"farmget"},true);await Promise.all(others.map(a=>accSend(a.k,{a:"farmget"})));await new Promise(r=>setTimeout(r,20000))}
   await Promise.all(others.map(a=>accRead(a.k))); renderAccs();
 }
 async function accStop(list,on){
   if(!LIVE){list.forEach(a=>ASTATE[a.k]&&(ASTATE[a.k].stop=on));renderAccs();return}
   toast(on?"Đã gửi lệnh dừng, chờ game làm...":"Đã gửi lệnh chạy lại, chờ game làm...");
-  await Promise.all(list.map(a=>accSend(a.k,{a:"stopset",on}))); setTimeout(()=>accPull(false),9000);
+  await Promise.all(list.map(a=>accSend(a.k,{a:"stopset",on}))); setTimeout(()=>accPull(false),20000);
 }
-$("#aRefresh").onclick=()=>{toast("Đang hỏi các acc (khoảng 10 giây)...");accPull(true)};
+$("#aRefresh").onclick=()=>{toast("Đang hỏi các acc (khoảng 20 giây)...");accPull(true)};
 $("#aStop").onclick=()=>confirmBox("Dừng tất cả acc?","Bật Stop Everything trên mọi acc trong danh sách.",()=>accStop(ACCS,true));
 $("#aRun").onclick=()=>accStop(ACCS,false);
 $("#aAdd").onclick=()=>{const m=$("#aLink").value.trim().match(/(?:#|^)([a-z0-9]{20,64})$/i);if(!m){toast("Link không đúng. Lấy ở Webhook → Copy link điều khiển.",true);return}addAcc(m[1]);$("#aLink").value="";renderAccs();accPull(true)};
@@ -445,11 +518,13 @@ function farmCmd(cmd,demo){if(LIVE){sendCmd(cmd);return}demo();renderFarm()}
 $("#fFarm").onclick=()=>farmCmd({a:"farmset",on:!FARM.farm},()=>FARM.farm=!FARM.farm);
 $("#fStop").onclick=()=>farmCmd({a:"stopset",on:!FARM.stop},()=>FARM.stop=!FARM.stop);
 $("#fGo").onclick=()=>{const v=$("#fField").value;farmCmd({a:"farmfield",field:v},()=>FARM.field=FARM.at=v)};
-if(LIVE) setInterval(()=>{if(!document.hidden&&CAP&&CAP.includes("farmget"))sendCmd({a:"farmget"},true)},300000); // ntfy.sh chỉ cho 250 tin/ngày mỗi mạng
+if(LIVE) setInterval(()=>{if(!document.hidden&&CAP&&CAP.includes("farmget"))sendCmd({a:"farmget"},true)},120000);
 
 function onMsg(text){
   if (typeof text!=="string") return;
   if (text.startsWith("F|")) { try{FARM=JSON.parse(text.slice(2));ASTATE[KEY]=FARM;addAcc(KEY,FARM.acc);renderFarm();renderAccs()}catch(e){} return }
+  if (text.startsWith("M|")) { try{setMenu(JSON.parse(text.slice(2)))}catch(e){toast("Menu lỗi: "+e.message,true)} return }
+  if (text.startsWith("V|")) { try{setValues(JSON.parse(text.slice(2)))}catch(e){} return }
   if (text.startsWith("S|")) {
     const m = text.match(/^S\|(\d+)\|(\d+)\|(\d+)\|([\s\S]*)$/); if(!m) return;
     const [_,snap,i,n,data]=m; (parts[snap] ||= {n:+n,got:{}}).got[+i]=data;
@@ -462,22 +537,139 @@ function onMsg(text){
 }
 async function sendCmd(cmd,quiet){
   if (!LIVE) return false;
-  cmd.id = Math.random().toString(36).slice(2,10); pending[cmd.id]=1;
-  try { await fetch(CMDHOST+"_c",{method:"POST",body:JSON.stringify(cmd)}); if(!quiet) toast("Đã gửi lệnh, chờ game làm (tối đa ~10 giây)..."); }
-  catch(e){ toast("Không gửi được lệnh: "+e.message,true); return false }
-  setTimeout(()=>{ if(pending[cmd.id]){ delete pending[cmd.id]; if(!quiet) toast("Game chưa trả lời. Kiểm tra script còn chạy và đã bật 'Điều khiển từ web'.",true) } },25000);
-  return true;
+  cmd.id = Math.random().toString(36).slice(2,10); pending[cmd.id]={i:cmd.i};
+  try { await putCmd(KEY,cmd); if(!quiet) toast("Đã gửi lệnh, chờ game làm (thường dưới 15 giây)..."); }
+  catch(e){ delete pending[cmd.id]; toast("Không gửi được lệnh: "+e.message,true); return false }
+  setTimeout(()=>{ if(pending[cmd.id]){ delete pending[cmd.id]; if(cmd.a==="mset"||cmd.a==="mopen"){waiting.delete(cmd.i);renderMenu()} if(!quiet) toast(NOREPLY,true) } },40000);
+  return cmd.id;
 }
+const NOREPLY="Game chưa trả lời. Kiểm tra: script còn chạy (bản b111 trở lên) và đã bật 'Bật điều khiển từ web' trong tab Webhook.";
 async function startLive(){
   setConn("Đang kết nối...",false); $("#refresh").style.display="";
   hive=Array(50).fill(null); bqs=[]; WAX.length=0; renderAll();
-  try { const r=await fetch(NTFY+"_s/json?poll=1&since=10m"); for(const line of (await r.text()).split("\n")){ if(!line)continue; try{const ev=JSON.parse(line); if(ev.event==="message")onMsg(ev.message)}catch(e){} } } catch(e){}
-  const es=new EventSource(NTFY+"_s/sse");
-  es.onmessage=e=>{try{const ev=JSON.parse(e.data); if(ev.event==="message")onMsg(ev.message)}catch(_){}};
-  es.onerror=()=>{ if(Date.now()-lastSnapT>60000) setConn("Mất kết nối, đang thử lại...",false) };
-  sendCmd({a:"get"},true);
-  setTimeout(()=>{ if(!lastSnapT) setConn("Chưa thấy game trả lời",false) },20000);
+  for(const h of HOSTS){
+    const es=new EventSource(h+"/kc_"+KEY+"_s/sse");
+    es.onmessage=async e=>{try{const ev=JSON.parse(e.data); if(ev.event==="message")onMsg(await evText(ev))}catch(_){}};
+  }
+  try { for(const m of await readState(KEY,"10m")) onMsg(m) } catch(e){}
+  sendCmd({a:"mget"},true); sendCmd({a:"get"},true);
+  setTimeout(()=>{ if(!heard) setConn("Chưa thấy game trả lời",false) },35000);
 }
+
+// ---------- MENU TRONG GAME: script gửi nguyên menu "M|{...}", mỗi lần đổi trả lời "V|{...}" ----------
+let MENU=null, mTab=null, heard=false; const waiting=new Set(); let openBox=null;
+const DANGER=/xo[áa]|delete|reset|clear|leave|kick|tắt hết|mặc định|load config|import|hop now|roll|buy|start$/i;
+const demoMenu={sid:"demo",acc:"AccMau",b:"b111",opts:[["Pine Tree Forest","Bamboo Field","Rose Field","Clover Field"],["Polar Bear","Brown Bear","Black Bear","Bucko Bee"],["Save Config"]],tabs:[
+ {n:"Farming",k:"Farming",d:"Chọn field, cách farm, nhặt token",f:[
+  {id:1,n:"Farm Settings",i:[{id:1,k:"s",t:"Auto Farm",v:true},{id:2,k:"d",t:"Field",o:1,v:"Pine Tree Forest"},{id:3,k:"r",t:"Pattern Size",a:1,z:10,s:1,v:4},{id:4,k:"s",t:"Collect Tokens",v:true,p:"Tự nhặt token rơi trong field"}]},
+  {id:2,n:"So sánh field",i:[{id:5,k:"l",t:"",v:"1. Pine Tree Forest: 510M/giờ (đo 24 phút)"},{id:6,k:"b",t:"Chuyển sang field tốt nhất"},{id:7,k:"b",t:"Xoá số liệu field"}]}]},
+ {n:"Quests",k:"Quests",d:"Chọn nhiệm vụ muốn làm",f:[{id:3,n:"Auto Quest",i:[{id:8,k:"s",t:"Auto Quest",v:false},{id:9,k:"d",m:1,t:"Quest Givers",o:2,v:["Polar Bear"]}]}]},
+ {n:"Toys",k:"Toys",d:"Máy phát đồ, booster",f:[{id:4,n:"Materials",i:[{id:10,k:"s",t:"Auto Use Materials",v:true},{id:11,k:"m",t:"Configure Materials"},{id:12,k:"t",t:"Add Sticker"}]}]}]};
+const allItems=()=>MENU?MENU.tabs.flatMap(t=>t.f.flatMap(f=>f.i.map(i=>({t,f,i})))):[];
+const lab=o=>Array.isArray(o)?o[1]:o, val=o=>Array.isArray(o)?o[0]:o;
+const optsOf=it=>MENU.opts[it.o-1]||[];
+function setMenu(m){
+  heard=true; for(const t of m.tabs)if(!Array.isArray(t.f))t.f=[];
+  const old=MENU&&MENU.sid; MENU=m; if(old&&old!==m.sid)waiting.clear();
+  if(!m.tabs.some(t=>t.k===mTab)){let s=null;try{s=localStorage.getItem("kitcet_tab")}catch(e){}mTab=m.tabs.some(t=>t.k===s)?s:(m.tabs[0]||{}).k}
+  if(LIVE){setConn("Đã kết nối",true);$("#acc").textContent="Acc: "+m.acc+" · bản "+m.b;addAcc(KEY,m.acc);renderAccs()}
+  if(m.hue!=null)document.documentElement.style.setProperty("--blue",`hsl(${+m.hue} ${Math.max(45,+m.sat||65)}% 58%)`);
+  renderMenu();
+}
+function setValues(d){
+  heard=true;
+  const mine=d.r&&pending[d.r.id];
+  if(MENU&&d.sid!==MENU.sid){if(mine){delete pending[d.r.id];waiting.clear();toast(d.r.msg||"Menu vừa đổi, đang tải lại",true)}sendCmd({a:"mget"},true);return}
+  if(MENU){
+    const tab=MENU.tabs.find(t=>t.k===d.tab), hid=new Set(Array.isArray(d.h)?d.h:[]), fh=new Set(Array.isArray(d.fh)?d.fh:[]);
+    if(tab)for(const f of tab.f){f.h=fh.has(f.id);for(const i of f.i){if(d.v&&i.id in d.v)i.v=d.v[i.id];i.h=hid.has(i.id)}}
+  }
+  if(mine){const i=mine.i;delete pending[d.r.id];waiting.delete(i);if(d.r.msg)toast(d.r.msg,!d.r.ok)}
+  if(d.d&&openBox===d.d.id)drawBox(d.d);
+  if(FARM&&typeof d.stop==="boolean"){FARM.stop=d.stop;FARM.farm=d.farm;renderFarm()}
+  renderMenu();
+}
+async function setItem(it,v,f){
+  if(!LIVE){demoSet(it,v,f);return}
+  waiting.add(it.id);renderMenu();
+  const id=await sendCmd({a:"mset",i:it.id,sid:MENU.sid,v,f});
+  if(!id){waiting.delete(it.id);renderMenu()}
+}
+function demoSet(it,v,f){
+  if(it.k==="d"&&it.m)for(const c of v.list){it.v=it.v.filter(x=>x!==c.o);if(c.on)it.v.push(c.o)}
+  else if(["s","r","d"].includes(it.k))it.v=v;
+  toast(it.k==="b"?"Đã bấm "+it.t:"Đã lưu "+it.t+" (xem thử)");renderMenu();
+}
+const ask=(it,go)=>DANGER.test(it.t)?confirmBox(it.t+"?","Việc này làm ngay trong game và có thể không hoàn tác được.",go):go();
+// 1 ô điều khiển; set(v) gửi giá trị mới
+function control(it,set,opts){
+  const c=el("div","it"+(waiting.has(it.id)?" wait":"")), nm=el("div","nm",it.t); if(it.p)nm.append(el("span","tip",it.p));
+  if(it.k==="l"){c.className="it note";c.textContent=it.v||"";return c}
+  if(it.k==="s"){const b=el("button","sw");b.setAttribute("role","switch");b.setAttribute("aria-checked",it.v===true);b.setAttribute("aria-label",it.t||"Bật");
+    b.onclick=()=>{const go=()=>set(!(it.v===true));/điều khiển từ web/i.test(it.t)&&it.v===true?confirmBox("Tắt điều khiển từ web?","Tắt xong trang này không điều khiển được nữa, phải vào game bật lại.",go):go()};c.append(nm,b)}
+  else if(it.k==="r"){c.classList.add("col");const l=el("div","line"),a=el("input"),n=el("input");a.type="range";n.type="number";for(const x of [a,n]){x.min=it.a;x.max=it.z;x.step=it.s||1;x.value=it.v;x.setAttribute("aria-label",it.t)}
+    a.oninput=()=>n.value=a.value;a.onchange=()=>set(+a.value);n.onchange=()=>{const v=Math.min(it.z,Math.max(it.a,+n.value||it.a));n.value=a.value=v;set(v)};l.append(a,n);c.append(nm,l)}
+  else if(it.k==="d"&&it.m){const on=Array.isArray(it.v)?it.v:[],b=el("button","btn multi",on.length?(on.length>2?`${on.length}/${opts.length} mục`:on.map(k=>lab(opts.find(o=>val(o)===k)||k)).join(", ")):"Chưa chọn");b.onclick=()=>pickMany(it,opts,set);c.append(nm,b)}
+  else if(it.k==="d"){const s=el("select");s.setAttribute("aria-label",it.t);if(!opts.some(o=>val(o)===String(it.v))){const o=el("option","",it.v?String(it.v):opts.length?"Chọn...":"(trống)");o.value="";o.selected=true;o.disabled=true;s.append(o)}
+    for(const x of opts){const o=el("option","",lab(x));o.value=val(x);o.selected=val(x)===String(it.v);s.append(o)}s.onchange=()=>set(s.value);c.append(nm,s)}
+  else if(it.k==="t"){c.classList.add("col");const l=el("div","line"),i=el("input"),b=el("button","btn","Gửi");i.type="text";i.maxLength=900;if(it.num)i.inputMode="decimal";i.setAttribute("aria-label",it.t);const go=()=>ask(it,()=>{set(i.value);i.value=""});b.onclick=go;i.onkeydown=e=>{if(e.key==="Enter")go()};l.append(i,b);c.append(nm,l)}
+  else if(it.k==="b"){const b=el("button","btn"+(DANGER.test(it.t)?" danger":""),"Bấm");b.setAttribute("aria-label","Bấm "+it.t);b.onclick=()=>ask(it,()=>set(true));c.append(nm,b)}
+  else{const b=el("button","btn","Mở");b.setAttribute("aria-label","Mở "+it.t);b.onclick=()=>openModal(it);c.append(nm,b)}
+  if(waiting.has(it.id))c.querySelectorAll("button,input,select").forEach(x=>x.disabled=true);
+  return c;
+}
+let drawn="";
+function renderMenu(force){
+  const box=$("#mFolds"), q=$("#mSearch").value.trim().toLowerCase();
+  if(!MENU){$("#mTabs").replaceChildren();$("#mName").textContent="Menu trong game";$("#mInfo").textContent="";box.replaceChildren(el("div","empty",LIVE?"Đang chờ game gửi menu... Script phải là bản b111 trở lên và đã bật điều khiển từ web.":""));return}
+  // đang gõ / kéo dở thì không vẽ lại kẻo mất chữ
+  const act=document.activeElement; if(!force&&act&&box.contains(act)&&(act.type==="text"||act.type==="number")&&act.value&&!waiting.size)return;
+  $("#mTabs").replaceChildren(...MENU.tabs.map(t=>{const b=el("button",!q&&t.k===mTab?"on":"",t.n);b.onclick=()=>{mTab=t.k;$("#mSearch").value="";try{localStorage.setItem("kitcet_tab",t.k)}catch(e){}renderMenu(true);askValues()};return b}));
+  const tab=MENU.tabs.find(t=>t.k===mTab), out=[];
+  $("#mName").textContent=q?"Kết quả tìm":tab?tab.n:""; $("#mInfo").textContent=q?"":tab&&tab.d||"";
+  for(const t of q?MENU.tabs:tab?[tab]:[])for(const f of t.f){
+    if(f.h)continue;
+    const items=f.i.filter(i=>!i.h&&(!q||(i.t+" "+f.n).toLowerCase().includes(q)&&i.k!=="l")); if(!items.length)continue;
+    const d=el("details","fold"),s=el("summary","",f.n+" "); if(q)s.append(el("small","","· "+t.n));
+    const key=t.k+"|"+f.n; d.open=!!q||!closed.has(key); d.ontoggle=()=>{if(!q)d.open?closed.delete(key):closed.add(key)};
+    d.append(s,...items.map(i=>control(i,v=>setItem(i,v),i.k==="d"?optsOf(i):null))); out.push(d);
+  }
+  box.replaceChildren(...(out.length?out:[el("div","empty",q?"Không thấy mục nào khớp.":"Tab này đang trống.")]));
+}
+const closed=new Set();
+$("#mSearch").oninput=()=>renderMenu(true);
+const askValues=()=>{if(LIVE&&MENU&&mTab)sendCmd({a:"mval",tab:mTab,q:1},true).then(id=>{if(id)delete pending[id]})};
+function showPick(title,find,acts){$("#pTitle").textContent=title;$("#pFind").style.display=find?"":"none";$("#pFind").value="";$("#pActs").replaceChildren(...acts.map(([n,fn,cls])=>{const b=el("button","btn"+(cls?" "+cls:""),n);b.onclick=fn;return b}));$("#pick").classList.add("show")}
+function closePick(){$("#pick").classList.remove("show");openBox=null}
+function pickMany(it,opts,set){
+  const back=openBox, was=new Set(it.v||[]), now=new Set(was);
+  const done=()=>{closePick();if(back&&lastBox){openBox=back;showBox()}};
+  const draw=()=>{const q=$("#pFind").value.toLowerCase();$("#pBody").replaceChildren(...opts.filter(o=>lab(o).toLowerCase().includes(q)).map(o=>{const l=el("label"),c=el("input");c.type="checkbox";c.checked=now.has(val(o));c.onchange=()=>c.checked?now.add(val(o)):now.delete(val(o));l.append(c,el("span","",lab(o)));return l}))};
+  showPick(it.t,opts.length>8,[["Chọn hết",()=>{opts.forEach(o=>now.add(val(o)));draw()}],["Bỏ hết",()=>{now.clear();draw()}],["Huỷ",done],["Lưu",()=>{const list=opts.map(val).filter(k=>was.has(k)!==now.has(k)).map(o=>({o,on:now.has(o)}));done();if(list.length)set({list})},"primary"]]);
+  $("#pFind").oninput=draw; draw();
+}
+// ----- bảng con (Configure Materials, Mutations, Amulet, chọn ô ong) -----
+let lastBox=null;
+async function openModal(it){
+  if(!LIVE){lastBox={it,rows:[{n:"Gumdrops",f:[{k:"s",n:"",v:true},{k:"r",n:"Interval (secs)",a:1,z:60,s:1,v:15}]},{n:"Enzymes",f:[{k:"s",n:"",v:false},{k:"r",n:"Interval (mins)",a:1,z:60,s:1,v:10}]}]};openBox=it.id;showBox();return}
+  lastBox={it,rows:null};openBox=it.id;showBox();
+  sendCmd({a:"mopen",i:it.id,sid:MENU.sid},true);
+}
+function drawBox(d){lastBox={it:lastBox.it,rows:d.rows,hive:d.hive,v:d.v};if($("#pActs").childElementCount===1){const y=$("#pBody").scrollTop;showBox($("#pFind").value);$("#pBody").scrollTop=y}}
+function showBox(find){
+  const {it,rows,hive:cells,v}=lastBox;
+  showPick(it.t,rows&&rows.length>6,[["Đóng",closePick]]); if(find)$("#pFind").value=find;
+  const draw=()=>{const q=$("#pFind").value.toLowerCase(),b=$("#pBody");
+    if(cells){const g=el("div","hgrid");for(let y=1;y<=10;y++)for(let x=1;x<=5;x++){const c=(cells.length?cells:[]).find(c=>c.x===x&&c.y===y),k=x+","+y,e=el("button",v===k?"on":"",c?c.t.replace(/Bee$/,""):"-");e.title=`Ô ${k}`+(c?` · Lvl ${c.l}`:"");e.disabled=!c;e.onclick=()=>{closePick();setItem(it,k)};g.append(e)}b.replaceChildren(g);return}
+    if(!rows){b.replaceChildren(el("div","empty","Đang hỏi game..."));return}
+    b.replaceChildren(...(rows.length?rows:[]).map((r,ri)=>[r,ri]).filter(([r])=>r.n.toLowerCase().includes(q)).map(([r,ri])=>{const w=el("div","row"),fs=r.f.map((f,fi)=>control({...f,id:"x",t:f.n||r.n},x=>boxSet(f,ri+1,fi+1,x),f.o));if(r.f[0].n)w.append(el("b","",r.n));w.append(...fs);return w}));
+    if(!b.childElementCount)b.append(el("div","empty","Không có mục nào."))};
+  $("#pFind").oninput=draw; draw();
+}
+function boxSet(f,ri,fi,x){if(!f.m)f.v=x;else{const s=new Set(f.v);x.list.forEach(c=>c.on?s.add(c.o):s.delete(c.o));f.v=[...s]}const y=$("#pBody").scrollTop;showBox($("#pFind").value);$("#pBody").scrollTop=y;setItem(lastBox.it,x,[ri,fi])}
+function show(v){for(const [k,s] of [["menu","#vMenu"],["farm","#vFarm"],["hive","#vHive"]])$(s).hidden=k!==v;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.view===v));try{localStorage.setItem("kitcet_view",v)}catch(e){}}
+document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset.view));
+if(LIVE)setInterval(()=>{if(!document.hidden&&!$("#vMenu").hidden)askValues()},60000);
 
 // ---------- thao tác: chế độ thật gửi lệnh vào game; chế độ xem thử chỉ đổi trên trang ----------
 function pickCard(id){const b=bq(id);shown=id;shownBee=null;waxSel=null;picked=(!off("equip")&&b.where==="case"&&b.slot==null)?id:null;if(picked)toast(`Đã chọn ${b.name}. Bấm một ô ong sáng xanh để gắn.`);renderAll()}
@@ -511,7 +703,8 @@ document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{tab=t.dataset.tab;re
 $("#search").oninput=renderCards;
 if(LIVE) addAcc(KEY);
 renderFarm();renderAccs();
-if(LIVE){startLive();accPull(false)} else renderAll();
+{let v="menu";try{v=localStorage.getItem("kitcet_view")||v}catch(e){}show(["menu","farm","hive"].includes(v)?v:"menu")}
+if(LIVE){renderMenu();startLive();accPull(false)} else {setMenu(demoMenu);renderAll()}
 </script>
 </body>
 </html>

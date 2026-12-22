@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b110" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b111" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -5318,7 +5318,7 @@ end))
 					end
 				end
 
-				switch.MouseButton1Click:Connect(function()
+				switchApi.KcClick = function() -- KIT_CET b111: bấm từ web chạy đúng như bấm trong game
 					if not isOn and options and options.Tween and cfg.vars.movement == "Walk" then
 						ui.Notify(ui.Tr(rawTitle), ui.Tr("Tween must be enabled in config tab"))
 					elseif not isOn and options and options.Hook and (not isfunctionhooked or not restorefunction or not setthreadidentity or not getthreadidentity or getthreadidentity() < 8) then
@@ -5344,7 +5344,8 @@ end))
 							callback(isOn)
 						end
 					end
-				end)
+				end
+				switch.MouseButton1Click:Connect(function() switchApi.KcClick() end)
 
 				switchApi.Get = function()
 					return isOn
@@ -5632,7 +5633,7 @@ end))
 					end)
 
 					if not multiple then
-						TextButton3.MouseButton1Click:Connect(function()
+						buttonMeta[TextButton3].click = function()
 							if not options or not options.Noupdate then
 								currentSingleValue = itemName
 								textButton2.Text = "   " .. ui.Tr(rawTitle) .. ": " .. ui.Tr(tostring(itemName))
@@ -5659,7 +5660,9 @@ end))
 								totalHeight += contentHeight > 160 and 160 or contentHeight
 							end
 
+							if v79 and v76 then -- KIT_CET b111: chọn từ web khi thư mục đang đóng thì không đụng tới chiều cao
 							TweenService:Create(clone4, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = UDim2.new(1, 0, 0, v79 + totalHeight) }):Play()
+							end
 							local previousValue = nil
 
 							if configTable then
@@ -5671,9 +5674,9 @@ end))
 							if callback then
 								callback(itemName, previousValue)
 							end
-						end)
+						end
 					else
-						TextButton3.MouseButton1Click:Connect(function()
+						buttonMeta[TextButton3].click = function()
 							selected[itemName] = not selected[itemName]
 							local text = selected[itemName]
 
@@ -5703,8 +5706,22 @@ end))
 							if callback then
 								callback(newSelection, previousValue)
 							end
-						end)
+						end
 					end
+					TextButton3.MouseButton1Click:Connect(buttonMeta[TextButton3].click)
+				end
+				dropdownApi.KcState = function() -- KIT_CET b111: tên, giá trị đang chọn, bảng đang chọn, thứ tự các mục, chọn nhiều hay không
+					local order = {}
+					for _, child in ipairs(objects:GetChildren()) do
+						if buttonMeta[child] then table.insert(order, buttonMeta[child].key) end
+					end
+					return rawTitle, currentSingleValue, selected, order, multiple and true or false
+				end
+				dropdownApi.KcPick = function(key)
+					for child, meta in pairs(buttonMeta) do
+						if meta.key == key then meta.click() return true end
+					end
+					return false
 				end
 
 				dropdownApi.Remove = function(itemName)
@@ -6418,6 +6435,40 @@ end))
 					end
 					clone4.Parent = nil
 				end
+			end
+
+			do -- KIT_CET b111: ghi lại mọi mục trong menu theo đúng tab / thư mục, để trang web hiện và điều khiển y như trong game
+				uiParts.kcMenu = uiParts.kcMenu or { folders = {}, items = {} }
+				local kcMenu = uiParts.kcMenu
+				local kcFolder = { tab = tabName, name = folderName, items = {}, tabOn = tabApi.IsVisible, hid = function() return hiddenFolders[clone4] == true end }
+				table.insert(kcMenu.folders, kcFolder)
+				local function kcWrap(method, kind, fill)
+					local original = folderApi[method]
+					folderApi[method] = function(...)
+						local before = #box:GetChildren()
+						local result = original(...)
+						local kids = box:GetChildren()
+						local e = { k = kind, id = #kcMenu.items + 1, tab = tabName, api = result, inst = kids[before + 1] or kids[#kids] }
+						if #kids > before then
+							fill(e, ...)
+							table.insert(kcMenu.items, e)
+							table.insert(kcFolder.items, e)
+						end
+						return result
+					end
+				end
+				kcWrap("AddLabel", "l", function(e, text) e.t = text end)
+				kcWrap("AddButton", "b", function(e, text, callback) e.t, e.cb = text, callback end)
+				kcWrap("AddSwitch", "s", function(e, text, _, _, _, options) e.t, e.tip = text, options and options.Tooltip end)
+				kcWrap("AddTextBox", "t", function(e, text, callback, _, _, options) e.t, e.cb, e.num, e.clear = text, callback, options and options.Number, options and options.Clear end)
+				kcWrap("AddDropdown", "d", function(e, text, _, _, _, _, _, options) e.t, e.tip = text, options and options.Tooltip end)
+				kcWrap("AddSlider", "r", function(e, text, _, minValue, maxValue, source, key, options)
+					e.t, e.min, e.max, e.key, e.dec = text, minValue, maxValue, key, options and options.Decimal
+					e.src = source and type(source) == "string" and cfg[source] or source
+				end)
+				kcWrap("AddModal", "m", function(e, text, names, _, kindName, info) e.t, e.names, e.kind, e.info = text, names, kindName, info end)
+				kcWrap("AddAmuletModal", "m", function(e, text, key, single) e.t, e.amu, e.name, e.key, e.single = text, true, text, key, single end)
+				kcWrap("AddBeeModal", "h", function(e, text, configKey, sub) e.t, e.cfgKey, e.sub = text, configKey, sub end)
 			end
 
 			textButton.MouseButton1Click:Connect(function()
@@ -84519,8 +84570,11 @@ Are you sure you want to enable it?]])
 						return key
 					end
 					local rc = { key = getKey(false), lastId = nil, busy = false }
-					-- ntfy.sh chặn trình duyệt gửi tin -> lệnh từ web đi qua ntfy.envs.net, dữ liệu game gửi lên ntfy.sh
-					local function topic(kind) return (kind == "c" and "https://ntfy.envs.net/kc_" or "https://ntfy.sh/kc_") .. rc.key .. "_" .. kind end
+					-- KIT_CET b111: ntfy.sh chặn trình duyệt gửi tin, ntfy.envs.net thì đầy (429) -> dùng 2 máy chủ khác, cái này hỏng tự qua cái kia.
+					-- Trang web gửi lệnh lên cả 2 và nghe cả 2 nên script dùng cái nào cũng được.
+					local HOSTS = { "https://ntfy.adminforge.de/kc_", "https://ntfy.hostux.net/kc_" }
+					rc.host, rc.last, rc.seen, rc.hot = 1, {}, {}, 0
+					local function topic(kind, host) return HOSTS[host or rc.host] .. rc.key .. "_" .. kind end
 					local function asciiJson(s)
 						-- ntfy cần UTF-8 hợp lệ ở mỗi tin -> đổi ký tự ngoài ASCII thành \uXXXX để chia nhỏ an toàn
 						return (s:gsub(utf8.charpattern, function(c)
@@ -84533,15 +84587,19 @@ Are you sure you want to enable it?]])
 					end
 					local function post(body)
 						if not req then return false end
-						local ok, res = pcall(req, { Url = topic("s"), Method = "POST", Body = body, Headers = { ["Content-Type"] = "text/plain" } })
-						if ok and type(res) == "table" and res.StatusCode == 429 then -- KIT_CET: ntfy.sh giới hạn số tin mỗi ngày theo mạng (IP)
-							if os.clock() - (rc.limitAt or -9999) > 1800 then
-								rc.limitAt = os.clock()
-								logger.warn("Điều khiển web: hết lượt gửi của ntfy.sh (giới hạn mỗi ngày theo mạng), trang web tạm không cập nhật")
-							end
-							return false
+						for try = 0, #HOSTS - 1 do
+							local host = (rc.host - 1 + try) % #HOSTS + 1
+							-- tin dài hơn 4KB máy chủ tự đổi thành tệp đính kèm, trang web tự tải về
+							local ok, res = pcall(req, { Url = topic("s", host), Method = "POST", Body = body, Headers = { ["Content-Type"] = "text/plain" } })
+							local code = ok and type(res) == "table" and tonumber(res.StatusCode) or 0
+							if code >= 200 and code < 300 then return true end
+							rc.err = "máy chủ " .. host .. " báo lỗi " .. (code > 0 and code or "kết nối")
 						end
-						return ok
+						if os.clock() - (rc.limitAt or -9999) > 600 then
+							rc.limitAt = os.clock()
+							logger.warn("Điều khiển web: chưa gửi được dữ liệu lên trang (" .. tostring(rc.err) .. ")")
+						end
+						return false
 					end
 					local function reply(id, ok, msg)
 						post("R|" .. tostring(id) .. "|" .. (ok and "1" or "0") .. "|" .. asciiJson(tostring(msg)))
@@ -84672,14 +84730,8 @@ Are you sure you want to enable it?]])
 					local function sendState()
 						local ok, body = pcall(function() return asciiJson(HttpService:JSONEncode(collect())) end)
 						if not ok then return false, "Không đọc được dữ liệu beequip: " .. tostring(body) end
-						local snap = tostring(math.random(100000, 999999))
-						local size, parts = 3000, {}
-						for i = 1, #body, size do table.insert(parts, body:sub(i, i + size - 1)) end
-						for i, part in ipairs(parts) do
-							post("S|" .. snap .. "|" .. i .. "|" .. #parts .. "|" .. part)
-							if i < #parts then task.wait(0.4) end
-						end
-						return true, #parts
+						if not post("S|" .. math.random(100000, 999999) .. "|1|1|" .. body) then return false, "Chưa gửi được dữ liệu" end
+						return true, 1
 					end
 					local function findBq(u)
 						local data = gameApi:Cache()
@@ -84768,6 +84820,370 @@ Are you sure you want to enable it?]])
 						if controls["Auto Mutations"] and threads:Get("Auto Mutations") then pcall(controls["Auto Mutations"].Set, false) end
 						return true, "Đã dừng roll"
 					end
+					-- ===== KIT_CET b111: đưa toàn bộ menu lên trang web (làm được gì trong menu thì web làm được) =====
+					local menu = uiParts.kcMenu or { folders = {}, items = {} }
+					rc.sid = string.format("%x", math.random(1, 0x7ffffff)) .. tostring(os.time() % 100000)
+					state.kcRemoteSid = rc.sid
+					do
+						local kcNotify = ui.Notify
+						ui.Notify = function(a, b, ...) -- nhớ thông báo vừa hiện để trả lời cho trang web
+							state.kcNote = { at = os.clock(), text = tostring(a or "") .. (b and b ~= "" and (": " .. tostring(b)) or "") }
+							return kcNotify(a, b, ...)
+						end
+					end
+					local ROUNDS = {}
+					for i = 1, 25 do ROUNDS[i] = "Round " .. i end
+					local MOBS = { "Field Cogmowers", "Quest Cogmowers", "Golden Cogmowers", "Field Mechsquitoes", "Quest Mechsquitoes", "Field Mega Mechsquitoes", "Quest Mega Mechsquitoes", "Cogturrets" }
+					local function clean(text)
+						text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
+						text = text:gsub(rc.key, "(ẩn)"):gsub("https?://[^%s]*webhook[^%s]*", "(ẩn)")
+						return text
+					end
+					-- ô nhập / nút không cho làm qua web: token, mật khẩu, đổi mã bí mật (đổi là mất luôn điều khiển)
+					local KHOA = { "token vào", "password", "mật khẩu", "mã bí mật", "webhook url", "api key", "id discord", "channel id" }
+					local function blocked(e)
+						local t = string.lower(tostring(e.t or ""))
+						if t == "?" then return true end -- nút trợ giúp nhỏ, trên web không cần
+						for _, word in ipairs(KHOA) do if string.find(t, word, 1, true) then return true end end
+						return false
+					end
+					local function itemOff(e) return not e.inst or not e.inst.Parent or not e.inst.Visible end
+					local function itemValue(e)
+						if e.k == "s" then return e.api.Get() == true
+						elseif e.k == "r" then return tonumber(e.src and e.src[e.key]) or e.min
+						elseif e.k == "l" then return clean(e.inst.RichText and e.inst.Text:gsub("<[^<>]->", "") or e.inst.Text)
+						elseif e.k == "h" then return cfg[e.cfgKey] and cfg[e.cfgKey][e.sub] or ""
+						elseif e.k == "d" then
+							local _, current, selected, order, multi = e.api.KcState()
+							if not multi then return current ~= nil and tostring(current) or "" end
+							local on = {}
+							for _, key in ipairs(order) do if selected[key] then table.insert(on, tostring(key)) end end
+							return on
+						end
+						return nil
+					end
+					local function itemTitle(e)
+						if e.amu then return clean(ui.Tr(e.name))
+						elseif e.k == "s" then return clean(e.inst.Switch.Title.Text)
+						elseif e.k == "r" then return clean(e.inst.Title.Text)
+						elseif e.k == "d" then return clean(ui.Tr((e.api.KcState())))
+						elseif e.k == "t" then return clean(e.inst.TextBox.PlaceholderText)
+						elseif e.k == "l" then return "" end
+						return clean(e.inst.Text)
+					end
+					local function menuData()
+						local out = { v = 1, sid = rc.sid, acc = localPlayer.Name, b = _G.KitcetBuild, t = os.time(), opts = {}, tabs = {} }
+						pcall(function() out.hue, out.sat = cfg.rbc.kchue, cfg.rbc.kcsat end)
+						local optIndex, tabs = {}, {}
+						local function optList(order)
+							local list, sig = {}, {}
+							for _, key in ipairs(order) do
+								local label = ui.Tr(tostring(key))
+								table.insert(list, label ~= tostring(key) and { tostring(key), label } or tostring(key))
+								table.insert(sig, tostring(key))
+							end
+							local s = table.concat(sig, "\31")
+							if not optIndex[s] then table.insert(out.opts, list) optIndex[s] = #out.opts end
+							return optIndex[s]
+						end
+						for fi, f in ipairs(menu.folders) do
+							pcall(function()
+								if not f.tabOn() then return end
+								local tab = tabs[f.tab]
+								if not tab then
+									tab = { n = ui.Tr(f.tab), k = f.tab, d = uiParts.kcTabInfo and uiParts.kcTabInfo[f.tab] or nil, r = uiParts.kcTabRank and uiParts.kcTabRank[f.tab] or 999, f = {} }
+									tabs[f.tab] = tab
+									table.insert(out.tabs, tab)
+								end
+								local fo = { id = fi, n = ui.Tr(f.name), h = f.hid() and 1 or nil, i = {} }
+								for _, e in ipairs(f.items) do
+									pcall(function()
+										if blocked(e) then return end
+										local it = { id = e.id, k = e.k, t = itemTitle(e), v = itemValue(e), h = itemOff(e) and 1 or nil }
+										if e.tip then it.p = clean(ui.Tr(tostring(e.tip))) end
+										if e.k == "r" then it.a, it.z, it.s = e.min, e.max, e.dec and 0.1 or 1 end
+										if e.k == "d" then
+											local _, _, _, order, multi = e.api.KcState()
+											it.o, it.m = optList(order), multi and 1 or nil
+										end
+										if e.k == "t" and e.num then it.num = 1 end
+										table.insert(fo.i, it)
+									end)
+								end
+								if #fo.i > 0 then table.insert(tab.f, fo) end
+							end)
+						end
+						table.sort(out.tabs, function(a, b) return a.r < b.r end)
+						return out
+					end
+					local function sendMenu()
+						local ok, body = pcall(function() return asciiJson(HttpService:JSONEncode(menuData())) end)
+						if not ok then return false, "Không đọc được menu: " .. tostring(body) end
+						return post("M|" .. body)
+					end
+					-- giá trị hiện tại của 1 tab (gọn) + kết quả lệnh vừa làm
+					local function sendValues(tabName, result, extra)
+						local vals, hidden, folders = {}, {}, {}
+						for fi, f in ipairs(menu.folders) do
+							if f.tab == tabName and f.tabOn() then
+								if f.hid() then table.insert(folders, fi) end
+								for _, e in ipairs(f.items) do
+									pcall(function()
+										if blocked(e) then return end
+										local v = itemValue(e)
+										if v ~= nil then vals[tostring(e.id)] = v end
+										if itemOff(e) then table.insert(hidden, e.id) end
+									end)
+								end
+							end
+						end
+						return post("V|" .. asciiJson(HttpService:JSONEncode({ sid = rc.sid, tab = tabName, t = os.time(), v = vals, h = hidden, fh = folders, r = result, d = extra, stop = state.stop == true, farm = cfg.autofarm.enabled == true })))
+					end
+
+					-- Cửa sổ bật lên (Configure Materials, Mutations, Amulet...): mỗi dòng gồm nhiều ô, sửa thẳng vào config như trong game
+					local function modalRows(e)
+						local rows = {}
+						if e.k == "h" then
+							for kx, col in pairs(gameApi:Cache("Honeycomb") or {}) do
+								for ky, bee in pairs(col) do
+									local x, y = tonumber(tostring(kx):match("%d+")), tonumber(tostring(ky):match("%d+"))
+									if x and y and type(bee) == "table" then table.insert(rows, { x = x, y = y, t = tostring(bee.Type), l = bee.Lvl }) end
+								end
+							end
+							return rows
+						end
+						if e.amu then
+							cfg.amulet = cfg.amulet or {}
+							local k3, k4 = e.key .. "3", e.key .. "4"
+							cfg.amulet[k4] = cfg.amulet[k4] or {}
+							cfg.amulet[k3] = cfg.amulet[k3] or "Bronze"
+							if not state.amulets then state.amulets = HttpService:JSONDecode(game:HttpGet(getUrl("amulets.json"))) end
+							if not e.single then
+								local tiers = { "Bronze", "Silver", "Gold", "Diamond" }
+								if e.name ~= "Stick Bug Amulet" then table.insert(tiers, "Supreme") end
+								table.insert(rows, { n = ui.Tr("Amulet Type"), f = { { k = "d", o = tiers, get = function() return cfg.amulet[k3] end, set = function(v)
+									if not table.find(tiers, v) then return end
+									cfg.amulet[k4] = {}
+									cfg.amulet[k3] = v
+								end } } })
+							end
+							local data = state.amulets[e.single and e.name or cfg.amulet[k3] .. " " .. e.name] or {}
+							local function add(i, desc, op, value, resolution, required, chance)
+								local saved = cfg.amulet[k4]["P" .. i] or {}
+								cfg.amulet[k4]["P" .. i] = saved
+								local prefix = string.find(desc, "+Passive:") and "+Passive:" or string.find(desc, "-%d*%%") and "-%" or string.find(desc, "%%") and "+%" or (op == "Mul" and "x" or "+")
+								local name = prefix .. " " .. tostring(string.match(desc, "%s(.+)"))
+								local passive = string.find(name, "Passive") ~= nil
+								local low, high = value[1], value[2] or value[1]
+								local function entry()
+									saved[name] = saved[name] or { false, false, not passive and low or nil }
+									return saved[name]
+								end
+								local fields = { { k = "s", n = "", get = function() return saved[name] and saved[name][1] == true or false end, set = function(v) entry()[1] = v == true end } }
+								if required then table.insert(fields, { k = "s", n = ui.Tr("Required"), get = function() return saved[name] and saved[name][2] == true or false end, set = function(v) entry()[2] = v == true end }) end
+								if not passive and high > low then
+									local step = resolution or 0.01
+									table.insert(fields, { k = "r", n = ui.Tr("Minimum"), a = low, z = high, s = step, get = function() return saved[name] and saved[name][3] or low end, set = function(v)
+										v = tonumber(v)
+										if v then entry()[3] = math.clamp(math.floor(v / step + 0.5) * step, low, high) end
+									end })
+								end
+								table.insert(rows, { n = ui.Tr("Pool ") .. i .. " · " .. ui.Tr(name) .. (chance and (" (" .. chance .. "%)") or ""), f = fields })
+							end
+							for i, pool in ipairs(data) do
+								local function pct(c) return c and c ~= 1 and math.floor(c * 1000) / 10 or nil end
+								if pool.Pool then
+									for _, pe in ipairs(pool.Pool) do
+										local chance = pct(pe.Chance) or (pool.Chance and math.floor(pool.Chance * 1000) / 10) or nil
+										add(i, pe.Desc, pe.Op, pe.Value, pe.Resolution, chance or pool.Select > 1, chance)
+									end
+								else
+									local chance = pct(pool.Chance)
+									add(i, pool.Desc, pool.Op, pool.Value, pool.Resolution, chance and true, chance)
+								end
+							end
+							return rows
+						end
+						local spots = { Materials = { "toys", "materials2" }, ["RBC Materials"] = { "rbc", "materials" }, ["RBC Upgrades"] = { "rbc", "upgrades" }, Mutations = { "hive", "mutas3" }, ["BQs To Buy"] = { "misc", "bqbuyconf" }, ["BQs To Delete"] = { "misc", "bqdelconf" } }
+						local spot = spots[e.kind]
+						if not spot then return rows end
+						if type(cfg[spot[1]][spot[2]]) ~= "table" then cfg[spot[1]][spot[2]] = {} end
+						local store = cfg[spot[1]][spot[2]]
+						for _, name in ipairs(e.names or {}) do
+							local info = e.info and e.info[name]
+							local stinger = name == "Stinger"
+							local function entry()
+								if type(store[name]) ~= "table" then
+									store[name] = e.kind == "Materials" and { false, 15, false, false, false, false, stinger and false or nil }
+										or e.kind == "RBC Materials" and (stinger and { false, 15, {}, {}, false } or { false, 15, {} })
+										or e.kind == "RBC Upgrades" and { false, false, 100, false }
+										or e.kind == "Mutations" and { false, info[2] }
+										or { false, e.kind == "BQs To Delete" and 1 or 0 }
+								end
+								return store[name]
+							end
+							local fields = {}
+							local function sw(idx, label) table.insert(fields, { k = "s", n = label ~= "" and ui.Tr(label) or "", get = function() return store[name] and store[name][idx] and true or false end, set = function(v) entry()[idx] = v == true end }) end
+							local function num(idx, label, low, high, def, step) table.insert(fields, { k = "r", n = ui.Tr(label), a = low, z = high, s = step or 1, get = function() return tonumber(store[name] and store[name][idx]) or def end, set = function(v)
+								v = tonumber(v)
+								if v then v = math.clamp(v, low, high) entry()[idx] = step and math.floor(v / step + 0.5) * step or math.floor(v) end
+							end }) end
+							-- danh sách kiểu loại trừ: config ghi những mục KHÔNG chọn
+							local function many(idx, label, list) table.insert(fields, { k = "d", m = 1, n = ui.Tr(label), o = list, get = function()
+								local on, skip = {}, store[name] and store[name][idx]
+								for _, o in ipairs(list) do if not (type(skip) == "table" and skip[o]) then table.insert(on, o) end end
+								return on
+							end, set = function(v)
+								if type(v) ~= "table" or type(v.list) ~= "table" then return end
+								local en = entry()
+								if type(en[idx]) ~= "table" then en[idx] = {} end
+								for _, c in ipairs(v.list) do if table.find(list, c.o) then en[idx][c.o] = (not c.on) or nil end end
+							end }) end
+							sw(1, "")
+							if e.kind == "Mutations" then num(2, "Minimum", info[2], info[3], info[2], info[2] < 1 and 0.01 or nil)
+							elseif e.kind == "BQs To Buy" then num(2, "Minimum Potential To Buy", 0, 5, 0)
+							elseif e.kind == "BQs To Delete" then sw(3, "Always Delete") num(2, "Minimum Potential To Keep", 1, 5, 1)
+							elseif e.kind == "RBC Upgrades" then sw(2, "Lock Upgrade") num(3, "Maximum Level", 1, 100, 100) many(4, "Rounds To Buy At", ROUNDS)
+							else
+								num(2, "Interval (" .. ((name == "Gumdrops" or stinger or name == "Snowflake") and "secs)" or "mins)"), 1, 60, 15)
+								if e.kind == "RBC Materials" then
+									if stinger then sw(5, "Auto Star Saw") many(4, "Mobs To Use For", MOBS) end
+									many(3, "Rounds To Use At", ROUNDS)
+								else
+									sw(3, "Use After Interval")
+									if stinger then sw(7, "Use Until Star Saw") end
+									sw(4, "Use When Pop Star") sw(5, "Use When Scorching Star") sw(6, "Use When Gummy Star")
+								end
+							end
+							table.insert(rows, { n = ui.Tr(info and info[1] or name), f = fields })
+						end
+						return rows
+					end
+					local function modalData(e)
+						local rows = modalRows(e)
+						if e.k == "h" then return { id = e.id, hive = rows, v = itemValue(e) } end
+						local out = {}
+						for i, row in ipairs(rows) do
+							local fs = {}
+							for j, f in ipairs(row.f) do fs[j] = { k = f.k, n = f.n, a = f.a, z = f.z, s = f.s, o = f.o, m = f.m, v = f.get() } end
+							out[i] = { n = row.n, f = fs }
+						end
+						return { id = e.id, rows = out }
+					end
+					-- chạy việc trong luồng riêng, chờ tối đa vài giây (nút bấm có thể chạy rất lâu)
+					local function runFor(limit, fn, ...)
+						local done, ok, err = false, true, nil
+						local args = table.pack(...)
+						task.spawn(function()
+							ok, err = pcall(fn, table.unpack(args, 1, args.n))
+							done = true
+						end)
+						local t0 = os.clock()
+						while not done and os.clock() - t0 < limit do task.wait(0.1) end
+						return ok, err
+					end
+					local function menuSet(e, v, f)
+						local title = itemTitle(e)
+						if e.k == "s" then
+							local want = v == true
+							if (e.api.Get() == true) ~= want then
+								local ok, err = runFor(3, e.api.KcClick)
+								if not ok then return false, title .. ": lỗi " .. tostring(err) end
+								task.wait(0.2)
+							end
+							if (e.api.Get() == true) ~= want then return false, "Chưa đổi được \"" .. title .. "\"" end
+							return true, (want and "Đã BẬT " or "Đã TẮT ") .. title
+						elseif e.k == "r" then
+							local n = tonumber(v)
+							if not n or n ~= n then return false, "Cần một con số" end
+							local ok, err = runFor(3, e.api.Set, n)
+							if not ok then return false, title .. ": lỗi " .. tostring(err) end
+							return true, title .. " = " .. tostring(itemValue(e))
+						elseif e.k == "d" then
+							local _, _, selected, order, multi = e.api.KcState()
+							if multi and type(v) == "table" and type(v.list) == "table" then
+								local n = 0
+								for _, change in ipairs(v.list) do
+									for _, key in ipairs(order) do
+										if tostring(key) == tostring(change.o) and (selected[key] and true or false) ~= (change.on == true) then
+											local ok, err = runFor(3, e.api.KcPick, key)
+											if not ok then return false, title .. ": lỗi " .. tostring(err) end
+											n = n + 1
+											break
+										end
+									end
+								end
+								return true, title .. ": đã đổi " .. n .. " mục"
+							end
+							local name = tostring(type(v) == "table" and v.o or v)
+							for _, key in ipairs(order) do
+								if tostring(key) == name then
+									if multi and ((selected[key] and true or false) == (type(v) == "table" and v.on == true)) then return true, title .. ": đã đúng sẵn" end
+									local ok, err = runFor(3, e.api.KcPick, key)
+									if not ok then return false, title .. ": lỗi " .. tostring(err) end
+									return true, title .. ": " .. ui.Tr(name) .. (multi and (v.on and " (chọn)" or " (bỏ)") or "")
+								end
+							end
+							return false, "Không còn mục \"" .. name .. "\" trong " .. title
+						elseif e.k == "b" then
+							local ok, err = runFor(2, e.cb)
+							if not ok then return false, title .. ": lỗi " .. tostring(err) end
+							return true, "Đã bấm " .. title
+						elseif e.k == "t" then
+							local text = tostring(v or "")
+							local value = e.num and tonumber(text) or text
+							if e.num and not tonumber(text) then return false, "Ô này cần một con số" end
+							e.inst.TextBox.Text = text
+							local ok, err = runFor(3, e.cb, value)
+							if e.clear then e.inst.TextBox.Text = "" end
+							if not ok then return false, title .. ": lỗi " .. tostring(err) end
+							return true, "Đã nhập vào " .. title
+						elseif e.k == "h" then
+							if not string.match(tostring(v), "^%d+,%d+$") or type(cfg[e.cfgKey]) ~= "table" then return false, "Ô ong không đúng" end
+							cfg[e.cfgKey][e.sub] = v
+							saveConfig()
+							return true, title .. ": ô " .. v
+						elseif e.k == "m" then
+							local row = modalRows(e)[tonumber(f and f[1]) or 0]
+							local field = row and row.f[tonumber(f[2]) or 0]
+							if not field then return false, "Bảng đã đổi, mở lại giúp mình" end
+							field.set(v)
+							saveConfig()
+							return true, "Đã lưu " .. row.n
+						end
+						return false, "Mục này chưa hỗ trợ"
+					end
+					actions.mget = function() local ok = sendMenu() return ok, ok and "Đã gửi menu" or "Chưa gửi được menu", true end
+					actions.mval = function(cmd) return sendValues(tostring(cmd.tab)), "", true end
+					actions.mopen = function(cmd)
+						local e = menu.items[tonumber(cmd.i) or 0]
+						if not e or cmd.sid ~= rc.sid then sendMenu() return false, "Menu vừa đổi, trang đã tải lại", true end
+						local ok, data = pcall(modalData, e)
+						sendValues(e.tab, { id = cmd.id, ok = ok, msg = ok and "" or ("Không mở được bảng: " .. tostring(data)) }, ok and data or nil)
+						return ok, "", true
+					end
+					actions.mset = function(cmd)
+						local e = menu.items[tonumber(cmd.i) or 0]
+						if not e or cmd.sid ~= rc.sid then
+							sendMenu()
+							sendValues("", { id = cmd.id, ok = false, msg = "Menu trong game vừa đổi, trang đã tải lại. Bấm lại giúp mình." })
+							return false, "", true
+						end
+						if blocked(e) then
+							sendValues(e.tab, { id = cmd.id, ok = false, msg = "Mục này chỉ sửa được trong game (để an toàn)" })
+							return false, "", true
+						end
+						local before = os.clock()
+						local okC, ok, msg = pcall(menuSet, e, cmd.v, cmd.f)
+						if not okC then ok, msg = false, "Lỗi: " .. tostring(ok) end
+						task.wait(0.3)
+						local note = state.kcNote
+						if note and note.at >= before then msg = msg .. "\n" .. string.sub(note.text, 1, 300) end
+						local extra = nil
+						if e.k == "m" then local okD, d = pcall(modalData, e) extra = okD and d or nil end
+						sendValues(e.tab, { id = cmd.id, ok = ok == true, msg = clean(msg) }, extra)
+						return ok, msg, true
+					end
 					state.kcRemoteActions = actions
 					state.kcRemotePost = function(body) return post(asciiJson(body)) end
 					local function handle(cmd)
@@ -84776,36 +85192,54 @@ Are you sure you want to enable it?]])
 							reply(cmd and cmd.id, false, "Lệnh \"" .. tostring(cmd and cmd.a) .. "\" chưa hỗ trợ")
 							return
 						end
-						local ok, a, b = pcall(fn, cmd)
-						reply(cmd.id, ok and a, ok and b or ("Lỗi: " .. tostring(a)))
-						logger.log("Điều khiển web:", tostring(cmd.a), ok and a and "OK" or "lỗi")
+						local ok, a, b, sent = pcall(fn, cmd)
+						if not (ok and sent) and not cmd.q then reply(cmd.id, ok and a, ok and b or ("Lỗi: " .. tostring(a))) end
+						if cmd.a == "mset" then logger.log("Điều khiển web:", ok and tostring(b) or ("lỗi " .. tostring(a)))
+						elseif not ok then logger.warn("Điều khiển web:", tostring(cmd.a), "lỗi", tostring(a)) end
 					end
+					-- trả về true nếu đọc được máy chủ; lệnh trùng (gửi lên cả 2 máy chủ) chỉ làm 1 lần
 					local function poll()
-						local since = rc.lastId or "30s"
-						local ok, body = pcall(function() return game:HttpGet(topic("c") .. "/json?poll=1&since=" .. since) end)
-						if not ok or type(body) ~= "string" then return end
-						for line in string.gmatch(body, "[^\n]+") do
+						local host = rc.host
+						local ok, res = pcall(req, { Url = topic("c", host) .. "/json?poll=1&since=" .. (rc.last[host] or (rc.started and "60s" or "30s")), Method = "GET" })
+						if not ok or type(res) ~= "table" or tonumber(res.StatusCode) ~= 200 then
+							rc.host = host % #HOSTS + 1
+							return false
+						end
+						rc.started = true
+						for line in string.gmatch(tostring(res.Body or ""), "[^\n]+") do
 							local okL, ev = pcall(HttpService.JSONDecode, HttpService, line)
 							if okL and type(ev) == "table" and ev.event == "message" and ev.id then
-								rc.lastId = ev.id
+								rc.last[host] = ev.id
 								local okC, cmd = pcall(HttpService.JSONDecode, HttpService, tostring(ev.message))
-								if okC and type(cmd) == "table" then handle(cmd) end
+								if okC and type(cmd) == "table" and cmd.id and not rc.seen[cmd.id] then
+									rc.seen[cmd.id] = true
+									-- lệnh cũ quá 10 phút (kẹt ở máy chủ kia) thì bỏ, khỏi làm trễ
+									local okT, now = pcall(function() return workspace:GetServerTimeNow() end)
+									if okT and tonumber(ev.time) and now - ev.time > 600 then continue end
+									rc.hot = os.clock() + 180
+									if cmd.a == "mset" or cmd.a == "stopset" then handle(cmd) else task.spawn(handle, cmd) end
+								end
 							end
 						end
+						return true
 					end
 
 					if type(cfg.kcremote) ~= "table" then cfg.kcremote = { enabled = false } end
-					local folder = controls.webhook.AddFolder("Điều khiển tổ ong / Beequip từ web", true)
-					folder.AddLabel("Mở trang trên điện thoại/máy khác để xem tổ ong, beequip và điều khiển khi không ngồi máy.\nScript phải đang chạy trong game. Ai có link (mã bí mật) là điều khiển được, đừng gửi link cho người khác.")
+					local folder = controls.webhook.AddFolder("Điều khiển từ web (cả menu)", true)
+					folder.AddLabel("Mở trang trên điện thoại/máy khác: hiện nguyên menu này, bật/tắt và chỉnh được mọi thứ khi không ngồi máy.\nScript phải đang chạy trong game. Ai có link (mã bí mật) là điều khiển được, đừng gửi link cho người khác.")
 					folder.AddSwitch("Bật điều khiển từ web", function(on)
 						if not on then threads:Cancel("kcRemote") return end
 						if not req then ui.Notify("Điều khiển web", "Executor không hỗ trợ gửi web (request)") return end
+						threads:Cancel("kcRemote")
 						threads:Add("kcRemote", function()
-							rc.lastId = nil
-							task.spawn(sendState)
-							while cfg.kcremote.enabled do
-								pcall(poll)
-								task.wait(5)
+							rc.last, rc.started = {}, false
+							local wait = 3
+							task.wait(math.random() * 3) -- nhiều acc chung mạng thì hỏi lệch nhau
+							while cfg and cfg.kcremote.enabled do
+								local ok, good = pcall(poll)
+								-- đang có người dùng trang: 4 giây/lần, rảnh: 15 giây/lần, máy chủ lỗi: thưa dần
+								if ok and good then wait = os.clock() < rc.hot and 4 or 15 else wait = math.min(math.max(wait, 3) * 1.6, 40) end
+								task.wait(wait)
 							end
 						end)
 					end, "kcremote", "enabled")
@@ -84816,7 +85250,7 @@ Are you sure you want to enable it?]])
 					end)
 					folder.AddButton("Đổi mã bí mật (link cũ hết dùng)", function()
 						rc.key = getKey(true)
-						rc.lastId = nil
+						rc.last, rc.started = {}, false
 						ui.Notify("Điều khiển web", "Đã đổi mã. Bấm Copy link để lấy link mới.")
 					end)
 				end local kcOk, kcErr = pcall(kitcetRemoteInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetRemoteInit: " .. tostring(kcErr)) end end
@@ -85475,7 +85909,7 @@ Are you sure you want to enable it?]])
 						table.insert(hist, { db.day.date, math.floor(db.day.honey) })
 						return {
 							hist = hist, goal = opt.goal > 0 and opt.goal or nil,
-							acc = localPlayer.Name, t = os.time(), b = _G.KitcetBuild, farm = cfg.autofarm.enabled == true, stop = state.stop == true,
+							sid = state.kcRemoteSid, acc = localPlayer.Name, t = os.time(), b = _G.KitcetBuild, farm = cfg.autofarm.enabled == true, stop = state.stop == true,
 							field = cfg.autofarm.field1, at = fieldNow(), honey = math.floor(localPlayer.CoreStats.Honey.Value), rate = math.floor(honeyRate()),
 							day = math.floor(db.day.honey), nxt = near and os.clock() - near.at < 300 and near.item or nil, fields = fields, rank = rank,
 						}
