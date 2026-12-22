@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b123" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b124" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -108,6 +108,25 @@ if _G.loading then
 end
 _G.loading = true
 _G.KitcetLoadThread = coroutine.running()
+_G.KitcetBuilt, _G.KitcetChecking = false, false
+-- KIT_CET: lưới an toàn. Bản này chết giữa lúc tải (menu trống) thì tự tải bản giao diện cũ, người dùng vẫn chơi được
+task.spawn(function()
+	local main = _G.KitcetLoadThread
+	repeat task.wait(0.5) until coroutine.status(main) == "dead" or _G.KitcetLoadThread ~= main
+	if _G.KitcetLoadThread ~= main or _G.KitcetBuilt or _G.KitcetChecking then return end -- dựng xong rồi, hoặc dừng vì bước kiểm tra acc / executor
+	if not _G.loading and not _G.atlas then return end -- người dùng tự đóng menu
+	warn("[KIT_CET] giao diện mới bị lỗi lúc tải, đang mở giao diện cũ")
+	pcall(function()
+		game:GetService("StarterGui"):SetCore("SendNotification", { Title = "KIT CET", Text = "Giao diện mới bị lỗi, đang mở giao diện cũ", Duration = 8 })
+	end)
+	for try = 1, 4 do
+		local ok, src = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_cu.lua") end)
+		local run = ok and type(src) == "string" and #src > 1000 and loadstring(src)
+		if run then run() return end
+		task.wait(2 * try)
+	end
+	warn("[KIT_CET] không tải được giao diện cũ (mạng yếu hoặc GitHub bận)")
+end)
 if not getthreadidentity or getthreadidentity()<8 then return(cloneref and cloneref(game:GetService("StarterGui")) or game:GetService("StarterGui")):SetCore("SendNotification",{Title="Warning",Text="Your executor is not supported.",Duration=10})end
 
 
@@ -4968,7 +4987,7 @@ end))
 			if on and not S.mini then
 				local u, color = S.sceneU or S.headH / 148, hex(d[8])
 				local heights = { 40, 58, 46, 66, 44, 60, 50, 70, 48 }
-				local at = S.stage and { 0.23, 0.31, 0.385, 0.46, 0.54, 0.61, 0.69, 0.76, 0.84, 0.905, 0.965 } or { 0.47, 0.53, 0.58, 0.64, 0.71, 0.77, 0.83, 0.89, 0.95 }
+				local at = S.stage and { 0.23, 0.31, 0.385, 0.46, 0.54, 0.61, 0.69, 0.76, 0.83, 0.885, 0.93 } or { 0.47, 0.53, 0.58, 0.64, 0.71, 0.77, 0.83, 0.89, 0.95 }
 				for i, x in ipairs(at) do kinds[d[1]](color, x, heights[(i - 1) % 9 + 1], u, i, d) end
 				if night then for _, o in ipairs(props:GetChildren()) do o.BackgroundColor3 = mix(o.BackgroundColor3, NIGHT, 0.45) end end
 			end
@@ -5223,7 +5242,7 @@ end))
 		S.popIn = function() -- các ô nở ra lần lượt, hũ mật rơi xuống sau
 			if not S.stage then return end
 			for _, cell in ipairs(S.cells) do
-				cell.scale.Scale = 0
+				cell.scale.Scale = 0.05
 				TweenService:Create(cell.scale, TweenInfo.new(0.38, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.04 * (cell.col + cell.row)), { Scale = 1 }):Play()
 			end
 			jarScale.Scale = 0.6
@@ -78037,6 +78056,7 @@ while not (not (setupAttempts < 5) or not (not pcall(gameApi.SetupSecureCall) or
 	setupAttempts += 1
 end
 
+_G.KitcetChecking = true
 if setupAttempts == 5 then
 	local StarterGui = getService("StarterGui")
 	return StarterGui:SetCore("SendNotification", { Title = "Warning", Text = "Your executor is not supported.", Duration = 10 })
@@ -78244,6 +78264,7 @@ do
 			end
 
 			_G.loading = nil
+			_G.KitcetChecking = false
 			if (cfg.combat.vicioushop or (cfg.vicscout and cfg.vicscout.role == "Scout") or (cfg.sproutscout and cfg.sproutscout.role == "Scout")) and not localPlayer:FindFirstChild("Honeycomb") then
 				logger.log("Vicious Hop / Scout: hoãn mở tổ, kiểm tra Vicious Bee trước")
 				-- Chưa mở tổ thì state.bees còn nil: đọc số ong từ các cổng (không cần tổ) để khỏi lỗi so sánh nil
@@ -89650,6 +89671,7 @@ do
 end
 
 			configStore.ready=true
+			_G.KitcetBuilt=true
 			saveConfig()
 			configStore:StartAutoSave()
 
