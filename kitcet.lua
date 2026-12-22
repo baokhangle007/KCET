@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b125" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b126" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -4444,13 +4444,13 @@ end))
 			if customImage then
 				applyButtonImage(customImage)
 			else
-				-- KIT_CET: mặc định dùng hình mèo (giống tab Home), tải 1 lần từ GitHub rồi lưu trong máy
+				-- KIT_CET: mặc định dùng hình con ong, tải 1 lần từ GitHub rồi lưu trong máy
 				task.spawn(function()
 					pcall(function()
 						if not (getcustomasset and isfile and writefile) then return end
-						local fn = "kitcet_home_default2.png"
+						local fn = "atlas_bee1.png"
 						if not isfile(fn) then
-							local data = game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png")
+							local data = game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/bee_icon.png")
 							if type(data) == "string" and string.sub(data, 2, 4) == "PNG" then writefile(fn, data) end
 						end
 						if isfile(fn) then applyButtonImage(getcustomasset(fn)) end
@@ -4495,9 +4495,9 @@ end))
 				clone.BackgroundTransparency = 1
 				local logo = Instance.new("ImageLabel")
 				logo.Name = "KcLogo"
-				logo.BackgroundColor3 = Color3.fromRGB(201, 180, 154)
+				logo.BackgroundTransparency = 1
 				logo.BorderSizePixel = 0
-				logo.ScaleType = Enum.ScaleType.Crop
+				logo.ScaleType = Enum.ScaleType.Fit
 				logo.Size = UDim2.new(0, 26, 0, 26)
 				logo.Position = UDim2.new(0, 10, 0.5, -13)
 				logo:SetAttribute("AtlasPreserveBeeColors", true)
@@ -4508,9 +4508,9 @@ end))
 				task.spawn(function()
 					pcall(function()
 						if not (getcustomasset and isfile and writefile) then return end
-						local fn = "kitcet_home_default2.png"
+						local fn = "atlas_bee1.png"
 						if not isfile(fn) then
-							local data = game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png")
+							local data = game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/bee_icon.png")
 							if type(data) == "string" and string.sub(data, 2, 4) == "PNG" then writefile(fn, data) end
 						end
 						if isfile(fn) then logo.Image = getcustomasset(fn) end
@@ -5702,7 +5702,7 @@ end))
 			sun.Position = UDim2.new(1, S.stage and S.tall and -352 or S.tall and -264 or -(wide and 330 or 236), 0, 20 * u)
 			-- chữ
 			local top = S.mini and 11 or S.tall and 13 or 7
-			if logo then logo.Size = UDim2.new(0, 22, 0, 22) logo.Position = UDim2.new(0, S.pad, 0, top) end
+			if logo then logo.Size = UDim2.new(0, 34, 0, 34) logo.Position = UDim2.new(0, S.pad - 8, 0, top - 6) end
 			brand.Position, brand.Size = UDim2.new(0, S.pad + 30, 0, top), UDim2.new(0, 104, 0, 22)
 			status.Position, status.Size = UDim2.new(0, S.pad + 138, 0, top), UDim2.new(0, 200, 0, 22)
 			S.nameY, S.nameH = S.tall and 54 or S.headH >= 88 and 32 or 28, S.tall and 34 or 25
@@ -47953,7 +47953,7 @@ do
 			Headers = { ["Content-Type"] = "application/json" },
 			Body = HttpService:JSONEncode({
 				username = "Atlas Premium",
-				avatar_url = "https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png",
+				avatar_url = "https://raw.githubusercontent.com/baokhangle007/KCET/main/bee.png",
 				embeds = {
 					{
 						title = title,
@@ -48038,7 +48038,7 @@ do
 
 		-- KIT_CET: không gửi số liệu qua máy chủ Atlas nữa, gửi thẳng về webhook của bạn
 
-		local message = { username = "Atlas Premium", avatar_url = "https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png", webhook = cfg.webhook.url }
+		local message = { username = "Atlas Premium", avatar_url = "https://raw.githubusercontent.com/baokhangle007/KCET/main/bee.png", webhook = cfg.webhook.url }
 		local embeds = {}
 		local embed = {}
 		local fields = {}
@@ -48055,7 +48055,7 @@ do
 		embed.title = (isTest and "🧪 Thử webhook" or "🐝 Báo cáo farm") .. " • " .. localPlayer.Name
 		embed.description = (state.stop and "■ Đã dừng" or (cfg.autofarm.enabled and "● Đang farm" or "● Đang nghỉ")) .. (statsPayload.honeypersec ~= "" and ("  •  " .. tostring(statsPayload.honeypersec)) or "")
 		embed.color = state.stop and 0xE05561 or (cfg.autofarm.enabled and 0x3FC07A or 0x5B8CFF)
-		embed.thumbnail = { url = "https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png" }
+		embed.thumbnail = { url = "https://raw.githubusercontent.com/baokhangle007/KCET/main/bee.png" }
 		embed.timestamp = DateTime.now():ToIsoDate()
 		embed.footer = { text = "Atlas Premium " .. tostring(_G.KitcetVersion or "") .. (identifyexecutor_ and (" • " .. identifyexecutor_) or "") }
 		embeds[1] = embed
@@ -77757,9 +77757,9 @@ end
 			if not src and getcustomasset and writefile and isfile then
 				-- hình mặc định của KIT_CET (tải 1 lần từ GitHub rồi lưu trên máy)
 				pcall(function()
-					local fn = "kitcet_home_default2.png"
+					local fn = "atlas_bee1.png"
 					if not isfile(fn) then
-						local data = game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png")
+						local data = game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/bee_icon.png")
 						if type(data) == "string" and string.sub(data, 2, 4) == "PNG" then writefile(fn, data) end
 					end
 					if isfile(fn) then src = getcustomasset(fn) end
