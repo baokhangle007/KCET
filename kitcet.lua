@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b124" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b125" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -56,7 +56,7 @@ end
 
 -- Apply branding before the startup guard, including an already-running window.
 do
-	local titleText = "KIT CET" .. (_G.KitcetModernUI == false and " (giao diện cũ)" or "")
+	local titleText = "Atlas Premium" .. (_G.KitcetModernUI == false and " (giao diện cũ)" or "")
 	local connections = _G.AtlasTitleConnections
 	if type(connections) == "table" then
 		for _, connection in pairs(connections) do
@@ -117,7 +117,7 @@ task.spawn(function()
 	if not _G.loading and not _G.atlas then return end -- người dùng tự đóng menu
 	warn("[KIT_CET] giao diện mới bị lỗi lúc tải, đang mở giao diện cũ")
 	pcall(function()
-		game:GetService("StarterGui"):SetCore("SendNotification", { Title = "KIT CET", Text = "Giao diện mới bị lỗi, đang mở giao diện cũ", Duration = 8 })
+		game:GetService("StarterGui"):SetCore("SendNotification", { Title = "Atlas Premium", Text = "Giao diện mới bị lỗi, đang mở giao diện cũ", Duration = 8 })
 	end)
 	for try = 1, 4 do
 		local ok, src = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_cu.lua") end)
@@ -2085,7 +2085,7 @@ do
 		["Apply Higher Level To Selected Types"] = "Áp dụng cấp cao hơn cho loại đã chọn",
 		["At destination: "] = "Đã tới đích: ",
 		["Atlas Console"] = "Bảng điều khiển Atlas",
-		["KIT_CET"] = "KIT_CET",
+		["KIT_CET"] = "Atlas Premium",
 		["Attach a locally rendered PNG of rare materials gained/used per active RBC hour. No treats or royal jelly."] = "Đính kèm ảnh PNG vẽ tại máy về vật phẩm hiếm nhận/dùng mỗi giờ RBC. Không tính Treat hay Royal Jelly.",
 		["Auto Activate"] = "Tự động kích hoạt",
 		["Auto Ant Amulet"] = "Tự lấy Ant Amulet",
@@ -3509,7 +3509,7 @@ connections:Add("stopdrag", UserInputService.InputEnded:Connect(function(n)
 	end
 end))
 
-	local title = "KIT CET"
+	local title = "Atlas Premium"
 	_G.KitcetCtl = {} -- KIT_CET: sổ đăng ký mọi công tắc/thanh trượt/dropdown cho điều khiển từ xa
 	local uicolor = _G.uicolor and _G.uicolor or Color3.fromRGB(204, 122, 31)
 	local isDesktop
@@ -4489,7 +4489,7 @@ end))
 	do
 		local clone = uiParts.bar:Clone()
 		local indicator = clone.Indicator
-		clone.Title.Text = "KIT CET"
+		clone.Title.Text = "Atlas Premium"
 		if _G.KitcetModernUI then
 			pcall(function()
 				clone.BackgroundTransparency = 1
@@ -5703,8 +5703,8 @@ end))
 			-- chữ
 			local top = S.mini and 11 or S.tall and 13 or 7
 			if logo then logo.Size = UDim2.new(0, 22, 0, 22) logo.Position = UDim2.new(0, S.pad, 0, top) end
-			brand.Position, brand.Size = UDim2.new(0, S.pad + 30, 0, top), UDim2.new(0, 56, 0, 22)
-			status.Position, status.Size = UDim2.new(0, S.pad + 92, 0, top), UDim2.new(0, 200, 0, 22)
+			brand.Position, brand.Size = UDim2.new(0, S.pad + 30, 0, top), UDim2.new(0, 104, 0, 22)
+			status.Position, status.Size = UDim2.new(0, S.pad + 138, 0, top), UDim2.new(0, 200, 0, 22)
 			S.nameY, S.nameH = S.tall and 54 or S.headH >= 88 and 32 or 28, S.tall and 34 or 25
 			fieldName.TextSize = S.tall and 28 or wide and 21 or 18
 			arrow.Size = UDim2.new(0, S.tall and 20 or 16, 0, S.tall and 20 or 16)
@@ -10620,7 +10620,7 @@ do
 		for first=1,math.max(1,#rows),14 do
 			local png=self:RenderRareGraph(rows,first,math.min(#rows,first+13))
 			local boundary="AtlasRareGraphBoundary"
-			local payload={username="KIT_CET",embeds={{title="RBC GRAPH - Rares Only",description="Gained vs used per active RBC hour. Observed inventory deltas; excludes treats and royal jelly.",image={url="attachment://rbc-rares.png"}}}}
+			local payload={username="Atlas Premium",embeds={{title="RBC GRAPH - Rares Only",description="Gained vs used per active RBC hour. Observed inventory deltas; excludes treats and royal jelly.",image={url="attachment://rbc-rares.png"}}}}
 			local body="--"..boundary.."\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n"..HttpService:JSONEncode(payload).."\r\n--"..boundary.."\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"rbc-rares.png\"\r\nContent-Type: image/png\r\n\r\n"..png.."\r\n--"..boundary.."--\r\n"
 			httprequest({Method="POST",Url=cfg.webhook.url,Headers={["Content-Type"]="multipart/form-data; boundary="..boundary},Body=body},"Failed to send RBC rare graph:")
 		end
@@ -47952,7 +47952,7 @@ do
 			Url = cfg.webhook.url,
 			Headers = { ["Content-Type"] = "application/json" },
 			Body = HttpService:JSONEncode({
-				username = "KIT CET",
+				username = "Atlas Premium",
 				avatar_url = "https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png",
 				embeds = {
 					{
@@ -47960,7 +47960,7 @@ do
 						description = message,
 						color = 0x5B8CFF,
 						timestamp = DateTime.now():ToIsoDate(),
-						footer = { text = "KIT CET " .. tostring(_G.KitcetVersion or "") .. ((showExecutor and identifyexecutor) and (" • " .. tostring(identifyexecutor())) or "") },
+						footer = { text = "Atlas Premium " .. tostring(_G.KitcetVersion or "") .. ((showExecutor and identifyexecutor) and (" • " .. tostring(identifyexecutor())) or "") },
 					},
 				},
 			}),
@@ -48038,7 +48038,7 @@ do
 
 		-- KIT_CET: không gửi số liệu qua máy chủ Atlas nữa, gửi thẳng về webhook của bạn
 
-		local message = { username = "KIT CET", avatar_url = "https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png", webhook = cfg.webhook.url }
+		local message = { username = "Atlas Premium", avatar_url = "https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png", webhook = cfg.webhook.url }
 		local embeds = {}
 		local embed = {}
 		local fields = {}
@@ -48057,7 +48057,7 @@ do
 		embed.color = state.stop and 0xE05561 or (cfg.autofarm.enabled and 0x3FC07A or 0x5B8CFF)
 		embed.thumbnail = { url = "https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png" }
 		embed.timestamp = DateTime.now():ToIsoDate()
-		embed.footer = { text = "KIT CET " .. tostring(_G.KitcetVersion or "") .. (identifyexecutor_ and (" • " .. identifyexecutor_) or "") }
+		embed.footer = { text = "Atlas Premium " .. tostring(_G.KitcetVersion or "") .. (identifyexecutor_ and (" • " .. identifyexecutor_) or "") }
 		embeds[1] = embed
 		message.embeds = embeds
 		local fields2 = message.embeds[1].fields
@@ -74058,7 +74058,7 @@ do
         end
         if cfg.progression and cfg.progression.targetbuild == "KIT_CET" and (not config.enabled or #config.steps == 0) then
             self.farmField = nil
-            self:Status("KIT_CET route active (forward order)")
+            self:Status("Atlas Premium route active (forward order)")
             return progression.kitcetRoute
         end
         if not config.enabled then
@@ -77945,7 +77945,7 @@ end
 			if state.kcHomeImageApply then state.kcHomeImageApply() end
 			ui.Notify("Hình tab Home", (text and text ~= "") and "Đã đổi hình" or "Dùng lại hình mặc định")
 		end, nil, nil, { Clear = true, Size = 200 })
-		imgFolder.AddLabel("Để trống = hình mặc định KIT_CET. Hoặc bỏ file kitcet_home.png vào thư mục workspace của executor.")
+		imgFolder.AddLabel("Để trống = hình mặc định Atlas Premium. Hoặc bỏ file kitcet_home.png vào thư mục workspace của executor.")
 	end
 	controls["Vietnamese"] = controls.config.AddFolder("Ngôn ngữ (Language)").AddSwitch("Tiếng Việt (Vietnamese)", function(isVi)
 		ui.SetLanguage(isVi and "vi" or "en")
@@ -80312,7 +80312,7 @@ end
 			Progression.AddSwitch("Đủ mật thì mua thẳng món xịn hơn", function() remoteData.time = nil end, "toys", "kcskiptier", { Tooltip = "Bật: nếu đủ mật và nguyên liệu mua món cao hơn cùng loại trong lộ trình thì bỏ qua món thấp, đỡ tốn mật.\nTắt: mua lần lượt từng món." })
 			if cfg.toys.kcsave == nil then cfg.toys.kcsave = true end
 			Progression.AddSwitch("Để dành mật cho món sắp đủ", function() remoteData.time = nil end, "toys", "kcsave", { Tooltip = "Bật: món đứng trước còn thiếu ít mật (khoảng dưới 45 phút farm) thì để dành,\nchỉ mua thêm các món rẻ phía sau.\nTắt: đủ mật món nào mua món đó." })
-			Progression.AddLabel("Lộ trình: Target Build ở tab Progression (KIT_CET / Blue / Custom).")
+			Progression.AddLabel("Lộ trình: Target Build ở tab Progression (Atlas Premium / Blue / Custom).")
 			controls["Next Item"] = Progression.AddLabel("Next item: ?")
 			controls["Hive Slot"] = Progression.AddLabel("Next hive slot: 0?")
 			ui.OnLanguageChange(function()
@@ -80888,7 +80888,7 @@ end
 					if complete and self.openSig == sig and (opt.farm or opt.craft) then
 						local text = p.gear and (opt.pick .. ": đủ nguyên liệu và mật, ra shop mua được rồi.") or ("Đã có đủ " .. short(opt.want) .. " " .. opt.pick .. ".")
 						ui.Notify("Tính đồ để chế", text)
-						if state.kcSendEmbed then task.spawn(function() pcall(state.kcSendEmbed, { title = "🧪 Đủ đồ rồi", description = text, color = 0x34C38F, footer = { text = localPlayer.Name .. " • KIT_CET " .. tostring(_G.KitcetBuild or "") } }) end) end
+						if state.kcSendEmbed then task.spawn(function() pcall(state.kcSendEmbed, { title = "🧪 Đủ đồ rồi", description = text, color = 0x34C38F, footer = { text = localPlayer.Name .. " • Atlas Premium " .. tostring(_G.KitcetBuild or "") } }) end) end
 					end
 					self.openSig = p.ok and not complete and sig or nil
 				end
@@ -81611,7 +81611,7 @@ more accurate dodging]],
 										{ name = "🎁 Drive", value = #changes > 0 and table.concat(changes, ", ") or "không đổi", inline = true },
 										{ name = "📊 Tổng", value = s.runs .. " lượt · TB " .. string.format("%.1f", s.totalRounds / s.runs) .. " round · kỷ lục " .. s.best .. " · TB " .. fmt(s.totalTime / s.runs) .. "/lượt" },
 									},
-									footer = { text = "KIT_CET • Thống kê RBC" },
+									footer = { text = "Atlas Premium • Thống kê RBC" },
 									timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ"),
 								})
 							end
@@ -82621,7 +82621,7 @@ end
 				local Debug = debug_.AddFolder("Debug")
 				local appearance = (controls.kctheme or debug_).AddFolder("Màu giao diện (nâng cao)", true)
 				local function restyle() state.rbcCombat:ApplyTheme() end
-				appearance.AddSwitch("Theme KIT_CET (Nhật thực)", restyle, "rbc", "kitcettheme", { Tooltip = "Nền xám đen, điểm nhấn vàng cam, chỉ viền khung ngoài. Bật \"Outline Boxes and Tabs\" nếu muốn viền từng ô. Tắt theme để dùng màu tự chỉnh bên dưới." })
+				appearance.AddSwitch("Theme Atlas Premium (Nhật thực)", restyle, "rbc", "kitcettheme", { Tooltip = "Nền xám đen, điểm nhấn vàng cam, chỉ viền khung ngoài. Bật \"Outline Boxes and Tabs\" nếu muốn viền từng ô. Tắt theme để dùng màu tự chỉnh bên dưới." })
 				do -- KIT_CET: phóng to/thu nhỏ cả giao diện
 					if tonumber(cfg.rbc.uiscale) == nil then cfg.rbc.uiscale = 100 end
 					local function applyScale()
@@ -82882,7 +82882,7 @@ end
 					-- hình tab Home
 					local homeFolder = themeTab.AddFolder("Hình tab Home", true)
 					pcall(function() homeFolder.SetVisible(false) end)
-					homeFolder.AddLabel("Hình hiện ở đầu tab Home. Để trống = hình mặc định KIT_CET.")
+					homeFolder.AddLabel("Hình hiện ở đầu tab Home. Để trống = hình mặc định Atlas Premium.")
 					homeFolder.AddTextBox("ID / link / tên file hình Home", function(text)
 						cfg.misc.kchomeimg = text or ""
 						pcall(saveConfig)
@@ -82984,7 +82984,7 @@ end
 public server.
 Are you sure you want to enable it?]])
 					end
-				end, "misc", "autorejoin2", { Tooltip = "Bị kick / mất kết nối thì tự vào lại.\nKIT_CET tự chạy lại sau khi vào (nếu bật \"Tự chạy lại sau khi nhảy\" ở tab Hop),\nkhông cần autoexec." })
+				end, "misc", "autorejoin2", { Tooltip = "Bị kick / mất kết nối thì tự vào lại.\nAtlas Premium tự chạy lại sau khi vào (nếu bật \"Tự chạy lại sau khi nhảy\" ở tab Hop),\nkhông cần autoexec." })
 
 				Debug.Toggle(true)
 
@@ -84326,7 +84326,7 @@ Are you sure you want to enable it?]])
 						local changed = 0
 						if altCfg.preset and not altCfg.presetv1 then
 							pcall(applyPreset)
-							if notify then ui.Notify("Auto Alt", "Đã chọn sẵn: lộ trình đồ KIT_CET, Auto Rejoin. Không bật nhiệm vụ nào.") end
+							if notify then ui.Notify("Auto Alt", "Đã chọn sẵn: lộ trình đồ Atlas Premium, Auto Rejoin. Không bật nhiệm vụ nào.") end
 						end
 						local af = cfg.autofarm or {}
 						if (af.field1 == nil or af.field1 == "None" or af.field1 == "") and altCfg.field ~= "None" then
@@ -84379,14 +84379,14 @@ Are you sure you want to enable it?]])
 						task.spawn(apply, true)
 					end)
 					altFolder.AddSwitch("Làm quest", nil, "kcalt", "quest", { Tooltip = "Bật Auto Quest cùng lúc. Tắt nếu chỉ muốn farm và mua đồ." })
-					altFolder.AddSwitch("Tự chọn sẵn đồ", nil, "kcalt", "preset", { Tooltip = "Lần đầu bật chế độ Acc phụ: chọn Target Build = KIT_CET (danh sách đồ bên dưới), bật Auto Rejoin.\nKhông bật nhiệm vụ nào. Chỉ chọn 1 lần, bạn sửa lại vẫn được giữ." })
+					altFolder.AddSwitch("Tự chọn sẵn đồ", nil, "kcalt", "preset", { Tooltip = "Lần đầu bật chế độ Acc phụ: chọn Target Build = Atlas Premium (danh sách đồ bên dưới), bật Auto Rejoin.\nKhông bật nhiệm vụ nào. Chỉ chọn 1 lần, bạn sửa lại vẫn được giữ." })
 					altFolder.AddButton("Chọn lại lộ trình đồ mặc định", function()
 						task.spawn(function()
 							pcall(applyPreset)
-							ui.Notify("Auto Alt", "Đã chọn lại lộ trình đồ KIT_CET.")
+							ui.Notify("Auto Alt", "Đã chọn lại lộ trình đồ Atlas Premium.")
 						end)
 					end)
-					local listFolder = controls.kcalt.AddFolder("Danh sách đồ sẽ mua (lộ trình KIT_CET)", true)
+					local listFolder = controls.kcalt.AddFolder("Danh sách đồ sẽ mua (lộ trình Atlas Premium)", true)
 					do
 						local names = {}
 						for _, item in ipairs(type(remoteData) == "table" and remoteData.kitcetRoute or {}) do
@@ -84474,7 +84474,7 @@ Are you sure you want to enable it?]])
 					end
 
 					local makeFolder = controls.kcalt.AddFolder("Tự tạo danh sách đồ")
-					makeFolder.AddLabel("Tự chọn món + thứ tự mua. Bật \"Dùng danh sách của tôi\" để Progression mua theo danh sách này\n(code, field, bee sự kiện vẫn theo lộ trình KIT_CET).")
+					makeFolder.AddLabel("Tự chọn món + thứ tự mua. Bật \"Dùng danh sách của tôi\" để Progression mua theo danh sách này\n(code, field, bee sự kiện vẫn theo lộ trình Atlas Premium).")
 					makeFolder.AddSwitch("Dùng danh sách của tôi", function() remoteData.time = nil; remoteData.pendingPurchase = nil end, "kcalt", "usemylist")
 					local countLabel = makeFolder.AddLabel("")
 					local rows = {}
@@ -84533,7 +84533,7 @@ Are you sure you want to enable it?]])
 					makeFolder.AddButton("Xoá hết", function()
 						table.clear(altCfg.mylist) pcall(saveConfig) render()
 					end)
-					makeFolder.AddButton("Chép danh sách KIT_CET vào đây", function()
+					makeFolder.AddButton("Chép danh sách Atlas Premium vào đây", function()
 						table.clear(altCfg.mylist)
 						for _, n in ipairs(kitcetPurchases()) do if not table.find(altCfg.mylist, n) then table.insert(altCfg.mylist, n) end end
 						pcall(saveConfig) render()
@@ -85068,7 +85068,7 @@ Are you sure you want to enable it?]])
 				do local function kitcetPresetInit()
 				-- ===== KIT_CET: Preset nhanh =====
 					local function presetNotify(text)
-						pcall(ui.Notify, "KIT_CET", text)
+						pcall(ui.Notify, "Atlas Premium", text)
 						if state.kitcetDcSend then
 							task.spawn(pcall, state.kitcetDcSend, text)
 						end
@@ -85317,7 +85317,7 @@ Are you sure you want to enable it?]])
 					end
 
 					local DC_HELP = table.concat({
-						"**Lệnh KIT_CET** (thêm `!acc <tên Roblox>` phía trước để chỉ ra lệnh cho 1 acc, nhiều acc thì cách nhau bằng dấu phẩy)",
+						"**Lệnh Atlas Premium** (thêm `!acc <tên Roblox>` phía trước để chỉ ra lệnh cho 1 acc, nhiều acc thì cách nhau bằng dấu phẩy)",
 						"`!ping` – acc nào đang online thì trả lời",
 						"`!status` – mật, phấn hoa, field, thời gian chạy",
 						"`!farm on|off` – bật/tắt Autofarm",
@@ -85505,7 +85505,7 @@ Are you sure you want to enable it?]])
 						dcSend("👋 Thoát game")
 						saveConfig()
 						task.wait(1)
-						localPlayer:Kick("KIT_CET: thoát theo lệnh Discord")
+						localPlayer:Kick("Atlas Premium: thoát theo lệnh Discord")
 					end
 
 					-- ===== Lệnh mở rộng: điều khiển mọi thứ từ xa =====
@@ -86019,7 +86019,7 @@ Are you sure you want to enable it?]])
 								return
 							end
 							dc.warned = false
-							local data, err = dcRequest("POST", "/channels/" .. channel .. "/messages", { content = "**[" .. localPlayer.Name .. "]** ✅ KIT_CET kết nối OK", allowed_mentions = { parse = {} } })
+							local data, err = dcRequest("POST", "/channels/" .. channel .. "/messages", { content = "**[" .. localPlayer.Name .. "]** ✅ Atlas Premium kết nối OK", allowed_mentions = { parse = {} } })
 							ui.Notify("Discord Control", data and "Gửi thành công, xem kênh Discord" or ("Lỗi: " .. tostring(err)))
 						end)
 					end, 110)
@@ -86948,7 +86948,7 @@ Are you sure you want to enable it?]])
 						while task.wait(10) do
 							if dirty and writefile then
 								dirty = false
-								pcall(writefile, ERR_FILE, "KIT_CET - " .. localPlayer.Name .. "\n" .. table.concat(errors, "\n"))
+								pcall(writefile, ERR_FILE, "Atlas Premium - " .. localPlayer.Name .. "\n" .. table.concat(errors, "\n"))
 							end
 						end
 					end)
@@ -86956,12 +86956,12 @@ Are you sure you want to enable it?]])
 					local folder = controls.debug.AddFolder("Lỗi & Cập nhật", true)
 					local errLabel = folder.AddLabel("Lỗi đã ghi: 0")
 					folder.AddButton("Copy lỗi", function()
-						if #errors == 0 then return ui.Notify("KIT_CET", "Chưa có lỗi nào") end
+						if #errors == 0 then return ui.Notify("Atlas Premium", "Chưa có lỗi nào") end
 						if setclipboard then
 							setclipboard(table.concat(errors, "\n"))
-							ui.Notify("KIT_CET", "Đã copy " .. #errors .. " lỗi, dán gửi cho người sửa")
+							ui.Notify("Atlas Premium", "Đã copy " .. #errors .. " lỗi, dán gửi cho người sửa")
 						else
-							ui.Notify("KIT_CET", "Mở file " .. ERR_FILE .. " trong thư mục workspace")
+							ui.Notify("Atlas Premium", "Mở file " .. ERR_FILE .. " trong thư mục workspace")
 						end
 					end, 90)
 					folder.AddButton("Xoá lỗi", function()
@@ -87043,7 +87043,7 @@ Are you sure you want to enable it?]])
 							local logs = table.concat(recent, "\n")
 							if #logs > 950 then logs = string.sub(logs, -950) end
 							local embed = {
-								title = "⚠️ KIT CET báo lỗi • " .. localPlayer.Name,
+								title = "⚠️ Atlas Premium báo lỗi • " .. localPlayer.Name,
 								description = table.concat(parts, "\n"),
 								color = 0xE05561,
 								fields = {
@@ -87052,7 +87052,7 @@ Are you sure you want to enable it?]])
 									{ name = "Trạng thái", value = state.stop and "Stop Everything" or (cfg.autofarm and cfg.autofarm.enabled and "Đang farm" or "Đang nghỉ"), inline = true },
 									{ name = "Log gần nhất", value = "```" .. (logs ~= "" and clean(logs) or "(trống)") .. "```" },
 								},
-								footer = { text = "KIT_CET • tắt ở Debug → Lỗi & Cập nhật" },
+								footer = { text = "Atlas Premium • tắt ở Debug → Lỗi & Cập nhật" },
 								timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ"),
 							}
 							table.insert(sentTimes, now)
@@ -87107,8 +87107,8 @@ Are you sure you want to enable it?]])
 						folder.AddSwitch("Chống bay qua bay lại giữa 2 field", nil, "misc", "kcpingpong", { Tooltip = "Nếu bay A → B → A → B trong khoảng 2 phút rưỡi, đứng lại ở field đang đứng 2 phút rồi mới đi tiếp, ghi log và báo về Discord." })
 						folder.AddButton("Gửi thử báo lỗi", function()
 							table.insert(queue, { kind = "Thử", text = "Đây là tin thử của phần tự gửi lỗi.", t = os.date("%H:%M:%S") })
-							if flush(true) then ui.Notify("KIT_CET", "Đã gửi tin thử về Discord")
-							else ui.Notify("KIT_CET", "Chưa gửi được: nhập Webhook URL ở tab Webhook (hoặc bật Discord Control)") end
+							if flush(true) then ui.Notify("Atlas Premium", "Đã gửi tin thử về Discord")
+							else ui.Notify("Atlas Premium", "Chưa gửi được: nhập Webhook URL ở tab Webhook (hoặc bật Discord Control)") end
 						end, 90)
 					end local kcOk2, kcErr2 = pcall(kitcetErrDcInit) if not kcOk2 then warn("[KIT_CET] lỗi khởi tạo kitcetErrDcInit: " .. tostring(kcErr2)) end end
 
@@ -87150,7 +87150,7 @@ Are you sure you want to enable it?]])
 						pcall(function() if delfile and isfile and isfile("kitcet_cache.lua.t") then delfile("kitcet_cache.lua.t") end end)
 						local deadline = os.clock() + 1800
 						while busyNow() and os.clock() < deadline do task.wait(20) end
-						if state.kitcetDcSend then pcall(state.kitcetDcSend, "🔄 Đang tự cập nhật KIT_CET (vào lại server)") end
+						if state.kitcetDcSend then pcall(state.kitcetDcSend, "🔄 Đang tự cập nhật Atlas Premium (vào lại server)") end
 						saveConfig(true)
 						-- tải đúng bản mới theo mã commit (không bị bộ nhớ đệm 5 phút của GitHub trả bản cũ)
 						local q = queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
@@ -87180,8 +87180,8 @@ Are you sure you want to enable it?]])
 							if startSha and sha and sha ~= startSha and not notified then
 								notified = true
 								pcall(function() updLabel.Text = "Có bản mới: " .. string.sub(sha, 1, 7) .. " (chạy lại script)" end)
-								pcall(ui.Notify, "KIT_CET", "Có bản mới trên GitHub, chạy lại script để cập nhật")
-								if state.kitcetDcSend then task.spawn(pcall, state.kitcetDcSend, "🆕 Có bản KIT_CET mới trên GitHub" .. (cfg.kcupdate.auto and ", sẽ tự cập nhật lúc rảnh" or ", chạy lại script để cập nhật")) end
+								pcall(ui.Notify, "Atlas Premium", "Có bản mới trên GitHub, chạy lại script để cập nhật")
+								if state.kitcetDcSend then task.spawn(pcall, state.kitcetDcSend, "🆕 Có bản Atlas Premium mới trên GitHub" .. (cfg.kcupdate.auto and ", sẽ tự cập nhật lúc rảnh" or ", chạy lại script để cập nhật")) end
 								-- bản lưu cũ hết hạn ngay để lần nhảy server sau tải bản mới
 								pcall(function() if delfile and isfile and isfile("kitcet_cache.lua.t") then delfile("kitcet_cache.lua.t") end end)
 								if cfg.kcupdate.auto then task.spawn(applyUpdate, sha) end
@@ -87283,7 +87283,7 @@ Are you sure you want to enable it?]])
 					end
 					local function sendNote(title, text, color)
 						task.spawn(function() pcall(function()
-							if state.kcSendEmbed then state.kcSendEmbed({ title = title, description = text, color = color or 0x4C8DFF, footer = { text = localPlayer.Name .. " • KIT_CET " .. tostring(_G.KitcetBuild or "?") } }) end
+							if state.kcSendEmbed then state.kcSendEmbed({ title = title, description = text, color = color or 0x4C8DFF, footer = { text = localPlayer.Name .. " • Atlas Premium " .. tostring(_G.KitcetBuild or "?") } }) end
 						end) end)
 					end
 
@@ -87577,7 +87577,7 @@ Are you sure you want to enable it?]])
 								{ name = "⚠️ Số lỗi", value = tostring(day.errors or 0), inline = true },
 								{ name = "🏆 Field tốt nhất", value = #lines > 0 and table.concat(lines, "\n") or "chưa đủ dữ liệu" },
 							},
-							footer = { text = "KIT_CET " .. tostring(_G.KitcetBuild or "?") },
+							footer = { text = "Atlas Premium " .. tostring(_G.KitcetBuild or "?") },
 							timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ"),
 						}
 					end
@@ -87726,7 +87726,7 @@ Are you sure you want to enable it?]])
 				local function note(title, text, color)
 					logger.log("Tự cứu:", title, text)
 					task.spawn(function() pcall(function()
-						if state.kcSendEmbed then state.kcSendEmbed({ title = title, description = text, color = color, footer = { text = localPlayer.Name .. " • KIT_CET " .. tostring(_G.KitcetBuild or "?") } }) end
+						if state.kcSendEmbed then state.kcSendEmbed({ title = title, description = text, color = color, footer = { text = localPlayer.Name .. " • Atlas Premium " .. tostring(_G.KitcetBuild or "?") } }) end
 					end) end)
 				end
 				local function busy()
@@ -88964,7 +88964,7 @@ Are you sure you want to enable it?]])
 								{ name = "🌱 Sprout đã farm", value = "**" .. total .. "**" .. (#parts > 0 and (" (" .. table.concat(parts, ", ") .. ")") or "") },
 								{ name = "🎁 Loot", value = loot },
 							},
-							footer = { text = "KIT_CET • Tổng cả phiên • (+) tăng thêm từ lần báo trước" },
+							footer = { text = "Atlas Premium • Tổng cả phiên • (+) tăng thêm từ lần báo trước" },
 							_scout = (rep.scouted or 0) > 0 and { name = "🔎 Scout", value = "Đã dò **" .. fmtN(rep.scouted) .. "** server · thấy " .. fmtN(rep.foundVic or 0) .. " Vicious · " .. fmtN(rep.foundSprout or 0) .. " Sprout" } or nil,
 							timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ"),
 						}, inv
@@ -88979,7 +88979,7 @@ Are you sure you want to enable it?]])
 							ok = httprequest({
 								Method = "POST", Url = cfg.webhook.url,
 								Headers = { ["Content-Type"] = "application/json" },
-								Body = HttpService:JSONEncode({ username = "KIT_CET", embeds = { embed } }),
+								Body = HttpService:JSONEncode({ username = "Atlas Premium", embeds = { embed } }),
 							}, "Báo cáo Hop: gửi webhook lỗi") ~= nil
 						end
 						if not ok and state.kitcetDcEmbed then ok = state.kitcetDcEmbed(embed) end
@@ -88999,8 +88999,8 @@ Are you sure you want to enable it?]])
 							ok = httprequest({
 								Method = "POST", Url = cfg.webhook.url,
 								Headers = { ["Content-Type"] = "application/json" },
-								Body = HttpService:JSONEncode({ username = "KIT_CET", embeds = { embed } }),
-							}, "KIT_CET: gửi webhook lỗi") ~= nil
+								Body = HttpService:JSONEncode({ username = "Atlas Premium", embeds = { embed } }),
+							}, "Atlas Premium: gửi webhook lỗi") ~= nil
 						end
 						if not ok and state.kitcetDcEmbed then ok = state.kitcetDcEmbed(embed) end
 						return ok
@@ -89036,7 +89036,7 @@ Are you sure you want to enable it?]])
 								sent = httprequest({
 									Method = "POST", Url = cfg.webhook.url,
 									Headers = { ["Content-Type"] = "application/json" },
-									Body = HttpService:JSONEncode({ username = "KIT_CET", content = text }),
+									Body = HttpService:JSONEncode({ username = "Atlas Premium", content = text }),
 								}, "Báo món hiếm: gửi webhook lỗi") ~= nil
 							end
 							if not sent and state.kitcetDcPost then pcall(state.kitcetDcPost, text) end
@@ -89138,7 +89138,7 @@ Are you sure you want to enable it?]])
 					pcall(function() if vicFolder.Refresh then vicFolder.Refresh() end end)
 					pcall(function() if sproutFolder.Refresh then sproutFolder.Refresh() end end)
 					if type(cfg.kchop) == "table" then
-						vicFolder.AddSwitch("Tự chạy lại sau khi nhảy", nil, "kchop", "autoreload", { Tooltip = "Mỗi lần nhảy server (Vicious/Sprout Hop, Scout, Main), tự xếp lịch chạy lại KIT_CET.\nCó autoexec rồi cũng không sao: script chỉ chạy 1 bản mỗi server." })
+						vicFolder.AddSwitch("Tự chạy lại sau khi nhảy", nil, "kchop", "autoreload", { Tooltip = "Mỗi lần nhảy server (Vicious/Sprout Hop, Scout, Main), tự xếp lịch chạy lại Atlas Premium.\nCó autoexec rồi cũng không sao: script chỉ chạy 1 bản mỗi server." })
 					end
 
 					-- (KIT_CET: đã bỏ mục "Hop nhiều acc" - Vic Scout / Sprout Scout nằm sẵn ở tab Hop)
@@ -89317,7 +89317,7 @@ Are you sure you want to enable it?]])
 									saveConfig(true)
 									cfg.misc.autorejoin2 = false -- không tự vào lại (chỉ trong bộ nhớ, config vẫn giữ)
 									task.wait(2)
-									localPlayer:Kick("KIT_CET: hết giờ hẹn (" .. stopH .. " giờ)")
+									localPlayer:Kick("Atlas Premium: hết giờ hẹn (" .. stopH .. " giờ)")
 								end
 							end)
 							task.wait(30)

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KIT CET · Điều khiển</title>
+<title>Atlas Premium · Điều khiển</title>
 <style>
 :root{
   --bg:#121417;--panel:#1a1d21;--card:#20242a;--line:#2c3138;--ink:#e8eaed;--muted:#8b929b;
@@ -178,7 +178,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 </head>
 <body>
 <div class="top">
-  <h1>KIT CET · Điều khiển</h1>
+  <h1>Atlas Premium · Điều khiển</h1>
   <span class="pill demo" id="conn">Xem thử · dữ liệu mẫu</span>
   <span class="spacer"></span>
   <span class="sub" id="acc">Acc: (chưa kết nối)</span>
@@ -400,7 +400,7 @@ function renderCards(){
 }
 function renderAll(){renderHive();renderWaxInv();renderDetail();renderCards()}
 
-// ---------- KẾT NỐI THẬT: link dạng .../bq.html#<mã bí mật> (mã lấy từ KIT CET: Webhook → Điều khiển từ web → Copy link) ----------
+// ---------- KẾT NỐI THẬT: link dạng .../bq.html#<mã bí mật> (mã lấy từ Atlas Premium: Webhook → Điều khiển từ web → Copy link) ----------
 const KEY = (location.hash||"").slice(1).replace(/[^a-z0-9]/gi,"");
 const LIVE = KEY.length >= 20;
 // 2 máy chủ trung chuyển: trang gửi lệnh lên cả 2 và nghe cả 2, script trong game dùng cái nào cũng gặp
