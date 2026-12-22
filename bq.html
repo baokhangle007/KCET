@@ -216,7 +216,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   </div>
   <div class="panel full">
     <div class="fhead"><h2>Các acc của tôi</h2><span class="spacer"></span>
-      <button class="btn" id="aRefresh">Cập nhật</button><button class="btn" id="aCopy">Chép cài đặt</button><button class="btn" id="aStop">Dừng tất cả</button><button class="btn" id="aRun">Chạy lại tất cả</button></div>
+      <button class="btn" id="aRefresh">Cập nhật</button><button class="btn" id="aMode">Đổi chế độ</button><button class="btn" id="aCopy">Chép cài đặt</button><button class="btn" id="aStop">Dừng tất cả</button><button class="btn" id="aRun">Chạy lại tất cả</button></div>
     <div class="sub">Mở link của acc nào thì acc đó tự được lưu ở đây (chỉ lưu trên trình duyệt này). Acc khác: dán link rồi bấm Thêm.</div>
     <div class="fctl" style="margin-top:10px"><input class="search" id="aLink" style="margin:0;flex:1 1 240px" placeholder="Dán link điều khiển của acc khác"><button class="btn" id="aAdd">Thêm</button></div>
     <div class="accs" id="accs"></div>
@@ -518,17 +518,18 @@ $("#aAdd").onclick=()=>{const m=$("#aLink").value.trim().match(/(?:#|^)([a-z0-9]
 // ---------- Chép cài đặt: hỏi acc đang mở lấy cài đặt, gửi sang từng acc đã chọn rồi chờ trả lời ----------
 let copyAsk=null, copyBusy=false;
 const newId=()=>Math.random().toString(36).slice(2,10), nap=ms=>new Promise(r=>setTimeout(r,ms));
-function askCopy(tabKey){
-  if(!LIVE)return nap(600).then(()=>({n:12}));
+function askCopy(tabKey){return askAcc({a:"cfgget",...(tabKey?{tab:tabKey}:{})},{n:12})}
+function askAcc(cmd,demo){
+  if(!LIVE)return nap(600).then(()=>demo);
   return new Promise((done,no)=>{
     const id=newId(), end=(fn,v)=>{clearTimeout(t);copyAsk=null;fn(v)}, t=setTimeout(()=>end(no,new Error(NOREPLY)),45000);
-    copyAsk={id,done:d=>end(done,d),fail:m=>end(no,new Error(/chưa hỗ trợ/.test(m)?"Acc này đang chạy bản cũ, chạy lại script để lên bản b115.":m))};
-    putCmd(KEY,{a:"cfgget",id,...(tabKey?{tab:tabKey}:{})}).catch(e=>copyAsk&&copyAsk.fail("Không gửi được lệnh: "+e.message));
+    copyAsk={id,done:d=>end(done,d),fail:m=>end(no,new Error(/chưa hỗ trợ/.test(m)?"Acc này đang chạy bản cũ, chạy lại script để lên bản mới.":m))};
+    putCmd(KEY,{...cmd,id}).catch(e=>copyAsk&&copyAsk.fail("Không gửi được lệnh: "+e.message));
   });
 }
 // gửi 1 lệnh cho nhiều acc; hỏi chung 1 lần cho mọi acc để máy chủ không chặn vì hỏi quá nhiều
 async function runOn(list,cmd,show){
-  if(!LIVE){for(const a of list){await nap(700);show(a,true,cmd.a==="cfgundo"?"Đã trả lại (xem thử)":"Đã chép 12 mục (xem thử)")}return}
+  if(!LIVE){for(const a of list){await nap(700);show(a,true,cmd.a==="cfgundo"?"Đã trả lại (xem thử)":cmd.a==="modeset"?"Chế độ "+cmd.n+": đã bật 6, tắt 3 mục (xem thử)":"Đã chép 12 mục (xem thử)")}return}
   const wait=new Map(), start=Date.now();
   await Promise.all(list.map(async a=>{const id=newId();try{await putCmd(a.k,{...cmd,id});wait.set(id,a);show(a,null,"Đã gửi, chờ acc trả lời...")}catch(e){show(a,false,"Không gửi được: "+e.message)}}));
   while(wait.size&&Date.now()-start<100000){
@@ -537,9 +538,9 @@ async function runOn(list,cmd,show){
     await Promise.allSettled(HOSTS.map(async h=>{const r=await fetch(h+"/"+topics+"/json?poll=1&since=3m");if(!r.ok)return;
       for(const line of (await r.text()).split("\n")){let ev=null;try{ev=JSON.parse(line)}catch(e){continue}
         const m=ev.event==="message"&&!ev.attachment&&readReply(String(ev.message)), a=m&&wait.get(m.id);
-        if(a&&ev.topic==="kc_"+a.k+"_s"){wait.delete(m.id);show(a,m.ok,/chưa hỗ trợ/.test(m.msg)?"Acc này chạy bản cũ, chạy lại script để lên bản b115.":m.msg)}}}));
+        if(a&&ev.topic==="kc_"+a.k+"_s"){wait.delete(m.id);show(a,m.ok,/chưa hỗ trợ/.test(m.msg)?"Acc này chạy bản cũ, chạy lại script để lên bản mới.":m.msg)}}}));
   }
-  for(const a of wait.values())show(a,false,"Không trả lời. Script chưa chạy, chưa bật điều khiển từ web, hoặc còn bản cũ hơn b115.");
+  for(const a of wait.values())show(a,false,"Không trả lời. Script chưa chạy, chưa bật điều khiển từ web, hoặc còn bản cũ.");
 }
 function copyRun(title,list,work){
   const rows=new Map();
@@ -573,6 +574,30 @@ function openCopy(){
   upd();
 }
 $("#mCopy").onclick=$("#aCopy").onclick=openCopy;
+// ---------- Đổi chế độ: lấy danh sách chế độ của acc đang mở, áp cho các acc đã chọn ----------
+async function openMode(){
+  if(copyBusy){toast("Đang làm dở việc trước, đợi chút.",true);return}
+  const me=LIVE?KEY:"demo1", all=ACCS.some(a=>a.k===me)?ACCS:[{k:me,n:"Acc đang mở"},...ACCS];
+  showPick("Đổi chế độ",false,[["Đóng",closePick]]);
+  const note=text=>{const e=el("div","empty",text);$("#pBody").replaceChildren(e);return e};
+  const mine=note("Đang hỏi các chế độ đã lưu (thường dưới 15 giây)..."), open=()=>mine.isConnected&&$("#pick").classList.contains("show");
+  let d; copyBusy=true;
+  try{d=await askAcc({a:"modeget"},{modes:[{n:"Treo đêm",on:14,at:"22:10 21/12"},{n:"Làm quest",on:9,at:"08:30 22/12"}]})}
+  catch(e){if(open())note(e.message);return}
+  finally{copyBusy=false}
+  if(!open())return;
+  if(!Array.isArray(d.modes)||!d.modes.length){note("Acc này chưa lưu chế độ nào. Trong game vào tab Home, mục Chế độ, đặt tên để lưu cài đặt hiện tại.");return}
+  const modes=d.modes, picked=new Set(all.map(a=>a.k)); let mode=null;
+  const send=()=>{const list=all.filter(a=>picked.has(a.k)),m=mode;
+    copyRun("Đang đổi sang "+m.n,list,show=>runOn(list,{a:"modeset",confirm:true,n:m.n,v:m.v},show))};
+  showPick("Đổi chế độ",false,[["Huỷ",closePick],["Đổi",send,"primary"]]);
+  const go=$("#pActs").lastChild, upd=()=>{go.disabled=!mode||!picked.size;go.textContent=!mode?"Chọn chế độ":picked.size?`Đổi ${picked.size} acc`:"Chọn acc"};
+  $("#pBody").replaceChildren(el("h4","","Chế độ"),...modes.map(m=>{const l=el("label"),c=el("input");c.type="radio";c.name="mdw";c.onchange=()=>{mode=m;upd()};l.append(c,el("span","",`${m.n} (${m.on||0} chức năng bật)`));return l}),
+    el("h4","","Áp dụng cho"),...all.map(a=>{const r=el("div","cprow"),l=el("label"),c=el("input");c.type="checkbox";c.checked=true;c.onchange=()=>{c.checked?picked.add(a.k):picked.delete(a.k);upd()};l.append(c,el("span","",a.n));r.append(l);return r}),
+    el("p","sub","Các acc đổi ngay, không phải chạy lại script. Muốn quay lại: trong game vào Home, Chế độ, bấm Hoàn tác. Lưu chế độ mới cũng ở đó."));
+  upd();
+}
+$("#aMode").onclick=openMode;
 function farmCmd(cmd,demo){if(LIVE){sendCmd(cmd);return}demo();renderFarm()}
 $("#fFarm").onclick=()=>farmCmd({a:"farmset",on:!FARM.farm},()=>FARM.farm=!FARM.farm);
 $("#fStop").onclick=()=>farmCmd({a:"stopset",on:!FARM.stop},()=>FARM.stop=!FARM.stop);
@@ -588,7 +613,7 @@ function onMsg(text){
     const m = text.match(/^S\|(\d+)\|(\d+)\|(\d+)\|([\s\S]*)$/); if(!m) return;
     const [_,snap,i,n,data]=m; (parts[snap] ||= {n:+n,got:{}}).got[+i]=data;
     const p=parts[snap]; if (Object.keys(p.got).length===p.n){ let s=""; for(let k=1;k<=p.n;k++) s+=p.got[k]; delete parts[snap]; try{applyState(JSON.parse(s))}catch(e){toast("Dữ liệu lỗi: "+e.message,true)} }
-  } else if (text.startsWith("C|")) {
+  } else if (text.startsWith("C|")||text.startsWith("D|")) {
     try{const d=JSON.parse(text.slice(2));if(copyAsk&&copyAsk.id===d.id)copyAsk.done(d)}catch(e){}
   } else if (text.startsWith("R|")) {
     const r=readReply(text); if(!r) return;

@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b116" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b117" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -32,6 +32,19 @@ _G.KitcetQueueSelf = function()
 	if cfgTable and cfgTable.kchop and cfgTable.kchop.autoreload == false then return end
 	local q = queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
 	if q then pcall(q, _G.KitcetReloadCode("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua")) end
+end
+
+-- KIT_CET b117: chạy lại script ngay trong server; tải hỏng thì thử lại rồi báo, không văng lỗi "attempt to call a nil value"
+_G.KitcetRunAgain = function()
+	for try = 1, 4 do
+		local ok, src = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua") end)
+		local run = ok and type(src) == "string" and #src > 1000 and loadstring(src)
+		if run then run() return true end
+		task.wait(2 * try)
+	end
+	warn("[KIT_CET] không tải được script để chạy lại (mạng yếu hoặc GitHub bận)")
+	pcall(function() if _G.KitcetSay then _G.KitcetSay("Chạy lại script", "Không tải được script từ GitHub, thử lại sau một chút") end end)
+	return false
 end
 
 -- KIT_CET: acc Scout chỉ đi dò, không cần đồ hoạ -> tự bật Super Anti Lag (tắt được bằng cfg.kchop.scoutsuper = false)
@@ -3648,7 +3661,7 @@ end))
 	end
 	uiParts.kcButton = function(btn, keepWidth)
 		if not _G.KitcetModernUI or not btn then return end
-		btn.BackgroundColor3 = Color3.fromRGB(48, 48, 48)
+		btn.BackgroundColor3 = Color3.fromRGB(62, 62, 62)
 		btn.BackgroundTransparency = 0
 		btn.TextColor3 = Color3.fromRGB(246, 241, 228)
 		btn.TextSize = 14
@@ -4755,12 +4768,43 @@ end))
 		local sky = keep(new("Frame", { Name = "Sky", BackgroundColor3 = Color3.new(1, 1, 1) }, clip))
 		round(sky, 18)
 		local skyGrad = new("UIGradient", { Rotation = 90 }, sky)
+		-- đêm trong game thì cảnh cũng đêm: trăng, sao và đom đóm
+		local NIGHT = hex(0x0a1230)
+		local function mix(a, b, k) return Color3.new(a.R + (b.R - a.R) * k, a.G + (b.G - a.G) * k, a.B + (b.B - a.B) * k) end
+		local stars = keep(new("Frame", { Name = "Stars", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0), Visible = false }, clip))
+		local twinkle = {}
+		for i, p in ipairs({ { 0.31, 0.2, 2 }, { 0.36, 0.42, 2 }, { 0.41, 0.12, 3 }, { 0.46, 0.3, 2 }, { 0.51, 0.08, 2 }, { 0.55, 0.36, 2 }, { 0.59, 0.16, 3 }, { 0.64, 0.27, 2 }, { 0.68, 0.07, 2 }, { 0.8, 0.12, 2 }, { 0.84, 0.3, 3 }, { 0.88, 0.09, 2 }, { 0.92, 0.24, 2 }, { 0.97, 0.38, 2 } }) do
+			local star = keep(new("Frame", { Name = "Star", BackgroundColor3 = Color3.fromRGB(235, 240, 255), BackgroundTransparency = 0.25, Position = UDim2.new(p[1], 0, p[2], 0), Size = UDim2.new(0, p[3], 0, p[3]) }, stars))
+			round(star)
+			if i % 3 == 0 then table.insert(twinkle, star) end
+		end
 		local sun = keep(new("Frame", { Name = "Sun", BackgroundColor3 = Color3.fromRGB(255, 243, 196), BackgroundTransparency = 0.1 }, clip))
 		round(sun)
+		local craters = {}
+		for _, p in ipairs({ { 0.24, 0.26, 0.2 }, { 0.56, 0.5, 0.26 }, { 0.3, 0.64, 0.13 } }) do
+			local c = keep(new("Frame", { Name = "Crater", BackgroundColor3 = Color3.fromRGB(196, 206, 224), BackgroundTransparency = 0.35, Position = UDim2.new(p[1], 0, p[2], 0), Size = UDim2.new(p[3], 0, p[3], 0), Visible = false }, sun))
+			round(c)
+			table.insert(craters, c)
+		end
+		local clouds = {}
+		for i, p in ipairs({ { 0.5, 0.1, 1 }, { 0.83, 0.3, 0.8 } }) do
+			local cloud = keep(new("Frame", { Name = "Cloud", BackgroundTransparency = 1, Position = UDim2.new(p[1], 0, p[2], 0), Size = UDim2.new(0, 74 * p[3], 0, 24 * p[3]) }, clip))
+			for _, q in ipairs({ { 0.14, 0, 0.6, 0.3 }, { 0, 0.44, 1, 0.3 } }) do
+				round(keep(new("Frame", { Name = "Puff", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.72, Position = UDim2.new(q[1], 0, q[2], 0), Size = UDim2.new(q[3], 0, q[4], 0) }, cloud)))
+			end
+			clouds[i] = { cloud, p[1], p[2] }
+		end
 		local function hill(name) local h = keep(new("Frame", { Name = name }, clip)) round(h) return h end
 		local hillA, hillB = hill("HillA"), hill("HillB")
 		local props = keep(new("Frame", { Name = "Props", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0) }, clip))
 		local hillC = hill("HillC")
+		local flies = {}
+		for i, p in ipairs({ { 0.45, 0.62 }, { 0.53, 0.5 }, { 0.61, 0.7 }, { 0.7, 0.46 }, { 0.78, 0.6 }, { 0.9, 0.5 } }) do
+			local fly = keep(new("Frame", { Name = "Fly", BackgroundColor3 = Color3.fromRGB(255, 226, 120), BackgroundTransparency = 0.78, Position = UDim2.new(p[1], 0, p[2], 0), Size = UDim2.new(0, 12, 0, 12), Visible = false }, clip))
+			round(fly)
+			round(keep(new("Frame", { Name = "Core", BackgroundColor3 = Color3.fromRGB(255, 240, 170), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 4, 0, 4) }, fly)))
+			flies[i] = { fly, p[1], p[2] }
+		end
 		local shade = keep(new("Frame", { Name = "Shade", BackgroundColor3 = Color3.new(1, 1, 1) }, clip))
 		round(shade, 18)
 		new("UIGradient", {
@@ -4881,11 +4925,22 @@ end))
 			for _, child in ipairs(props:GetChildren()) do child:Destroy() end
 			skyGrad.Color = ColorSequence.new(on and hex(d[4]) or dark(hex(d[7]), 0.7), on and hex(d[5]) or dark(hex(d[7]), 0.7))
 			hillA.BackgroundColor3, hillB.BackgroundColor3, hillC.BackgroundColor3 = hex(d[6]), hex(d[6]), hex(d[7])
+			local night = S.night and on or false
+			if night then
+				skyGrad.Color = ColorSequence.new(mix(hex(d[4]), NIGHT, 0.8), mix(hex(d[5]), NIGHT, 0.62))
+				for _, h in ipairs({ hillA, hillB, hillC }) do h.BackgroundColor3 = mix(h.BackgroundColor3, NIGHT, 0.5) end
+			end
+			sun.BackgroundColor3 = night and Color3.fromRGB(226, 233, 246) or Color3.fromRGB(255, 243, 196)
 			for _, o in ipairs({ sun, hillA, hillB, hillC, props, bee }) do o.Visible = on and not S.mini end
+			stars.Visible = night and not S.mini
+			for _, o in ipairs(craters) do o.Visible = night end
+			for _, o in ipairs(flies) do o[1].Visible = night and not S.mini end
+			for _, o in ipairs(clouds) do o[1].Visible = on and not night and not S.mini end
 			if on and not S.mini then
 				local u, color = S.headH / 148, hex(d[8])
 				local heights = { 40, 58, 46, 66, 44, 60, 50, 70, 48 }
 				for i, x in ipairs({ 0.47, 0.53, 0.58, 0.64, 0.71, 0.77, 0.83, 0.89, 0.95 }) do kinds[d[1]](color, x, heights[i], u, i, d) end
+				if night then for _, o in ipairs(props:GetChildren()) do o.BackgroundColor3 = mix(o.BackgroundColor3, NIGHT, 0.45) end end
 			end
 			for s in pairs(S.sliders) do pcall(S.fitSlider, s) end
 		end
@@ -4902,6 +4957,16 @@ end))
 					TweenService:Create(bee, TweenInfo.new(9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.new(0.68, 0, 0.18, 0) }),
 					TweenService:Create(beeIn, TweenInfo.new(1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.new(0, 0, 0, 7) }),
 				}
+				local function loop(o, sec, goal) table.insert(S.beeTweens, TweenService:Create(o, TweenInfo.new(sec, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), goal)) end
+				if S.night then
+					for i, f in ipairs(flies) do
+						f[1].Position = UDim2.new(f[2], 0, f[3], 0)
+						loop(f[1], 2.6 + i * 0.45, { Position = UDim2.new(f[2], i % 2 == 0 and 18 or -16, f[3], -12 - i), BackgroundTransparency = 0.94 })
+					end
+					for i, star in ipairs(twinkle) do star.BackgroundTransparency = 0.1 loop(star, 1.4 + i * 0.5, { BackgroundTransparency = 0.8 }) end
+				else
+					for i, c in ipairs(clouds) do c[1].Position = UDim2.new(c[2], 0, c[3], 0) loop(c[1], 26 + i * 9, { Position = UDim2.new(c[2] - 0.1, 0, c[3], 0) }) end
+				end
 				for _, t in ipairs(S.beeTweens) do t:Play() end
 			end
 		end
@@ -4920,6 +4985,10 @@ end))
 		local arrow = new("ImageLabel", { Name = "Arrow", BackgroundTransparency = 1, Image = "rbxassetid://10709790948", ImageColor3 = INK, Size = UDim2.new(0, 20, 0, 20), LayoutOrder = 2 }, nameRow)
 		local pick = new("TextButton", { Name = "KcPick", BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, bar)
 		local rate = text({ Name = "KcRate", TextSize = 13, TextColor3 = Color3.fromRGB(226, 228, 222), TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", bar)
+		local bag = keep(new("Frame", { Name = "KcBag", BackgroundColor3 = Color3.fromRGB(11, 22, 20), BackgroundTransparency = 0.45, Visible = false }, bar))
+		round(bag)
+		local bagFill = keep(new("Frame", { Name = "Fill", BackgroundColor3 = HONEY, Size = UDim2.new(0, 0, 1, 0) }, bag))
+		round(bagFill)
 		local function big(name, color, edge, ink, click)
 			local under = keep(new("Frame", { Name = name .. "Edge", BackgroundColor3 = edge }, bar))
 			round(under, 12)
@@ -5071,6 +5140,10 @@ end))
 				tab.btn.BackgroundTransparency = 1
 				tab.secs.Parent = on and not S.finding and ImageLabel or nil
 				if on then
+					if comb.Parent ~= tab.btn then
+						comb.Size = UDim2.new(0, 17, 0, 20)
+						TweenService:Create(comb, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.new(0, 26, 0, 30) }):Play()
+					end
 					comb.Parent = tab.btn
 					comb.Position = UDim2.new(0, S.tabW > 100 and 11.5 or 10.5, 0.5, 0)
 				end
@@ -5089,6 +5162,11 @@ end))
 			sec.label.Size = UDim2.new(1, wide and -34 or -24, 1, 0)
 			sec.btn.Size = UDim2.new(1, -6, 0, long and 46 or (touch or S.tall) and 38 or 34)
 			sec.dot.Position = UDim2.new(1, wide and -18 or -14, 0.5, -4)
+		end
+		S.slide = function(sec) -- nội dung trượt nhẹ vào khi vừa mở
+			if not sec or not sec.card then return end
+			sec.card.Position = UDim2.new(0, 14, 0, 0)
+			TweenService:Create(sec.card, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(0, 0, 0, 0) }):Play()
 		end
 		S.select = function(tab, sec)
 			tab.sel = sec
@@ -5138,10 +5216,40 @@ end))
 			sync()
 			sec.btn.MouseEnter:Connect(function() sec.label.TextColor3 = INK end)
 			sec.btn.MouseLeave:Connect(function() if tab.sel ~= sec then sec.label.TextColor3 = DIM end end)
-			sec.btn.MouseButton1Click:Connect(function() S.select(tab, sec) end)
+			sec.btn.MouseButton1Click:Connect(function()
+				if tab.sel ~= sec then S.slide(sec) end
+				S.select(tab, sec)
+			end)
 			table.insert(tab.list, sec)
 			if not tab.sel then S.select(tab, sec) end
 			return sec
+		end
+		S.lines = function(box) -- vạch mảnh chỉ nằm giữa hai dòng chỉnh liền nhau
+			local job = 0
+			local function draw()
+				local prev = nil
+				for _, row in ipairs(box:GetChildren()) do
+					if row:IsA("GuiObject") and row.Visible then
+						local line = row:FindFirstChild("KcLine")
+						if prev then prev.Visible = line ~= nil end
+						prev = line
+					end
+				end
+				if prev then prev.Visible = false end
+			end
+			local function soon()
+				job += 1
+				local mine = job
+				task.delay(0.1, function() if mine == job then pcall(draw) end end)
+			end
+			box.ChildAdded:Connect(function(row)
+				if row:IsA("GuiObject") then row:GetPropertyChangedSignal("Visible"):Connect(soon) end
+				soon()
+			end)
+		end
+		S.line = function(row)
+			if row:FindFirstChild("KcLine") then return end
+			keep(new("Frame", { Name = "KcLine", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.93, Position = UDim2.new(0, 0, 1, 3), Size = UDim2.new(1, 6, 0, 1), Visible = false }, row))
 		end
 		S.setDot = function(sec, key, on)
 			sec.on[key] = on or nil
@@ -5241,7 +5349,7 @@ end))
 			local r = S.sliders[row]
 			if not r then return end
 			local w = S.mainW
-			local one = w >= 380 and (utf8.len(r.title.Text) or 20) * 7.4 <= w * 0.44
+			local one = w >= 356 and (utf8.len(r.title.Text) or 20) * 7.4 <= w * 0.44
 			row.Size = UDim2.new(1, -6, 0, one and uiParts.kcRowH or 54)
 			r.title.Position = UDim2.new(0, 0, 0, one and 0 or 4)
 			r.title.Size = one and UDim2.new(0.46, 0, 1, 0) or UDim2.new(1, -56, 0, 22)
@@ -5268,7 +5376,7 @@ end))
 				S.tabW = wide and 168 or 48
 				S.secW = wide and 196 or W >= 560 and 156 or 126
 				S.findH = S.tall and 34 or 30
-				S.mainW = W - S.tabW - S.secW - (wide and 38 or 18) - 6
+				S.mainW = W - S.tabW - S.secW - (wide and 38 or 18) - 28
 			end
 			local head = S.mini and 44 or S.headH
 			S.pad = wide and 20 or 12
@@ -5293,7 +5401,9 @@ end))
 			nameRow.Position, nameRow.Size = UDim2.new(0, S.pad, 0, S.nameY), UDim2.new(0, 330, 0, S.nameH)
 			pick.Position, pick.Size = UDim2.new(0, S.pad, 0, S.nameY), UDim2.new(0, wide and 320 or math.max(150, W - 262), 0, S.nameH)
 			rate.Position, rate.Size = UDim2.new(0, S.pad, 0, S.nameY + S.nameH), UDim2.new(0, wide and W * 0.5 or math.max(150, W - 250), 0, 18)
+			bag.Position, bag.Size = UDim2.new(0, S.pad, 0, S.nameY + S.nameH + (S.tall and 22 or 20)), UDim2.new(0, wide and 220 or 150, 0, S.tall and 5 or 4)
 			for _, o in ipairs({ nameRow, pick, rate, farmBtn, farmEdge, stopBtn, stopEdge }) do o.Visible = not S.mini end
+			bag.Visible = S.bag ~= nil and not S.mini and S.headH >= 88
 			-- nút
 			local bh, fw, sw = S.tall and 40 or 34, wide and 106 or 88, wide and 98 or 80
 			local right, by = S.tall and 20 or 52, S.tall and head - bh - 16 or math.floor((head - bh) / 2)
@@ -5349,6 +5459,14 @@ end))
 			status.TextColor3 = stopped and Color3.fromRGB(255, 160, 150) or Color3.fromRGB(214, 216, 210)
 			fieldName.Text = ui.Tr(tostring(at))
 			rate.Text = stopped and "Mọi thứ đang dừng" or (chosen and at ~= chosen and not cfg.misc.farmmultiplefields and "Field bạn chọn: " .. ui.Tr(tostring(chosen)) .. ".  " or "") .. (farm and (S.rateText or "") or "Farm đang tắt")
+			local okBag, part = pcall(function() return localPlayer.CoreStats.Pollen.Value / math.max(1, localPlayer.CoreStats.Capacity.Value) end)
+			S.bag = okBag and type(part) == "number" and part == part and math.clamp(part, 0, 1) or nil
+			bag.Visible = S.bag ~= nil and not S.mini and S.headH >= 88
+			if S.bag then
+				bagFill.BackgroundColor3 = S.bag >= 0.95 and Color3.fromRGB(240, 138, 53) or HONEY
+				if ImageLabel.Visible then TweenService:Create(bagFill, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = UDim2.new(S.bag, 0, 1, 0) }):Play() end
+				if farm and not stopped and S.tabW > 100 then rate.Text = rate.Text .. ", balo " .. math.floor(S.bag * 100) .. "%" end
+			end
 			farmBtn.Text = farm and "Đang farm" or "Bật farm"
 			farmBtn.BackgroundColor3 = farm and HONEY or Color3.fromRGB(44, 50, 48)
 			farmBtn.TextColor3 = farm and COCOA or INK
@@ -5356,7 +5474,9 @@ end))
 			stopBtn.Text = stopped and "Chạy lại" or "Dừng hết"
 			S.farming = farm and not stopped
 			local now = os.clock()
-			local want = tostring(cfg.misc.kcscene ~= false) .. tostring(cfg.misc.kcfieldcolor ~= false) .. tostring(at)
+			local okClock, clock = pcall(uiParts.kcClock or function() return game:GetService("Lighting").ClockTime end)
+			S.night = okClock and type(clock) == "number" and (clock >= 19 or clock <= 5) or false
+			local want = tostring(S.night) .. tostring(cfg.misc.kcscene ~= false) .. tostring(cfg.misc.kcfieldcolor ~= false) .. tostring(at)
 			if want ~= S.drawn and ImageLabel.Visible and (S.force or now - (S.drawnAt or -9) > 3) then
 				S.drawn, S.drawnAt, S.force = want, now, nil
 				local d = scenes[at] or scenes["Pine Tree Forest"]
@@ -5518,6 +5638,7 @@ end))
 					activeTabFrame2 = ScrollingFrame3
 					ScrollingFrame3.Parent = ImageLabel
 				end
+				if kcTab then uiParts.kcShell.slide(kcTab.sel) end
 				uiParts.kcPaintTabs()
 				uiParts.kcShell.tint()
 			end
@@ -5566,9 +5687,14 @@ end))
 			box.AutomaticSize = Enum.AutomaticSize.Y
 			box.Position = UDim2.new(0, 0, 0, isDesktop and 40 or 32)
 			box.Size = UDim2.new(1, 0, 0, 0)
-			box.UIPadding.PaddingTop = UDim.new(0, 0)
-			box.UIPadding.PaddingLeft = UDim.new(0, 0)
-			box.UIPadding.PaddingBottom = UDim.new(0, 14)
+			box.UIPadding.PaddingTop = UDim.new(0, 10)
+			box.UIPadding.PaddingLeft = UDim.new(0, 14)
+			box.UIPadding.PaddingRight = UDim.new(0, 8)
+			box.UIPadding.PaddingBottom = UDim.new(0, 10)
+			box.BackgroundTransparency = 0
+			box.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+			box.UICorner.CornerRadius = UDim.new(0, 16)
+			uiParts.kcShell.lines(box)
 
 			if _G.background then
 				clone4.BackgroundColor3 = color_2
@@ -5682,6 +5808,7 @@ end))
 					switch:GetPropertyChangedSignal("Text"):Connect(function() uiParts.kcSwitchStyle(switch) end)
 					task.defer(uiParts.kcSwitchStyle, switch)
 					uiParts.kcTile(clone5, uiParts.kcRowH)
+					uiParts.kcShell.line(clone5)
 					title2.Position = UDim2.new(0, 0, 0, 0)
 					title2.Size = UDim2.new(1, -62, 1, 0)
 					title2.TextWrapped = true
@@ -5933,11 +6060,12 @@ end))
 				if _G.KitcetModernUI then
 					local shell, rowH = uiParts.kcShell, uiParts.kcRowH
 					clone5.Size = UDim2.new(1, -6, 0, rowH)
+					shell.line(clone5)
 					textButton2.Size = UDim2.new(1, 0, 0, rowH)
 					textButton2.BackgroundTransparency = 1
 					textButton2.TextTransparency = 1
 					local name = shell.text({ Name = "KcName", Size = UDim2.new(0.42, 0, 1, 0), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", textButton2)
-					local chip = shell.new("Frame", { Name = "KcValue", BackgroundColor3 = Color3.fromRGB(48, 48, 48), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.new(0, 100, 0, 34) }, textButton2)
+					local chip = shell.new("Frame", { Name = "KcValue", BackgroundColor3 = Color3.fromRGB(62, 62, 62), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.new(0, 100, 0, 34) }, textButton2)
 					shell.round(chip, 11)
 					local value = shell.text({ Name = "KcText", Position = UDim2.new(0, 13, 0, 0), Size = UDim2.new(1, -42, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", chip)
 					indicator.Parent = chip
@@ -6499,6 +6627,7 @@ end))
 				if _G.KitcetModernUI then
 					local shell = uiParts.kcShell
 					uiParts.kcTile(clone5, uiParts.kcRowH)
+					uiParts.kcShell.line(clone5)
 					title2.TextXAlignment = Enum.TextXAlignment.Left
 					title2.TextWrapped = true
 					title2.TextTruncate = Enum.TextTruncate.AtEnd
@@ -8230,6 +8359,7 @@ end))
 		buildPoolRows()
 	end
 
+	_G.KitcetSay = function(a, b) return ui.Notify(a, b) end
 	ui.Notify = function(text, text2)
 		if ScreenGui:FindFirstChild("Tooltip") then
 			ScreenGui.Tooltip:Destroy()
@@ -8320,6 +8450,26 @@ end))
 					l.TextColor3 = order == 1 and Color3.fromRGB(246, 241, 228) or Color3.fromRGB(206, 205, 197)
 					l.Parent = cardFrame
 				end
+			end
+			local titleLabel = cardFrame:FindFirstChild("Title")
+			if titleLabel then
+				local low = string.lower(dispTitle .. " " .. dispBody)
+				local function has(word) return string.find(low, word, 1, true) ~= nil end
+				local good = has("đã ") or has("Đã ") or has("xong") or has("tốt nhất")
+				local badNews = has("lỗi") or has("error") or has("must ") or (not good and (has("không ") or has("chưa ")))
+				local dot = Instance.new("Frame")
+				dot.Name = "Dot"
+				dot.BorderSizePixel = 0
+				dot.BackgroundColor3 = badNews and Color3.fromRGB(232, 96, 84) or good and Color3.fromRGB(99, 190, 133) or Color3.fromRGB(255, 203, 69)
+				dot.Position = UDim2.new(0, -15, 0, 6)
+				dot.Size = UDim2.new(0, 8, 0, 8)
+				dot.ZIndex = 201
+				dot:SetAttribute("AtlasPreserveBeeColors", true)
+				dot.Parent = titleLabel
+				local dotCorner = Instance.new("UICorner")
+				dotCorner.CornerRadius = UDim.new(1, 0)
+				dotCorner.Parent = dot
+				cardPad.PaddingLeft = UDim.new(0, 28)
 			end
 			TweenService:Create(cardFrame, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(0, 0, 0, 0) }):Play()
 			task.delay(math.clamp(3 + #dispBody / 40, 4, 9), function()
@@ -76615,10 +76765,8 @@ end
 						break
 					end
 				elseif not cfg.planters.optimize and not (not cfg.planters.enabled or cfg.planters.method ~= "Nectar" or not cfg.planters.nectar.farmfield) then
-					local v136, v137, v138
-
-					for _, v139 in v136, v137, v138 do
-						setField(v139.field)
+					for _, planter in ipairs(tracked.planters) do -- KIT_CET b117: bản dịch ngược mất danh sách nên chỗ này luôn lỗi, làm sập Autofarm
+						setField(planter.field)
 						break
 					end
 				end
@@ -77317,7 +77465,7 @@ end
 			local function card(order, caption, source, iconId)
 				local f = Instance.new("Frame")
 				f.LayoutOrder = order
-				f.BackgroundColor3 = Color3.fromRGB(42, 42, 42)
+				f.BackgroundColor3 = Color3.fromRGB(54, 54, 54)
 				f.BorderSizePixel = 0
 				f.Parent = holder
 				local c = Instance.new("UICorner")
@@ -81931,7 +82079,7 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 					else
 						saveConfig()
 						_G.AtlasByBlubRequestedConfig=config2..".json"
-						loadstring(game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua"))()
+						_G.KitcetRunAgain()
 					end
 				end, 86)
 
@@ -81944,7 +82092,7 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 					ui.Notify("Config", "Đã tắt hết, đang chạy lại script…")
 					_G.AtlasByBlubRequestedConfig = state.config .. ".json"
 					task.wait(0.5)
-					loadstring(game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua"))()
+					_G.KitcetRunAgain()
 				end, 170)
 
 				Settings.AddHorizontalAlignment(10)
@@ -82009,7 +82157,7 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 						task.delay(1.5, function()
 							saveConfig()
 							_G.AtlasByBlubRequestedConfig = fileName
-							loadstring(game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua"))()
+							_G.KitcetRunAgain()
 						end)
 						if configStore.importedPlaybookOff then
 							ui.Notify("Config", "Đã tắt Auto Playbook trong config vừa nhập (nó tự bật hết mọi thứ).\nMuốn dùng thì bật lại ở tab Progression.")
@@ -84659,7 +84807,7 @@ Are you sure you want to enable it?]])
 						return ok
 					end
 
-					local function dcRequest(method, path, body)
+					local function dcRequest(method, path, body, try)
 						local token = dcToken()
 						if not token then
 							return nil, "chưa có token bot"
@@ -84685,8 +84833,13 @@ Are you sure you want to enable it?]])
 						if code == 429 then
 							local retry = 2
 							pcall(function() retry = tonumber(HttpService:JSONDecode(res.Body).retry_after) or 2 end)
-							task.wait(math.clamp(retry, 1, 30))
+							task.wait(math.clamp(retry, 0.5, 30))
+							if (try or 1) < 5 then return dcRequest(method, path, body, (try or 1) + 1) end -- gửi lại, không để mất tin
 							return nil, "bị giới hạn tốc độ, thử lại"
+						end
+						if code >= 500 and (try or 1) < 5 then
+							task.wait(2)
+							return dcRequest(method, path, body, (try or 1) + 1)
 						end
 						if code < 200 or code >= 300 then
 							if (code == 401 or code == 403) and not dc.warned then
@@ -84702,14 +84855,32 @@ Are you sure you want to enable it?]])
 						return data
 					end
 
+					-- cắt tin dài thành nhiều tin, ưu tiên cắt ở chỗ xuống dòng, không bao giờ cắt giữa một chữ có dấu
+					local function dcSplit(text, limit)
+						local parts = {}
+						while #text > limit and #parts < 5 do
+							local cut = limit
+							while cut > 1 and (string.byte(text, cut + 1) or 0) >= 128 and (string.byte(text, cut + 1) or 0) < 192 do cut -= 1 end
+							local line = nil
+							for i = cut, math.max(1, cut - 700), -1 do if string.byte(text, i) == 10 then line = i break end end
+							table.insert(parts, string.sub(text, 1, line and line - 1 or cut))
+							text = string.sub(text, (line or cut) + 1)
+						end
+						if #text > limit then
+							local cut = limit
+							while cut > 1 and (string.byte(text, cut + 1) or 0) >= 128 and (string.byte(text, cut + 1) or 0) < 192 do cut -= 1 end
+							text = string.sub(text, 1, cut) .. "…"
+						end
+						if text ~= "" then table.insert(parts, text) end
+						return parts
+					end
+					state.kcDcSplit = dcSplit
 					local function dcSend(text)
 						local channel = tostring(cfg.discordctl.channel or "")
 						if channel == "" then return end
-						text = "**[" .. localPlayer.Name .. "]** " .. tostring(text)
-						if #text > 1900 then
-							text = string.sub(text, 1, 1900) .. "…"
+						for _, part in ipairs(dcSplit(tostring(text), 1850)) do
+							dcRequest("POST", "/channels/" .. channel .. "/messages", { content = "**[" .. localPlayer.Name .. "]** " .. part, allowed_mentions = { parse = {} } })
 						end
-						dcRequest("POST", "/channels/" .. channel .. "/messages", { content = text, allowed_mentions = { parse = {} } })
 					end
 
 					-- Cho các phần khác (Treo máy) gửi tin qua Discord khi đang bật
@@ -84812,7 +84983,7 @@ Are you sure you want to enable it?]])
 					end
 
 					local DC_HELP = table.concat({
-						"**Lệnh KIT_CET** (thêm `!acc <tên Roblox>` phía trước để chỉ ra lệnh cho 1 acc)",
+						"**Lệnh KIT_CET** (thêm `!acc <tên Roblox>` phía trước để chỉ ra lệnh cho 1 acc, nhiều acc thì cách nhau bằng dấu phẩy)",
 						"`!ping` – acc nào đang online thì trả lời",
 						"`!status` – mật, phấn hoa, field, thời gian chạy",
 						"`!farm on|off` – bật/tắt Autofarm",
@@ -84835,7 +85006,9 @@ Are you sure you want to enable it?]])
 						"`!preset dem|thuong` – áp preset Treo đêm / Chơi bình thường",
 						"`!route blue|alt|reset` – đổi route Tiến trình (hoặc dán JSON sau `!route`)",
 						"`!inv` – số bee, Royal Jelly, Ticket, Treat, Stinger…",
+						"`!stop` / `!stop off` – dừng hết mọi thứ / chạy lại",
 						"`!stopall` – tắt Autofarm + Tiến trình",
+						"`!mode` – xem chế độ đã lưu | `!mode <tên>` – đổi sang chế độ đó | `!mode luu <tên>` – lưu cài đặt hiện tại | `!mode undo` – về như trước",
 						"`!scout on|off` (alt) / `!main on|off` (acc chính) – Vic Scout: alt dò Vicious, main nhảy vào đánh",
 						"`!reload` – tải lại script mới nhất từ GitHub",
 						"`!configs` / `!config <tên>` – xem / chuyển config",
@@ -84924,15 +85097,9 @@ Are you sure you want to enable it?]])
 							end
 						end
 						if not found then return dcSend("Không tìm thấy field `" .. wanted .. "`") end
-						cfg.autofarm.field1 = found
-						pcall(function() controls.Field.SetValue(found) end)
-						saveConfig()
-						-- Khởi động lại Autofarm để đi field mới
-						if cfg.autofarm.enabled and controls["Autofarm"] then
-							pcall(controls["Autofarm"].Set, false)
-							task.wait(0.5)
-							pcall(controls["Autofarm"].Set, true)
-						end
+						if not state.kcSetField then return dcSend("Script đang khởi động, thử lại sau") end
+						local okField, why = state.kcSetField(found)
+						if not okField then return dcSend("Không đổi sang **" .. found .. "** được: " .. tostring(why)) end
 						dcSend("🌻 Đã đổi field sang **" .. found .. "**")
 					end
 
@@ -84969,6 +85136,7 @@ Are you sure you want to enable it?]])
 					dcCommands.rejoin = function()
 						dcSend("🔄 Đang vào lại server…")
 						saveConfig()
+						pcall(_G.KitcetQueueSelf)
 						task.wait(1)
 						TeleportService:Teleport(game.PlaceId, localPlayer)
 					end
@@ -84976,6 +85144,7 @@ Are you sure you want to enable it?]])
 					dcCommands.hop = function()
 						dcSend("🔀 Đang đổi server…")
 						saveConfig()
+						pcall(_G.KitcetQueueSelf)
 						task.wait(1)
 						local picked = nil
 						pcall(function()
@@ -85271,6 +85440,11 @@ Are you sure you want to enable it?]])
 						if not ok or type(route) ~= "table" then return dcSend("Route JSON không hợp lệ") end
 						cfg.toys.route = route
 						remoteData.time = nil
+						if cfg.progression and cfg.progression.targetbuild ~= "Custom" then -- build khác Custom thì lộ trình này bị bỏ qua
+							local _, build = dcFindControl("target build")
+							if build and build.KcPick then pcall(build.KcPick, "Custom") end
+							cfg.progression.targetbuild = "Custom"
+						end
 						saveConfig()
 						dcSend("🗺️ Đã nạp route `" .. which:sub(1, 20) .. "`. Bật bằng `!prog on`")
 					end
@@ -85303,13 +85477,12 @@ Are you sure you want to enable it?]])
 						dcSend("⏹️ Đã tắt Autofarm và Tự động Tiến trình")
 					end
 
-					local KITCET_URL = "https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua"
 					dcCommands.reload = function()
 						dcSend("♻️ Đang tải lại script từ GitHub…")
 						saveConfig()
 						task.wait(1)
 						_G.AtlasByBlubRequestedConfig = tostring(state.config) .. ".json"
-						loadstring(game:HttpGet(KITCET_URL))()
+						if not _G.KitcetRunAgain() then dcSend("Không tải được script từ GitHub, bản đang chạy vẫn giữ nguyên") end
 					end
 
 					dcCommands.configs = function()
@@ -85330,8 +85503,32 @@ Are you sure you want to enable it?]])
 						saveConfig()
 						task.wait(1)
 						_G.AtlasByBlubRequestedConfig = n .. ".json"
-						loadstring(game:HttpGet(KITCET_URL))()
+						if not _G.KitcetRunAgain() then dcSend("Không tải được script từ GitHub, bản đang chạy vẫn giữ nguyên") end
 					end
+
+					dcCommands.stop = function(args)
+						local v = args[1] == nil or dcOnOff(args[1])
+						if v == nil then return dcSend("Dùng: `!stop` để dừng hết, `!stop off` để chạy lại") end
+						dcSetSwitch("Stop Everything", v)
+						if (state.stop == true) ~= v then return dcSend("Chưa đổi được, có chức năng khác đang chạy riêng") end
+						dcSend(v and "⏹️ Đã dừng mọi thứ. Gõ `!stop off` để chạy lại" or "▶️ Đã cho chạy lại")
+					end
+					dcCommands.mode = function(args)
+						local modes = state.kcModes
+						if not modes then return dcSend("Script đang khởi động, thử lại sau") end
+						local first = string.lower(args[1] or "")
+						if first == "" then
+							local out = {}
+							for _, m in ipairs(modes.list()) do table.insert(out, "• **" .. m.n .. "** (" .. tostring(m.on or 0) .. " chức năng bật)") end
+							return dcSend(#out > 0 and "Các chế độ đã lưu:\n" .. table.concat(out, "\n") .. "\nDùng: `!mode <tên>`" or "Chưa lưu chế độ nào. Lưu bằng `!mode luu <tên>` hoặc trong tab Home")
+						end
+						local ok, msg
+						if (first == "luu" or first == "lưu" or first == "save") and args[2] then ok, msg = modes.save(table.concat(args, " ", 2))
+						elseif first == "undo" then ok, msg = modes.undo()
+						else ok, msg = modes.use(table.concat(args, " ")) end
+						dcSend((ok and "🎛️ " or "⚠️ ") .. tostring(msg))
+					end
+					dcCommands.chedo = dcCommands.mode
 
 					local function dcHandle(content)
 						content = string.gsub(tostring(content or ""), "^%s+", "")
@@ -85343,15 +85540,16 @@ Are you sure you want to enable it?]])
 						if #words == 0 then return end
 						-- !acc <tên> <lệnh...>: chỉ acc đúng tên mới làm
 						if string.lower(words[1]) == "acc" then
-							local target = string.lower(words[2] or "")
-							if target ~= "all" and target ~= string.lower(localPlayer.Name) and target ~= string.lower(localPlayer.DisplayName) then
-								return
+							local me = false
+							for target in string.gmatch(string.lower(words[2] or ""), "[^,]+") do -- nhiều acc cách nhau bằng dấu phẩy
+								if target == "all" or target == string.lower(localPlayer.Name) or target == string.lower(localPlayer.DisplayName) then me = true end
 							end
+							if not me then return end
 							table.remove(words, 1)
 							table.remove(words, 1)
 							if #words == 0 then return end
 						end
-						local name = string.lower(table.remove(words, 1))
+						local name = string.gsub(string.lower(table.remove(words, 1)), "^!+", "") -- "!acc tên !scout on" cũng nhận
 						local fn = dcCommands[name]
 						if not fn then
 							return dcSend("Không có lệnh `!" .. name .. "`, gõ `!help`")
@@ -86310,6 +86508,7 @@ Are you sure you want to enable it?]])
 						if not okU then state.kcCopying = nil end
 						return okU, msg, sent
 					end
+					state.kcCopyCho, state.kcCopyCam = copyCho, copyCam
 					state.kcRemoteActions = actions
 					state.kcRemotePost = function(body) return post(asciiJson(body)) end
 					local function handle(cmd)
@@ -86723,6 +86922,8 @@ Are you sure you want to enable it?]])
 						return true, "Đã chuyển sang " .. name
 					end
 
+					state.kcSetField = setField
+
 					local function control(name)
 						return controls[name] or (_G.KitcetCtl and _G.KitcetCtl[string.lower(name)] and _G.KitcetCtl[string.lower(name)].api)
 					end
@@ -86870,7 +87071,37 @@ Are you sure you want to enable it?]])
 						ui.Notify("Mục tiêu mật", n > 0 and ("Đã đặt " .. short(n)) or "Đã tắt mục tiêu")
 					end, nil, true, { Clear = true, Size = 200 })
 					todayFolder.AddSwitch("Đạt mục tiêu thì tắt farm", nil, "kcplus", "goalstop")
+					-- biểu đồ mật 7 lần chạy gần nhất
+					local chart = todayFolder.AddLabel("")
+					chart.Name = "KcChart"
+					chart.Text = ""
+					chart.Size = UDim2.new(1, -6, 0, 116)
+					chart.AutomaticSize = Enum.AutomaticSize.None
+					local chartSig = nil
+					local function renderChart()
+						local S = uiParts.kcShell
+						local days = {}
+						for i = math.max(1, #db.history - 5), #db.history do table.insert(days, { d = tostring(db.history[i].d), h = tonumber(db.history[i].h) or 0 }) end
+						table.insert(days, { d = tostring(db.day.date), h = tonumber(db.day.honey) or 0, now = true })
+						local top, sig = 0, {}
+						for _, v in ipairs(days) do top = math.max(top, v.h) table.insert(sig, v.d .. short(v.h)) end
+						sig = table.concat(sig, ";")
+						if sig == chartSig then return end
+						chartSig = sig
+						for _, child in ipairs(chart:GetChildren()) do child:Destroy() end
+						chart.Visible = #days > 1 and top > 0 -- một cột thì chưa so sánh được gì
+						for i, v in ipairs(days) do
+							local cell = S.new("Frame", { Name = "Day", BackgroundTransparency = 1, Position = UDim2.new((i - 1) / 7, 0, 0, 0), Size = UDim2.new(1 / 7, 0, 1, 0) }, chart)
+							local tall = math.max(4, math.floor(74 * v.h / math.max(1, top)))
+							local bar = S.keep(S.new("Frame", { Name = "Bar", BackgroundColor3 = S.HONEY, BackgroundTransparency = v.now and 0 or 0.55, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -20), Size = UDim2.new(0.62, 0, 0, tall) }, cell))
+							S.round(bar, 6)
+							S.text({ Name = "Value", Text = v.h > 0 and short(v.h) or "0", TextSize = 11, TextColor3 = v.now and S.INK or S.DIM, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.new(0, 0, 1, -20 - tall - 17), Size = UDim2.new(1, 0, 0, 15) }, "Bold", cell)
+							local month, day = string.match(v.d, "%-(%d+)%-(%d+)$")
+							S.text({ Name = "Date", Text = v.now and "Nay" or day and day .. "/" .. month or v.d, TextSize = 11, TextColor3 = v.now and S.INK or S.DIM, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.new(0, 0, 1, -16), Size = UDim2.new(1, 0, 0, 15) }, "Bold", cell)
+						end
+					end
 					local function renderToday(honey)
+						renderChart()
 						todayLabel.Text = "Hôm nay: " .. short(db.day.honey) .. " mật trong " .. duration(db.day.run or 0)
 						local prev = db.history[#db.history]
 						yesterdayLabel.Text = prev and ("Lần chạy trước (" .. tostring(prev.d) .. "): " .. short(prev.h)) or "Chưa có số liệu ngày trước"
@@ -86908,59 +87139,58 @@ Are you sure you want to enable it?]])
 					local bestLabel = bestFolder.AddLabel("Đang tắt")
 					bestFolder.AddButton("Thử lại ngay", function() live.trial = nil db.bestAt = 0 end)
 
-					-- HUD
-					local hudGui, hudText, hudFarm, hudStop
-					local function hudClose() if hudGui then pcall(function() hudGui:Destroy() end) end hudGui, hudText, hudFarm, hudStop = nil, nil, nil, nil end
+					-- HUD (b117: cùng kiểu với menu, màu theo field đang farm)
+					local hudGui, hudText, hudFarm, hudStop, hudPaint
+					local function hudClose() if hudGui then pcall(function() hudGui:Destroy() end) end hudGui, hudText, hudFarm, hudStop, hudPaint = nil, nil, nil, nil, nil end
 					local function hudOpen()
 						hudClose()
 						if not _G.atlas then return end
+						local S = uiParts.kcShell
 						hudGui = Instance.new("ScreenGui")
 						hudGui.Name = "KitcetHud"
 						hudGui.ResetOnSpawn = false
 						hudGui.DisplayOrder = 5
-						local frame = Instance.new("Frame")
-						frame.Size = UDim2.fromOffset(210, 112)
-						frame.Position = UDim2.fromOffset(tonumber(opt.hudx) or 12, tonumber(opt.hudy) or 120)
-						frame.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
-						frame.BackgroundTransparency = 0.25
-						frame.BorderSizePixel = 0
-						frame.Active = true
-						frame.Parent = hudGui
-						local corner = Instance.new("UICorner")
-						corner.CornerRadius = UDim.new(0, 8)
-						corner.Parent = frame
-						hudText = Instance.new("TextLabel")
-						hudText.Size = UDim2.new(1, -16, 1, -40)
-						hudText.Position = UDim2.fromOffset(8, 4)
-						hudText.BackgroundTransparency = 1
-						hudText.TextColor3 = Color3.fromRGB(240, 240, 240)
-						hudText.Font = Enum.Font.Gotham
-						hudText.TextSize = 13
-						hudText.TextXAlignment = Enum.TextXAlignment.Left
-						hudText.TextWrapped = true
-						hudText.Text = "Đang đo..."
-						hudText.Parent = frame
-						-- 2 nút bấm nhanh, tiện cho máy cảm ứng
-						local function hudButton(x, click)
-							local b = Instance.new("TextButton")
-							b.Size = UDim2.new(0.5, -12, 0, 26)
-							b.Position = UDim2.new(x, x == 0 and 8 or 4, 1, -32)
-							b.BorderSizePixel = 0
-							b.Font = Enum.Font.GothamMedium
-							b.TextSize = 12
-							b.TextColor3 = Color3.fromRGB(240, 240, 240)
-							b.Parent = frame
-							local bc = Instance.new("UICorner")
-							bc.CornerRadius = UDim.new(0, 7)
-							bc.Parent = b
+						local frame = S.new("Frame", { Name = "Card", Active = true, BackgroundTransparency = 0.06, Position = UDim2.fromOffset(tonumber(opt.hudx) or 12, tonumber(opt.hudy) or 120), Size = UDim2.fromOffset(224, 138) }, hudGui)
+						S.round(frame, 16)
+						local edge = S.new("UIStroke", { Transparency = 0.7, Thickness = 1 }, frame)
+						local dot = S.new("Frame", { Name = "Dot", Position = UDim2.fromOffset(14, 16), Size = UDim2.fromOffset(9, 9) }, frame)
+						S.round(dot)
+						local place = S.text({ Name = "Place", Text = "Đang đo", TextSize = 13, TextColor3 = Color3.fromRGB(214, 216, 210), Position = UDim2.fromOffset(30, 11), Size = UDim2.new(1, -44, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", frame)
+						hudText = S.text({ Name = "Rate", Text = "Đang đo", TextSize = 21, Position = UDim2.fromOffset(14, 29), Size = UDim2.new(1, -28, 0, 26), TextTruncate = Enum.TextTruncate.AtEnd }, "ExtraBold", frame)
+						local sub = S.text({ Name = "Sub", TextSize = 12, TextColor3 = S.DIM, Position = UDim2.fromOffset(14, 55), Size = UDim2.new(1, -28, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd }, "SemiBold", frame)
+						local track = S.new("Frame", { Name = "Bag", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.55, Position = UDim2.fromOffset(14, 77), Size = UDim2.new(1, -28, 0, 6) }, frame)
+						S.round(track)
+						local fill = S.new("Frame", { Name = "Fill", BackgroundColor3 = S.HONEY, Size = UDim2.new(0, 0, 1, 0) }, track)
+						S.round(fill)
+						local function hudButton(name, right, click) -- 2 nút bấm nhanh, tiện cho máy cảm ứng
+							local b = S.new("TextButton", { Name = name, AutoButtonColor = false, TextSize = 13, Position = UDim2.new(right and 0.5 or 0, right and 4 or 14, 1, -44), Size = UDim2.new(0.5, -18, 0, 32) }, frame)
+							S.round(b, 10)
+							S.font(b, "ExtraBold")
 							b.MouseButton1Click:Connect(function() task.spawn(click) end)
 							return b
 						end
-						hudFarm = hudButton(0, function()
-							if state.stop then ui.Notify("HUD", "Đang Stop, bấm Chạy lại trước") return end
+						hudFarm = hudButton("Farm", false, function()
+							if state.stop then ui.Notify("HUD", "Đang dừng hết, bấm Chạy lại trước") return end
 							switch("Autofarm", not cfg.autofarm.enabled)
 						end)
-						hudStop = hudButton(0.5, function() switch("Stop Everything", not state.stop) end)
+						hudStop = hudButton("Stop", true, function() switch("Stop Everything", not state.stop) end)
+						hudPaint = function(d)
+							local h, sat = (_G.uicolor or Color3.fromRGB(60, 120, 90)):ToHSV()
+							frame.BackgroundColor3 = Color3.fromHSV(h, sat * 0.68, 0.13)
+							edge.Color = Color3.fromHSV(h, sat, 0.95)
+							dot.BackgroundColor3 = d.stop and Color3.fromRGB(213, 72, 63) or S.accent or S.HONEY
+							place.Text = d.stop and "Đang dừng hết" or d.at and ui.Tr(d.at) or "Ngoài field"
+							hudText.Text = d.rate > 0 and short(d.rate) .. " mật/giờ" or "Đang đo"
+							sub.Text = d.next and short(d.honey) .. ", sắp mua " .. d.next or "Có " .. short(d.honey) .. " mật, balo " .. math.floor(d.bag * 100) .. "%"
+							fill.Size = UDim2.new(math.clamp(d.bag, 0, 1), 0, 1, 0)
+							fill.BackgroundColor3 = d.bag >= 0.95 and Color3.fromRGB(240, 138, 53) or S.HONEY
+							hudFarm.Text = cfg.autofarm.enabled and "Đang farm" or "Bật farm"
+							hudFarm.BackgroundColor3 = cfg.autofarm.enabled and S.HONEY or Color3.fromHSV(h, sat * 0.5, 0.26)
+							hudFarm.TextColor3 = cfg.autofarm.enabled and S.COCOA or S.INK
+							hudStop.Text = d.stop and "Chạy lại" or "Dừng hết"
+							hudStop.BackgroundColor3 = Color3.fromRGB(213, 72, 63)
+							hudStop.TextColor3 = Color3.new(1, 1, 1)
+						end
 						-- kéo bằng chuột hoặc ngón tay
 						local dragStart, startPos, dragInput
 						frame.InputBegan:Connect(function(i)
@@ -87119,18 +87349,10 @@ Are you sure you want to enable it?]])
 									state.kcDailyTry = now
 									if sendDaily(day) then day.sent = day.date save() end
 								end
-								if hudText then
+								if hudPaint then
 									local near = state.kcProgNear
-									local cap = math.max(1, localPlayer.CoreStats.Capacity.Value)
-									hudText.Text = "Mật: " .. short(honey) .. "  (" .. (honeyRate() > 0 and short(honeyRate()) .. "/giờ" or "đang đo") .. ")\n"
-										.. (state.stop and "Đang DỪNG" or (at or "Ngoài field")) .. "\nBalo: " .. math.floor(pollen / cap * 100) .. "%"
-										.. (cfg.toys.prog and near and now - near.at < 300 and "\nSắp mua: " .. near.item or "")
-								end
-								if hudFarm then
-									hudFarm.Text = cfg.autofarm.enabled and "Farm: BẬT" or "Farm: TẮT"
-									hudFarm.BackgroundColor3 = cfg.autofarm.enabled and Color3.fromRGB(34, 110, 78) or Color3.fromRGB(58, 61, 69)
-									hudStop.Text = state.stop and "Chạy lại" or "Stop"
-									hudStop.BackgroundColor3 = state.stop and Color3.fromRGB(52, 92, 170) or Color3.fromRGB(140, 45, 52)
+									hudPaint({ honey = honey, rate = honeyRate(), at = at, stop = state.stop == true, bag = pollen / math.max(1, localPlayer.CoreStats.Capacity.Value),
+										next = cfg.toys.prog and near and now - near.at < 300 and near.item or nil })
 								end
 								bestLabel.Text = bestStatus
 								if now - uiAt > 5 then uiAt = now renderRank() renderToday(honey) end
@@ -87301,6 +87523,318 @@ Are you sure you want to enable it?]])
 					end
 				end)
 				end local kcOk, kcErr = pcall(kitcetRescueInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetRescueInit: " .. tostring(kcErr)) end end
+				do local function kitcetModeInit()
+				-- ===== KIT_CET b117: Chế độ: chụp lại các chức năng đang bật thành 1 chế độ, bấm 1 nút là đổi cả bộ (menu, web, Discord đều dùng được) =====
+				local S = uiParts.kcShell
+				local FILE = "kitcet_chedo_" .. localPlayer.Name .. ".json"
+				local MAX = 8
+				local db = nil
+				pcall(function() if isfile(FILE) then db = HttpService:JSONDecode(readfile(FILE)) end end)
+				if type(db) ~= "table" then db = {} end
+				if type(db.modes) ~= "table" then db.modes = {} end
+				local function save() return (pcall(function() writefile(FILE, HttpService:JSONEncode(db)) end)) end
+				-- tab chứa cài đặt riêng của máy / của người dùng thì chế độ không đụng vào
+				local BO_TAB = { Home = true, Webhook = true, ["Giao diện"] = true, Config = true, Debug = true, Dev = true, ["Auto Alt (Test)"] = true }
+				-- xoá đồ là không lấy lại được: chế độ không bao giờ tự bật hộ
+				local BO_KHOA = { bqdel2 = true, discardstickers = true, bqdelconf = true }
+
+				local function walk(fn) -- mỗi mục trong menu có lưu vào config: fn(khoá, mục)
+					local seen = {}
+					for _, f in ipairs(uiParts.kcMenu and uiParts.kcMenu.folders or {}) do
+						if not BO_TAB[f.tab] and f.tabOn() then
+							for _, e in ipairs(f.items) do
+								if (e.k == "s" or e.k == "r" or e.k == "d") and e.cs and type(e.t) == "string" and not BO_KHOA[e.ck] then
+									local ok, at = pcall(state.kcCopyCho, e)
+									local spot = ok and at and at[1]
+									if spot and not state.kcCopyCam(spot[1], spot[2], true) then
+										local base = f.tab .. "|" .. f.name .. "|" .. e.t
+										seen[base] = (seen[base] or 0) + 1
+										fn(seen[base] > 1 and base .. "|" .. seen[base] or base, e)
+									end
+								end
+							end
+						end
+					end
+				end
+				local function read(e)
+					if e.k == "s" then return e.api.Get() == true end
+					if e.k == "r" then return tonumber(e.src and e.src[e.key]) end
+					local _, current, selected, order, multi = e.api.KcState()
+					if not multi then return current ~= nil and tostring(current) or nil end
+					local on = {}
+					for _, key in ipairs(order) do if selected[key] then table.insert(on, tostring(key)) end end
+					return on
+				end
+				local function snapshot()
+					local values, count = {}, 0
+					walk(function(key, e)
+						local ok, v = pcall(read, e)
+						if ok and v ~= nil then
+							values[key] = v
+							if v == true then count += 1 end
+						end
+					end)
+					return values, count
+				end
+
+				-- đổi sang bộ giá trị: tắt trước, chỉnh số và lựa chọn, rồi mới bật; Autofarm bật sau cùng
+				local function apply(values)
+					if type(values) ~= "table" then return false, "Chế độ này bị hỏng" end
+					if not configStore.ready or not state.config then return false, "Script đang khởi động, thử lại sau 1 phút" end
+					if state.kcCopying then return false, "Đang chép cài đặt, đợi xong đã" end
+					if state.kcModeBusy then return false, "Đang đổi chế độ dở, đợi chút" end
+					state.kcModeBusy = true
+					local off, set, on, checks = {}, {}, {}, {}
+					local ok, err = pcall(function()
+						walk(function(key, e)
+							local want = values[key]
+							if want == nil then return end
+							local okR, now = pcall(read, e)
+							if not okR then return end
+							if e.k == "s" then
+								if type(want) == "boolean" and now ~= want then
+									local job = function() e.api.KcClick() end
+									if not want then table.insert(off, job) elseif e.cs == "autofarm" and e.ck == "enabled" then on.last = job else table.insert(on, job) end
+									table.insert(checks, { e = e, want = want })
+								end
+							elseif e.k == "r" then
+								if type(want) == "number" and want == want and now ~= want then
+									table.insert(set, function() e.api.Set(want) end)
+									table.insert(checks, { e = e, want = math.clamp(want, e.min, e.max) })
+								end
+							else
+								local _, _, selected, order, multi = e.api.KcState()
+								if multi and type(want) == "table" then
+									local pick = {}
+									for _, name in ipairs(want) do pick[tostring(name)] = true end
+									for _, item in ipairs(order) do
+										if (selected[item] and true or false) ~= (pick[tostring(item)] == true) then table.insert(set, function() e.api.KcPick(item) end) end
+									end
+								elseif not multi and type(want) == "string" and now ~= want then
+									for _, item in ipairs(order) do
+										if tostring(item) == want and not (e.ck == "field1" and not availableFields[want]) then table.insert(set, function() e.api.KcPick(item) end) break end
+									end
+									table.insert(checks, { e = e, want = want })
+								end
+							end
+						end)
+						if on.last then table.insert(on, on.last) end
+						if #off + #set + #on == 0 then return end
+						db.undo = snapshot()
+						configStore.ready = false -- đổi cả loạt rồi mới ghi config 1 lần
+						local n = 0
+						for _, list in ipairs({ off, set, on }) do
+							for _, job in ipairs(list) do
+								task.spawn(pcall, job) -- có nút chạy rất lâu, không chờ
+								n += 1
+								if n % 10 == 0 then task.wait() end
+							end
+						end
+						task.wait(0.3)
+					end)
+					if #off + #set + #on > 0 then
+						configStore.ready = true
+						pcall(saveConfig)
+					end
+					state.kcModeBusy = nil
+					if not ok then return false, "Lỗi khi đổi chế độ: " .. tostring(err) end
+					if #off + #set + #on == 0 then return true, "Cài đặt đã giống sẵn, không cần đổi" end
+					local miss = {}
+					for _, c in ipairs(checks) do
+						local okR, now = pcall(read, c.e)
+						if not okR or now ~= c.want then table.insert(miss, ui.Tr(c.e.t)) end
+					end
+					save()
+					return true, "đã bật " .. #on .. ", tắt " .. #off .. ", chỉnh " .. #set .. " mục"
+						.. (#miss > 0 and (". Chưa đổi được: " .. table.concat(miss, ", ", 1, math.min(#miss, 4)) .. (#miss > 4 and " và " .. (#miss - 4) .. " mục nữa" or "")) or "")
+				end
+
+				local function tidy(name) return (string.gsub(string.gsub(tostring(name or ""), "^%s+", ""), "%s+$", "")) end
+				local function find(name)
+					name = S.plain(tidy(name))
+					for i, m in ipairs(db.modes) do if S.plain(m.n) == name then return m, i end end
+					return nil
+				end
+				local render = function() end
+				local api = {}
+				state.kcModes = api
+				api.list = function() return db.modes end
+				api.save = function(name, values)
+					name = tidy(name)
+					if name == "" then return false, "Chưa đặt tên chế độ" end
+					if (utf8.len(name) or #name) > 24 then return false, "Tên dài quá, tối đa 24 chữ" end
+					local count
+					if values then
+						count = 0
+						for _, v in pairs(values) do if v == true then count += 1 end end
+					else
+						values, count = snapshot()
+					end
+					if next(values) == nil then return false, "Menu chưa sẵn sàng, thử lại sau" end
+					local mode = find(name)
+					if not mode then
+						if #db.modes >= MAX then return false, "Tối đa " .. MAX .. " chế độ, xoá bớt đã" end
+						mode = { n = name }
+						table.insert(db.modes, mode)
+					end
+					mode.v, mode.on, mode.at = values, count, os.date("%H:%M %d/%m")
+					if not save() then return false, "Executor không ghi được tệp" end
+					render()
+					return true, "Đã lưu chế độ " .. mode.n .. " (" .. count .. " chức năng bật)"
+				end
+				api.use = function(name)
+					local mode = find(name)
+					if not mode then return false, "Chưa có chế độ \"" .. tidy(name) .. "\"" end
+					local ok, msg = apply(mode.v)
+					if ok then db.last = mode.n save() render() end
+					return ok, ok and "Chế độ " .. mode.n .. ": " .. msg or msg
+				end
+				api.undo = function()
+					if type(db.undo) ~= "table" then return false, "Chưa đổi chế độ lần nào" end
+					local ok, msg = apply(db.undo)
+					if ok then db.last = nil save() render() end
+					return ok, ok and "Về như trước khi đổi: " .. msg or msg
+				end
+				api.delete = function(name)
+					local mode, i = find(name)
+					if not mode then return false, "Chưa có chế độ \"" .. tidy(name) .. "\"" end
+					table.remove(db.modes, i)
+					if db.last == mode.n then db.last = nil end
+					save()
+					render()
+					return true, "Đã xoá chế độ " .. mode.n
+				end
+
+				-- ===== menu: tab Home > Chế độ =====
+				local folder = controls.home.AddFolder("Chế độ")
+				folder.AddLabel("Chỉnh mọi thứ như bạn muốn rồi đặt tên để lưu lại, ví dụ Treo đêm hoặc Làm quest. Sau đó bấm Dùng là đổi cả bộ.")
+				local function say(ok, msg) ui.Notify("Chế độ", msg) return ok end
+				folder.AddTextBox("Đặt tên để lưu cài đặt hiện tại", function(text)
+					if tidy(text) ~= "" then say(api.save(text)) end
+				end, nil, true, { Clear = true })
+				local holder = folder.AddLabel("")
+				holder.Name = "KcModes"
+				holder.Text = ""
+				S.new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }, holder)
+				local function button(parent, name, text, x, w, main)
+					local b = S.new("TextButton", {
+						Name = name, AutoButtonColor = false, Text = text, TextSize = 13, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, x, 0.5, 0), Size = UDim2.new(0, w, 0, 32),
+						BackgroundColor3 = main and S.HONEY or Color3.fromRGB(76, 76, 76), TextColor3 = main and S.COCOA or S.INK,
+					}, nil)
+					if main then S.keep(b) end
+					b.Parent = parent
+					S.round(b, 10)
+					S.font(b, "ExtraBold")
+					return b
+				end
+				render = function()
+					for _, child in ipairs(holder:GetChildren()) do if child:IsA("GuiObject") then child:Destroy() end end
+					local narrow = S.mainW < 330
+					for i, mode in ipairs(db.modes) do
+						local card = S.new("Frame", { Name = "KcMode", LayoutOrder = i, BackgroundColor3 = Color3.fromRGB(54, 54, 54), Size = UDim2.new(1, 0, 0, narrow and 96 or 56) }, holder)
+						S.round(card, 12)
+						local wide = narrow and -20 or -218
+						S.text({ Name = "KcName", Text = mode.n, TextSize = 15, Position = UDim2.new(0, 12, 0, 8), Size = UDim2.new(1, wide, 0, 20), TextTruncate = Enum.TextTruncate.AtEnd }, "ExtraBold", card)
+						S.text({ Name = "KcSub", Text = tostring(mode.on or 0) .. " chức năng bật" .. (db.last == mode.n and ", vừa dùng" or ""), TextSize = 12, TextColor3 = S.DIM, Position = UDim2.new(0, 12, 0, 29), Size = UDim2.new(1, wide, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd }, "SemiBold", card)
+						local row = S.new("Frame", { Name = "Row", BackgroundTransparency = 1, Position = narrow and UDim2.new(0, 0, 0, 50) or UDim2.new(), Size = narrow and UDim2.new(1, 0, 0, 40) or UDim2.new(1, 0, 1, 0) }, card)
+						button(row, "Use", "Dùng", -10, 62, true).MouseButton1Click:Connect(function() task.spawn(function() say(api.use(mode.n)) end) end)
+						-- lưu đè và xoá phải bấm 2 lần cho khỏi lỡ tay
+						local function twice(b, again, run)
+							local was, armed = b.Text, false
+							b.MouseButton1Click:Connect(function()
+								if armed then run() return end
+								armed, b.Text = true, again
+								task.delay(3, function() armed = false if b.Parent then b.Text = was end end)
+							end)
+						end
+						twice(button(row, "Save", "Lưu lại", -78, 68), "Lưu đè?", function() say(api.save(mode.n)) end)
+						twice(button(row, "Del", "Xoá", -152, 50), "Xoá?", function() say(api.delete(mode.n)) end)
+					end
+					S.tint()
+				end
+				folder.AddButton("Hoàn tác lần đổi gần nhất", function() say(api.undo()) end)
+				render()
+
+				-- ===== menu: tab Home > Đang bật =====
+				local onFolder = controls.home.AddFolder("Đang bật")
+				local onLabel = onFolder.AddLabel("Đang xem...")
+				local onHolder = onFolder.AddLabel("")
+				onHolder.Name = "KcOn"
+				onHolder.Text = ""
+				S.new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 8) }, onHolder)
+				local lastSig = nil
+				state.kcOnList = function()
+					local tabs, order, total = {}, {}, 0
+					for _, f in ipairs(uiParts.kcMenu and uiParts.kcMenu.folders or {}) do
+						if not BO_TAB[f.tab] and f.tabOn() and not f.hid() then
+							for _, e in ipairs(f.items) do
+								if e.k == "s" and e.cs and e.inst and e.inst.Visible and e.api.Get() == true then
+									if not tabs[f.tab] then tabs[f.tab] = { tab = f.tab, sec = f.kcSec, names = {} } table.insert(order, tabs[f.tab]) end
+									table.insert(tabs[f.tab].names, ui.Tr(e.t))
+									total += 1
+								end
+							end
+						end
+					end
+					return order, total
+				end
+				local function renderOn()
+					local list, total = state.kcOnList()
+					local sig = {}
+					for _, t in ipairs(list) do table.insert(sig, t.tab .. ":" .. table.concat(t.names, ",")) end
+					sig = table.concat(sig, ";")
+					if sig == lastSig then return end
+					lastSig = sig
+					onLabel.Text = total > 0 and total .. " chức năng đang bật. Bấm vào một ô để mở tab đó." or "Chưa bật chức năng nào."
+					for _, child in ipairs(onHolder:GetChildren()) do if child:IsA("GuiObject") then child:Destroy() end end
+					for i, t in ipairs(list) do
+						local b = S.new("TextButton", { Name = "KcOnTab", AutoButtonColor = false, Text = "", LayoutOrder = i, BackgroundColor3 = Color3.fromRGB(54, 54, 54), AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0) }, onHolder)
+						S.round(b, 12)
+						S.new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, 9), PaddingBottom = UDim.new(0, 10) }, b)
+						S.new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 3) }, b)
+						local shown = table.concat(t.names, ", ", 1, math.min(#t.names, 8)) .. (#t.names > 8 and " và " .. (#t.names - 8) .. " mục nữa" or "")
+						S.text({ Name = "KcName", Text = ui.Tr(t.tab), TextSize = 14, LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 18) }, "ExtraBold", b)
+						S.text({ Name = "KcSub", Text = shown, TextSize = 12, TextColor3 = S.DIM, TextWrapped = true, LayoutOrder = 2, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 15) }, "SemiBold", b)
+						b.MouseButton1Click:Connect(function() S.open(t.tab, t.sec) end)
+					end
+					S.tint()
+				end
+				threads:Cancel("kcOnList")
+				threads:Add("kcOnList", function()
+					local width = S.mainW
+					while cfg and state do
+						if uiParts["Home"] and uiParts["Home"].Parent then
+							local ok, err = pcall(renderOn)
+							if not ok and not state.kcOnErr then state.kcOnErr = true logger.warn("Danh sách đang bật lỗi:", tostring(err)) end
+							if S.mainW ~= width then width = S.mainW pcall(render) end
+						end
+						task.wait(3)
+					end
+				end)
+
+				-- ===== web: lấy danh sách chế độ, đổi chế độ cho từng acc =====
+				local acts = state.kcRemoteActions
+				if type(acts) == "table" and state.kcRemotePost then
+					acts.modeget = function(cmd)
+						if #db.modes == 0 then return false, "Acc này chưa lưu chế độ nào. Vào game, tab Home, mục Chế độ để lưu." end
+						local ok = state.kcRemotePost("D|" .. HttpService:JSONEncode({ id = cmd.id, acc = localPlayer.Name, last = db.last, modes = db.modes }))
+						return ok, ok and "Đã gửi chế độ" or "Chưa gửi được chế độ", ok
+					end
+					acts.modeset = function(cmd)
+						if cmd.confirm ~= true or type(cmd.n) ~= "string" then return false, "Thiếu tên chế độ" end
+						if type(cmd.v) == "table" then -- chế độ lấy từ acc khác: cất vào acc này luôn để lần sau dùng
+							local clean = {}
+							for key, v in pairs(cmd.v) do
+								local kind = type(v)
+								if type(key) == "string" and (kind == "boolean" or kind == "number" or kind == "string" or kind == "table") then clean[key] = v end
+							end
+							local ok, msg = api.save(cmd.n, clean)
+							if not ok then return false, msg end
+						end
+						return api.use(cmd.n)
+					end
+				end
+				end local kcOk, kcErr = pcall(kitcetModeInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetModeInit: " .. tostring(kcErr)) end end
 
 				do local function kitcetVicScoutInit()
 				-- ===== KIT_CET: Vic Scout - alt nhảy server dò Vicious, báo Discord, acc Main nhảy vào đánh =====
