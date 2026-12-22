@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b119" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b120" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -4718,7 +4718,7 @@ end))
 		S.INK, S.DIM, S.HONEY, S.COCOA = INK, DIM, HONEY, COCOA
 		local function new(class, props, parent)
 			local o = Instance.new(class)
-			if class ~= "UICorner" and class ~= "UIGradient" and class ~= "UIListLayout" and class ~= "UIPadding" and class ~= "UIStroke" and class ~= "UISizeConstraint" then
+			if o:IsA("GuiObject") then -- chỉ khung / chữ / nút mới có viền; UIScale, UICorner... mà gán là lỗi
 				o.BorderSizePixel = 0
 			end
 			for k, v in pairs(props) do o[k] = v end
@@ -5043,6 +5043,20 @@ end))
 		if line then line.BackgroundTransparency = 1 end
 
 		-- ===== b118: trang Home là cả cánh đồng. Tổ ong bấm để bật tắt chức năng, hũ mật đầy theo balo =====
+		-- trang tổ ong có lỗi gì thì chỉ mình nó tắt, menu vẫn chạy kiểu thường
+		local function hiveFail(err)
+			if S.hiveBad then return end
+			S.hiveBad, S.stage = true, nil
+			warn("[KIT_CET] trang Home tổ ong lỗi, dùng kiểu thường: " .. tostring(err))
+			local hive = ImageLabel:FindFirstChild("KcHive")
+			if hive then hive.Visible = false end
+			for _, tab in ipairs(uiParts.kcTabs) do
+				if tab.name == "Home" and tab.left then tab.left.Visible = true if tab.secs then tab.secs.Visible = true end end
+			end
+			Frame10.Visible = true
+			if S.later then S.later() end
+		end
+		local hiveOk, hiveErr = pcall(function()
 		local hive = new("Frame", { Name = "KcHive", BackgroundTransparency = 1, Visible = false }, ImageLabel)
 		S.cells = {}
 		-- hình vẽ bằng khung, lưới 32: tâm x, tâm y, rộng, cao, bo, xoay, true = khoét màu nền
@@ -5245,7 +5259,7 @@ end))
 		S.stageSync = function(quiet) -- Home hiện tổ ong, trừ khi đang mở một mục con, đang tìm hoặc khung quá nhỏ
 			local tab = homeTab()
 			local W, H = ImageLabel.Size.X.Offset, ImageLabel.Size.Y.Offset
-			local want = tab ~= nil and tab.btn == activeTabButton and not S.classic and not S.finding and not S.mini and W >= 430 and H >= 290 and not (cfg and cfg.misc and cfg.misc.kchive == false)
+			local want = tab ~= nil and tab.btn == activeTabButton and not S.classic and not S.finding and not S.mini and not S.hiveBad and W >= 430 and H >= 290 and not (cfg and cfg.misc and cfg.misc.kchive == false)
 			local was = S.stage == true
 			S.stage = want
 			hive.Visible = want
@@ -5261,6 +5275,16 @@ end))
 			end
 		end
 		ImageLabel:GetPropertyChangedSignal("Visible"):Connect(function() if ImageLabel.Visible then S.popIn() end end)
+		end)
+		if not hiveOk then hiveFail(hiveErr) end
+		for _, name in ipairs({ "paintCells", "fillJar", "fillDock", "popIn", "layStage", "stageSync" }) do
+			local run = S[name]
+			S[name] = function(a, b, c)
+				if not run or (S.hiveBad and name ~= "stageSync") then return end
+				local ok, err = pcall(run, a, b, c)
+				if not ok then hiveFail(err) end
+			end
+		end
 
 		-- ===== chọn field ngay trên phần cảnh =====
 		local function closePicker()
