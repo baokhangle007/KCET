@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b113" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b114" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -84271,6 +84271,176 @@ Are you sure you want to enable it?]])
 					end
 				end)
 				end local kcOk, kcErr = pcall(kitcetSuperLagInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetSuperLagInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+				do local function kitcetPhoneRamInit()
+				-- ===== KIT_CET b114: giảm RAM cho điện thoại / tablet (Android không cho app ngoài ép RAM nên làm ngay trong game) =====
+				local tab = controls.antilag
+				if not tab then return end
+				local a = cfg.antilag
+				if a.kcphone == nil then a.kcphone = false end
+				if tonumber(a.kcrejoinram) == nil then a.kcrejoinram = 0 end
+				local folder = tab.AddFolder("Giảm RAM (điện thoại)", true)
+				local Stats = game:GetService("Stats")
+				local Players = game:GetService("Players")
+				local function ramNow()
+					local ok, mb = pcall(function() return Stats:GetTotalMemoryUsageMb() end)
+					return ok and tonumber(mb) or 0
+				end
+
+				-- 1. Âm thanh: gỡ hẳn khỏi RAM (tắt tiếng thôi thì vẫn nằm trong RAM)
+				local sounds = setmetatable({}, { __mode = "k" })
+				local function dropSound(s)
+					if sounds[s] ~= nil or s.SoundId == "" then return end
+					sounds[s] = s.SoundId
+					s.SoundId = ""
+				end
+				local function soundRoots()
+					local list = { workspace, game:GetService("SoundService") }
+					local gui = localPlayer:FindFirstChild("PlayerGui")
+					if gui then table.insert(list, gui) end
+					return list
+				end
+				-- 2. Quần áo, phụ kiện của người chơi KHÁC: vẫn thấy họ, chỉ bớt đồ mặc
+				local outfit = { Accessory = true, Shirt = true, Pants = true, ShirtGraphic = true, CharacterMesh = true }
+				local function dropOutfits()
+					for _, player in ipairs(Players:GetPlayers()) do
+						local char = player ~= localPlayer and player.Character
+						if char then
+							for _, inst in ipairs(char:GetChildren()) do
+								if outfit[inst.ClassName] then pcall(inst.Destroy, inst) end
+							end
+						end
+					end
+				end
+
+				local gen = 0
+				local function phoneOn()
+					gen += 1
+					local mine = gen
+					for i = 1, 3 do connections:Cancel("kcphone_snd" .. i) end
+					for i, root in ipairs(soundRoots()) do
+						connections:Add("kcphone_snd" .. i, root.DescendantAdded:Connect(function(s)
+							if s.ClassName == "Sound" then task.defer(pcall, dropSound, s) end
+						end))
+						for n, s in ipairs(root:GetDescendants()) do
+							if s.ClassName == "Sound" then pcall(dropSound, s) end
+							if n % 3000 == 0 then
+								task.wait()
+								if gen ~= mine then return end
+							end
+						end
+					end
+					while cfg and state and gen == mine do
+						pcall(dropOutfits)
+						task.wait(5)
+					end
+				end
+				local function phoneOff()
+					gen += 1
+					for i = 1, 3 do connections:Cancel("kcphone_snd" .. i) end
+					for s, id in pairs(sounds) do
+						sounds[s] = nil
+						pcall(function() s.SoundId = id end)
+					end
+				end
+
+				local ramLabel
+				folder.AddLabel("Dùng khi treo trên điện thoại, tablet mà máy chậm dần hoặc bị văng.")
+				controls["KC Phone RAM"] = folder.AddSwitch("Chế độ ít RAM", function(on)
+					if not on then
+						a.kcphonedone = nil
+						phoneOff()
+						return
+					end
+					task.spawn(phoneOn)
+					-- chỉ bật kèm đúng lúc bạn gạt nút; chạy lại script thì giữ nguyên những gì bạn đã tự tắt
+					if a.kcphonedone then return end
+					a.kcphonedone = true
+					task.spawn(function()
+						local before = ramNow()
+						for _, name in ipairs({ "Super Anti Lag", "Đồ họa siêu thấp", "Super Remove Flowers", "Destroy Textures", "Destroy Decorations" }) do
+							local entry = _G.KitcetCtl and _G.KitcetCtl[string.lower(name)]
+							local control = controls[name] or entry and entry.api
+							if control and control.Set then pcall(control.Set, true) end
+							task.wait(0.2)
+						end
+						task.wait(20) -- Roblox cần một lúc mới trả RAM
+						if not cfg or not a.kcphone then return end
+						ui.Notify("Chế độ ít RAM", string.format("RAM trước %d MB, bây giờ %d MB.\nVào lại game một lần thì giảm được nhiều nhất.", before, ramNow()))
+					end)
+				end, "antilag", "kcphone", { Tooltip = "Gỡ âm thanh khỏi RAM, bỏ quần áo người chơi khác (vẫn thấy họ).\nBật kèm: Đồ họa thấp, Đồ họa siêu thấp, Xoá hoa, xoá hình dán và vật trang trí.\nKhông đụng token, tổ mình nên farm vẫn chạy." })
+
+				-- 3. Cái gì đang ăn RAM
+				local names = {
+					LuaHeap = "Script", Script = "Script của game", Sounds = "Âm thanh", GraphicsTexture = "Hình ảnh", GraphicsTextureCharacter = "Hình ảnh nhân vật",
+					GraphicsMeshParts = "Khối 3D", GraphicsParts = "Khối vuông", GraphicsSolidModels = "Khối ghép", GraphicsSpatialHash = "Sắp xếp cảnh", GraphicsParticles = "Hạt hiệu ứng",
+					GraphicsTerrain = "Địa hình", TerrainVoxels = "Địa hình (dữ liệu)", Gui = "Menu, chữ", Instances = "Số lượng vật thể", Signals = "Liên kết sự kiện",
+					PhysicsCollision = "Va chạm", PhysicsParts = "Vật lý", Animation = "Cử động", HttpCache = "Bộ nhớ tạm khi tải", Internal = "Lõi Roblox", Navigation = "Tìm đường", StreamingSounds = "Nhạc",
+				}
+				folder.AddButton("Xem cái gì đang ăn RAM", function()
+					local list = {}
+					pcall(function()
+						for _, tag in ipairs(Enum.DeveloperMemoryTag:GetEnumItems()) do
+							local ok, mb = pcall(function() return Stats:GetMemoryUsageMbForTag(tag) end)
+							if ok and tonumber(mb) and mb >= 1 then table.insert(list, { names[tag.Name] or tag.Name, mb }) end
+						end
+					end)
+					table.sort(list, function(x, y) return x[2] > y[2] end)
+					local lines = { string.format("Tổng: %d MB", ramNow()) }
+					for i = 1, math.min(8, #list) do table.insert(lines, string.format("%s: %d MB", list[i][1], list[i][2])) end
+					if #list == 0 then table.insert(lines, "Máy này không cho xem chi tiết.") end
+					ramLabel.Text = table.concat(lines, "\n")
+				end)
+				ramLabel = folder.AddLabel("Bấm nút trên để xem.")
+
+				-- 4. RAM vẫn tăng dần khi treo lâu: tự vào lại game trước khi máy văng
+				folder.AddSlider("Vào lại game khi RAM quá (MB, 0 = tắt)", nil, 0, 6000, "antilag", "kcrejoinram", { Left = true, Tooltip = "Vào lại game thì RAM về mức thấp như lúc mới mở.\nMỗi lần cách nhau ít nhất 30 phút, đợi balo gần trống,\nkhông thoát giữa RBC, Ant Challenge hoặc khi đang Dừng hết." })
+				local rejoinLabel = folder.AddLabel("")
+				local function canReturn()
+					if not (queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)) then return false, "Executor không tự chạy lại script được nên mục này không hoạt động." end
+					if cfg.kchop and cfg.kchop.autoreload == false then return false, "Bạn đang tắt tự chạy lại script khi đổi server nên mục này không hoạt động." end
+					local ok, private = pcall(function() return game.PrivateServerId ~= "" end)
+					if ok and private then return false, "Đang ở server riêng: không tự vào lại, vì sẽ bị đưa ra server chung." end
+					return true
+				end
+				local function busy()
+					if state.stop then return true end
+					local ok, inside = pcall(function() return gameGui.RBChallenge.Visible and gameGui.RBChallenge.Position.X.Scale < 0.9 end)
+					return ok and inside or buffs.AntChallenge ~= nil and buffs.AntChallenge ~= false
+				end
+				task.spawn(function()
+					local started, base, over = os.clock(), nil, nil
+					while cfg and state do
+						task.wait(10)
+						pcall(function()
+							local limit = tonumber(a.kcrejoinram) or 0
+							local age, ram = os.clock() - started, ramNow()
+							if not base and age > 300 then base = ram end -- mức RAM bình thường sau khi vào game 5 phút
+							if limit <= 0 then over = nil rejoinLabel.Text = "Tự vào lại: đang tắt" return end
+							local ok, why = canReturn()
+							if not ok then over = nil rejoinLabel.Text = why return end
+							if base and limit < base * 1.2 then
+								over = nil
+								rejoinLabel.Text = string.format("Mức này thấp quá: vào game là đã %d MB. Hãy đặt từ %d MB trở lên.", base, math.ceil(base * 1.2 / 50) * 50)
+								return
+							end
+							rejoinLabel.Text = string.format("RAM %d / %d MB", ram, limit)
+							if ram <= limit or age < 1800 then over = nil return end
+							over = over or os.clock()
+							local waited = os.clock() - over
+							if waited < 30 or busy() then return end
+							local okBag, bag = pcall(function() return localPlayer.CoreStats.Pollen.Value / localPlayer.CoreStats.Capacity.Value * 100 end)
+							if waited < 600 and okBag and bag > 10 then rejoinLabel.Text = "RAM cao, đợi balo gần trống rồi vào lại" return end
+							started, over = os.clock(), nil -- teleport hỏng thì 30 phút sau mới thử lại
+							if state.kitcetDcPost then pcall(state.kitcetDcPost, string.format("🧹 RAM %d MB vượt %d MB, đang vào lại game", ram, limit)) end
+							ui.Notify("Giảm RAM", "RAM cao, đang vào lại game...")
+							pcall(saveConfig)
+							pcall(_G.KitcetQueueSelf)
+							task.wait(2)
+							TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, localPlayer)
+						end)
+					end
+				end)
+				end local kcOk, kcErr = pcall(kitcetPhoneRamInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetPhoneRamInit: " .. tostring(kcErr)) end end
 
 				do local function kitcetCameraInit()
 				-- ===== KIT_CET: Camera rộng (zoom xa hơn + góc nhìn rộng hơn) =====
