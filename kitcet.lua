@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b111" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b112" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -75928,8 +75928,11 @@ end
             if state.kcEggTick then state.kcEggTick(true) end -- KIT_CET: dùng trứng nâng ong chung luồng với farm (hết giành nhau di chuyển)
             if toys.prog and not (state.roboRepair and state.roboRepair:IsActive()) and not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) then remoteData:Handle() end
 
+            -- KIT_CET b112: tính đồ & farm để chế (đang chế dở thì hàng chờ Blender nhường)
+            if state.kcCraft and not (state.roboRepair and state.roboRepair:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) and not (state.sproutHop and state.sproutHop:IsActive()) then state.kcCraft:Handle() end
+
             -- KIT_CET: Hàng chờ Blender
-            if state.kcBlender and cfg.blenderq and cfg.blenderq.enabled and not (state.roboRepair and state.roboRepair:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) then state.kcBlender:Handle() end
+            if not state.kcCraftBusy and state.kcBlender and cfg.blenderq and cfg.blenderq.enabled and not (state.roboRepair and state.roboRepair:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) then state.kcBlender:Handle() end
 
 			local interrupt = toys.interrupt or state.conversions >= toys.conversions
 			local intwhitelist = toys.intwhitelist
@@ -75975,7 +75978,7 @@ end
 				end
 			end
 
-            local ingredientField = cfg.toys.prog and state.routeBuilder and state.routeBuilder.farmField
+            local ingredientField = state.kcCraftField or cfg.toys.prog and state.routeBuilder and state.routeBuilder.farmField
 			setField(ingredientField and availableFields[ingredientField] and ingredientField or autofarm.field1)
 			local options = { blooms = autofarm.farmblooms }
 
@@ -76278,7 +76281,7 @@ end
 			end
 
             if state.roboRepair and state.roboRepair:IsActive() and state.roboRepair.farmField then setField(state.roboRepair.farmField) end
-            local ingredientField = cfg.toys.prog and state.routeBuilder and state.routeBuilder.farmField
+            local ingredientField = state.kcCraftField or cfg.toys.prog and state.routeBuilder and state.routeBuilder.farmField
             if ingredientField and availableFields[ingredientField] and not (state.roboRepair and state.roboRepair:IsActive()) then setField(ingredientField) end
             reportStatus(1, currentFieldName)
             if not (state.hiveProgression and state.hiveProgression.hiveWork) then goToField() end
@@ -79701,6 +79704,354 @@ end
 					end
 				end)
 			end local kcOk, kcErr = pcall(kitcetBlenderQueueInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetBlenderQueueInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+
+			do local function kitcetCraftInit()
+			-- ===== KIT_CET b112: tính nguyên liệu của món muốn chế / mua, trừ đồ đang có, rồi đi farm đúng thứ còn thiếu =====
+				if type(cfg.kccraft) ~= "table" then cfg.kccraft = {} end
+				local opt = cfg.kccraft
+				local AUTO, STAY = "Tự chọn món thiếu", "Không đổi field"
+				for key, value in pairs({ pick = "Blue Extract", want = 1, farm = false, first = AUTO, craft = false, tickets = false, buyrj = false }) do
+					if opt[key] == nil then opt[key] = value end
+				end
+				local FRUIT = {
+					Blueberry = { "Pine Tree Forest", "Bamboo Field", "Blue Flower Field" },
+					Strawberry = { "Strawberry Field", "Rose Field", "Mushroom Field" },
+					SunflowerSeed = { "Sunflower Field" },
+					Pineapple = { "Pineapple Patch" },
+				}
+				local SOURCE = {
+					RoyalJelly = "mua bằng mật", Stinger = "đánh Vicious Bee", Ticket = "quest, sprout, máy phát vé",
+					Coconut = "Coconut Crab, máy phát dừa", Snowflake = "mùa Beesmas",
+				}
+				local function pretty(key) return (string.gsub(tostring(key), "(%l)(%u)", "%1 %2")) end
+				local function short(n)
+					n = tonumber(n) or 0
+					if n < 100000 then return tostring(math.ceil(n)) end
+					local ok, s = pcall(formatNumber, math.floor(n))
+					return ok and tostring(s) or tostring(math.floor(n))
+				end
+
+				-- danh sách món: đồ xay Blender trước, rồi tới đồ mua ở shop
+				local list, keyOf, craftable = {}, {}, {}
+				for key in pairs(locations.blender) do
+					keyOf[pretty(key)] = key
+					craftable[pretty(key)] = true
+					table.insert(list, pretty(key))
+				end
+				table.sort(list)
+				local gear = {}
+				for _, group in pairs(type(remoteData) == "table" and type(remoteData.items) == "table" and remoteData.items or {}) do
+					for _, name in ipairs(type(group) == "table" and group or {}) do
+						if type(name) == "string" and not keyOf[name] then keyOf[name] = name table.insert(gear, name) end
+					end
+				end
+				table.sort(gear)
+				for _, name in ipairs(gear) do table.insert(list, name) end
+
+				local recipes = {}
+				local function recipe(key)
+					if not locations.blender[key] then return nil end
+					if recipes[key] == nil then
+						local ok, info = pcall(secureCall, gameApi.Blender, key)
+						if not ok or type(info) ~= "table" or type(info.Ingredients) ~= "table" then return nil end
+						recipes[key] = info
+					end
+					return recipes[key]
+				end
+				local function eggs(data) return type(data) == "table" and type(data.Eggs) == "table" and data.Eggs or {} end
+				local function honeyNow() local ok, h = pcall(function() return localPlayer.CoreStats.Honey.Value end) return ok and tonumber(h) or 0 end
+				local function rjPrice(amount, data)
+					local ok, costs = pcall(secureCall, gameApi.ItemPackages.GetCost, { Category = "Eggs", Type = "RoyalJelly", Amount = amount }, data)
+					if not ok or type(costs) ~= "table" then return nil end
+					local total = 0
+					for _, c in ipairs(costs[1] and costs or { costs }) do
+						if c.Category ~= "Honey" then return nil end
+						total += tonumber(c.Amount) or 0
+					end
+					return total
+				end
+
+				-- Tính 1 món: rows = từng nguyên liệu (cần / đang có / thiếu), crafts = thứ tự phải xay, raw = nguyên liệu gốc còn thiếu
+				local function plan(name, want, data)
+					local p = { rows = {}, crafts = {}, raw = {}, order = {}, ok = false }
+					local key = keyOf[name]
+					if not key then p.note = "Chọn món trước" return p end
+					local stock, seen = {}, {}
+					for k, v in pairs(eggs(data)) do stock[k] = tonumber(v) or 0 end
+					-- đồ đang nằm trong Blender cũng tính là sắp có, khỏi farm / mua dư
+					local bs = data.BlenderState
+					local cooking = type(bs) == "table" and tonumber(bs.Count) or 0
+					if cooking > 0 then stock[bs.Recipe] = (stock[bs.Recipe] or 0) + cooking end
+					local function walk(item, amount, depth, visiting, root)
+						local have = stock[item] or 0
+						local lack = math.max(0, amount - have)
+						stock[item] = math.max(0, have - amount)
+						if cooking > 0 and item == bs.Recipe then p.cooking = cooking end
+						if not root then
+							local row = seen[item]
+							if not row then
+								row = { item = item, need = 0, have = tonumber(eggs(data)[item]) or 0, lack = 0, depth = depth }
+								seen[item] = row
+								table.insert(p.rows, row)
+							end
+							row.need += amount
+							row.lack += lack
+						end
+						if lack <= 0 then return end
+						local info = depth < 12 and not visiting[item] and recipe(item)
+						if not info then
+							if not p.raw[item] then table.insert(p.order, item) end
+							p.raw[item] = (p.raw[item] or 0) + lack
+							return
+						end
+						visiting[item] = true
+						for _, ing in ipairs(info.Ingredients) do
+							if ing.Category == "Eggs" then walk(ing.Type, ing.Amount * lack, depth + 1, visiting)
+							elseif ing.Category == "Honey" then p.honey = (p.honey or 0) + ing.Amount * lack
+							else
+								local okH, has = pcall(secureCall, gameApi.ItemPackages.PlayerHas, { Category = ing.Category, Type = ing.Type, Amount = ing.Amount * lack }, data)
+								if not (okH and has) then p.other = (p.other and p.other .. ", " or "") .. pretty(ing.Type or ing.Category) end
+							end
+						end
+						visiting[item] = nil
+						for _, c in ipairs(p.crafts) do if c.item == item then c.count += lack return end end
+						table.insert(p.crafts, { item = item, count = lack })
+					end
+					if craftable[name] then
+						if not recipe(key) then p.note = "Game chưa trả công thức của " .. name return p end
+						p.have = tonumber(eggs(data)[key]) or 0
+						p.done = p.have >= want
+						if not p.done then walk(key, want, 0, {}, true) end
+					else
+						if remoteData.IsOwnedExact and remoteData:IsOwnedExact(key, data) then p.done, p.owned = true, true return p end
+						local pkg = state.routeBuilder and state.routeBuilder:Package(key)
+						local ok, costs = pcall(secureCall, gameApi.ItemPackages.GetCost, pkg, data)
+						if not pkg or not ok or type(costs) ~= "table" then p.note = "Game không cho biết giá của " .. name return p end
+						for _, c in ipairs(costs[1] and costs or { costs }) do
+							if c.Category == "Honey" then p.honey = (p.honey or 0) + (tonumber(c.Amount) or 0)
+							elseif c.Category == "Eggs" then walk(c.Type, tonumber(c.Amount) or 1, 1, {})
+							else
+								local okH, has = pcall(secureCall, gameApi.ItemPackages.PlayerHas, c, data)
+								if not (okH and has) then p.other = (p.other and p.other .. ", " or "") .. pretty(c.Type or c.Category) end
+							end
+						end
+						p.gear = true
+					end
+					p.ok = true
+					return p
+				end
+
+				-- đủ nguyên liệu trong túi để xay trọn mẻ này chưa (không xay lắt nhắt từng cái, khỏi bay đi bay về)
+				local function batchReady(c, data)
+					local info, n = recipe(c.item), math.min(math.ceil(c.count), 64)
+					if not info then return nil end
+					for _, ing in ipairs(info.Ingredients) do
+						local ok, has = pcall(secureCall, gameApi.ItemPackages.PlayerHas, { Category = ing.Category, Type = ing.Type, Amount = ing.Amount * n }, data)
+						if not (ok and has) then return nil end
+					end
+					return n
+				end
+				local function fieldFor(item)
+					local fields = FRUIT[item]
+					if not fields then return nil end
+					if table.find(fields, cfg.autofarm.field1) and availableFields[cfg.autofarm.field1] then return cfg.autofarm.field1 end -- đang farm sẵn field hợp thì ở lại
+					for _, name in ipairs(fields) do if availableFields[name] then return name end end
+					return nil
+				end
+
+				local cur = { rates = {}, status = "", retry = 0, retryAt = 0 }
+				state.kcCraft = cur
+				local function chooseFruit(p)
+					if opt.first == STAY then return nil end
+					local wanted = keyOf[opt.first] or (string.gsub(opt.first, " ", ""))
+					if p.raw[wanted] and fieldFor(wanted) then return wanted end
+					if cur.item and p.raw[cur.item] and fieldFor(cur.item) then return cur.item end -- đang farm dở thì farm cho đủ
+					local best = nil
+					for _, item in ipairs(p.order) do
+						if fieldFor(item) and (not best or p.raw[item] > p.raw[best]) then best = item end
+					end
+					return best
+				end
+				local function duration(sec)
+					local h, m = math.floor(sec / 3600), math.ceil(sec % 3600 / 60)
+					return h > 0 and (h .. " giờ " .. m .. " phút") or (m .. " phút")
+				end
+				local function eta(item, lack)
+					local r = cur.rates[item]
+					if not r or r.t < 180 or r.g <= 0 then return nil end
+					return lack / (r.g / r.t)
+				end
+
+				-- cập nhật kế hoạch + field phải farm. Chỉ tính toán, không di chuyển
+				function cur:Update()
+					local data = gameApi:Cache()
+					if type(data) ~= "table" then return end
+					local p = plan(opt.pick, math.max(1, math.floor(tonumber(opt.want) or 1)), data)
+					self.plan = p
+					local now = os.clock()
+					local field, item = nil, nil
+					if p.ok and not p.done and opt.farm then item = chooseFruit(p) field = item and fieldFor(item) end
+					local block = state.stop and "Đang Stop Everything" or not cfg.autofarm.enabled and "Chờ bật Autofarm"
+						or cfg.misc.kcrobo and "Tạm nghỉ khi bật Alt Robo"
+						or cfg.rbc and cfg.rbc.enabled and "Tạm nghỉ khi làm RBC" or cfg.misc.follow and cfg.misc.follow ~= "None" and "Tạm nghỉ khi đi theo người chơi khác" or nil
+					if block then field = nil end
+					-- đo tốc độ nhặt: chỉ tính lúc thật sự farm món đó
+					local have = item and (tonumber(eggs(data)[item]) or 0)
+					if field and self.item == item and self.at then
+						local dt, gain = now - self.at, have - (self.have or have)
+						if dt < 30 and gain >= 0 then
+							local r = self.rates[item] or { g = 0, t = 0 }
+							r.g += gain r.t += dt
+							self.rates[item] = r
+						end
+					end
+					self.item, self.have, self.at = item, have, now
+					state.kcCraftField = field
+					local ready = nil
+					if p.ok and not p.done and opt.craft then
+						for _, c in ipairs(p.crafts) do local n = batchReady(c, data) if n then ready = { item = c.item, count = n } break end end
+					end
+					self.ready = ready
+					state.kcCraftBusy = opt.craft and not block and p.ok and not p.done and (ready ~= nil or field ~= nil) or false
+
+					local allRaw = next(p.raw) == nil and not p.other
+					local bs = data.BlenderState
+					if bs then self.bsAt = now end
+					if p.note then self.status = p.note
+					elseif p.owned then self.status = "Bạn đã có món này rồi"
+					elseif p.done then self.status = "Đủ rồi: đang có " .. short(p.have) .. " " .. opt.pick
+					elseif block and (opt.farm or opt.craft) then self.status = block
+					elseif bs and (opt.craft or p.cooking) then self.status = "Blender đang xay " .. pretty(bs.Recipe) .. " x" .. tostring(bs.Count)
+					elseif ready then self.status = "Chuẩn bị xay " .. pretty(ready.item) .. " x" .. ready.count
+					elseif field then
+						local t = eta(item, p.raw[item])
+						self.status = "Đang farm " .. field .. ": còn thiếu " .. short(p.raw[item]) .. " " .. pretty(item) .. (t and (", khoảng " .. duration(t)) or "")
+					elseif allRaw and #p.crafts > 0 then self.status = "Đủ nguyên liệu, bật \"Đủ thì tự xay\" để chế"
+					elseif allRaw and p.gear then
+						self.status = (p.honey or 0) > honeyNow() and "Đủ nguyên liệu, chỉ còn thiếu mật" or "Đủ hết, ra shop mua được rồi"
+					elseif opt.farm and opt.first == STAY then self.status = "Đang giữ field cũ (bạn chọn \"" .. STAY .. "\")"
+					elseif opt.farm then self.status = "Phần còn thiếu không farm ở field được, xem danh sách"
+					else self.status = "Bật \"Tự farm nguyên liệu còn thiếu\" để bắt đầu" end
+
+					-- báo 1 lần khi xong (chỉ khi trước đó còn thiếu)
+					local sig = opt.pick .. "|" .. tostring(opt.want)
+					local complete = p.ok and (p.done or (p.gear and allRaw and not p.cooking and #p.crafts == 0 and (p.honey or 0) <= honeyNow())) or false
+					if complete and self.openSig == sig and (opt.farm or opt.craft) then
+						local text = p.gear and (opt.pick .. ": đủ nguyên liệu và mật, ra shop mua được rồi.") or ("Đã có đủ " .. short(opt.want) .. " " .. opt.pick .. ".")
+						ui.Notify("Tính đồ để chế", text)
+						if state.kcSendEmbed then task.spawn(function() pcall(state.kcSendEmbed, { title = "🧪 Đủ đồ rồi", description = text, color = 0x34C38F, footer = { text = localPlayer.Name .. " • KIT_CET " .. tostring(_G.KitcetBuild or "") } }) end) end
+					end
+					self.openSig = p.ok and not complete and sig or nil
+				end
+
+				-- chạy trong luồng farm (có di chuyển tới Blender)
+				function cur:Handle()
+					if state.stop or not opt.craft and not opt.buyrj then return end
+					if os.clock() - (self.last or -99) < 3 then return end
+					self.last = os.clock()
+					self:Update()
+					local p, data = self.plan, gameApi:Cache()
+					if not p or not p.ok or p.done or type(data) ~= "table" then return end
+					local rj = p.raw.RoyalJelly
+					-- vừa nhận hàng / vừa mua xong thì chờ 20 giây cho số lượng cập nhật, khỏi mua trùng
+					if opt.buyrj and rj and os.clock() - (self.bsAt or -99) > 20 and os.clock() - (self.buyAt or -99) > 20 and state.roboRepair and state.roboRepair.BuyRoyalJelly then
+						-- mua đủ 1 lần hoặc không mua, và chừa lại phần mật để mua chính món đó
+						local price = rjPrice(math.ceil(rj), data)
+						if price and price + (p.honey or 0) <= honeyNow() then
+							logger.log("Tính đồ: mua x" .. math.ceil(rj), "Royal Jelly cho", opt.pick)
+							self.buyAt = os.clock()
+							state.roboRepair:BuyRoyalJelly(math.ceil(rj))
+							return
+						end
+					end
+					if not opt.craft then return end
+					local timer = getTimer("Blender")
+					if timer and timer > os.time() then return end
+					if data.BlenderState then useBlender(nil, nil, nil, nil, true) return end
+					if not self.ready or os.clock() < self.retryAt then return end
+					local order = self.ready
+					useBlender(order.item, order.count, opt.tickets, "Tính đồ:")
+					local after = gameApi:Cache()
+					if type(after) == "table" and after.BlenderState then self.retry = 0
+					else
+						-- đặt không được (chưa mở Blender...): nghỉ lâu dần 1, 2, 4... tối đa 20 phút
+						self.retry = math.min(self.retry + 1, 6)
+						self.retryAt = os.clock() + math.min(30 * 2 ^ self.retry, 1200)
+						logger.warn("Tính đồ: chưa đặt xay được " .. order.item .. ", thử lại sau")
+					end
+				end
+
+				-- ---------- Giao diện ----------
+				local folder = toys.AddFolder("Tính đồ & farm để chế")
+				local render
+				local function changed() cur.item, cur.at, cur.openSig = nil, nil, nil task.defer(function() pcall(render) end) end
+				folder.AddDropdown("Món muốn chế / mua", list, nil, changed, "kccraft", "pick")
+				folder.AddSlider("Muốn có tất cả (đồ xay)", changed, 1, 500, "kccraft", "want")
+				local head = folder.AddLabel("")
+				local rows = {}
+				for i = 1, 16 do rows[i] = folder.AddLabel("") rows[i].Visible = false end
+				folder.AddSwitch("Tự farm nguyên liệu còn thiếu", changed, "kccraft", "farm", { Tooltip = "Cần bật Autofarm. Trong lúc này script farm field ra nguyên liệu,\nưu tiên hơn field đã chọn và quest. Đủ rồi tự về field cũ." })
+				folder.AddDropdown("Farm món nào trước", { AUTO, "Blueberry", "Strawberry", "Sunflower Seed", "Pineapple", STAY }, nil, changed, "kccraft", "first")
+				folder.AddSwitch("Đủ thì tự xay", changed, "kccraft", "craft", { Tooltip = "Tự ra Blender xay các phần đã đủ nguyên liệu, theo đúng thứ tự." })
+				folder.AddSwitch("Dùng Ticket xay nhanh", nil, "kccraft", "tickets")
+				folder.AddSwitch("Tự mua Royal Jelly còn thiếu", nil, "kccraft", "buyrj", { Tooltip = "Tốn mật. Chỉ mua khi đủ mật cho cả phần còn thiếu." })
+				local statusLabel = folder.AddLabel("")
+				-- đổi chữ của dòng, chữ dài thì tự xuống dòng; trả về true nếu chiều cao đổi
+				local function put(label, text, visible)
+					local dirty = label.Visible ~= visible
+					label.Visible = visible
+					if label.Text == text then return dirty end
+					label.Text = text
+					pcall(function()
+						local fit = game:GetService("TextService"):GetTextSize(text, label.TextSize, label.Font, Vector2.new(285, 2000))
+						local height = math.max(17, math.ceil(fit.Y) + 4)
+						if label.Size.Y.Offset ~= height then
+							label.TextWrapped = height > 17
+							label.TextTruncate = height > 17 and Enum.TextTruncate.None or Enum.TextTruncate.AtEnd
+							label.Size = UDim2.new(label.Size.X.Scale, label.Size.X.Offset, 0, height)
+							dirty = dirty or visible
+						end
+					end)
+					return dirty
+				end
+
+				render = function()
+					cur:Update()
+					local p = cur.plan
+					if not p then return end
+					local lines = {}
+					if p.ok and not p.done then
+						for _, r in ipairs(p.rows) do
+							local text = (r.lack <= 0 and "✓ " or "✗ ") .. string.rep("   ", math.max(0, r.depth - 1)) .. pretty(r.item) .. ": " .. short(r.have) .. "/" .. short(r.need)
+							if p.cooking and gameApi:Cache().BlenderState and gameApi:Cache().BlenderState.Recipe == r.item then text = text .. " (đang xay " .. p.cooking .. ")" end
+							if r.lack > 0 then
+								local where = recipe(r.item) and "xay Blender" or FRUIT[r.item] and (fieldFor(r.item) and ("farm " .. fieldFor(r.item)) or "chưa mở field") or SOURCE[r.item] or "sprout, planter, quest"
+								text = text .. " → thiếu " .. short(r.lack) .. " (" .. where .. ")"
+							end
+							table.insert(lines, text)
+						end
+						if p.raw.RoyalJelly then local price = rjPrice(math.ceil(p.raw.RoyalJelly), gameApi:Cache()) if price then table.insert(lines, "Mua Royal Jelly còn thiếu: " .. short(price) .. " mật") end end
+						if p.honey then table.insert(lines, (p.honey <= honeyNow() and "✓ " or "✗ ") .. "Mật: " .. short(honeyNow()) .. "/" .. short(p.honey)) end
+						if p.other then table.insert(lines, "✗ Cần thêm: " .. p.other) end
+					end
+					local dirty = put(head, opt.pick .. (p.gear and " (mua ở shop)" or p.have and (": đang có " .. short(p.have) .. ", muốn có " .. short(opt.want)) or "") .. (#lines > 0 and ". Cần:" or ""), true)
+					for i, label in ipairs(rows) do
+						local text = lines[i] or ""
+						if i == #rows and #lines > #rows then text = "… và " .. (#lines - #rows + 1) .. " thứ nữa" end
+						dirty = put(label, text, lines[i] ~= nil) or dirty
+					end
+					dirty = put(statusLabel, cur.status, true) or dirty
+					if dirty then pcall(folder.Refresh) end -- chỉ xếp lại khi chiều cao đổi, khỏi đóng ô đang chọn dở
+				end
+				task.spawn(function()
+					task.wait(3)
+					while cfg and state do
+						local ok, err = pcall(render)
+						if not ok and not cur.errLogged then cur.errLogged = true logger.warn("Tính đồ: " .. tostring(err)) end
+						task.wait(5)
+					end
+				end)
+			end local kcOk, kcErr = pcall(kitcetCraftInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetCraftInit: " .. tostring(kcErr)) end end
 
 			local dapperShopFolder = toys.AddFolder("Dapper Bear Shop", true)
 			controls["Auto Beequips"] = dapperShopFolder.AddSwitch("Auto Buy Beequips", nil, "misc", "bqbuy")
@@ -85623,6 +85974,7 @@ Are you sure you want to enable it?]])
 					local function bestTick(dt, at, gain)
 						local tr = live.trial
 						if not opt.autobest then live.trial = nil bestStatus = "Đang tắt" return end
+						if state.kcCraftField then bestStatus = "Tạm nghỉ khi farm nguyên liệu" return end
 						if state.stop or not cfg.autofarm.enabled then bestStatus = "Chờ bật Autofarm" return end
 						if cfg.rbc.enabled then bestStatus = "Tạm nghỉ khi làm RBC" return end
 						if not tr then
