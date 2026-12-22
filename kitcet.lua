@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b104" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b105" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -71343,6 +71343,19 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 				end
 			end
 
+			-- KIT_CET: lệnh mua trước còn chờ xác nhận thì farm tiếp, đừng bay đi mua món khác (trước đây món sau bị tính hỏng oan)
+			if progression.pendingPurchase then
+				local kcPend = progression.pendingPurchase
+				local kcOkP, kcSeen = pcall(kcPend.observe, gameApi:Cache() or {})
+				if kcOkP and kcSeen > kcPend.before then
+					progression.pendingPurchase = nil
+				elseif os.clock() < kcPend.deadline then
+					return
+				else
+					progression.pendingPurchase = nil
+					task.spawn(function() pcall(function() gameApi:CacheUpdate() end) end)
+				end
+			end
 			progression.time = os.clock()
 			state.kcProgSetNext, state.kcProgWaitFirst = nil, nil
 			if refreshProgressionGates then refreshProgressionGates() end
@@ -71546,8 +71559,9 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 							end
 
 							progression.slotFails = (progression.slotFails or 0) + 1
-							progression.nextSlotTry = os.clock() + 180
-							logger.warn("Hive slot purchase not confirmed (cost", freshAmount, "honey", localPlayer.CoreStats.Honey.Value, "); retrying in 3 minutes")
+							local kcSlotWait = math.min(180 * 2 ^ (progression.slotFails - 1), 1440) -- KIT_CET: 3, 6, 12, 24 phút
+							progression.nextSlotTry = os.clock() + kcSlotWait
+							logger.warn("Hive slot purchase not confirmed (cost", freshAmount, "honey", localPlayer.CoreStats.Honey.Value, "); retrying in", kcSlotWait / 60, "minutes")
 						end
 					end
 				end
@@ -71571,7 +71585,12 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 				end
 
 				if hasEmptyCell then
-					if (playerData.Eggs.Basic or 0) < 1 then
+					local kcSilver = false -- KIT_CET: có Silver thì ấp luôn, khỏi mua trứng Basic trước
+					if not (type(cfg.kcegg) == "table" and cfg.kcegg.silver == false) then
+						local kcKeep = type(cfg.kcegg) == "table" and tonumber(cfg.kcegg.keepsilver) or 0
+						kcSilver = (tonumber(playerData.Eggs.Silver) or 0) > kcKeep or (tonumber(playerData.Eggs.SilverEgg) or 0) > kcKeep
+					end
+					if (playerData.Eggs.Basic or 0) < 1 and not kcSilver then
 						local eggPackage = { Category = "Eggs", Type = "Basic", Amount = 1 }
 
 						local gearReserve = 0 local gearReserveItem = nil
@@ -71587,11 +71606,24 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 							goTo(locations.BasicEggShop, "Basic Egg Shop")
 							task.wait(0.25)
 
-							if progression:Purchase(eggPackage) then
+							-- KIT_CET: mua đủ trứng cho các ô trống trong 1 chuyến (trước đây mỗi quả bay 1 vòng shop -> tổ)
+							local kcWant = 0
+							for kx = 1, 5 do for ky = 1, 10 do
+								local kcCell = state.hive.Cells:FindFirstChild("C" .. kx .. "," .. ky)
+								local kcLock = kcCell and kcCell:FindFirstChild("CellLocked")
+								if kcLock and not kcLock.Value and not (honeycomb["x" .. kx] and honeycomb["x" .. kx]["y" .. ky]) then kcWant += 1 end
+							end end
+							if cfg.toys.eggfirst == false then kcWant = 1 end
+							local kcGot = 0
+							while kcGot < math.clamp(kcWant, 1, 10) and not state.stop and cfg.toys.prog and progression:Purchase(eggPackage) do kcGot += 1 end
+							if kcGot > 0 then
+								if kcGot > 1 then logger.log("Progression: mua " .. kcGot .. " trứng Basic trong 1 chuyến") end
 								progression.time = nil
 								inventory.time["Basic Egg"] = nil
                                 gameApi:CacheUpdate()
-                                progression:HatchEgg(gameApi:Cache("Honeycomb"), "Basic")
+								for _ = 1, kcGot do
+									if state.stop or not progression:HatchEgg(gameApi:Cache("Honeycomb"), "Basic") then break end
+								end
 								return
 							end
 						end
@@ -71737,7 +71769,7 @@ local _bagSet = ownedSet("Backpacks") for _bn in pairs(ownedSet("Accessories")) 
 				local bestMask, bestMaskIdx = nil, 0
 				for idx, mname in ipairs(progression.items.masks or {}) do
 					local mlane = progression.gearLanes[mname]
-					if acc[mname] and (not mlane or mlane == buildLane) and idx > bestMaskIdx then bestMask, bestMaskIdx = mname, idx end
+					if acc[mname] and (not mlane or mlane == buildLane or (routeData and table.find(routeData, mname))) and idx > bestMaskIdx then bestMask, bestMaskIdx = mname, idx end
 				end
 				if bestMask and not isWorn(bestMask) then
 					logger.log("Progression: equipping best mask", bestMask)
@@ -71843,6 +71875,7 @@ local _bagSet = ownedSet("Backpacks") for _bn in pairs(ownedSet("Accessories")) 
 						end
 					end
 
+					if type(cfg.kcalt) == "table" and cfg.kcalt.enabled and cfg.kcalt.autofield == false then bestField = nil end -- KIT_CET: Auto Alt giữ field đã chọn
 					if bestField and state.progfield ~= bestField and cfg.autofarm.field1 ~= bestField and not (state.routeBuilder and state.routeBuilder.farmField) then
 						state.progfield = bestField
 						cfg.autofarm.field1 = bestField
@@ -71857,7 +71890,7 @@ local _bagSet = ownedSet("Backpacks") for _bn in pairs(ownedSet("Accessories")) 
 						local data2 = type(routeItem.Data) == "table" and routeItem.Data or { routeItem.Data }
 												local planterPriority = {}
 						if cfg.progression and cfg.progression.targetbuild ~= "Custom" then
-							planterPriority = { PlasticPlanter = true, CandyPlanter = true, ["Blue ClayPlanter"] = true, ["Red ClayPlanter"] = true, TackyPlanter = true }
+							if not routeItem.Strict then planterPriority = { PlasticPlanter = true, CandyPlanter = true, ["Blue ClayPlanter"] = true, ["Red ClayPlanter"] = true, TackyPlanter = true } end
 							local reordered = {}
 for _, _bagName in ipairs(progression.items.backpacks) do if table.find(data2, _bagName) then table.insert(reordered, _bagName) end end
 							for _, planterName in ipairs({ "PlasticPlanter", "CandyPlanter", "Blue ClayPlanter", "Red ClayPlanter", "TackyPlanter" }) do
@@ -71866,7 +71899,7 @@ for _, _bagName in ipairs(progression.items.backpacks) do if table.find(data2, _
 							for _, itemName in ipairs(data2) do
 								if not planterPriority[itemName] and not table.find(progression.items.backpacks, itemName) then table.insert(reordered, itemName) end
 							end
-							data2 = reordered
+							if not routeItem.KeepOrder then data2 = reordered end -- KIT_CET: lộ trình KIT_CET / danh sách tự tạo mua đúng thứ tự đã ghi
 						end
 if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 then progression._equipBestAt = os.clock() local _eok, _eerr = pcall(equipBestGear, data2) if not _eok then logger.warn("Progression: equip best gear failed:", _eerr) end end
 						local forwardOrder = (routeItem.Forward ~= false)
@@ -71931,7 +71964,7 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 								end
 								isOwnedAlready = (ownedIndex ~= nil and ownedIndex >= itemIndex)
 							if itemGroup == "backpacks" and isOwnedAlready and ownedIndex and ownedIndex > itemIndex and not progression._bagDiagLogged then progression._bagDiagLogged = true local _bags = {} for _, _k in ipairs(keys) do for _, _o in pairs(playerData[_k] or {}) do if table.find(itemList, _o) then table.insert(_bags, _o) end end end logger.log("Progression: backpack owned check", nextItem, "ownedIndex", ownedIndex, "bags:", table.concat(_bags, ", ")) end
-							if isOwnedAlready and ownedIndex then local _eqIdx = 0 local _eqKnown = false local _ch = localPlayer.Character if itemGroup == "tools" then local _eqName = gameApi:Cache("EquippedCollector") _eqKnown = true if _eqName then local _i = table.find(itemList, _eqName) if _i and (_i < itemIndex or not lane or not progression.gearLanes[_eqName] or progression.gearLanes[_eqName] == lane) then _eqIdx = _i end end elseif itemGroup == "sprinklers" then local _eqName = gameApi:Cache("EquippedSprinkler") _eqKnown = true if _eqName then _eqIdx = table.find(itemList, _eqName) or 0 end elseif _ch then _eqKnown = true for _i, _bn in ipairs(itemList) do if _ch:FindFirstChild(_bn) and (_i < itemIndex or not lane or not progression.gearLanes[_bn] or progression.gearLanes[_bn] == lane) then _eqIdx = _i end end end progression._equipRetry = progression._equipRetry or {} local _ownedName = itemList[ownedIndex] local _key = itemGroup .. ":" .. _ownedName if _eqIdx >= ownedIndex then progression._equipRetry[_key] = nil elseif _eqKnown and _eqIdx < itemIndex then local _rt = progression._equipRetry[_key] if not _rt then _rt = { n = 0, at = 0 } progression._equipRetry[_key] = _rt end if _rt.n > 3 then isOwnedAlready = false logger.log("Progression: equipped gear is below", nextItem, "and equip of", _ownedName, "failed repeatedly - treating as not owned") elseif os.clock() - _rt.at > 10 then _rt.at = os.clock() _rt.n = _rt.n + 1 pcall(function() gameApi:Event("ItemPackageEvent", "Equip", { Type = _ownedName, Category = itemCategory }) if itemGroup == "backpacks" then gameApi:Event("ItemPackageEvent", "Equip", { Type = _ownedName, Category = itemCategory == "Accessory" and "Backpack" or "Accessory" }) end end) logger.log("Progression: owned but not equipped", _ownedName, "- equipping and rechecking next scan, attempt", _rt.n) end end end
+							if isOwnedAlready and ownedIndex then local _eqIdx = 0 local _eqKnown = false local _ch = localPlayer.Character if itemGroup == "tools" then local _eqName = gameApi:Cache("EquippedCollector") _eqKnown = true if _eqName then local _i = table.find(itemList, _eqName) if _i and (_i < itemIndex or not lane or not progression.gearLanes[_eqName] or progression.gearLanes[_eqName] == lane) then _eqIdx = _i end end elseif itemGroup == "sprinklers" then local _eqName = gameApi:Cache("EquippedSprinkler") _eqKnown = true if _eqName then _eqIdx = table.find(itemList, _eqName) or 0 end elseif _ch then _eqKnown = true for _i, _bn in ipairs(itemList) do if _ch:FindFirstChild(_bn) and (_i < itemIndex or not lane or not progression.gearLanes[_bn] or progression.gearLanes[_bn] == lane) then _eqIdx = _i end end end progression._equipRetry = progression._equipRetry or {} local _ownedName = itemList[ownedIndex] local _key = itemGroup .. ":" .. _ownedName if _eqIdx >= ownedIndex then progression._equipRetry[_key] = nil elseif _eqKnown and _eqIdx < itemIndex then local _rt = progression._equipRetry[_key] if not _rt then _rt = { n = 0, at = 0 } progression._equipRetry[_key] = _rt end if _rt.n > 3 and ownedIndex == itemIndex then _rt.n = 4 elseif _rt.n > 3 then isOwnedAlready = false logger.log("Progression: equipped gear is below", nextItem, "and equip of", _ownedName, "failed repeatedly - treating as not owned") elseif os.clock() - _rt.at > 10 then _rt.at = os.clock() _rt.n = _rt.n + 1 pcall(function() gameApi:Event("ItemPackageEvent", "Equip", { Type = _ownedName, Category = itemCategory }) if itemGroup == "backpacks" then gameApi:Event("ItemPackageEvent", "Equip", { Type = _ownedName, Category = itemCategory == "Accessory" and "Backpack" or "Accessory" }) end end) logger.log("Progression: owned but not equipped", _ownedName, "- equipping and rechecking next scan, attempt", _rt.n) end end end
 							if isOwnedAlready and ownedIndex and ownedIndex > itemIndex then
 								progression._skipLogged = progression._skipLogged or {}
 								if not progression._skipLogged[nextItem] then
@@ -72037,7 +72070,7 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 									canAfford = false
 								end
 
-								if not canAfford or (progression._purchaseFailAt and progression._purchaseFailAt[nextItem] and os.clock() - progression._purchaseFailAt[nextItem] < 120) or not (itemCategory == "Eggs" or itemCategory == "Parachute" or secureCall(gameApi.ItemPackages.CanPurchase, itemPackage, playerData)) then
+								if not canAfford or (progression._purchaseFailAt and progression._purchaseFailAt[nextItem] and os.clock() - progression._purchaseFailAt[nextItem] < math.min(120 * 2 ^ (((progression._purchaseFailN or {})[nextItem] or 1) - 1), 1920)) or not (itemCategory == "Eggs" or itemCategory == "Parachute" or secureCall(gameApi.ItemPackages.CanPurchase, itemPackage, playerData)) then
 									-- KIT_CET: ghi lý do đang chờ (thiếu mật / nguyên liệu / chưa đủ điều kiện)
 									local why = nil
 									for _, costPart in ipairs(costList) do
@@ -72050,6 +72083,17 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 									end
 									why = why or (canAfford and "chưa mua được (chờ 2 phút thử lại)" or "chưa đủ điều kiện")
 									if not state.kcProgWaitFirst then state.kcProgWaitFirst = nextItem .. " (" .. why .. ")" end
+									do -- KIT_CET: ghi lại món chỉ còn thiếu mật và thiếu ít nhất, để hiện "Sắp mua"
+										local kcMiss, kcOther = 0, false
+										for _, costPart in ipairs(costList) do
+											if costPart.Category == "Honey" then kcMiss = math.max(kcMiss, costPart.Amount - value)
+											elseif not secureCall(gameApi.ItemPackages.PlayerHas, costPart, playerData) then kcOther = true end
+										end
+										local kcNear = state.kcProgNear
+										if kcMiss > 0 and not kcOther and (not kcNear or kcNear.scan ~= progression.time or kcMiss < kcNear.miss) then
+											state.kcProgNear = { item = nextItem, miss = kcMiss, scan = progression.time, at = os.clock() }
+										end
+									end
 									if controls["Next Item"] and not state.kcProgSetNext then
 										state.kcProgSetNext = true
 										state.legacyNextItem = nextItem .. " (" .. why .. ")"
@@ -72064,6 +72108,20 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 									end
 									break
 								else
+									if cfg.toys.kcskiptier ~= false and itemGroup ~= "planters" and itemGroup ~= "sprinklers" and not progression.endgameTools[nextItem] then
+										local kcLane, kcBetter = progression.gearLanes[nextItem], nil
+										for _, other in ipairs(data2) do
+											local oi = table.find(itemList, other)
+											if oi and oi > itemIndex and (not kcLane or progression.gearLanes[other] == kcLane)
+												and not (progression._purchaseFailAt and progression._purchaseFailAt[other]) and purchasableNow(other) then
+												kcBetter = other
+											end
+										end
+										if kcBetter then
+											(state.kcLogOnce or logger.log)("Progression: bỏ qua", nextItem, "- đủ sức mua thẳng", kcBetter)
+											continue
+										end
+									end
 									logger.log("Purchasing", nextItem)
 									local ok = nil
 
@@ -72099,7 +72157,9 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 									if not progression:Purchase(itemPackage) then
 										progression._purchaseFailAt = progression._purchaseFailAt or {}
 										progression._purchaseFailAt[nextItem] = os.clock()
-										logger.warn("Progression: purchase of", nextItem, "was not confirmed; retrying in 2 minutes instead of flying back and forth")
+										progression._purchaseFailN = progression._purchaseFailN or {}
+										progression._purchaseFailN[nextItem] = math.min((progression._purchaseFailN[nextItem] or 0) + 1, 5) -- KIT_CET: 2, 4, 8, 16, 32 phút
+										logger.warn("Progression: purchase of", nextItem, "was not confirmed; retrying in", 2 ^ progression._purchaseFailN[nextItem], "minutes")
 										return
 									end
                                     playerData = gameApi:Cache()
@@ -72333,6 +72393,7 @@ table.sort(blenderQueue, function(x, y) local xb = table.find(progression.items.
 				"PesticidePlanter", "The Supreme Saturator", "Gummy Boots", "PetalPlanter",
 			},
 			Craft = true,
+			KeepOrder = true,
 		},
 	}
 	-- (lộ trình KIT_CET chọn ở tab Progression > Target Build = KIT_CET)
@@ -75306,6 +75367,7 @@ end
 				farmSprouts()
 			end
 
+            if state.kcEggTick then state.kcEggTick(true) end -- KIT_CET: dùng trứng nâng ong chung luồng với farm (hết giành nhau di chuyển)
             if toys.prog and not (state.roboRepair and state.roboRepair:IsActive()) and not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) then remoteData:Handle() end
 
             -- KIT_CET: Hàng chờ Blender
@@ -78712,6 +78774,8 @@ end
 			end, "toys", "progskip", { Tooltip = "Bật: món nào chưa đủ mật/nguyên liệu thì bỏ qua, mua tiếp các món sau.\nTắt: mua đúng thứ tự, chờ đủ cho món trước." })
 			if cfg.toys.eggfirst == nil then cfg.toys.eggfirst = true end
 			Progression.AddSwitch("Ưu tiên mua trứng Basic cho ô trống", function() remoteData.time = nil end, "toys", "eggfirst", { Tooltip = "Bật: tổ còn ô trống và đủ mật là mua trứng Basic ấp ngay.\nTắt: giữ mật để mua món đồ tiếp theo trong lộ trình trước (cách cũ)." })
+			if cfg.toys.kcskiptier == nil then cfg.toys.kcskiptier = true end
+			Progression.AddSwitch("Đủ mật thì mua thẳng món xịn hơn", function() remoteData.time = nil end, "toys", "kcskiptier", { Tooltip = "Bật: nếu đủ mật và nguyên liệu mua món cao hơn cùng loại trong lộ trình thì bỏ qua món thấp, đỡ tốn mật.\nTắt: mua lần lượt từng món." })
 			Progression.AddLabel("Lộ trình: Target Build ở tab Progression (KIT_CET / Blue / Custom).")
 			controls["Next Item"] = Progression.AddLabel("Next item: ?")
 			controls["Hive Slot"] = Progression.AddLabel("Next hive slot: 0?")
@@ -82439,6 +82503,9 @@ Are you sure you want to enable it?]])
 					altFolder.AddLabel("⚠ TEST: phần này đang thử nghiệm, chưa kiểm tra kỹ trong game. Gặp lỗi thì chụp Console gửi lại.")
 					altFolder.AddLabel("Bật trên acc phụ: script tự bật Autofarm (farm + nộp mật), Auto Sprinkler, Auto Dig, Auto Progression (mua đồ, trứng, ô tổ, nhập code) và Auto Quest.\nNên chọn Target Build ở tab Progression trước.")
 					statusLabel = altFolder.AddLabel("Trạng thái: TẮT")
+					local altDoing = altFolder.AddLabel("")
+					local altNext = altFolder.AddLabel("")
+					local altWarn = altFolder.AddLabel("")
 					local altSwitchReady = false
 					altFolder.AddSwitch("Bật chế độ Acc phụ", function(v)
 						if not altSwitchReady then return end -- lúc tải config: không tự bật lại các chức năng
@@ -82453,6 +82520,12 @@ Are you sure you want to enable it?]])
 					end, "kcalt", "enabled")
 					altSwitchReady = true
 					altFolder.AddDropdown("Field khi chưa chọn field", { "Dandelion Field", "Sunflower Field", "Mushroom Field", "Blue Flower Field", "Clover Field", "Bamboo Field", "Spider Field", "Strawberry Field", "Pineapple Patch", "Pine Tree Forest" }, false, nil, "kcalt", "field")
+					if altCfg.autofield == nil then altCfg.autofield = true end
+					altFolder.AddSwitch("Tự đổi field theo số ong", function() state.progfield = nil; remoteData.time = nil end, "kcalt", "autofield", { Tooltip = "Bật: Progression tự chuyển sang field tốt hơn khi đủ ong.\nTắt: giữ nguyên field bạn chọn ở tab Farming." })
+					altFolder.AddButton("Bật lại các chức năng đang tắt", function()
+						if not altCfg.enabled then ui.Notify("Auto Alt", "Bật chế độ Acc phụ trước đã.") return end
+						task.spawn(apply, true)
+					end)
 					altFolder.AddSwitch("Làm quest", nil, "kcalt", "quest", { Tooltip = "Bật Auto Quest cùng lúc. Tắt nếu chỉ muốn farm và mua đồ." })
 					altFolder.AddSwitch("Tự chọn sẵn đồ", nil, "kcalt", "preset", { Tooltip = "Lần đầu bật chế độ Acc phụ: chọn Target Build = KIT_CET (danh sách đồ bên dưới), bật Auto Rejoin.\nKhông bật nhiệm vụ nào. Chỉ chọn 1 lần, bạn sửa lại vẫn được giữ." })
 					altFolder.AddButton("Chọn lại lộ trình đồ mặc định", function()
@@ -82534,7 +82607,7 @@ Are you sure you want to enable it?]])
 									placed = true
 									local data = {}
 									for _, n in ipairs(altCfg.mylist) do table.insert(data, n) end
-									table.insert(route, { Type = "Purchase", Data = data, Craft = true })
+									table.insert(route, { Type = "Purchase", Data = data, Craft = true, KeepOrder = true, Strict = true })
 								end
 							else
 								table.insert(route, item)
@@ -82543,7 +82616,7 @@ Are you sure you want to enable it?]])
 						if not placed then
 							local data = {}
 							for _, n in ipairs(altCfg.mylist) do table.insert(data, n) end
-							table.insert(route, { Type = "Purchase", Data = data, Craft = true })
+							table.insert(route, { Type = "Purchase", Data = data, Craft = true, KeepOrder = true, Strict = true })
 						end
 						return route
 					end
@@ -82670,7 +82743,9 @@ Are you sure you want to enable it?]])
 								local model = cells:FindFirstChild("C" .. x .. "," .. y)
 								local locked = model and model:FindFirstChild("CellLocked")
 								local column = honeycomb["x" .. x]
-								if model and locked and not locked.Value and not (column and column["y" .. y]) then
+								local near = next(honeycomb) == nil or (column and (column["y" .. (y - 1)] or column["y" .. (y + 1)]))
+									or (honeycomb["x" .. (x - 1)] and honeycomb["x" .. (x - 1)]["y" .. y]) or (honeycomb["x" .. (x + 1)] and honeycomb["x" .. (x + 1)]["y" .. y])
+								if near and model and locked and not locked.Value and not (column and column["y" .. y]) then
 									if canSilver then
 										if useEgg(x, y, silverKey) then return "Ấp trứng Silver vào ô trống " .. x .. "," .. y end
 										return nil
@@ -82706,35 +82781,68 @@ Are you sure you want to enable it?]])
 					eggFolder.AddSwitch("Thay ong Basic bằng trứng Silver", nil, "kcegg", "replacebasic", { Tooltip = "Dùng trứng Silver lên ong Basic thường để ra ong Rare.\nKhông đụng Gifted Basic và các ong khác." })
 					eggFolder.AddSlider("Giữ lại số trứng Silver", nil, 0, 50, "kcegg", "keepsilver", { Left = true })
 					eggFolder.AddSlider("Giữ lại số trứng Basic", nil, 0, 50, "kcegg", "keepbasic", { Left = true })
-					task.spawn(function()
-						task.wait(10)
-						while cfg and state do
-							if eggCfg.enabled and not state.stop and gameApi.ClientStatCache then
-								local ok, msg = pcall(eggStep)
-								if ok and msg then
-									logger.log(msg)
-									pcall(function() eggStatus.Text = "Trạng thái: " .. msg end)
-									task.wait(2)
-								else
-									if not ok then logger.warn("Dùng trứng nâng ong lỗi:", msg) end
-									pcall(function() eggStatus.Text = "Trạng thái: đang chờ (không còn ô/ong cần nâng hoặc hết trứng)" end)
-									task.wait(20)
-								end
-							else
-								task.wait(5)
-							end
+					local eggNext = os.clock() + 10
+					state.kcEggTick = function(fromFarm)
+						if not eggCfg.enabled or state.stop or not gameApi.ClientStatCache or os.clock() < eggNext then return end
+						if not fromFarm and threads:Get("Autofarm") then return end -- đang farm thì để vòng farm gọi
+						eggNext = os.clock() + 20
+						local ok, msg = pcall(eggStep)
+						if ok and msg then
+							eggNext = os.clock() + 2
+							logger.log(msg)
+							pcall(function() eggStatus.Text = "Trạng thái: " .. msg end)
+						else
+							if not ok and msg ~= "return" then logger.warn("Dùng trứng nâng ong lỗi:", msg) end
+							pcall(function() eggStatus.Text = "Trạng thái: đang chờ (không còn ô/ong cần nâng hoặc hết trứng)" end)
 						end
+					end
+					threads:Cancel("kcEggIdle")
+					threads:Add("kcEggIdle", function()
+						while task.wait(2) do pcall(state.kcEggTick, false) end
 					end)
 					altFolder.AddSwitch("Bật tất cả giảm lag khi bật", nil, "kcalt", "lowgfx", { Tooltip = "Khi bật chế độ Acc phụ thì bấm luôn nút \"Bật tất cả giảm lag\" ở tab Anti Lag. Hợp khi chạy nhiều acc một máy." })
 					-- KIT_CET: không tự bật lại nữa (trước đây cứ 30 giây / mỗi lần chạy script lại bật lại farm, quest... dù bạn đã tắt tay).
 					-- Chế độ Acc phụ chỉ bật các chức năng 1 lần lúc bạn gạt công tắc; cài đặt được lưu nên lần sau vẫn giữ nguyên.
-					task.spawn(function()
-						task.wait(8)
-						pcall(function()
-							if altCfg.enabled and statusLabel then
-								statusLabel.Text = "Trạng thái: BẬT (đã bật sẵn các chức năng, không tự bật lại)"
-							end
-						end)
+					threads:Cancel("kcAltStatus")
+					threads:Add("kcAltStatus", function()
+						local samples, last, gained = {}, nil, 0
+						local function short(n) local ok, s = pcall(formatNumber, math.floor(n)) return ok and tostring(s) or tostring(math.floor(n)) end
+						while task.wait(3) do
+							pcall(function()
+								-- mật/giờ: chỉ cộng phần tăng (mua đồ không làm tụt số), tính trong 10 phút gần nhất
+								local honey = localPlayer.CoreStats.Honey.Value
+								if last and honey > last then gained += honey - last end
+								last = honey
+								table.insert(samples, { os.clock(), gained })
+								while #samples > 2 and os.clock() - samples[1][1] > 600 do table.remove(samples, 1) end
+								local span = os.clock() - samples[1][1]
+								local rate = span > 60 and (gained - samples[1][2]) / span or 0
+								if not altCfg.enabled then
+									if altDoing.Text ~= "" then altDoing.Text, altNext.Text, altWarn.Text = "", "", "" end
+									return
+								end
+								local bees = 0
+								for _, col in pairs(gameApi:Cache("Honeycomb") or {}) do for _ in pairs(col) do bees += 1 end end
+								local af = cfg.autofarm or {}
+								statusLabel.Text = "Trạng thái: " .. (state.stop and "DỪNG (Stop Everything)" or "BẬT") .. " | " .. bees .. " ong | Field: " .. tostring(af.field1)
+								altDoing.Text = "Mật: " .. short(honey) .. " | " .. (rate > 0 and short(rate * 3600) .. "/giờ" or "đang đo tốc độ...")
+								local near = state.kcProgNear
+								if not (cfg.toys and cfg.toys.prog) then
+									altNext.Text = "Sắp mua: Auto Progression đang tắt"
+								elseif near and os.clock() - near.at < 300 then
+									altNext.Text = "Sắp mua: " .. near.item .. " (thiếu " .. short(near.miss) .. (rate > 0 and ", khoảng " .. math.max(1, math.ceil(near.miss / rate / 60)) .. " phút" or "") .. ")"
+								else
+									altNext.Text = "Đang chờ: " .. tostring(state.kcProgWaitFirst or "chưa có món nào")
+								end
+								local off = {}
+								if not af.enabled then table.insert(off, "Autofarm") end
+								if not af.autodig then table.insert(off, "Auto Dig") end
+								if not af.autosprinkler then table.insert(off, "Auto Sprinkler") end
+								if not (cfg.toys and cfg.toys.prog) then table.insert(off, "Auto Progression") end
+								if altCfg.quest and not (cfg.autoquest and cfg.autoquest.enabled) then table.insert(off, "Auto Quest") end
+								altWarn.Text = #off > 0 and "⚠ Đang tắt: " .. table.concat(off, ", ") or ""
+							end)
+						end
 					end)
 				end local kcOk, kcErr = pcall(kitcetAltInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetAltInit: " .. tostring(kcErr)) end end
 
