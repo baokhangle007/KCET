@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b106" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b107" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -4343,7 +4343,7 @@ end))
 						if not (getcustomasset and isfile and writefile) then return end
 						local fn = "kitcet_home_default2.png"
 						if not isfile(fn) then
-							local data = game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KIT_CET/main/kitcet_home.png")
+							local data = game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png")
 							if type(data) == "string" and string.sub(data, 2, 4) == "PNG" then writefile(fn, data) end
 						end
 						if isfile(fn) then applyButtonImage(getcustomasset(fn)) end
@@ -4401,7 +4401,7 @@ end))
 						if not (getcustomasset and isfile and writefile) then return end
 						local fn = "kitcet_home_default2.png"
 						if not isfile(fn) then
-							local data = game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KIT_CET/main/kitcet_home.png")
+							local data = game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png")
 							if type(data) == "string" and string.sub(data, 2, 4) == "PNG" then writefile(fn, data) end
 						end
 						if isfile(fn) then logo.Image = getcustomasset(fn) end
@@ -46557,7 +46557,7 @@ do
 			Headers = { ["Content-Type"] = "application/json" },
 			Body = HttpService:JSONEncode({
 				username = "KIT CET",
-				avatar_url = "https://raw.githubusercontent.com/baokhangle007/KIT_CET/main/kitcet_home.png",
+				avatar_url = "https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png",
 				embeds = {
 					{
 						title = title,
@@ -46642,7 +46642,7 @@ do
 
 		-- KIT_CET: không gửi số liệu qua máy chủ Atlas nữa, gửi thẳng về webhook của bạn
 
-		local message = { username = "KIT CET", avatar_url = "https://raw.githubusercontent.com/baokhangle007/KIT_CET/main/kitcet_home.png", webhook = cfg.webhook.url }
+		local message = { username = "KIT CET", avatar_url = "https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png", webhook = cfg.webhook.url }
 		local embeds = {}
 		local embed = {}
 		local fields = {}
@@ -46659,7 +46659,7 @@ do
 		embed.title = (isTest and "🧪 Thử webhook" or "🐝 Báo cáo farm") .. " • " .. localPlayer.Name
 		embed.description = (state.stop and "■ Đã dừng" or (cfg.autofarm.enabled and "● Đang farm" or "● Đang nghỉ")) .. (statsPayload.honeypersec ~= "" and ("  •  " .. tostring(statsPayload.honeypersec)) or "")
 		embed.color = state.stop and 0xE05561 or (cfg.autofarm.enabled and 0x3FC07A or 0x5B8CFF)
-		embed.thumbnail = { url = "https://raw.githubusercontent.com/baokhangle007/KIT_CET/main/kitcet_home.png" }
+		embed.thumbnail = { url = "https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png" }
 		embed.timestamp = DateTime.now():ToIsoDate()
 		embed.footer = { text = "KIT CET " .. tostring(_G.KitcetVersion or "") .. (identifyexecutor_ and (" • " .. identifyexecutor_) or "") }
 		embeds[1] = embed
@@ -76252,7 +76252,7 @@ end
 				pcall(function()
 					local fn = "kitcet_home_default2.png"
 					if not isfile(fn) then
-						local data = game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KIT_CET/main/kitcet_home.png")
+						local data = game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_home.png")
 						if type(data) == "string" and string.sub(data, 2, 4) == "PNG" then writefile(fn, data) end
 					end
 					if isfile(fn) then src = getcustomasset(fn) end
@@ -83946,7 +83946,7 @@ Are you sure you want to enable it?]])
 				end local kcOk, kcErr = pcall(kitcetDiscordInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetDiscordInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 				-- KIT_CET: Điều khiển Beequip / Wax từ xa qua trang web (kênh ntfy.sh, mã bí mật riêng của từng acc)
 				do local function kitcetRemoteInit()
-					local PANEL_URL = "https://baokhangle007.github.io/KIT_CET/bq.html"
+					local PANEL_URL = "https://baokhangle007.github.io/KCET/bq.html"
 					local req = request or http_request or (syn and syn.request) or (http and http.request)
 					local keyFile = "kitcet_remote_" .. localPlayer.Name .. ".txt"
 					-- mã bí mật lưu file riêng (không nằm trong config, xuất config không lộ mã)
