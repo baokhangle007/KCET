@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b112" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b113" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -3327,10 +3327,10 @@ do
 	if _G.KitcetModernUI then
 		local windowCorner = Instance.new("UICorner")
 		windowCorner.Name = "KcWindowCorner"
-		windowCorner.CornerRadius = UDim.new(0, 12)
+		windowCorner.CornerRadius = UDim.new(0, 18)
 		windowCorner.Parent = ImageLabel
 	end
-	ImageLabel.BackgroundColor3 = color_
+	ImageLabel.BackgroundColor3 = _G.KitcetModernUI and Color3.fromRGB(31, 31, 31) or color_
 	ImageLabel.BorderSizePixel = 0
 	ImageLabel.ClipsDescendants = true
 	ImageLabel.Position = UDim2.new(0, 5, 0, 100)
@@ -3648,20 +3648,32 @@ end))
 	end
 	uiParts.kcButton = function(btn, keepWidth)
 		if not _G.KitcetModernUI or not btn then return end
-		btn.Size = keepWidth and UDim2.new(0, keepWidth, 0, 30) or UDim2.new(1, -10, 0, 30)
-		btn.BackgroundTransparency = 0.7
+		btn.BackgroundColor3 = Color3.fromRGB(48, 48, 48)
+		btn.BackgroundTransparency = 0
+		btn.TextColor3 = Color3.fromRGB(246, 241, 228)
+		btn.TextSize = 14
 		btn.TextTruncate = Enum.TextTruncate.AtEnd
+		uiParts.kcShell.font(btn, "ExtraBold")
 		local corner = btn:FindFirstChildOfClass("UICorner")
-		if corner then corner.CornerRadius = UDim.new(0, 10) end
-		btn.MouseEnter:Connect(function() btn.BackgroundTransparency = 0.45 end)
-		btn.MouseLeave:Connect(function() btn.BackgroundTransparency = 0.7 end)
+		if corner then corner.CornerRadius = UDim.new(0, 12) end
+		local function fit() -- nút rộng vừa chữ, không quá một dòng
+			if keepWidth then btn.Size = UDim2.new(0, 38, 0, 38) return end
+			local need = (utf8.len(btn.Text) or #btn.Text) * 8.4 + 40
+			btn.Size = need < uiParts.kcShell.mainW and UDim2.new(0, math.max(need, 120), 0, 38) or UDim2.new(1, -6, 0, 38)
+		end
+		fit()
+		btn:GetPropertyChangedSignal("Text"):Connect(fit)
+		uiParts.kcShell.buttons = uiParts.kcShell.buttons or setmetatable({}, { __mode = "k" })
+		uiParts.kcShell.buttons[btn] = fit
+		btn.MouseEnter:Connect(function() btn.BackgroundTransparency = 0.25 end)
+		btn.MouseLeave:Connect(function() btn.BackgroundTransparency = 0 end)
 	end
+	uiParts.kcNoTween = function() return { Play = function() end } end -- thư mục tự co giãn, không cần kéo chiều cao
 	uiParts.kcTile = function(frame, height)
 		if not _G.KitcetModernUI or not frame then return end
-		uiParts.kcHover(frame)
-		frame.Size = UDim2.new(1, -10, 0, height)
-		frame.BackgroundTransparency = 0
-		frame.BackgroundColor3 = Color3.fromRGB(22, 29, 44)
+		frame.Size = UDim2.new(1, -6, 0, height)
+		frame.BackgroundTransparency = 1
+		frame.BackgroundColor3 = Color3.fromRGB(48, 48, 48)
 		local corner = frame:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0, 10)
 		corner.Parent = frame
@@ -3798,8 +3810,21 @@ end))
 		local on = btn.Text ~= ""
 		local accent = _G.uicolor or Color3.fromRGB(240, 138, 36)
 		local h, sat, v = accent:ToHSV()
-		local color = on and Color3.fromHSV(h, sat, math.max(v, 0.9)) or Color3.fromRGB(52, 58, 72)
-		local spot = on and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8)
+		local field = uiParts.kcFieldHue ~= nil or not cfg -- menu tô theo field: nút bật màu mật ong
+		local big = pill:GetAttribute("KcBig")
+		local color = on and (field and Color3.fromRGB(255, 203, 69) or Color3.fromHSV(h, sat, math.max(v, 0.9))) or Color3.fromRGB(14, 17, 16)
+		if not big then color = on and color or Color3.fromRGB(52, 58, 72) end
+		local spot = big and (on and UDim2.new(1, -22, 0.5, -9) or UDim2.new(0, 4, 0.5, -9)) or (on and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8))
+		knob.BackgroundColor3 = on and (field and Color3.fromRGB(58, 38, 6) or Color3.new(1, 1, 1)) or Color3.fromRGB(217, 214, 204)
+		if big and not pill:FindFirstChild("KcRing") then
+			local ring = Instance.new("UIStroke")
+			ring.Name = "KcRing"
+			ring.Color = Color3.new(1, 1, 1)
+			ring.Transparency = 0.82
+			ring.Thickness = 1.5
+			ring.Parent = pill
+		end
+		if big then pill.KcRing.Enabled = not on end
 		local was = pill:GetAttribute("KcOn")
 		pill:SetAttribute("KcOn", on)
 		if was == nil or was == on then
@@ -3810,7 +3835,7 @@ end))
 			TweenService:Create(knob, info, { Position = spot }):Play()
 		end
 		local title = btn:FindFirstChild("Title")
-		if title then title.TextColor3 = on and Color3.fromRGB(240, 244, 251) or Color3.fromRGB(176, 186, 206) end
+		if title then title.TextColor3 = (on or big) and Color3.fromRGB(246, 241, 228) or Color3.fromRGB(196, 195, 187) end
 	end
 
 	do
@@ -4406,39 +4431,20 @@ end))
 		end)
 	end
 
-	uiParts.kcBarH = _G.KitcetModernUI and (isDesktop and 40 or 32) or 25
+	uiParts.kcBarH = 44 -- chiều cao khi thu nhỏ
+	uiParts.kcRowH = isDesktop and 44 or 40 -- chiều cao một dòng
+	uiParts.kcItemH = 28 -- chiều cao một lựa chọn trong ô chọn
 	local UICorner5 = Instance.new("UICorner")
-	UICorner5.CornerRadius = UDim.new(0, _G.KitcetModernUI and 12 or 5)
+	UICorner5.CornerRadius = UDim.new(0, _G.KitcetModernUI and 18 or 5)
 	UICorner5.Parent = ImageLabel
 
 	do
 		local clone = uiParts.bar:Clone()
 		local indicator = clone.Indicator
 		clone.Title.Text = "KIT CET"
-		if uiParts.kcChevron then pcall(uiParts.kcChevron, clone:FindFirstChild("Indicator")) end
 		if _G.KitcetModernUI then
 			pcall(function()
-				clone.Size = UDim2.new(1, 0, 0, uiParts.kcBarH)
-				clone.Title.Position = UDim2.new(0, 44, 0, 0)
-				clone.Title.Size = UDim2.new(0, 70, 1, 0)
-				clone.Title.TextSize = 15
-				clone.Frame.Position = UDim2.new(0, 0, 1, -1)
-				clone.Frame.Size = UDim2.new(1, 0, 0, 1)
-				for _, name in ipairs({ "Indicator", "KcChevron" }) do
-					local mark = clone:FindFirstChild(name)
-					if mark then mark.Position = UDim2.new(1, -32, 0.5, -10) end
-				end
-				local build = Instance.new("TextLabel")
-				build.Name = "KcBuild"
-				build.BackgroundTransparency = 1
-				build.Font = Enum.Font.Gotham
-				build.TextSize = 11
-				build.TextColor3 = Color3.fromRGB(128, 140, 166)
-				build.TextXAlignment = Enum.TextXAlignment.Left
-				build.Position = UDim2.new(0, 112, 0, 1)
-				build.Size = UDim2.new(0, 34, 1, 0)
-				build.Text = tostring(_G.KitcetBuild or "")
-				build.Parent = clone
+				clone.BackgroundTransparency = 1
 				local logo = Instance.new("ImageLabel")
 				logo.Name = "KcLogo"
 				logo.BackgroundColor3 = Color3.fromRGB(201, 180, 154)
@@ -4462,27 +4468,6 @@ end))
 						if isfile(fn) then logo.Image = getcustomasset(fn) end
 					end)
 				end)
-				local pill = Instance.new("TextLabel")
-				pill.Name = "KcStatus"
-				pill.AutomaticSize = Enum.AutomaticSize.X
-				pill.Size = UDim2.new(0, 0, 0, 20)
-				pill.Position = UDim2.new(0, 148, 0.5, -10)
-				pill.BackgroundColor3 = Color3.fromRGB(40, 46, 60)
-				pill.BorderSizePixel = 0
-				pill.Font = Enum.Font.GothamMedium
-				pill.TextSize = 11
-				pill.TextColor3 = Color3.fromRGB(170, 178, 196)
-				pill.Text = "● Đang nghỉ"
-				pill:SetAttribute("AtlasPreserveBeeColors", true)
-				pill.Parent = clone
-				local pillCorner = Instance.new("UICorner")
-				pillCorner.CornerRadius = UDim.new(1, 0)
-				pillCorner.Parent = pill
-				local pillPad = Instance.new("UIPadding")
-				pillPad.PaddingLeft = UDim.new(0, 8)
-				pillPad.PaddingRight = UDim.new(0, 8)
-				pillPad.Parent = pill
-				uiParts.kcStatusPill = pill
 			end)
 		end
 		clone.Parent = ImageLabel
@@ -4492,16 +4477,15 @@ end))
 		local function toggleWindow()
 			windowExpanded = not windowExpanded
 			local ok, err = pcall(function()
-				clone.Frame.Visible = windowExpanded
 				ImageLabel.ClipsDescendants = true
+				if uiParts.kcShell then uiParts.kcShell.mini = not windowExpanded end
 				ImageLabel.Size = windowExpanded and UDim2.new(0, vector22.X, 0, vector22.Y) or UDim2.new(0, vector22.X, 0, uiParts.kcBarH)
 				indicator.Rotation = windowExpanded and 90 or 180
 				-- KIT_CET: thu nhỏ thì ẩn hẳn nội dung (khung tab có chiều cao âm sẽ lộ ra dưới thanh tiêu đề)
 				for _, child in ipairs(ImageLabel:GetChildren()) do
-					if child.Name == "Tab" or child.Name == "TabButtons" or child.Name == "KitcetBg" or child.Name == "KcFooter" or child.Name == "KcPage" then
-						child.Visible = windowExpanded
-					end
+					if child:IsA("GuiObject") and child.Name ~= "Bar" then child.Visible = windowExpanded end
 				end
+				if uiParts.kcShell then uiParts.kcShell.reflow() end
 			end)
 			if logger and logger.log then logger.log("Window", windowExpanded and "expanded" or "collapsed", ok and "" or tostring(err)) end
 		end
@@ -4590,12 +4574,21 @@ end))
 			local screen = ScreenGui.AbsoluteSize
 			local cam = workspace.CurrentCamera
 			if screen.X < 10 and cam then screen = cam.ViewportSize end
-			if screen.X >= 1000 and screen.Y >= 640 then vector22 = Vector2.new(900, screen.Y >= 720 and 570 or 510) end
+			if screen.X >= 1000 and screen.Y >= 640 then vector22 = Vector2.new(900, screen.Y >= 720 and 590 or 520) end
 			ImageLabel.Size = UDim2.new(0, vector22.X, 0, vector22.Y)
 		end
 		local UICorner6 = Instance.new("UICorner")
 		UICorner6.CornerRadius = UDim.new(0, 5)
 		UICorner6.Parent = Frame8
+	end
+
+	if not isDesktop and _G.KitcetModernUI then -- KIT_CET: điện thoại / tablet: khung rộng theo màn hình cho dễ bấm
+		local screen = ScreenGui.AbsoluteSize
+		local cam = workspace.CurrentCamera
+		if screen.X < 10 and cam then screen = cam.ViewportSize end
+		vector22 = Vector2.new(math.clamp(math.floor(screen.X * (screen.X < 720 and 0.94 or 0.86)), 450, 780), math.clamp(math.floor(screen.Y * 0.9), 280, 470))
+		ImageLabel.Size = UDim2.new(0, vector22.X, 0, vector22.Y)
+		ImageLabel.Position = UDim2.new(0, math.max(5, math.floor((screen.X - vector22.X) / 2)), 0, math.max(5, math.floor((screen.Y - vector22.Y) / 2)))
 	end
 
 	local Frame9 = Instance.new("Frame")
@@ -4670,45 +4663,8 @@ end))
 	ImageLabel4.Size = UDim2.new(0, 12, 0, 12)
 	ImageLabel4.Parent = Frame10
 
-	TextBox.Changed:Connect(function()
-		if #TextBox.Text > 0 and TextBox.Text ~= "Search" and TextBox.Text ~= ui.Tr("Search") then
-			local query = string.lower(TextBox.Text)
-			for _, child in ipairs(ScrollingFrame:GetChildren()) do
-				if child.Name == "TextButton" then
-					if hiddenTabs[child] then
-						child.Visible = false
-					else
-						local rawTab = tabRawNames[child]
-						child.Visible = string.find(string.lower(child.Text), query, 1, true) ~= nil
-							or (rawTab ~= nil and string.find(string.lower(rawTab), query, 1, true) ~= nil)
-					end
-				end
-			end
-
-			for _, fieldClone in pairs(fieldClones) do
-				local tabButton = fieldClone[2]
-				local folderFrame = fieldClone[3]
-				if not hiddenTabs[tabButton] and (not folderFrame or not hiddenFolders[folderFrame]) then
-					local rawField = fieldClone[1]
-					if string.find(string.lower(rawField), query, 1, true)
-						or string.find(string.lower(ui.Tr(rawField)), query, 1, true) then
-						tabButton.Visible = true
-					end
-				end
-			end
-		else
-			for _, child in ipairs(ScrollingFrame:GetChildren()) do
-				if child.Name == "TextButton" then
-					child.Visible = not hiddenTabs[child]
-				end
-			end
-		end
-	end)
-
-	-- ===== KIT_CET: menu dọc bên trái, chia nhóm (đổi qua lại với menu ngang được ngay) =====
-	uiParts.kcDefaultSide = isDesktop and true or false
-	uiParts.kcSide = _G.KitcetModernUI and uiParts.kcDefaultSide or false
-	uiParts.kcTabs, uiParts.kcHeaders = {}, {}
+	-- ===== KIT_CET b113: khung menu mới: cảnh field ở trên, cột tab, cột mục, và một mục đang mở =====
+	uiParts.kcTabs = {}
 	uiParts.kcTabInfo = {
 		["Home"] = "Tình hình hôm nay, mục tiêu và nút dừng khẩn cấp",
 		["Progression"] = "Tự mua đồ, nâng ong và lên thành quả",
@@ -4723,186 +4679,697 @@ end))
 		["Hop"] = "Nhảy server tìm Vicious, Sprout",
 		["Anti Lag"] = "Giảm lag, đồ họa thấp, mở khoá FPS",
 		["Webhook"] = "Báo cáo Discord và điều khiển từ xa",
-		["Giao diện"] = "Màu sắc, hình nền, kiểu menu",
+		["Giao diện"] = "Màu sắc, hình nền, cảnh field",
 		["Config"] = "Lưu, nạp cấu hình và cách di chuyển",
 		["Debug"] = "Báo lỗi, cập nhật và công cụ kiểm tra",
-	}
-	uiParts.kcPaintTabs = function()
-		if not _G.KitcetModernUI then return end
-		for _, tab in ipairs(uiParts.kcTabs) do
-			local on = tab.btn == activeTabButton
-			tab.btn.TextColor3 = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(176, 186, 206)
-			local icon = tab.btn:FindFirstChild("TabIcon")
-			if icon then icon.ImageColor3 = on and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(140, 152, 180) end
-			if on and uiParts.kcPage then
-				uiParts.kcPage.Title.Text = ui.Tr(tab.name)
-				uiParts.kcPage.Info.Text = uiParts.kcTabInfo[tab.name] or ""
+	}	do local function kitcetShellInit()
+		local S = { sliders = setmetatable({}, { __mode = "k" }), fonts = setmetatable({}, { __mode = "k" }), mini = false, tabW = 168, secW = 196, headH = 124, mainW = 480 }
+		uiParts.kcShell = S
+		local CLEAR = 0.999 -- mắt thường không thấy, nhưng bộ tô màu theo field vẫn tô (nó bỏ qua phần trong suốt hẳn)
+		S.tint = function() -- tô màu ngay phần vừa hiện ra, không đợi vòng lặp
+			task.defer(function() if state and state.rbcCombat then pcall(state.rbcCombat.ApplyTheme, state.rbcCombat) end end)
+		end
+		local INK, DIM = Color3.fromRGB(246, 241, 228), Color3.fromRGB(185, 184, 176)
+		local HONEY, COCOA = Color3.fromRGB(255, 203, 69), Color3.fromRGB(58, 38, 6)
+		local touch = UserInputService.TouchEnabled == true
+		S.INK, S.DIM, S.HONEY, S.COCOA = INK, DIM, HONEY, COCOA
+		local function new(class, props, parent)
+			local o = Instance.new(class)
+			if class ~= "UICorner" and class ~= "UIGradient" and class ~= "UIListLayout" and class ~= "UIPadding" and class ~= "UIStroke" and class ~= "UISizeConstraint" then
+				o.BorderSizePixel = 0
+			end
+			for k, v in pairs(props) do o[k] = v end
+			if parent then o.Parent = parent end
+			return o
+		end
+		local function keep(o) o:SetAttribute("AtlasPreserveBeeColors", true) return o end
+		local function round(o, r) return new("UICorner", { CornerRadius = r and UDim.new(0, r) or UDim.new(1, 0) }, o) end
+		local function hex(n) return Color3.fromRGB(math.floor(n / 65536) % 256, math.floor(n / 256) % 256, n % 256) end
+		S.new, S.keep, S.round = new, keep, round
+		-- chữ tròn Nunito cho cả khung; tắt được trong tab Giao diện
+		S.font = function(o, weight)
+			if not o then return o end
+			S.fonts[o] = weight or "SemiBold"
+			pcall(function()
+				if cfg and cfg.misc and cfg.misc.kcround == false then
+					o.Font = (weight == "ExtraBold" or weight == "Bold") and Enum.Font.GothamBold or Enum.Font.GothamMedium
+				else
+					o.FontFace = Font.new("rbxasset://fonts/families/Nunito.json", Enum.FontWeight[weight or "SemiBold"], Enum.FontStyle.Normal)
+				end
+			end)
+			return o
+		end
+		S.refont = function() for o, weight in pairs(S.fonts) do S.font(o, weight) end end
+		local function text(props, weight, parent)
+			local l = new("TextLabel", { BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = INK, TextSize = 14, Text = "" }, nil)
+			for k, v in pairs(props) do l[k] = v end
+			S.font(l, weight)
+			l.Parent = parent
+			return l
+		end
+		S.text = text
+
+		-- ===== cảnh field: loại cây, tông màu + độ đậm của cả menu, trời trên, trời dưới, đồi xa, đồi gần, cây, màu thanh kéo =====
+		local scenes = {
+			["Pine Tree Forest"] = { "pine", 163, 59, 0x173f57, 0x6db0a2, 0x2f6b57, 0x1f4f44, 0x1a5546, 0x63b385 },
+			["Bamboo Field"] = { "cane", 105, 49, 0x2d5a4e, 0xc5cf86, 0x5f8f45, 0x3f6a35, 0x86b052, 0x94bf57 },
+			["Rose Field"] = { "flower", 332, 66, 0x4a2350, 0xe88f7d, 0x7c3a4c, 0x56283a, 0xe8475f, 0xe0697f },
+			["Sunflower Field"] = { "flower", 35, 77, 0x2f5f8a, 0xf5c98a, 0x86792f, 0x5e5823, 0xffc62e, 0xeba43a, 0x6b3f12 },
+			["Blue Flower Field"] = { "flower", 221, 82, 0x1e2f6b, 0x8fb4e8, 0x3c6a86, 0x2a4e68, 0x7fb0ff, 0x6a9bf0 },
+			["Dandelion Field"] = { "flower", 72, 50, 0x3a7fa8, 0xcfe0a8, 0x7f9a45, 0x5a7434, 0xf6f3df, 0xc0c65a, 0xf1cf4a },
+			["Mushroom Field"] = { "mushroom", 8, 50, 0x3f4a7a, 0xe0a792, 0x6d6a48, 0x4c4a36, 0xd8453c, 0xe0705c },
+			["Clover Field"] = { "clover", 135, 62, 0x23607a, 0xa9d6a0, 0x3f8a50, 0x2b6a3e, 0x57b765, 0x5dbb6d },
+			["Spider Field"] = { "spider", 268, 30, 0x2b2745, 0x9a8fb8, 0x575070, 0x3d3853, 0x1b1726, 0x9c8ad0 },
+			["Strawberry Field"] = { "berry", 350, 60, 0x5a2a52, 0xf0a89a, 0x5e7a45, 0x456036, 0xe23b4c, 0xe75f70 },
+			["Pineapple Patch"] = { "pineapple", 45, 62, 0x2c7a94, 0xf3d48c, 0x9a8a3a, 0x6f6a2c, 0xe9b23a, 0xe6b545 },
+			["Stump Field"] = { "stump", 26, 52, 0x3b5a6a, 0xd9b78c, 0x77603f, 0x58472f, 0x8a5a34, 0xcf8f55 },
+			["Cactus Field"] = { "cactus", 38, 48, 0x4d6f9a, 0xf4c890, 0xb98a50, 0x94693c, 0x4f8a4c, 0xe0a55a },
+			["Pumpkin Patch"] = { "pumpkin", 22, 66, 0x3b2c5c, 0xef9a5a, 0x7a5a2c, 0x583f20, 0xf08024, 0xf08a35 },
+			["Mountain Top Field"] = { "peak", 212, 42, 0x25406e, 0xb9d3e8, 0x5d7a94, 0x455f78, 0x8ba6bd, 0x7fa9d4 },
+			["Coconut Field"] = { "palm", 192, 58, 0x1c6f9c, 0xbfe6dc, 0xd9c48a, 0xb79f68, 0x3f8a55, 0x4fb8c4 },
+			["Pepper Patch"] = { "pepper", 4, 70, 0x5a1f2c, 0xf08a5a, 0x6b4a2c, 0x4d3420, 0xe5372b, 0xf0594a },
+		}
+		S.scenes = scenes
+		local bar = ImageLabel:FindFirstChild("Bar")
+		local clip = keep(new("Frame", { Name = "KcScene", BackgroundTransparency = 1, ClipsDescendants = true, Size = UDim2.new(1, 0, 1, 0) }, bar))
+		local sky = keep(new("Frame", { Name = "Sky", BackgroundColor3 = Color3.new(1, 1, 1) }, clip))
+		round(sky, 18)
+		local skyGrad = new("UIGradient", { Rotation = 90 }, sky)
+		local sun = keep(new("Frame", { Name = "Sun", BackgroundColor3 = Color3.fromRGB(255, 243, 196), BackgroundTransparency = 0.1 }, clip))
+		round(sun)
+		local function hill(name) local h = keep(new("Frame", { Name = name }, clip)) round(h) return h end
+		local hillA, hillB = hill("HillA"), hill("HillB")
+		local props = keep(new("Frame", { Name = "Props", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0) }, clip))
+		local hillC = hill("HillC")
+		local shade = keep(new("Frame", { Name = "Shade", BackgroundColor3 = Color3.new(1, 1, 1) }, clip))
+		round(shade, 18)
+		new("UIGradient", {
+			Color = ColorSequence.new(Color3.fromRGB(11, 22, 20), Color3.fromRGB(11, 22, 20)),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(0.42, 0.6), NumberSequenceKeypoint.new(0.68, 1), NumberSequenceKeypoint.new(1, 1) }),
+		}, shade)
+		local bee = keep(new("Frame", { Name = "Bee", BackgroundTransparency = 1, Size = UDim2.new(0, 30, 0, 22) }, clip))
+		local beeIn = keep(new("Frame", { Name = "In", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0) }, bee))
+		round(keep(new("Frame", { Name = "Wing", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.2, Position = UDim2.new(0, 9, 0, 0), Size = UDim2.new(0, 11, 0, 13) }, beeIn)))
+		round(keep(new("Frame", { Name = "Body", BackgroundColor3 = HONEY, Position = UDim2.new(0, 0, 0, 6), Size = UDim2.new(0, 30, 0, 16) }, beeIn)))
+		for _, x in ipairs({ 8, 17 }) do keep(new("Frame", { Name = "Stripe", BackgroundColor3 = COCOA, Position = UDim2.new(0, x, 0, 6), Size = UDim2.new(0, 5, 0, 16) }, beeIn)) end
+
+		-- vẽ cây cối của từng field (u = tỉ lệ theo chiều cao phần cảnh)
+		local function bit(color, x, y, w, h, r, rot, sx)
+			local f = keep(new("Frame", { BackgroundColor3 = color, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(sx, x, 0, y), Size = UDim2.new(0, w, 0, h), Rotation = rot or 0 }, props))
+			if r then round(f, r) end
+			return f
+		end
+		local dark = function(c, k) return Color3.new(c.R * k, c.G * k, c.B * k) end
+		local kinds = {
+			pine = function(c, sx, h, u) for j, s in ipairs({ 0.34, 0.5, 0.66 }) do bit(c, 0, (112 - h + (j - 1) * h * 0.27) * u, h * s * u, h * s * u, 3, 45, sx) end end,
+			cane = function(c, sx, h, u, i)
+				bit(c, 0, (104 - h * 1.2) * u, 7 * u, h * 1.6 * u, 3, 0, sx)
+				bit(c, 12 * u, (104 - h * 1.2 + 20) * u, 18 * u, 6 * u, 3, -24, sx)
+				if i % 2 == 0 then bit(c, -11 * u, (104 - h * 0.7) * u, 16 * u, 6 * u, 3, 24, sx) end
+			end,
+			flower = function(c, sx, h, u, i, d)
+				local w = (14 + i % 3 * 5) * u
+				bit(hex(d[7]), 0, (112 - h * 0.7) * u, 4 * u, h * u, nil, 0, sx)
+				bit(c, 0, (112 - h * 0.7) * u - w / 2, w, w, w, 0, sx)
+				bit(d[10] and hex(d[10]) or Color3.fromRGB(255, 240, 184), 0, (112 - h * 0.7) * u - w * 0.2, w * 0.4, w * 0.4, w, 0, sx)
+			end,
+			mushroom = function(c, sx, h, u, i)
+				local w = (20 + i % 3 * 8) * u
+				bit(Color3.fromRGB(240, 226, 204), 0, (106 - h * 0.4) * u, w * 0.36, h * u, 4, 0, sx)
+				bit(c, 0, (106 - h * 0.4) * u - w * 0.42, w, w * 0.56, w * 0.28, 0, sx)
+				bit(Color3.fromRGB(255, 240, 230), -w * 0.2, (106 - h * 0.4) * u - w * 0.3, w * 0.18, w * 0.18, w, 0, sx)
+				bit(Color3.fromRGB(255, 240, 230), w * 0.18, (106 - h * 0.4) * u - w * 0.24, w * 0.14, w * 0.14, w, 0, sx)
+			end,
+			clover = function(c, sx, h, u, i, d)
+				local y, w = (108 - h * 0.6) * u, (11 + i % 3 * 2) * u
+				bit(hex(d[7]), 0, y, 3 * u, h * u, nil, 0, sx)
+				for _, p in ipairs({ { -0.5, -0.9 }, { 0.5, -0.9 }, { -0.5, 0 }, { 0.5, 0 } }) do bit(c, p[1] * w, y + p[2] * w, w, w, w, 0, sx) end
+			end,
+			spider = function(c, sx, h, u, i)
+				local y = (18 + h * 0.8) * u
+				bit(Color3.fromRGB(214, 206, 232), 0, 0, 1, y, nil, 0, sx)
+				local w = (12 + i % 3 * 3) * u
+				for _, r in ipairs({ 24, -24 }) do bit(c, 0, y + w * 0.45, w * 2, 2, nil, r, sx) end
+				bit(c, 0, y, w, w, w, 0, sx)
+				bit(Color3.fromRGB(232, 90, 90), 0, y + w * 0.6, w * 0.3, w * 0.2, w, 0, sx)
+			end,
+			berry = function(c, sx, h, u, i, d)
+				local w = (17 + i % 3 * 4) * u
+				local y = (108 - h * 0.6) * u
+				bit(dark(hex(d[7]), 1.25), 0, y - 5 * u, 3 * u, h * u, nil, 0, sx)
+				bit(c, 0, y, w, w * 1.15, w * 0.45, 0, sx)
+				bit(Color3.fromRGB(96, 170, 84), 0, y - 3 * u, w * 0.8, 6 * u, 3, 0, sx)
+			end,
+			pineapple = function(c, sx, h, u, i)
+				local w = (20 + i % 3 * 4) * u
+				local y = (108 - h * 0.5) * u
+				for _, r in ipairs({ -28, 0, 28 }) do bit(Color3.fromRGB(86, 150, 74), r * 0.2 * u, y - 14 * u, 6 * u, 18 * u, 3, r, sx) end
+				bit(c, 0, y, w, w * 1.6, w * 0.42, 0, sx)
+			end,
+			stump = function(c, sx, h, u, i)
+				if i % 2 == 0 then return end
+				local w = (34 + i % 3 * 8) * u
+				local y = (110 - h * 0.45) * u
+				bit(c, 0, y, w, h * u, 4, 0, sx)
+				bit(Color3.fromRGB(226, 190, 140), 0, y - 4 * u, w, 10 * u, 5 * u, 0, sx)
+			end,
+			cactus = function(c, sx, h, u, i)
+				if i % 3 == 0 then return end
+				local y = (104 - h * 0.9) * u
+				bit(c, 0, y, 13 * u, h * 1.4 * u, 6 * u, 0, sx)
+				bit(c, -12 * u, y + h * 0.3 * u, 8 * u, h * 0.4 * u, 4 * u, 0, sx)
+				bit(c, -7 * u, y + h * 0.55 * u, 14 * u, 7 * u, 3, 0, sx)
+				bit(c, 12 * u, y + h * 0.16 * u, 8 * u, h * 0.4 * u, 4 * u, 0, sx)
+				bit(c, 7 * u, y + h * 0.42 * u, 14 * u, 7 * u, 3, 0, sx)
+			end,
+			pumpkin = function(c, sx, h, u, i)
+				local w = (24 + i % 3 * 9) * u
+				local y = 112 * u - w * 0.72
+				bit(Color3.fromRGB(96, 130, 60), 0, y - 5 * u, 4 * u, 9 * u, 2, 0, sx)
+				bit(c, 0, y, w, w * 0.8, w * 0.4, 0, sx)
+				bit(dark(c, 0.84), 0, y, w * 0.42, w * 0.8, w * 0.21, 0, sx)
+			end,
+			peak = function(c, sx, h, u, i)
+				if i % 2 == 0 then return end
+				local w = (h * 0.95) * u
+				bit(dark(c, 0.8 + i % 3 * 0.1), 0, (108 - h * 0.95) * u, w, w, 3, 45, sx)
+				bit(Color3.fromRGB(240, 246, 252), 0, (108 - h * 0.95) * u - w * 0.02, w * 0.3, w * 0.3, 3, 45, sx)
+			end,
+			palm = function(c, sx, h, u, i)
+				if i % 2 == 0 then return end
+				local y = (100 - h * 0.9) * u
+				bit(Color3.fromRGB(134, 98, 62), 0, y, 6 * u, h * 1.5 * u, 3, 0, sx)
+				for _, r in ipairs({ -32, 32 }) do
+					bit(c, r * 0.42 * u, y - 7 * u, 30 * u, 7 * u, 4, r, sx)
+					bit(c, r * 0.38 * u, y + 1 * u, 26 * u, 6 * u, 3, r * -0.2, sx)
+				end
+				bit(Color3.fromRGB(92, 62, 40), 5 * u, y + 5 * u, 8 * u, 8 * u, 8, 0, sx)
+			end,
+			pepper = function(c, sx, h, u, i, d)
+				local y = (106 - h * 0.8) * u
+				bit(Color3.fromRGB(88, 140, 70), 0, y, 4 * u, h * 1.3 * u, 2, 0, sx)
+				for j = 0, 1 do
+					bit(c, (j == 0 and -9 or 9) * u, y + (8 + j * 9) * u, 8 * u, 21 * u, 4 * u, j == 0 and 14 or -14, sx)
+				end
+			end,
+		}
+		local function drawScene(name)
+			local d = scenes[name] or scenes["Pine Tree Forest"]
+			S.scene, S.accent = name, hex(d[9])
+			local on = not (cfg and cfg.misc and cfg.misc.kcscene == false)
+			S.sceneOn = on
+			for _, child in ipairs(props:GetChildren()) do child:Destroy() end
+			skyGrad.Color = ColorSequence.new(on and hex(d[4]) or dark(hex(d[7]), 0.7), on and hex(d[5]) or dark(hex(d[7]), 0.7))
+			hillA.BackgroundColor3, hillB.BackgroundColor3, hillC.BackgroundColor3 = hex(d[6]), hex(d[6]), hex(d[7])
+			for _, o in ipairs({ sun, hillA, hillB, hillC, props, bee }) do o.Visible = on and not S.mini end
+			if on and not S.mini then
+				local u, color = S.headH / 148, hex(d[8])
+				local heights = { 40, 58, 46, 66, 44, 60, 50, 70, 48 }
+				for i, x in ipairs({ 0.47, 0.53, 0.58, 0.64, 0.71, 0.77, 0.83, 0.89, 0.95 }) do kinds[d[1]](color, x, heights[i], u, i, d) end
+			end
+			for s in pairs(S.sliders) do pcall(S.fitSlider, s) end
+		end
+		S.beeRun = function(run)
+			run = run and S.sceneOn and not S.mini and true or false
+			if S.beeOn == run then return end
+			S.beeOn = run
+			for _, t in ipairs(S.beeTweens or {}) do pcall(function() t:Cancel() end) end
+			S.beeTweens = {}
+			if run then
+				bee.Position = UDim2.new(0.44, 0, 0.3, 0)
+				beeIn.Position = UDim2.new(0, 0, 0, -5)
+				S.beeTweens = {
+					TweenService:Create(bee, TweenInfo.new(9, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.new(0.68, 0, 0.18, 0) }),
+					TweenService:Create(beeIn, TweenInfo.new(1.3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Position = UDim2.new(0, 0, 0, 7) }),
+				}
+				for _, t in ipairs(S.beeTweens) do t:Play() end
 			end
 		end
-	end
-	uiParts.kcTabAlpha = function(kind)
-		if not _G.KitcetModernUI then return kind == "active" and 0.85 or kind == "hover" and 0.93 or 0.96 end
-		if kind == "active" then return 0.05 end
-		if uiParts.kcSide then return kind == "hover" and 0.8 or 0.99 end
-		return kind == "hover" and 0.7 or 0.85
-	end
-	uiParts.kcTabRank = {}
-	for g, group in ipairs({
-		{ "TỔNG QUAN", { "Home", "Progression", "Auto Alt (Test)" } },
-		{ "FARM", { "Farming", "Combat", "Quests", "Planters", "Toys", "Beesmas", "RBC", "RBC Boosts", "Hop", "QOL" } },
-		{ "HỆ THỐNG", { "Anti Lag", "Webhook", "Giao diện", "Config", "Dev", "Debug" } },
-	}) do
-		for i, name in ipairs(group[2]) do uiParts.kcTabRank[name] = g * 100 + i end
-		if _G.KitcetModernUI then
-			local head = Instance.new("TextLabel")
-			head.Name = "KcGroup"
-			head.BackgroundTransparency = 1
-			head.Font = Enum.Font.GothamMedium
-			head.TextSize = 10
-			head.TextColor3 = Color3.fromRGB(120, 131, 156)
-			head.TextXAlignment = Enum.TextXAlignment.Left
-			head.TextYAlignment = Enum.TextYAlignment.Bottom
-			head.Text = "  " .. group[1]
-			head.Size = UDim2.new(1, 0, 0, 18)
-			head.LayoutOrder = g * 100
-			head.Visible = false
-			head.Parent = ScrollingFrame
-			table.insert(uiParts.kcHeaders, head)
+
+		-- ===== chữ và nút trên phần cảnh =====
+		local logo = bar:FindFirstChild("KcLogo")
+		local brand = bar:FindFirstChild("Title")
+		for _, o in ipairs({ logo, brand }) do if o then o.Parent = nil o.Parent = bar end end -- vẽ sau phần cảnh thì mới không bị che
+		S.font(keep(brand), "ExtraBold")
+		brand.TextColor3, brand.TextSize, brand.TextXAlignment = HONEY, 14, Enum.TextXAlignment.Left
+		local status = text({ Name = "KcStatus", TextSize = 13, TextColor3 = Color3.fromRGB(214, 216, 210), Text = "Đang nghỉ" }, "Bold", bar)
+		uiParts.kcStatusPill = status
+		local nameRow = new("Frame", { Name = "KcField", BackgroundTransparency = 1 }, bar)
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 10) }, nameRow)
+		local fieldName = text({ Name = "Name", AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, 0), LayoutOrder = 1, Text = "Pine Tree Forest" }, "ExtraBold", nameRow)
+		local arrow = new("ImageLabel", { Name = "Arrow", BackgroundTransparency = 1, Image = "rbxassetid://10709790948", ImageColor3 = INK, Size = UDim2.new(0, 20, 0, 20), LayoutOrder = 2 }, nameRow)
+		local pick = new("TextButton", { Name = "KcPick", BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, bar)
+		local rate = text({ Name = "KcRate", TextSize = 13, TextColor3 = Color3.fromRGB(226, 228, 222), TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", bar)
+		local function big(name, color, edge, ink, click)
+			local under = keep(new("Frame", { Name = name .. "Edge", BackgroundColor3 = edge }, bar))
+			round(under, 12)
+			local b = keep(new("TextButton", { Name = name, AutoButtonColor = false, BackgroundColor3 = color, TextColor3 = ink, TextSize = 14, Text = "" }, bar))
+			round(b, 12)
+			S.font(b, "ExtraBold")
+			b.MouseButton1Click:Connect(function() task.spawn(click) task.delay(0.1, function() pcall(uiParts.kcSyncPage) end) end)
+			return b, under
 		end
-	end
-	uiParts.kcStyleTab = function(tab)
-		local side = uiParts.kcSide
-		local btn = tab.btn
-		btn.AutomaticSize = side and Enum.AutomaticSize.None or Enum.AutomaticSize.X
-		btn.Size = side and UDim2.new(1, 0, 0, 25) or UDim2.new(0, 0, 0, 26)
-		btn.TextTruncate = side and Enum.TextTruncate.AtEnd or Enum.TextTruncate.None
-		btn.LayoutOrder = side and (uiParts.kcTabRank[tab.name] or 900 + tab.order) or tab.order
-		btn.BackgroundTransparency = uiParts.kcTabAlpha(activeTabButton == btn and "active" or "idle")
-		local corner = btn:FindFirstChildOfClass("UICorner")
-		if corner then corner.CornerRadius = side and UDim.new(0, 8) or UDim.new(1, 0) end
-		local icon = btn:FindFirstChild("TabIcon")
-		if icon then
-			icon.Size = UDim2.new(0, 14, 0, 14)
-			icon.Position = UDim2.new(0, 9, 0.5, -7)
-		end
-		local top = uiParts.kcBarH + 8
-		if side then
-			local x0 = (isDesktop and 150 or 112) + 16
-			if isDesktop then top += 46 end -- chừa chỗ cho tên trang
-			tab.left.Position = UDim2.new(0, x0, 0, top)
-			tab.left.Size = tab.right and UDim2.new(0.5, -(x0 + 16) / 2, 1, -(top + 32)) or UDim2.new(1, -(x0 + 8), 1, -(top + 32))
-			if tab.right then
-				tab.right.Position = UDim2.new(0.5, x0 / 2, 0, top)
-				tab.right.Size = tab.left.Size
-			end
-		else
-			top += 36
-			tab.left.Position = UDim2.new(0, 8, 0, top)
-			tab.left.Size = tab.right and UDim2.new(0.5, -12, 1, -(top + 32)) or UDim2.new(1, -16, 1, -(top + 32))
-			if tab.right then
-				tab.right.Position = UDim2.new(0.5, 4, 0, top)
-				tab.right.Size = tab.left.Size
-			end
-		end
-	end
-	if _G.KitcetModernUI and isDesktop then -- KIT_CET: tên trang + 2 nút nhanh, tab nào cũng bấm được
-		local page = Instance.new("Frame")
-		page.Name = "KcPage"
-		page.BackgroundTransparency = 1
-		page.BorderSizePixel = 0
-		page.Position = UDim2.new(0, 166, 0, uiParts.kcBarH + 8)
-		page.Size = UDim2.new(1, -174, 0, 40)
-		page.Parent = ImageLabel
-		local function text(name, size, color, y, h)
-			local l = Instance.new("TextLabel")
-			l.Name = name
-			l.BackgroundTransparency = 1
-			l.Font = name == "Title" and Enum.Font.GothamMedium or Enum.Font.Gotham
-			l.TextSize = size
-			l.TextColor3 = color
-			l.TextXAlignment = Enum.TextXAlignment.Left
-			l.TextTruncate = Enum.TextTruncate.AtEnd
-			l.Position = UDim2.new(0, 4, 0, y)
-			l.Size = UDim2.new(1, -230, 0, h)
-			l.Text = ""
-			l.Parent = page
-		end
-		text("Title", 17, Color3.fromRGB(242, 246, 252), 0, 21)
-		text("Info", 12, Color3.fromRGB(140, 152, 180), 21, 16)
-		local function quick(name, x, click)
-			local b = Instance.new("TextButton")
-			b.Name = name
-			b.AutoButtonColor = false
-			b.BackgroundColor3 = Color3.fromRGB(40, 47, 64)
-			b.BorderSizePixel = 0
-			b.Font = Enum.Font.GothamMedium
-			b.TextSize = 12
-			b.TextColor3 = Color3.fromRGB(240, 244, 251)
-			b.Text = ""
-			b.Position = UDim2.new(1, x, 0, 5)
-			b.Size = UDim2.new(0, 104, 0, 30)
-			b:SetAttribute("AtlasPreserveBeeColors", true)
-			b.Parent = page
-			local c = Instance.new("UICorner")
-			c.CornerRadius = UDim.new(0, 10)
-			c.Parent = b
-			b.MouseButton1Click:Connect(function() task.spawn(click) task.delay(0.1, uiParts.kcSyncPage) end)
-		end
-		quick("Farm", -216, function()
+		local farmBtn, farmEdge = big("Farm", HONEY, Color3.fromRGB(192, 138, 19), COCOA, function()
 			local c = controls and controls["Autofarm"]
 			if not c then return end
-			if state.stop then ui.Notify("Farm", "Đang Stop Everything, bấm Chạy lại trước") return end
+			if state.stop then ui.Notify("Farm", "Đang dừng hết, bấm Chạy lại trước") return end
 			c.Set(not cfg.autofarm.enabled)
 		end)
-		quick("Stop", -106, function()
+		local stopBtn, stopEdge = big("Stop", Color3.fromRGB(213, 72, 63), Color3.fromRGB(142, 38, 31), Color3.new(1, 1, 1), function()
 			local c = controls and controls["Stop Everything"]
 			if c then c.Set(not state.stop) end
 		end)
-		uiParts.kcPage = page
-		uiParts.kcSyncPage = function()
-			if not page.Parent then return end
-			local farm = cfg and cfg.autofarm and cfg.autofarm.enabled
-			page.Farm.Text = farm and "Farm: BẬT" or "Farm: TẮT"
-			page.Farm.BackgroundColor3 = farm and Color3.fromRGB(31, 107, 76) or Color3.fromRGB(40, 47, 64)
-			page.Stop.Text = state.stop and "Chạy lại" or "Dừng tất cả"
-			page.Stop.BackgroundColor3 = state.stop and Color3.fromRGB(52, 92, 170) or Color3.fromRGB(122, 40, 48)
+		local miniBack = keep(new("Frame", { Name = "KcMini", BackgroundColor3 = Color3.fromRGB(11, 22, 20), BackgroundTransparency = 0.55, Size = UDim2.new(0, 30, 0, 30) }, bar))
+		round(miniBack, 10)
+		local miniMark = text({ Name = "Mark", Size = UDim2.new(1, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Center, TextSize = 20, Text = "–" }, "Bold", miniBack)
+		local indicator = bar:FindFirstChild("Indicator")
+		if indicator then indicator.ImageTransparency = 1 indicator.Parent = bar end
+		local line = bar:FindFirstChild("Frame")
+		if line then line.BackgroundTransparency = 1 end
+
+		-- ===== chọn field ngay trên phần cảnh =====
+		local function closePicker()
+			for _, n in ipairs({ "KcPicker", "KcPickerOff" }) do local o = ImageLabel:FindFirstChild(n) if o then o:Destroy() end end
 		end
-		uiParts.kcSyncPage()
-	end
-	uiParts.kcApplyLayout = function(side)
-		if not _G.KitcetModernUI then return end
-		side = side and true or false
-		uiParts.kcSide = side
-		local top = uiParts.kcBarH + 8
-		if uiParts.kcPage then uiParts.kcPage.Parent = side and ImageLabel or nil end
-		Frame8.Position = side and UDim2.new(0, 8, 0, top) or UDim2.new(0, 8, 0, top - 2)
-		Frame8.Size = side and UDim2.new(0, isDesktop and 150 or 112, 1, -(top + 32)) or UDim2.new(1, -16, 0, 30)
-		Frame8.BackgroundTransparency = side and 0 or 1
-		ScrollingFrame.Position = side and UDim2.new(0, 6, 0, 6) or UDim2.new(0, 0, 0, 0)
-		ScrollingFrame.Size = side and UDim2.new(1, -8, 1, -12) or UDim2.new(1, 0, 1, 0)
-		ScrollingFrame.CanvasPosition = Vector2.new(0, 0)
-		ScrollingFrame.AutomaticCanvasSize = side and Enum.AutomaticSize.Y or Enum.AutomaticSize.X
-		ScrollingFrame.ScrollingDirection = side and Enum.ScrollingDirection.Y or Enum.ScrollingDirection.X
-		ScrollingFrame.ScrollBarThickness = side and 2 or 0
-		UIListLayout3.FillDirection = side and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
-		UIListLayout3.VerticalAlignment = side and Enum.VerticalAlignment.Top or Enum.VerticalAlignment.Center
-		UIListLayout3.Padding = UDim.new(0, side and 1 or 6)
-		Frame10.Size = side and UDim2.new(1, 0, 0, 27) or UDim2.new(0, 110, 0, 26)
-		Frame10.LayoutOrder = side and -1 or 100000
-		for _, head in ipairs(uiParts.kcHeaders) do head.Visible = side and TextBox.Text == "" end
-		for _, tab in ipairs(uiParts.kcTabs) do uiParts.kcStyleTab(tab) end
-		uiParts.kcPaintTabs()
-	end
-	if _G.KitcetModernUI then
-		Frame8.BackgroundColor3 = Color3.fromRGB(19, 26, 41)
-		local corner = Frame8:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 10)
-		corner.Parent = Frame8
-		TextBox:GetPropertyChangedSignal("Text"):Connect(function()
-			for _, head in ipairs(uiParts.kcHeaders) do head.Visible = uiParts.kcSide and TextBox.Text == "" end
+		S.closePicker = closePicker
+		pick.MouseButton1Click:Connect(function()
+			if ImageLabel:FindFirstChild("KcPicker") then closePicker() return end
+			local control = controls and controls.Field
+			if not control or not control.KcState then return end
+			local _, chosen, _, order = control.KcState()
+			local off = new("TextButton", { Name = "KcPickerOff", BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Size = UDim2.new(1, 0, 1, 0), ZIndex = 58 }, ImageLabel)
+			off.MouseButton1Click:Connect(closePicker)
+			local y = S.nameY + S.nameH + 22 -- dưới dòng số liệu
+			local list = new("ScrollingFrame", {
+				Name = "KcPicker", BackgroundColor3 = Color3.fromRGB(21, 21, 21), ZIndex = 60, ScrollBarThickness = 4, ScrollBarImageColor3 = DIM, ScrollBarImageTransparency = 0.4,
+				CanvasSize = UDim2.new(0, 0, 0, #order * 38 + 16), ScrollingDirection = Enum.ScrollingDirection.Y,
+				Position = UDim2.new(0, S.pad, 0, y), Size = UDim2.new(0, 256, 0, math.min(#order * 38 + 16, ImageLabel.Size.Y.Offset - y - 12)),
+			}, ImageLabel)
+			round(list, 14)
+			S.tint()
+			for i, name in ipairs(order) do
+				local d = scenes[name]
+				local b = new("TextButton", {
+					Name = "Row", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = name == chosen and 0 or CLEAR,
+					Position = UDim2.new(0, 8, 0, 8 + (i - 1) * 38), Size = UDim2.new(1, -18, 0, 36), ZIndex = 61,
+				}, list)
+				round(b, 10)
+				local chip = keep(new("Frame", { Name = "Chip", BackgroundColor3 = hex(d and d[5] or 0x888888), Position = UDim2.new(0, 8, 0.5, -11), Size = UDim2.new(0, 22, 0, 22), ZIndex = 62 }, b))
+				round(chip, 7)
+				local low = keep(new("Frame", { Name = "Low", BackgroundColor3 = hex(d and d[6] or 0x555555), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.new(1, 0, 0.5, 0), ZIndex = 63 }, chip))
+				round(low, 7)
+				text({ Name = "Name", Text = ui.Tr(name), Position = UDim2.new(0, 42, 0, 0), Size = UDim2.new(1, -48, 1, 0), ZIndex = 62, TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", b)
+				b.MouseEnter:Connect(function() b.BackgroundTransparency = 0 end)
+				b.MouseLeave:Connect(function() b.BackgroundTransparency = name == chosen and 0 or CLEAR end)
+				b.MouseButton1Click:Connect(function()
+					closePicker()
+					task.spawn(function()
+						if not control.KcPick(name) then control.Set(name) end
+						task.wait(0.2)
+						S.force = true
+						pcall(uiParts.kcSyncPage)
+					end)
+				end)
+			end
 		end)
-		uiParts.kcApplyLayout(uiParts.kcSide)
-	end
+
+		-- ===== cột tab =====
+		Frame8.BackgroundTransparency = 1
+		Frame8.ClipsDescendants = false
+		local deep = Color3.fromRGB(21, 21, 21)
+		local back = new("Frame", { Name = "KcTabBack", BackgroundColor3 = deep, Size = UDim2.new(1, 0, 1, 0) }, Frame8)
+		round(back, 18)
+		new("Frame", { Name = "KcTabBack2", BackgroundColor3 = deep, Size = UDim2.new(1, 0, 1, -18) }, Frame8)
+		new("Frame", { Name = "KcTabBack3", BackgroundColor3 = deep, Position = UDim2.new(0, 18, 1, -18), Size = UDim2.new(1, -18, 0, 18) }, Frame8)
+		ScrollingFrame.Parent = nil
+		ScrollingFrame.Parent = Frame8
+		ScrollingFrame.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		ScrollingFrame.ScrollingDirection = Enum.ScrollingDirection.Y
+		ScrollingFrame.ScrollBarThickness = 2
+		ScrollingFrame.ScrollBarImageTransparency = 0.6
+		UIPadding2.PaddingRight = UDim.new(0, 0)
+		UIListLayout3.FillDirection = Enum.FillDirection.Vertical
+		UIListLayout3.VerticalAlignment = Enum.VerticalAlignment.Top
+		UIListLayout3.Padding = UDim.new(0, 0)
+		uiParts.kcTabRank = {}
+		for i, name in ipairs({ "Home", "Progression", "Auto Alt (Test)", "Farming", "Combat", "Quests", "Planters", "Toys", "Beesmas", "RBC", "RBC Boosts", "Hop", "QOL", "Anti Lag", "Webhook", "Giao diện", "Config", "Dev", "Debug" }) do uiParts.kcTabRank[name] = i end
+		local comb = new("Frame", { Name = "KcHex", BackgroundTransparency = 1, Size = UDim2.new(0, 26, 0, 30), AnchorPoint = Vector2.new(0, 0.5) }, nil)
+		for _, r in ipairs({ 0, 60, 120 }) do
+			keep(new("Frame", { Name = "Side", BackgroundColor3 = HONEY, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(1, 0, 0.5, 0), Rotation = r }, comb))
+		end
+		local function combSync() -- ô lục giác bị xoay nên khung cuộn không cắt được: tự ẩn khi cuộn ra ngoài
+			local btn = comb.Parent
+			if not btn or S.mini then comb.Visible = false return end
+			local y, h, top, size = btn.AbsolutePosition.Y, btn.AbsoluteSize.Y, ScrollingFrame.AbsolutePosition.Y, ScrollingFrame.AbsoluteSize.Y
+			comb.Visible = size < 5 or (y >= top - 2 and y + h <= top + size + 2)
+		end
+		ScrollingFrame:GetPropertyChangedSignal("CanvasPosition"):Connect(combSync)
+		uiParts.kcTabAlpha = function() return 1 end
+		uiParts.kcStyleTab = function(tab)
+			local btn = tab.btn
+			local wide = S.tabW > 100
+			btn.AutomaticSize = Enum.AutomaticSize.None
+			btn.Size = UDim2.new(1, 0, 0, S.tabH or 34)
+			btn.LayoutOrder = uiParts.kcTabRank[tab.name] or 900 + tab.order
+			btn.BackgroundTransparency = 1
+			btn.TextTransparency = 1
+			local pad = btn:FindFirstChildOfClass("UIPadding")
+			if pad then pad.PaddingRight = UDim.new(0, 0) end
+			local icon = btn:FindFirstChild("TabIcon")
+			if icon then
+				icon.Size = UDim2.new(0, 15, 0, 15)
+				icon.Position = UDim2.new(0, wide and 17 or 16, 0.5, -7.5)
+				icon.ZIndex = 2
+			end
+			local label = btn:FindFirstChild("KcName")
+			if not label then
+				label = text({ Name = "KcName", TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2 }, "Bold", btn)
+				local function sync() label.Text = string.gsub(btn.Text, "^%s+", "") end
+				sync()
+				btn:GetPropertyChangedSignal("Text"):Connect(sync)
+			end
+			label.Position = UDim2.new(0, 48, 0, 0)
+			label.Size = UDim2.new(1, -52, 1, 0)
+			label.Visible = wide
+			local gap = S.tabW > 100 and 22 or 10
+			local x, y = S.tabW + S.secW + gap, S.headH + (S.tall and 16 or 10)
+			tab.left.Position = UDim2.new(0, x, 0, y)
+			tab.left.Size = UDim2.new(1, -(x + (S.tabW > 100 and 16 or 8)), 1, -(y + 10))
+			tab.left.ScrollBarThickness = 4
+			tab.left.ScrollBarImageTransparency = 0.55
+			tab.left.ScrollBarImageColor3 = DIM
+			tab.secs.Position = UDim2.new(0, S.tabW + (wide and 14 or 8), 0, y + S.findH + 8)
+			tab.secs.Size = UDim2.new(0, S.secW - (wide and 14 or 8), 1, -(y + S.findH + 18))
+			for _, sec in ipairs(tab.list) do S.fitSec(sec) end
+		end
+		uiParts.kcPaintTabs = function()
+			for _, tab in ipairs(uiParts.kcTabs) do
+				local on = tab.btn == activeTabButton
+				local icon, label = tab.btn:FindFirstChild("TabIcon"), tab.btn:FindFirstChild("KcName")
+				if label then label.TextColor3 = on and INK or DIM end
+				if icon then icon.ImageColor3 = on and COCOA or DIM end
+				tab.btn.BackgroundTransparency = 1
+				tab.secs.Parent = on and not S.finding and ImageLabel or nil
+				if on then
+					comb.Parent = tab.btn
+					comb.Position = UDim2.new(0, S.tabW > 100 and 11.5 or 10.5, 0.5, 0)
+				end
+			end
+			combSync()
+		end
+
+		-- ===== cột mục =====
+		S.fitSec = function(sec)
+			local wide = S.tabW > 100
+			local size = wide and 14 or 13
+			local room = S.secW - (wide and 14 or 8) - (wide and 40 or 28)
+			local long = (utf8.len(sec.label.Text) or #sec.label.Text) * size * 0.5 > room
+			sec.label.TextSize = size
+			sec.label.Position = UDim2.new(0, wide and 12 or 9, 0, 0)
+			sec.label.Size = UDim2.new(1, wide and -34 or -24, 1, 0)
+			sec.btn.Size = UDim2.new(1, -6, 0, long and 46 or (touch or S.tall) and 38 or 34)
+			sec.dot.Position = UDim2.new(1, wide and -18 or -14, 0.5, -4)
+		end
+		S.select = function(tab, sec)
+			tab.sel = sec
+			for _, s in ipairs(tab.list) do
+				local on = s == sec
+				s.hold.Visible = on
+				s.btn.BackgroundTransparency = on and 0 or CLEAR
+				s.label.TextColor3 = on and INK or DIM
+			end
+			tab.left.CanvasPosition = Vector2.new(0, 0)
+		end
+		S.fixSel = function(tab)
+			local first, ok = nil, false
+			for _, s in ipairs(tab.list) do
+				local hid = hiddenFolders[s.card] == true
+				s.btn.Visible = not hid
+				if not hid then
+					first = first or s
+					if s == tab.sel then ok = true end
+				end
+			end
+			if not ok and first ~= nil then S.select(tab, first) elseif not first and tab.sel then S.select(tab, nil) end
+		end
+		S.addTab = function(tab)
+			tab.list = {}
+			tab.secs = new("ScrollingFrame", {
+				Name = "KcSecs", BackgroundTransparency = 1, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 2,
+				ScrollBarImageColor3 = DIM, ScrollBarImageTransparency = 0.6, ScrollingDirection = Enum.ScrollingDirection.Y,
+			}, nil)
+			new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2) }, tab.secs)
+			table.insert(uiParts.kcTabs, tab)
+			uiParts.kcStyleTab(tab)
+		end
+		S.addSec = function(tab, card, header, parent)
+			local sec = { tab = tab, card = card, on = {} }
+			sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = #tab.list + 1, Visible = false }, parent)
+			sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = #tab.list + 1 }, tab.secs)
+			round(sec.btn, 11)
+			sec.label = text({ Name = "KcName", TextColor3 = DIM, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", sec.btn)
+			sec.dot = keep(new("Frame", { Name = "KcDot", BackgroundColor3 = HONEY, Size = UDim2.new(0, 8, 0, 8), Visible = false }, sec.btn))
+			round(sec.dot)
+			local function sync()
+				sec.label.Text = string.gsub(header.Text, "^%s+", "")
+				S.fitSec(sec)
+			end
+			header:GetPropertyChangedSignal("Text"):Connect(sync)
+			sync()
+			sec.btn.MouseEnter:Connect(function() sec.label.TextColor3 = INK end)
+			sec.btn.MouseLeave:Connect(function() if tab.sel ~= sec then sec.label.TextColor3 = DIM end end)
+			sec.btn.MouseButton1Click:Connect(function() S.select(tab, sec) end)
+			table.insert(tab.list, sec)
+			if not tab.sel then S.select(tab, sec) end
+			return sec
+		end
+		S.setDot = function(sec, key, on)
+			sec.on[key] = on or nil
+			sec.dot.Visible = next(sec.on) ~= nil
+		end
+
+		-- ===== ô tìm: gõ không dấu cũng ra =====
+		Frame10.Parent = ImageLabel
+		Frame10.BackgroundTransparency = 0
+		Frame10.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+		UICorner6.CornerRadius = UDim.new(0, 11)
+		ImageLabel4.ImageColor3 = DIM
+		TextBox.PlaceholderColor3, TextBox.TextColor3, TextBox.TextSize = DIM, INK, 13
+		TextBox.ClearTextOnFocus = false
+		S.font(TextBox, "Bold")
+		local plain = {}
+		for base, set in pairs({
+			a = "áàảãạăắằẳẵặâấầẩẫậÁÀẢÃẠĂẮẰẲẴẶÂẤẦẨẪẬ", e = "éèẻẽẹêếềểễệÉÈẺẼẸÊẾỀỂỄỆ", i = "íìỉĩịÍÌỈĨỊ", o = "óòỏõọôốồổỗộơớờởỡợÓÒỎÕỌÔỐỒỔỖỘƠỚỜỞỠỢ",
+			u = "úùủũụưứừửữựÚÙỦŨỤƯỨỪỬỮỰ", y = "ýỳỷỹỵÝỲỶỸỴ", d = "đĐ",
+		}) do
+			for ch in string.gmatch(set, "[\194-\244][\128-\191]*") do plain[ch] = base end
+		end
+		S.plain = function(s) return string.lower((string.gsub(tostring(s), "[\194-\244][\128-\191]*", plain))) end
+		local found = new("ScrollingFrame", {
+			Name = "KcFound", BackgroundTransparency = 1, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 2,
+			ScrollBarImageColor3 = DIM, ScrollBarImageTransparency = 0.6, ScrollingDirection = Enum.ScrollingDirection.Y,
+		}, nil)
+		new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2) }, found)
+		S.open = function(tabName, sec, inst)
+			for _, tab in ipairs(uiParts.kcTabs) do
+				if tab.name == tabName and tab.open then
+					tab.open()
+					if sec then S.select(tab, sec) end
+					if inst then
+						task.delay(0.15, function()
+							pcall(function()
+								tab.left.CanvasPosition = Vector2.new(0, math.max(0, inst.AbsolutePosition.Y - tab.left.AbsolutePosition.Y - 60))
+								local was = inst.BackgroundTransparency
+								inst.BackgroundTransparency = 0.2
+								TweenService:Create(inst, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { BackgroundTransparency = was }):Play()
+							end)
+						end)
+					end
+				end
+			end
+		end
+		local function runFind()
+			local q = S.plain(TextBox.Text)
+			q = string.gsub(string.gsub(q, "^%s+", ""), "%s+$", "")
+			S.finding = q ~= ""
+			for _, child in ipairs(found:GetChildren()) do if child:IsA("GuiObject") then child:Destroy() end end
+			found.Parent = S.finding and ImageLabel or nil
+			uiParts.kcPaintTabs()
+			if not S.finding then return end
+			local n = 0
+			local function add(title, sub, tabName, sec, inst)
+				n += 1
+				local b = new("TextButton", { Name = "KcHit", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = n }, found)
+				local two = (utf8.len(title) or #title) * 7.2 > S.secW - 36
+				b.Size = UDim2.new(1, -6, 0, two and 60 or 44)
+				round(b, 11)
+				text({ Text = title, TextSize = 13, Position = UDim2.new(0, 9, 0, 5), Size = UDim2.new(1, -14, 0, two and 34 or 18), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", b)
+				text({ Text = sub, TextSize = 11, TextColor3 = DIM, Position = UDim2.new(0, 9, 0, two and 39 or 23), Size = UDim2.new(1, -14, 0, 15), TextTruncate = Enum.TextTruncate.AtEnd }, "SemiBold", b)
+				b.MouseEnter:Connect(function() b.BackgroundTransparency = 0 end)
+				b.MouseLeave:Connect(function() b.BackgroundTransparency = CLEAR end)
+				b.MouseButton1Click:Connect(function()
+					TextBox.Text = ""
+					S.open(tabName, sec, inst)
+				end)
+			end
+			local function hit(raw) return string.find(S.plain(raw), q, 1, true) or string.find(S.plain(ui.Tr(raw)), q, 1, true) end
+			for _, folder in ipairs(uiParts.kcMenu and uiParts.kcMenu.folders or {}) do
+				if n >= 40 then break end
+				if folder.kcSec and folder.tabOn() and not folder.hid() then
+					if hit(folder.name) then add(ui.Tr(folder.name), "Tab " .. ui.Tr(folder.tab), folder.tab, folder.kcSec) end
+					for _, e in ipairs(folder.items) do
+						if n < 40 and e.k ~= "l" and type(e.t) == "string" and #e.t > 1 and e.inst and e.inst.Visible and hit(e.t) then
+							add(ui.Tr(e.t), ui.Tr(folder.tab) .. ", " .. ui.Tr(folder.name), folder.tab, folder.kcSec, e.inst)
+						end
+					end
+				end
+			end
+			if n == 0 then
+				text({ Name = "KcNone", Text = "Không có chức năng nào tên như vậy. Thử từ ngắn hơn.", TextColor3 = DIM, TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Size = UDim2.new(1, -10, 0, 60) }, "SemiBold", found)
+			end
+		end
+		S.find = runFind
+		local findJob = 0
+		TextBox:GetPropertyChangedSignal("Text"):Connect(function()
+			findJob += 1
+			local job = findJob
+			task.delay(0.15, function() if job == findJob then pcall(runFind) end end)
+		end)
+
+		-- ===== thanh kéo: rộng thì tên và thanh cùng một hàng, hẹp hoặc tên dài thì thanh xuống dưới =====
+		S.fitSlider = function(row)
+			local r = S.sliders[row]
+			if not r then return end
+			local w = S.mainW
+			local one = w >= 380 and (utf8.len(r.title.Text) or 20) * 7.4 <= w * 0.44
+			row.Size = UDim2.new(1, -6, 0, one and uiParts.kcRowH or 54)
+			r.title.Position = UDim2.new(0, 0, 0, one and 0 or 4)
+			r.title.Size = one and UDim2.new(0.46, 0, 1, 0) or UDim2.new(1, -56, 0, 22)
+			r.value.AnchorPoint = Vector2.new(1, 0)
+			r.value.Position = UDim2.new(1, 0, 0, one and 0 or 4)
+			r.value.Size = UDim2.new(0, 48, one and 1 or 0, one and 0 or 22)
+			r.track.Position = one and UDim2.new(0.48, 0, 0.5, -4) or UDim2.new(0, 10, 0, 35)
+			r.track.Size = one and UDim2.new(0.52, -62, 0, 8) or UDim2.new(1, -20, 0, 8)
+			r.button.Position = one and UDim2.new(0.48, -10, 0, 0) or UDim2.new(0, 0, 0, 24)
+			r.button.Size = one and UDim2.new(0.52, -42, 1, 0) or UDim2.new(1, 0, 1, -24)
+			r.fill.BackgroundColor3 = S.accent or HONEY
+			r.ring.Color = S.accent or HONEY
+		end
+
+		-- ===== xếp lại mọi thứ theo cỡ khung =====
+		local function reflow()
+			local W, H = ImageLabel.Size.X.Offset, ImageLabel.Size.Y.Offset
+			if W < 50 then return end
+			closePicker()
+			local wide = W >= 700
+			if not S.mini then
+				S.tall = H >= 480
+				S.headH = S.tall and 124 or H >= 350 and 88 or 74
+				S.tabW = wide and 168 or 48
+				S.secW = wide and 196 or W >= 560 and 156 or 126
+				S.findH = S.tall and 34 or 30
+				S.mainW = W - S.tabW - S.secW - (wide and 38 or 18) - 6
+			end
+			local head = S.mini and 44 or S.headH
+			S.pad = wide and 20 or 12
+			bar.Size = UDim2.new(1, 0, 0, head)
+			local skyH = S.mini and head or head + 30
+			sky.Size, shade.Size = UDim2.new(1, 0, 0, skyH), UDim2.new(1, 0, 0, skyH)
+			local function place(h, cx, top, d) h.Size = UDim2.new(0, W * d, 0, W * d) h.Position = UDim2.new(0, W * cx - W * d / 2, 0, head * top) end
+			place(hillA, 0.22, 0.5, 1.7)
+			place(hillB, 0.8, 0.42, 1.7)
+			place(hillC, 0.68, 0.73, 2)
+			local u = head / 148
+			sun.Size = UDim2.new(0, 54 * u, 0, 54 * u)
+			sun.Position = UDim2.new(1, S.tall and -264 or -(wide and 330 or 236), 0, 20 * u)
+			-- chữ
+			local top = S.mini and 11 or S.tall and 13 or 7
+			if logo then logo.Size = UDim2.new(0, 22, 0, 22) logo.Position = UDim2.new(0, S.pad, 0, top) end
+			brand.Position, brand.Size = UDim2.new(0, S.pad + 30, 0, top), UDim2.new(0, 56, 0, 22)
+			status.Position, status.Size = UDim2.new(0, S.pad + 92, 0, top), UDim2.new(0, 200, 0, 22)
+			S.nameY, S.nameH = S.tall and 54 or S.headH >= 88 and 32 or 28, S.tall and 34 or 25
+			fieldName.TextSize = S.tall and 28 or wide and 21 or 18
+			arrow.Size = UDim2.new(0, S.tall and 20 or 16, 0, S.tall and 20 or 16)
+			nameRow.Position, nameRow.Size = UDim2.new(0, S.pad, 0, S.nameY), UDim2.new(0, 330, 0, S.nameH)
+			pick.Position, pick.Size = UDim2.new(0, S.pad, 0, S.nameY), UDim2.new(0, wide and 320 or math.max(150, W - 262), 0, S.nameH)
+			rate.Position, rate.Size = UDim2.new(0, S.pad, 0, S.nameY + S.nameH), UDim2.new(0, wide and W * 0.5 or math.max(150, W - 250), 0, 18)
+			for _, o in ipairs({ nameRow, pick, rate, farmBtn, farmEdge, stopBtn, stopEdge }) do o.Visible = not S.mini end
+			-- nút
+			local bh, fw, sw = S.tall and 40 or 34, wide and 106 or 88, wide and 98 or 80
+			local right, by = S.tall and 20 or 52, S.tall and head - bh - 16 or math.floor((head - bh) / 2)
+			local function put(b, edge, x, w)
+				b.Position, b.Size = UDim2.new(1, x, 0, by), UDim2.new(0, w, 0, bh)
+				edge.Position, edge.Size = UDim2.new(1, x, 0, by + 3), b.Size
+			end
+			put(stopBtn, stopEdge, -(right + sw), sw)
+			put(farmBtn, farmEdge, -(right + sw + 8 + fw), fw)
+			farmBtn.TextSize, stopBtn.TextSize = wide and 14 or 13, wide and 14 or 13
+			local my = S.mini and 7 or S.tall and 14 or math.floor((head - 30) / 2)
+			miniBack.Position = UDim2.new(1, S.tall and -50 or -42, 0, my)
+			miniMark.Text = S.mini and "+" or "–"
+			if indicator then indicator.Position, indicator.Size = miniBack.Position, miniBack.Size end
+			if not S.mini then
+				-- cột
+				Frame8.Position, Frame8.Size = UDim2.new(0, 0, 0, head), UDim2.new(0, S.tabW, 1, -head)
+				ScrollingFrame.Position, ScrollingFrame.Size = UDim2.new(0, 0, 0, 8), UDim2.new(1, 0, 1, -16)
+				local count = 0
+				for _, tab in ipairs(uiParts.kcTabs) do if not hiddenTabs[tab.btn] then count += 1 end end
+				S.tabH = math.clamp(math.floor((H - head - 16) / math.max(1, count)), touch and 36 or 28, 40)
+				local y = head + (S.tall and 16 or 10)
+				local x, w = S.tabW + (wide and 14 or 8), S.secW - (wide and 14 or 8)
+				Frame10.Position, Frame10.Size = UDim2.new(0, x, 0, y), UDim2.new(0, w - 6, 0, S.findH)
+				TextBox.Position, TextBox.Size = UDim2.new(0, 30, 0, 0), UDim2.new(1, -36, 1, 0)
+				ImageLabel4.Position, ImageLabel4.Size = UDim2.new(0, 10, 0.5, -6.5), UDim2.new(0, 13, 0, 13)
+				found.Position, found.Size = UDim2.new(0, x, 0, y + S.findH + 8), UDim2.new(0, w, 1, -(y + S.findH + 18))
+				for _, tab in ipairs(uiParts.kcTabs) do uiParts.kcStyleTab(tab) end
+				uiParts.kcPaintTabs()
+				for _, fit in pairs(S.buttons or {}) do pcall(fit) end
+			end
+			S.beeOn = nil
+			drawScene(S.scene or (cfg and cfg.autofarm and cfg.autofarm.field1) or "Pine Tree Forest")
+			S.beeRun(S.farming)
+		end
+		S.reflow = reflow
+		local flowJob = 0
+		S.later = function() -- gộp nhiều lần gọi liền nhau thành một lần cho nhẹ
+			flowJob += 1
+			local job = flowJob
+			task.delay(0.05, function() if job == flowJob then pcall(reflow) end end)
+		end
+		ImageLabel:GetPropertyChangedSignal("Size"):Connect(S.later)
+
+		-- ===== cập nhật mỗi giây: tên field, mật, nút, màu =====
+		uiParts.kcSyncPage = function(rateText)
+			local farm = cfg and cfg.autofarm and cfg.autofarm.enabled and true or false
+			local stopped = state.stop and true or false
+			local chosen = cfg and cfg.autofarm and cfg.autofarm.field1
+			local at = farm and not stopped and currentFieldName or chosen or currentFieldName or "Pine Tree Forest"
+			if rateText then S.rateText = rateText end
+			status.Text = stopped and "Đang dừng" or farm and "Đang farm" or "Đang nghỉ"
+			status.TextColor3 = stopped and Color3.fromRGB(255, 160, 150) or Color3.fromRGB(214, 216, 210)
+			fieldName.Text = ui.Tr(tostring(at))
+			rate.Text = stopped and "Mọi thứ đang dừng" or (chosen and at ~= chosen and not cfg.misc.farmmultiplefields and "Field bạn chọn: " .. ui.Tr(tostring(chosen)) .. ".  " or "") .. (farm and (S.rateText or "") or "Farm đang tắt")
+			farmBtn.Text = farm and "Đang farm" or "Bật farm"
+			farmBtn.BackgroundColor3 = farm and HONEY or Color3.fromRGB(44, 50, 48)
+			farmBtn.TextColor3 = farm and COCOA or INK
+			farmEdge.BackgroundColor3 = farm and Color3.fromRGB(192, 138, 19) or Color3.fromRGB(20, 24, 23)
+			stopBtn.Text = stopped and "Chạy lại" or "Dừng hết"
+			S.farming = farm and not stopped
+			local now = os.clock()
+			local want = tostring(cfg.misc.kcscene ~= false) .. tostring(cfg.misc.kcfieldcolor ~= false) .. tostring(at)
+			if want ~= S.drawn and ImageLabel.Visible and (S.force or now - (S.drawnAt or -9) > 3) then
+				S.drawn, S.drawnAt, S.force = want, now, nil
+				local d = scenes[at] or scenes["Pine Tree Forest"]
+				uiParts.kcFieldHue = cfg.misc.kcfieldcolor ~= false and { d[2], d[3] } or nil
+				S.beeOn = nil
+				drawScene(at)
+				if state.rbcCombat then pcall(state.rbcCombat.ApplyTheme, state.rbcCombat) end
+			end
+			S.beeRun(S.farming and ImageLabel.Visible)
+		end
+		uiParts.kcDragging = function() return dragState ~= nil end
+		reflow()
+	end local kcOk, kcErr = pcall(kitcetShellInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetShellInit: " .. tostring(kcErr)) end end
 
 	ui.AddTab = function(tabName, image, twoColumn, v71)
 		local clone = uiParts.tabbutton:Clone()
@@ -4941,6 +5408,7 @@ end))
 		local folderOrder = 0
 		local ScrollingFrame3 = nil
 		local clone2 = nil
+		local kcTab = nil
 		local clone3 = uiParts.tab:Clone()
 		clone3.Parent = ScrollingFrame2
 
@@ -4974,9 +5442,11 @@ end))
 				activeTabFrame = nil
 				activeTabFrame2 = nil
 			end
+			uiParts.kcPaintTabs()
+			uiParts.kcShell.later()
 		end
 
-		if not (not isDesktop or not twoColumn) then
+		if isDesktop and twoColumn and not uiParts.kcShell then
 			ScrollingFrame3 = Instance.new("ScrollingFrame")
 			ScrollingFrame3.Name = "Tab"
 			ScrollingFrame3.AutomaticCanvasSize = Enum.AutomaticSize.Y
@@ -5002,9 +5472,9 @@ end))
 			uiParts[tabName .. "2"] = ScrollingFrame3
 		end
 		if _G.KitcetModernUI then
-			local tab = { btn = clone, name = tabName, order = tabOrder, left = ScrollingFrame2, right = ScrollingFrame3 }
-			table.insert(uiParts.kcTabs, tab)
-			uiParts.kcStyleTab(tab)
+			kcTab = { btn = clone, name = tabName, order = tabOrder, left = ScrollingFrame2 }
+			uiParts.kcShell.addTab(kcTab)
+			uiParts.kcShell.later()
 		end
 
 		clone.MouseEnter:Connect(function()
@@ -5019,10 +5489,11 @@ end))
 			end
 		end)
 
-		clone.MouseButton1Click:Connect(function()
+		local function openTab()
 			if not tabVisible then
 				return
 			end
+			if uiParts.kcShell.finding then TextBox.Text = "" uiParts.kcShell.find() end
 			if activeTabButton ~= clone then
 				if activeTabFrame then
 					activeTabFrame.Parent = nil
@@ -5043,13 +5514,21 @@ end))
 				activeTabFrame = ScrollingFrame2
 				activeTabFrame2 = nil
 
-				if isDesktop and twoColumn then
+				if isDesktop and twoColumn and ScrollingFrame3 then
 					activeTabFrame2 = ScrollingFrame3
 					ScrollingFrame3.Parent = ImageLabel
 				end
 				uiParts.kcPaintTabs()
+				uiParts.kcShell.tint()
 			end
-		end)
+		end
+		clone.MouseButton1Click:Connect(openTab)
+		if kcTab then kcTab.open = openTab end
+
+		if kcTab then
+			clone.MouseEnter:Connect(function() if clone:FindFirstChild("KcName") then clone.KcName.TextColor3 = uiParts.kcShell.INK end end)
+			clone.MouseLeave:Connect(function() if clone ~= activeTabButton and clone:FindFirstChild("KcName") then clone.KcName.TextColor3 = uiParts.kcShell.DIM end end)
+		end
 
 		if v71 then
 			TweenService:Create(clone, TweenInfo.new(0.15, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { BackgroundTransparency = uiParts.kcTabAlpha("active") }):Play()
@@ -5066,63 +5545,30 @@ end))
 			local openDropdownBoxes = {}
 			local v79 = nil
 			local clone4 = uiParts.folder:Clone()
-			if uiParts.kcChevron then pcall(uiParts.kcChevron, clone4.TextButton.Indicator) end
 			local textButton = clone4.TextButton
 			local box = clone4.Box
-			if _G.KitcetModernUI then
-				pcall(function()
-					uiParts.kcHover(textButton)
-					local pad = textButton:FindFirstChildOfClass("UIPadding")
-					if pad then pad.PaddingLeft = UDim.new(0, 28) end
-					local badge = Instance.new("Frame")
-					badge.Name = "KcBadge"
-					badge.BackgroundColor3 = uicolor
-					badge.BackgroundTransparency = 0.72
-					badge.BorderSizePixel = 0
-					badge.Size = UDim2.new(0, 22, 0, 22)
-					badge.Position = UDim2.new(0, -21, 0.5, -11)
-					badge.Parent = textButton
-					local badgeCorner = Instance.new("UICorner")
-					badgeCorner.CornerRadius = UDim.new(0, 7)
-					badgeCorner.Parent = badge
-					local icon = Instance.new("ImageLabel")
-					icon.Name = "KcIcon"
-					icon.BackgroundTransparency = 1
-					icon.Image = image or ""
-					icon.ImageColor3 = Color3.fromRGB(226, 234, 250)
-					icon.Size = UDim2.new(0, 13, 0, 13)
-					icon.Position = UDim2.new(0, -16.5, 0.5, -6.5)
-					icon.ZIndex = 2
-					icon.Parent = textButton
-					local count = Instance.new("TextLabel")
-					count.Name = "KcCount"
-					count.BackgroundTransparency = 1
-					count.Font = Enum.Font.Gotham
-					count.TextSize = 11
-					count.TextColor3 = Color3.fromRGB(138, 149, 171)
-					count.TextXAlignment = Enum.TextXAlignment.Right
-					count.Size = UDim2.new(0, 60, 1, 0)
-					count.Position = UDim2.new(1, -96, 0, 0)
-					count.Text = ""
-					count.Parent = textButton
-					local pending = false
-					local function recount()
-						if pending then return end
-						pending = true
-						task.delay(0.5, function()
-							pending = false
-							local n = 0
-							for _, child in ipairs(box:GetChildren()) do
-								if child:IsA("GuiObject") and child.Visible and child.Name ~= "Label" then n += 1 end
-							end
-							count.Text = n > 0 and (n .. " mục") or ""
-						end)
-					end
-					box.ChildAdded:Connect(recount)
-					box.ChildRemoved:Connect(recount)
-					recount()
-				end)
-			end
+			local kcSec = nil
+			v79 = 0
+			textButton.Indicator.ImageTransparency = 1
+			textButton.Active = false
+			textButton.TextSize = isDesktop and 21 or 17
+			textButton.TextTruncate = Enum.TextTruncate.AtEnd
+			textButton.Size = UDim2.new(1, 0, 0, isDesktop and 34 or 28)
+			uiParts.kcShell.font(textButton, "ExtraBold")
+			textButton.TextColor3 = uiParts.kcShell.INK
+			local kcPad = textButton:FindFirstChildOfClass("UIPadding")
+			if kcPad then kcPad.PaddingLeft = UDim.new(0, 0) end
+			clone4.BackgroundTransparency = 1
+			clone4.AutomaticSize = Enum.AutomaticSize.Y
+			clone4.Size = UDim2.new(1, 0, 0, 0)
+			if clone4:FindFirstChild("KcCardStroke") then clone4.KcCardStroke:Destroy() end
+			box.ClipsDescendants = false
+			box.AutomaticSize = Enum.AutomaticSize.Y
+			box.Position = UDim2.new(0, 0, 0, isDesktop and 40 or 32)
+			box.Size = UDim2.new(1, 0, 0, 0)
+			box.UIPadding.PaddingTop = UDim.new(0, 0)
+			box.UIPadding.PaddingLeft = UDim.new(0, 0)
+			box.UIPadding.PaddingBottom = UDim.new(0, 14)
 
 			if _G.background then
 				clone4.BackgroundColor3 = color_2
@@ -5134,11 +5580,12 @@ end))
 				end
 			end
 
-			textButton.Text = "   " .. ui.Tr(folderName)
+			textButton.Text = ui.Tr(folderName)
 			table.insert(i18nRefreshers, function()
-				textButton.Text = "   " .. ui.Tr(folderName)
+				textButton.Text = ui.Tr(folderName)
 			end)
-			local folderParent = isDesktop and useRightColumn and clone2 or clone3
+			kcSec = uiParts.kcShell.addSec(kcTab, clone4, textButton, clone3)
+			local folderParent = kcSec.hold
 			folderOrder += 1
 			clone4.LayoutOrder = folderOrder
 			clone4.Parent = folderParent
@@ -5157,22 +5604,12 @@ end))
 				local L = uiParts.label:Clone()
 				local lastRendered = ui.Tr(n)
 				L.Text = lastRendered
-				L.Size = UDim2.new(1, 0, 0, 17)
-				if _G.KitcetModernUI then
-					L.Font = Enum.Font.GothamMedium
-					L.TextSize = 12
-					L.TextColor3 = Color3.fromRGB(176, 186, 206)
-					L.Size = UDim2.new(1, -10, 0, 17)
-					L.TextTruncate = Enum.TextTruncate.AtEnd
-					pcall(function()
-						local fit = game:GetService("TextService"):GetTextSize(L.Text, 12, L.Font, Vector2.new(isDesktop and 310 or 285, 2000))
-						if fit.Y > 16 then
-							L.TextWrapped = true
-							L.TextTruncate = Enum.TextTruncate.None
-							L.Size = UDim2.new(1, -10, 0, math.ceil(fit.Y) + 4)
-						end
-					end)
-				end
+				L.Size = UDim2.new(1, -6, 0, 17)
+				L.TextSize = 13
+				L.TextColor3 = Color3.fromRGB(206, 205, 197)
+				L.TextWrapped = true
+				L.AutomaticSize = Enum.AutomaticSize.Y
+				uiParts.kcShell.font(L, "SemiBold")
 				L.Parent = box
 				table.insert(fieldClones, { n, clone, clone4 })
 				table.insert(i18nRefreshers, function()
@@ -5244,10 +5681,18 @@ end))
 				if switch:FindFirstChild("KcPill") then
 					switch:GetPropertyChangedSignal("Text"):Connect(function() uiParts.kcSwitchStyle(switch) end)
 					task.defer(uiParts.kcSwitchStyle, switch)
-					uiParts.kcTile(clone5, 30)
-					title2.Position = UDim2.new(0, 12, 0, 0)
-					title2.Size = UDim2.new(1, -74, 1, 0)
-					switch.KcPill.Position = UDim2.new(1, -46, 0.5, -10)
+					uiParts.kcTile(clone5, uiParts.kcRowH)
+					title2.Position = UDim2.new(0, 0, 0, 0)
+					title2.Size = UDim2.new(1, -62, 1, 0)
+					title2.TextWrapped = true
+					title2.TextSize = 14
+					uiParts.kcShell.font(title2, "Bold")
+					switch.KcPill.Size = UDim2.new(0, 46, 0, 26)
+					switch.KcPill.Position = UDim2.new(1, -46, 0.5, -13)
+					switch.KcPill.KcKnob.Size = UDim2.new(0, 18, 0, 18)
+					switch.KcPill:SetAttribute("KcBig", true)
+					local function kcDot() if kcSec then uiParts.kcShell.setDot(kcSec, clone5, switch.Text ~= "") end end
+					switch:GetPropertyChangedSignal("Text"):Connect(kcDot)
 				end
 				title2.Text = ui.Tr(rawTitle)
 				clone5.Parent = box
@@ -5264,9 +5709,10 @@ end))
 					ImageButton2.Parent = clone5
 					if switch:FindFirstChild("KcPill") then
 						-- KIT_CET: nút gạt luôn thẳng hàng, biểu tượng (i) nằm bên trái nút gạt
-						ImageButton2.Position = UDim2.new(1, -70, 0.5, -7.5)
+						ImageButton2.Size = UDim2.new(0, 17, 0, 17)
+						ImageButton2.Position = UDim2.new(1, -76, 0.5, -8.5)
 						ImageButton2.ZIndex = 3
-						if switch:FindFirstChild("Title") then switch.Title.Size = UDim2.new(1, -96, 1, 0) end
+						if switch:FindFirstChild("Title") then switch.Title.Size = UDim2.new(1, -92, 1, 0) end
 					end
 
 					ImageButton2.MouseButton1Click:Connect(function()
@@ -5410,7 +5856,12 @@ end))
 					clone5.Size = UDim2.new(0, options.Size, 0, 20)
 				end
 				if _G.KitcetModernUI then
-					uiParts.kcTile(clone5, 30)
+					uiParts.kcTile(clone5, 38)
+					clone5.BackgroundTransparency = 0
+					clone5.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+					textBox.TextColor3, textBox.PlaceholderColor3 = Color3.fromRGB(246, 241, 228), Color3.fromRGB(170, 169, 161)
+					textBox.TextTruncate = Enum.TextTruncate.AtEnd
+					uiParts.kcShell.font(textBox, "Bold")
 					textBox.Position = UDim2.new(0, 12, 0, 0)
 					textBox.Size = UDim2.new(1, -24, 1, 0)
 				end
@@ -5480,16 +5931,58 @@ end))
 				local indicator = textButton2.Indicator
 				textButton2.Text = "   " .. ui.Tr(rawTitle)
 				if _G.KitcetModernUI then
-					clone5.Size = UDim2.new(1, -10, 0, 30)
-					textButton2.Size = UDim2.new(1, 0, 0, 30)
-					textButton2.BackgroundColor3 = Color3.fromRGB(22, 29, 44)
-					if textButton2:FindFirstChild("UICorner") then textButton2.UICorner.CornerRadius = UDim.new(0, 10) end
-					indicator.Position = UDim2.new(1, -28, 0.5, -7.5)
+					local shell, rowH = uiParts.kcShell, uiParts.kcRowH
+					clone5.Size = UDim2.new(1, -6, 0, rowH)
+					textButton2.Size = UDim2.new(1, 0, 0, rowH)
+					textButton2.BackgroundTransparency = 1
+					textButton2.TextTransparency = 1
+					local name = shell.text({ Name = "KcName", Size = UDim2.new(0.42, 0, 1, 0), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", textButton2)
+					local chip = shell.new("Frame", { Name = "KcValue", BackgroundColor3 = Color3.fromRGB(48, 48, 48), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.new(0, 100, 0, 34) }, textButton2)
+					shell.round(chip, 11)
+					local value = shell.text({ Name = "KcText", Position = UDim2.new(0, 13, 0, 0), Size = UDim2.new(1, -42, 1, 0), TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", chip)
+					indicator.Parent = chip
+					indicator.AnchorPoint = Vector2.new(1, 0.5)
+					indicator.Position = UDim2.new(1, -10, 0.5, 0)
+					indicator.Size = UDim2.new(0, 16, 0, 16)
 					indicator.Image = "rbxassetid://10709791281" -- mũi tên: đóng quay xuống, mở quay lên
-					indicator.ImageColor3 = Color3.fromRGB(150, 162, 190)
-					uiParts.kcHover(textButton2)
-					box2.Position = UDim2.new(0, 0, 0, 34)
-					box2.Size = UDim2.new(1, 0, 1, -30)
+					indicator.ImageColor3 = shell.DIM
+					box2.Position = UDim2.new(0, 0, 0, rowH + 4)
+					box2.Size = UDim2.new(1, 0, 1, -rowH)
+					box2.BackgroundColor3 = Color3.fromRGB(21, 21, 21)
+					box2.ClipsDescendants = true
+					if box2:FindFirstChild("UICorner") then box2.UICorner.CornerRadius = UDim.new(0, 12) end
+					objects.ScrollBarThickness = 4
+					objects.ScrollBarImageTransparency = 0.5
+					local function sync() -- tách "Tên: giá trị" thành tên bên trái, giá trị trong ô bên phải
+						local full = string.gsub(textButton2.Text, "^%s+", "")
+						local label = ui.Tr(rawTitle)
+						local shown = string.sub(full, 1, #label) == label and string.gsub(string.sub(full, #label + 1), "^:%s*", "") or full
+						if options and options.Multiple then
+							local n = 0
+							for _, child in ipairs(objects:GetChildren()) do
+								if child:IsA("TextButton") and string.find(child.Text, utf8.char(10003), 1, true) then n += 1 end
+							end
+							shown = n > 0 and (n .. " mục đang chọn") or "Chưa chọn"
+						end
+						name.Text = label
+						value.Text = shown ~= "" and shown or "Chọn"
+						local need = (utf8.len(value.Text) or #value.Text) * 7.8 + 50
+						chip.Size = need < shell.mainW * 0.55 and UDim2.new(0, need, 0, 34) or UDim2.new(0.55, 0, 0, 34)
+					end
+					sync()
+					textButton2:GetPropertyChangedSignal("Text"):Connect(sync)
+					if options and options.Multiple then
+						local job = 0
+						local function soon()
+							job += 1
+							local mine = job
+							task.delay(0.2, function() if mine == job then pcall(sync) end end)
+						end
+						objects.ChildAdded:Connect(function(child)
+							soon()
+							if child:IsA("TextButton") then child:GetPropertyChangedSignal("Text"):Connect(soon) end
+						end)
+					end
 				end
 				clone5.Parent = box
 				local blacklist = options and options.Blacklist
@@ -5608,15 +6101,15 @@ end))
 					buttonMeta[TextButton3] = { key = itemName, indentPrefix = indentPrefix, selectedIndent = selectedIndent, icon = ImageLabel5 }
 					TextButton3.Name = "DropdownButton"
 					TextButton3.AutoButtonColor = false
-					TextButton3.BackgroundTransparency = 1
-					TextButton3.BackgroundColor3 = uicolor
+					TextButton3.BackgroundTransparency = 0.999
+					TextButton3.BackgroundColor3 = Color3.fromRGB(48, 48, 48)
 					TextButton3.BorderSizePixel = 0
-					TextButton3.Font = Enum.Font.GothamBold
+					uiParts.kcShell.font(TextButton3, "Bold")
 					TextButton3.Text = isSelected and "   " .. utf8.char(10003) .. selectedIndent .. ui.Tr(itemName) or indentPrefix .. ui.Tr(itemName)
-					TextButton3.TextColor3 = Color3.new(0.784314, 0.784314, 0.784314)
+					TextButton3.TextColor3 = Color3.fromRGB(226, 223, 212)
 					TextButton3.TextSize = 14
 					TextButton3.TextXAlignment = Enum.TextXAlignment.Left
-					TextButton3.Size = UDim2.new(1, 0, 0, 20)
+					TextButton3.Size = UDim2.new(1, 0, 0, uiParts.kcItemH)
 					TextButton3.Parent = objects
 					TextButton3.ZIndex = 2
 					local UICorner7 = Instance.new("UICorner")
@@ -5629,7 +6122,7 @@ end))
 					end)
 
 					TextButton3.MouseLeave:Connect(function()
-						TextButton3.BackgroundTransparency = 1
+						TextButton3.BackgroundTransparency = 0.999
 					end)
 
 					if not multiple then
@@ -5641,7 +6134,7 @@ end))
 
 							isOpen = false
 							objects.CanvasSize = UDim2.new()
-							TweenService:Create(clone5, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = _G.KitcetModernUI and UDim2.new(1, -10, 0, 30) or UDim2.new(0, options and options.Width or 200, 0, 20) }):Play()
+							TweenService:Create(clone5, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = _G.KitcetModernUI and UDim2.new(1, -6, 0, uiParts.kcRowH) or UDim2.new(0, options and options.Width or 200, 0, 20) }):Play()
 							TweenService:Create(indicator, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Rotation = isOpen and 90 or -90 }):Play()
 
 							if not isOpen then
@@ -5652,16 +6145,16 @@ end))
 								openDropdownBoxes[objects] = true
 							end
 
-							box2.Size = _G.KitcetModernUI and UDim2.new(1, 0, 1, isOpen and -35 or -30) or UDim2.new(1, 0, 1, isOpen and -25 or -20)
+							box2.Size = _G.KitcetModernUI and UDim2.new(1, 0, 1, isOpen and -(uiParts.kcRowH + 4) or -uiParts.kcRowH) or UDim2.new(1, 0, 1, isOpen and -25 or -20)
 							local totalHeight = 0
 
 							for k in pairs(openDropdownBoxes) do
-								local contentHeight = (#k:GetChildren() - 2) * 20 + 5
-								totalHeight += contentHeight > 160 and 160 or contentHeight
+								local contentHeight = (#k:GetChildren() - 2) * uiParts.kcItemH + 10
+								totalHeight += contentHeight > 232 and 232 or contentHeight
 							end
 
 							if v79 and v76 then -- KIT_CET b111: chọn từ web khi thư mục đang đóng thì không đụng tới chiều cao
-							TweenService:Create(clone4, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = UDim2.new(1, 0, 0, v79 + totalHeight) }):Play()
+							uiParts.kcNoTween(clone4, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = UDim2.new(1, 0, 0, v79 + totalHeight) }):Play()
 							end
 							local previousValue = nil
 
@@ -5781,15 +6274,15 @@ end))
 						if not isOpen then
 							objects.CanvasSize = UDim2.new()
 						else
-							contentHeight = (#objects:GetChildren() - 2) * 20 + 5
+							contentHeight = (#objects:GetChildren() - 2) * uiParts.kcItemH + 10
 
-							if contentHeight > 160 then
-								objects.CanvasSize = UDim2.new(1, 0, 1, contentHeight - 160)
-								contentHeight = 160
+							if contentHeight > 232 then
+								objects.CanvasSize = UDim2.new(1, 0, 1, contentHeight - 232)
+								contentHeight = 232
 							end
 						end
 
-						TweenService:Create(clone5, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = _G.KitcetModernUI and UDim2.new(1, -10, 0, contentHeight + 30) or UDim2.new(0, options and options.Width or 200, 0, contentHeight + 20) }):Play()
+						TweenService:Create(clone5, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = _G.KitcetModernUI and UDim2.new(1, -6, 0, contentHeight + (isOpen and uiParts.kcRowH + 4 or uiParts.kcRowH)) or UDim2.new(0, options and options.Width or 200, 0, contentHeight + 20) }):Play()
 						TweenService:Create(indicator, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Rotation = isOpen and 90 or -90 }):Play()
 
 						if not isOpen then
@@ -5803,17 +6296,17 @@ end))
 						local totalHeight = 0
 
 						for k in pairs(openDropdownBoxes) do
-							local itemHeight = (#k:GetChildren() - 2) * 20 + 5
+							local itemHeight = (#k:GetChildren() - 2) * uiParts.kcItemH + 10
 
-							if itemHeight > 160 then
-								itemHeight = 160
+							if itemHeight > 232 then
+								itemHeight = 232
 							end
 
 							totalHeight += itemHeight
 						end
 
-						box2.Size = _G.KitcetModernUI and UDim2.new(1, 0, 1, isOpen and -35 or -30) or UDim2.new(1, 0, 1, isOpen and -25 or -20)
-						TweenService:Create(clone4, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = UDim2.new(1, 0, 0, v79 + totalHeight) }):Play()
+						box2.Size = _G.KitcetModernUI and UDim2.new(1, 0, 1, isOpen and -(uiParts.kcRowH + 4) or -uiParts.kcRowH) or UDim2.new(1, 0, 1, isOpen and -25 or -20)
+						uiParts.kcNoTween(clone4, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = UDim2.new(1, 0, 0, v79 + totalHeight) }):Play()
 					end
 				end
 
@@ -6002,73 +6495,40 @@ end))
 					title2.TextXAlignment = Enum.TextXAlignment.Left
 					title2.Position = UDim2.new(0, _G.KitcetModernUI and 10 or 0, 0.5, -10)
 				end
-				local kcTrackPad = 0
+				local kcTrack = nil
 				if _G.KitcetModernUI then
-					kcTrackPad = 12
-					uiParts.kcTile(clone5, 42)
+					local shell = uiParts.kcShell
+					uiParts.kcTile(clone5, uiParts.kcRowH)
 					title2.TextXAlignment = Enum.TextXAlignment.Left
-					title2.Position = UDim2.new(0, 12, 0, 5)
-					title2.Size = UDim2.new(1, -80, 0, 18)
-					value.AnchorPoint = Vector2.new(1, 0)
-					value.Position = UDim2.new(1, -10, 0, 5)
-					value.Size = UDim2.new(0, 0, 0, 18)
-					value.AutomaticSize = Enum.AutomaticSize.X
-					value.TextSize = 12
-					value.TextColor3 = Color3.fromRGB(240, 244, 251)
-					value.BackgroundColor3 = Color3.fromRGB(36, 45, 66)
-					value.BackgroundTransparency = 0
-					value.BorderSizePixel = 0
-					local chipCorner = Instance.new("UICorner")
-					chipCorner.CornerRadius = UDim.new(0, 6)
-					chipCorner.Parent = value
-					local chipPad = Instance.new("UIPadding")
-					chipPad.PaddingLeft = UDim.new(0, 8)
-					chipPad.PaddingRight = UDim.new(0, 8)
-					chipPad.Parent = value
-					local grip = Instance.new("Frame")
-					grip.Name = "KcGrip"
-					grip.BackgroundColor3 = Color3.new(1, 1, 1)
-					grip.BorderSizePixel = 0
-					grip.Size = UDim2.new(0, 12, 0, 12)
-					grip.Position = UDim2.new(1, -6, 0.5, -6)
-					grip.ZIndex = 3
-					grip:SetAttribute("AtlasPreserveBeeColors", true)
-					grip.Parent = indicator
-					local gripCorner = Instance.new("UICorner")
-					gripCorner.CornerRadius = UDim.new(1, 0)
-					gripCorner.Parent = grip
-					local track = Instance.new("Frame")
-					track.Name = "KcTrack"
-					track.BackgroundColor3 = Color3.fromRGB(42, 50, 71)
-					track.BorderSizePixel = 0
-					track.Position = UDim2.new(0, 12, 1, -12)
-					track.Size = UDim2.new(1, -24, 0, 4)
-					track:SetAttribute("AtlasPreserveBeeColors", true)
-					track.Parent = clone5
-					local trackCorner = Instance.new("UICorner")
-					trackCorner.CornerRadius = UDim.new(1, 0)
-					trackCorner.Parent = track
-					indicator.Position = UDim2.new(0, 12, 1, -12)
-					indicator.Size = UDim2.new(0, indicator.Size.X.Offset, 0, 4)
-					indicator.ZIndex = 2
+					title2.TextWrapped = true
+					title2.TextTruncate = Enum.TextTruncate.AtEnd
+					title2.TextColor3 = shell.INK
+					title2.TextSize = 14
+					shell.font(title2, "Bold")
+					value.TextXAlignment = Enum.TextXAlignment.Right
+					value.TextSize = 14
+					value.TextColor3 = shell.INK
+					shell.font(value, "ExtraBold")
+					kcTrack = shell.keep(shell.new("Frame", { Name = "KcTrack", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6 }, clone5))
+					shell.round(kcTrack)
+					shell.keep(indicator)
+					indicator.Parent = kcTrack
+					indicator.Position = UDim2.new(0, 0, 0, 0)
+					indicator.Size = UDim2.new(0, 0, 1, 0)
 					indicator.BackgroundTransparency = 0
 					if indicator:FindFirstChildOfClass("UICorner") then indicator:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0) end
-					indicator:GetPropertyChangedSignal("Size"):Connect(function()
-						if indicator.Size.Y.Offset ~= 4 then indicator.Size = UDim2.new(0, indicator.Size.X.Offset, 0, 4) end
-					end)
-					clone5:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-						local cur = tonumber(lastValue)
-						if cur and maxValue > minValue then
-							indicator.Size = UDim2.new(0, (math.clamp(cur, minValue, maxValue) - minValue) / (maxValue - minValue) * math.max(0, clone5.AbsoluteSize.X - 24), 0, 4)
-						end
-					end)
+					local grip = shell.keep(shell.new("Frame", { Name = "KcGrip", BackgroundColor3 = shell.INK, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, 0, 0.5, 0), Size = UDim2.new(0, 14, 0, 14), ZIndex = 3 }, indicator))
+					shell.round(grip)
+					local ring = shell.new("UIStroke", { Name = "KcRing", Thickness = 4 }, grip)
+					shell.sliders[clone5] = { title = title2, value = value, track = kcTrack, button = button, fill = indicator, ring = ring }
+					shell.fitSlider(clone5)
+					title2:GetPropertyChangedSignal("Text"):Connect(function() shell.fitSlider(clone5) end)
 				end
 
 				local function v90(v91)
-					local trackW = math.max(1, clone5.AbsoluteSize.X - kcTrackPad * 2)
-					local v92 = math.clamp(v91.Position.X - clone5.AbsolutePosition.X - kcTrackPad, 0, trackW)
-					local v93 = minValue + v92 / trackW * (maxValue - minValue)
-					TweenService:Create(indicator, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = UDim2.new(0, v92, 0, 20) }):Play()
+					local v92 = math.clamp((v91.Position.X - kcTrack.AbsolutePosition.X) / math.max(1, kcTrack.AbsoluteSize.X), 0, 1)
+					local v93 = minValue + v92 * (maxValue - minValue)
+					TweenService:Create(indicator, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = UDim2.new(v92, 0, 1, 0) }):Play()
 					local text = decimal and math.round(v93 * 10) / 10 or math.floor(v93)
 					value.Text = text
 					configTable[configKey] = text
@@ -6090,11 +6550,8 @@ end))
 				end)
 
 				sliderApi.Set = function(newValue)
-					local maxWidth = isDesktop and twoColumn and ImageLabel.AbsoluteSize.X * 0.5 - 47 - 5 - 10 - 15
-					maxWidth = maxWidth or ImageLabel.AbsoluteSize.X - 95 - 5 - 10 - 15
-					if _G.KitcetModernUI and clone5.AbsoluteSize.X > 0 then maxWidth = clone5.AbsoluteSize.X - 24 end
 					local clampedValue = math.clamp(tonumber(newValue) or 0, minValue, maxValue)
-					TweenService:Create(indicator, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = UDim2.new(0, (clampedValue - minValue) / (maxValue - minValue) * maxWidth, 0, 20) }):Play()
+					TweenService:Create(indicator, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = UDim2.new((clampedValue - minValue) / math.max(0.001, maxValue - minValue), 0, 1, 0) }):Play()
 					local text = decimal and math.round(clampedValue * 10) / 10 or math.floor(clampedValue)
 					value.Text = text
 					configTable[configKey] = text
@@ -6361,6 +6818,7 @@ end))
 			end
 
 			folderApi.Toggle = function(visible2, v80)
+				if kcSec then return end -- KIT_CET b113: mục luôn mở, chọn ở cột giữa
 				if not (not v80 or isDesktop) then
 					return
 				end
@@ -6386,7 +6844,7 @@ end))
 				box.BackgroundTransparency = (visible2 and not _G.KitcetModernUI) and 0.96 or 1
 				box.ClipsDescendants = not visible2
 				v76 = visible2
-				TweenService:Create(clone4, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = visible2 and UDim2.new(1, 0, 0, measuredHeight) or UDim2.new(1, 0, 0, _G.KitcetModernUI and 32 or 23) }):Play()
+				uiParts.kcNoTween(clone4, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = visible2 and UDim2.new(1, 0, 0, measuredHeight) or UDim2.new(1, 0, 0, _G.KitcetModernUI and 32 or 23) }):Play()
 				TweenService:Create(textButton.Indicator, TweenInfo.new(0.08, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Rotation = visible2 and 90 or 180 }):Play()
 			end
 
@@ -6415,7 +6873,7 @@ end))
 					end
 
 					v79 = measuredHeight
-					TweenService:Create(clone4, TweenInfo.new(0, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = v76 and UDim2.new(1, 0, 0, measuredHeight) or UDim2.new(1, 0, 0, _G.KitcetModernUI and 32 or 23) }):Play()
+					uiParts.kcNoTween(clone4, TweenInfo.new(0, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { Size = v76 and UDim2.new(1, 0, 0, measuredHeight) or UDim2.new(1, 0, 0, _G.KitcetModernUI and 32 or 23) }):Play()
 				end
 			end
 
@@ -6435,12 +6893,13 @@ end))
 					end
 					clone4.Parent = nil
 				end
+				if kcSec then uiParts.kcShell.fixSel(kcTab) end
 			end
 
 			do -- KIT_CET b111: ghi lại mọi mục trong menu theo đúng tab / thư mục, để trang web hiện và điều khiển y như trong game
 				uiParts.kcMenu = uiParts.kcMenu or { folders = {}, items = {} }
 				local kcMenu = uiParts.kcMenu
-				local kcFolder = { tab = tabName, name = folderName, items = {}, tabOn = tabApi.IsVisible, hid = function() return hiddenFolders[clone4] == true end }
+				local kcFolder = { tab = tabName, name = folderName, items = {}, kcSec = kcSec, tabOn = tabApi.IsVisible, hid = function() return hiddenFolders[clone4] == true end }
 				table.insert(kcMenu.folders, kcFolder)
 				local function kcWrap(method, kind, fill)
 					local original = folderApi[method]
@@ -7856,6 +8315,8 @@ end))
 					l.LayoutOrder = order
 					l.ZIndex = 201
 					l.Text = line
+					if uiParts.kcShell and uiParts.kcShell.font then uiParts.kcShell.font(l, order == 1 and "ExtraBold" or "SemiBold") end
+					l.TextColor3 = order == 1 and Color3.fromRGB(246, 241, 228) or Color3.fromRGB(206, 205, 197)
 					l.Parent = cardFrame
 				end
 			end
@@ -56124,6 +56585,7 @@ local qolIcons = {
 		if cfg.rbc.rainbowui then hue=(os.clock()*(cfg.rbc.rainbowspeed or 10)/360)%1 end
 		if kc then hue=((tonumber(cfg.rbc.kchue) or 222)%360)/360 end
 		local ksat=math.clamp((tonumber(cfg.rbc.kcsat) or 65)/100,0,1)
+		if kc and uiParts.kcFieldHue then hue,ksat=uiParts.kcFieldHue[1]/360,uiParts.kcFieldHue[2]/100 end -- KIT_CET b113: màu theo field đang farm
 		local brightness=math.clamp((cfg.rbc.uibrightness or 100)/100,0.1,1)
 		_G.uicolor=kc and Color3.fromHSV(hue,ksat,0.8*brightness) or Color3.fromHSV(hue,0.66,0.48*brightness)
 		self.themeOriginal=self.themeOriginal or setmetatable({}, {__mode="k"})
@@ -56150,7 +56612,7 @@ local qolIcons = {
 			self.themePending={}
 		end
 		for _, object in ipairs(objects) do
-			if object.Name=="Title" and object:IsA("TextLabel") and object.Parent and object.Parent.Name=="Bar" then
+			if object.Name=="Title" and object:IsA("TextLabel") and object.Parent and object.Parent.Name=="Bar" and not object:GetAttribute("AtlasPreserveBeeColors") then
 				object.TextColor3=kc and Color3.fromHSV(hue,ksat*0.53,1) or Color3.fromRGB(255,255,255)
 			end
 			if object:IsA("GuiObject") and object.BackgroundTransparency<1 and not (object.GetAttribute and object:GetAttribute("AtlasPreserveBeeColors")) then
@@ -56175,7 +56637,7 @@ local qolIcons = {
 				if kc and not cfg.rbc.uioutline then eligible=object.Name=="Window" end -- KIT_CET: chỉ viền khung ngoài cho đỡ rối mắt
 				if eligible and outlineOn then
 					if not stroke then stroke=Instance.new("UIStroke"); stroke.Name="AtlasOutline"; stroke.ApplyStrokeMode=Enum.ApplyStrokeMode.Border; stroke.Parent=object end
-					stroke.Color=borderColor; stroke.Thickness=thickness; stroke.Transparency=kc and 0.35 or 0; stroke.Enabled=true
+					stroke.Color=borderColor; stroke.Thickness=thickness; stroke.Transparency=kc and 0.75 or 0; stroke.Enabled=true
 					if cfg.rbc.outlineneon then
 						if not glow then glow=Instance.new("UIStroke"); glow.Name="AtlasOutlineGlow"; glow.ApplyStrokeMode=Enum.ApplyStrokeMode.Border; glow.Parent=object end
 						glow.Color=borderColor; glow.Thickness=thickness+(kc and 3 or 4); glow.Transparency=kc and 0.88 or 0.75; glow.Enabled=true
@@ -76854,11 +77316,11 @@ end
 			local function card(order, caption, source, iconId)
 				local f = Instance.new("Frame")
 				f.LayoutOrder = order
-				f.BackgroundColor3 = Color3.fromRGB(22, 29, 44)
+				f.BackgroundColor3 = Color3.fromRGB(42, 42, 42)
 				f.BorderSizePixel = 0
 				f.Parent = holder
 				local c = Instance.new("UICorner")
-				c.CornerRadius = UDim.new(0, 10)
+				c.CornerRadius = UDim.new(0, 14)
 				c.Parent = f
 				local cap = Instance.new("TextLabel")
 				cap.BackgroundTransparency = 1
@@ -76869,11 +77331,14 @@ end
 				cap.Position = UDim2.new(0, 12, 0, 8)
 				cap.Size = UDim2.new(1, -24, 0, 14)
 				cap.Text = caption
+				cap.TextSize = 12
+				cap.TextColor3 = uiParts.kcShell.DIM
+				uiParts.kcShell.font(cap, "Bold")
 				cap.Parent = f
 				local mark = Instance.new("ImageLabel")
 				mark.BackgroundTransparency = 1
 				mark.Image = "rbxassetid://" .. iconId
-				mark.ImageColor3 = Color3.fromRGB(120, 160, 255)
+				mark.ImageColor3 = Color3.fromRGB(255, 203, 69)
 				mark.Size = UDim2.new(0, 16, 0, 16)
 				mark.Position = UDim2.new(1, -28, 0, 8)
 				mark.Parent = f
@@ -76885,6 +77350,8 @@ end
 				val.TextXAlignment = Enum.TextXAlignment.Left
 				val.Position = UDim2.new(0, 12, 0, 26)
 				val.Size = UDim2.new(1, -24, 0, 24)
+				uiParts.kcShell.font(val, "ExtraBold")
+				val.TextColor3 = uiParts.kcShell.INK
 				val.Parent = f
 				local function sync()
 					val.Text = string.match(source.Text, ":%s*(.-)%s*$") or source.Text
@@ -81734,11 +82201,15 @@ end
 					}
 					local presetNames = {}
 					for _, pr in ipairs(presets) do table.insert(presetNames, pr[1]) end
-					local hueSlider, satSlider
+					local hueSlider, satSlider, fieldColorSwitch
+					-- tự chọn màu (không tính lúc đang nạp config) thì tắt "Menu đổi màu theo field", không thì chọn xong không thấy đổi
+					local function ownColor() if configStore.ready and cfg.misc.kcfieldcolor ~= false and fieldColorSwitch then fieldColorSwitch.Set(false) end end
+					local function dragColor() if uiParts.kcDragging and uiParts.kcDragging() then ownColor() end restyle() end
 					local colorFolder = themeTab.AddFolder("Màu chủ đạo")
-					colorFolder.AddLabel("Chọn màu có sẵn, hoặc kéo Tông màu / Độ đậm để tự pha.")
+					colorFolder.AddLabel("Chọn màu có sẵn, hoặc kéo Tông màu / Độ đậm để tự pha. Chọn xong menu sẽ thôi đổi màu theo field.")
 					colorFolder.AddDropdown("Màu có sẵn", presetNames, false, function(name, previous)
 						if name == previous then return end -- lúc tải config: giữ màu tự pha
+						ownColor()
 						for _, pr in ipairs(presets) do
 							if pr[1] == name then
 								cfg.rbc.kchue, cfg.rbc.kcsat = pr[2], pr[3]
@@ -81752,13 +82223,14 @@ end
 						pcall(saveConfig)
 						restyle()
 					end, "rbc", "kcpreset")
-					hueSlider = colorFolder.AddSlider("Tông màu (0-360)", restyle, 0, 360, "rbc", "kchue", { Left = true, Tooltip = "0 đỏ, 30 cam, 60 vàng, 120 xanh lá, 180 xanh ngọc, 220 xanh dương, 280 tím, 330 hồng." })
-					satSlider = colorFolder.AddSlider("Độ đậm màu (%)", restyle, 0, 100, "rbc", "kcsat", { Left = true, Tooltip = "0 = trắng xám, 100 = màu rực." })
+					hueSlider = colorFolder.AddSlider("Tông màu (0-360)", dragColor, 0, 360, "rbc", "kchue", { Left = true, Tooltip = "0 đỏ, 30 cam, 60 vàng, 120 xanh lá, 180 xanh ngọc, 220 xanh dương, 280 tím, 330 hồng." })
+					satSlider = colorFolder.AddSlider("Độ đậm màu (%)", dragColor, 0, 100, "rbc", "kcsat", { Left = true, Tooltip = "0 = trắng xám, 100 = màu rực." })
 					colorFolder.AddSlider("Độ sáng giao diện (%)", restyle, 10, 100, "rbc", "uibrightness", { Left = true })
 					colorFolder.AddButton("Về màu mặc định", function()
 						cfg.rbc.kchue, cfg.rbc.kcsat, cfg.rbc.uibrightness = 222, 65, 100
 						cfg.rbc.kitcettheme, cfg.rbc.rainbowui = true, false
 						cfg.rbc.kcpreset = "Xanh đen (mới)"
+						if fieldColorSwitch then fieldColorSwitch.Set(true) end
 						pcall(function() hueSlider.Set(222) end)
 						pcall(function() satSlider.Set(65) end)
 						pcall(saveConfig)
@@ -81784,8 +82256,9 @@ end
 							if obj:IsA("UICorner") then
 								local parent = obj.Parent
 								if parent and parent.Name == "Switch" and parent:IsA("TextButton") then return end
+								if parent and parent:GetAttribute("AtlasPreserveBeeColors") then return end -- hình vẽ cảnh field: giữ góc bo riêng
 								if obj.CornerRadius.Scale == 0 and obj.CornerRadius.Offset <= 6 then
-									obj.CornerRadius = UDim.new(0, (parent and parent.Name == "Window") and 12 or 8)
+									obj.CornerRadius = UDim.new(0, (parent and parent.Name == "Window") and 18 or 8)
 								end
 							elseif false and obj:IsA("TextButton") and obj.Name == "Switch" and obj.Parent and obj.Parent.Name == "Switch" then
 								if obj:FindFirstChild("KcKnob") then return end
@@ -81811,7 +82284,7 @@ end
 								toggleColors(obj)
 								obj:GetPropertyChangedSignal("Text"):Connect(function() toggleColors(obj) end)
 							elseif obj:IsA("UIListLayout") and obj.Parent and obj.Parent.Name == "Box" then
-								if obj.Padding.Offset < 6 then obj.Padding = UDim.new(0, 6) end
+								if obj.Padding.Offset < 6 and not obj.Parent:FindFirstAncestor("Window") then obj.Padding = UDim.new(0, 6) end
 							elseif (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) and obj.Font == Enum.Font.GothamBold then
 								obj.Font = Enum.Font.GothamMedium
 							end
@@ -81824,7 +82297,7 @@ end
 						if win and not win:FindFirstChild("KcWindowCorner") then
 							local c = Instance.new("UICorner")
 							c.Name = "KcWindowCorner"
-							c.CornerRadius = UDim.new(0, 12)
+							c.CornerRadius = UDim.new(0, 18)
 							c.Parent = win
 						end
 						for _, obj in ipairs(gui:GetDescendants()) do modernize(obj) end
@@ -81837,8 +82310,14 @@ end
 					state.kcApplyModern = applyModern
 					local modernFolder = themeTab.AddFolder("Kiểu giao diện")
 					-- dùng nút bấm (không dùng công tắc): công tắc có thể bị đổi khi nạp preset/config, làm mất giao diện mới
-					if cfg.misc.kcside == nil then cfg.misc.kcside = uiParts.kcDefaultSide end
-					modernFolder.AddSwitch("Menu dọc bên trái", function(on) pcall(uiParts.kcApplyLayout, on) end, "misc", "kcside", { Tooltip = "Bật: danh sách tab nằm dọc bên trái, chia nhóm.\nTắt: quay về hàng tab ngang như cũ." })
+					for _, key in ipairs({ "kcscene", "kcfieldcolor", "kcround" }) do if cfg.misc[key] == nil then cfg.misc[key] = true end end
+					local function redraw() if uiParts.kcShell then uiParts.kcShell.force = true end pcall(uiParts.kcSyncPage) end
+					modernFolder.AddSwitch("Hiện cảnh field ở trên menu", redraw, "misc", "kcscene", { Tooltip = "Vẽ cảnh field đang farm và con ong bay ở đầu menu. Máy yếu có thể tắt." })
+					fieldColorSwitch = modernFolder.AddSwitch("Menu đổi màu theo field", function(on)
+						redraw()
+						restyle()
+					end, "misc", "kcfieldcolor", { Tooltip = "Bật: cả menu mang màu của field đang farm.\nTắt: dùng màu bạn chọn ở mục Màu chủ đạo." })
+					modernFolder.AddSwitch("Chữ tròn (Nunito)", function() if uiParts.kcShell then pcall(uiParts.kcShell.refont) end end, "misc", "kcround", { Tooltip = "Tắt nếu máy bạn hiện chữ tiếng Việt bị lỗi hoặc khó đọc." })
 					if _G.KitcetModernUI then task.delay(1, function() pcall(applyModern) end) end
 					-- cập nhật màu nút gạt khi đổi màu chủ đạo
 					task.spawn(function()
@@ -81855,78 +82334,23 @@ end
 						end
 					end)
 
-					-- ===== thanh trạng thái dưới đáy + chấm trạng thái trên thanh tiêu đề =====
-					if _G.KitcetModernUI then
-						task.spawn(function()
-							local win = _G.atlas and _G.atlas:FindFirstChild("Window")
-							if not win then return end
-							local footer = Instance.new("Frame")
-							footer.Name = "KcFooter"
-							footer.BackgroundColor3 = Color3.fromRGB(19, 26, 41)
-							footer.BorderSizePixel = 0
-							footer.Position = UDim2.new(0, 0, 1, -24)
-							footer.Size = UDim2.new(1, 0, 0, 24)
-							footer.ZIndex = 1
-							footer.Parent = win
-							-- bo tròn 2 góc dưới cho khớp khung (góc trên vẫn vuông)
-							local footCorner = Instance.new("UICorner")
-							footCorner.CornerRadius = UDim.new(0, 12)
-							footCorner.Parent = footer
-							local footTop = Instance.new("Frame")
-							footTop.Name = "KcFooterTop"
-							footTop.BackgroundColor3 = footer.BackgroundColor3
-							footTop.BorderSizePixel = 0
-							footTop.Size = UDim2.new(1, 0, 0.5, 0)
-							footTop.ZIndex = 1
-							footTop.Parent = footer
-							footer:GetPropertyChangedSignal("BackgroundColor3"):Connect(function() footTop.BackgroundColor3 = footer.BackgroundColor3 end)
-							local function footText(align, pos, size)
-								local t = Instance.new("TextLabel")
-								t.BackgroundTransparency = 1
-								t.Font = Enum.Font.Gotham
-								t.TextSize = 11
-								t.TextColor3 = Color3.fromRGB(150, 160, 182)
-								t.TextXAlignment = align
-								t.Position = pos
-								t.Size = size
-								t.ZIndex = 1
-								t.Text = ""
-								t.Parent = footer
-								return t
-							end
-							local left = footText(Enum.TextXAlignment.Left, UDim2.new(0, 14, 0, 0), UDim2.new(0.34, -14, 1, 0))
-							local mid = footText(Enum.TextXAlignment.Center, UDim2.new(0.34, 0, 0, 0), UDim2.new(0.32, 0, 1, 0))
-							local right = footText(Enum.TextXAlignment.Right, UDim2.new(0.66, 0, 0, 0), UDim2.new(0.34, -14, 1, 0))
-							while cfg and state and footer.Parent do
-								pcall(function()
-									local elapsed = os.clock() - (state.start or os.clock())
-									local gained = localPlayer.CoreStats.Honey.Value - (state.honeyatstart or localPlayer.CoreStats.Honey.Value)
-									left.Text = "Mật/giờ: " .. formatNumber(gained / math.max(1, elapsed) * 3600)
-									mid.Text = "Thời gian: " .. formatTime(elapsed)
-									right.Text = state.kcPerfText and string.gsub(state.kcPerfText(), " | RAM [^|]*|", " |") or ""
-								end)
-								if uiParts.kcSyncPage then pcall(uiParts.kcSyncPage) end
-								pcall(function()
-									local pill = uiParts.kcStatusPill
-									if not pill then return end
-									if state.stop then
-										pill.Text = "■ Đã dừng"
-										pill.BackgroundColor3 = Color3.fromRGB(66, 28, 34)
-										pill.TextColor3 = Color3.fromRGB(255, 140, 140)
-									elseif cfg.autofarm and cfg.autofarm.enabled then
-										pill.Text = "● Đang farm"
-										pill.BackgroundColor3 = Color3.fromRGB(26, 58, 42)
-										pill.TextColor3 = Color3.fromRGB(127, 224, 165)
-									else
-										pill.Text = "● Đang nghỉ"
-										pill.BackgroundColor3 = Color3.fromRGB(40, 46, 60)
-										pill.TextColor3 = Color3.fromRGB(170, 178, 196)
-									end
-								end)
-								task.wait(1)
-							end
-						end)
-					end
+					-- ===== số liệu + trạng thái trên phần cảnh =====
+					task.spawn(function()
+						while cfg and state do
+							pcall(function()
+								local elapsed = os.clock() - (state.start or os.clock())
+								local gained = localPlayer.CoreStats.Honey.Value - (state.honeyatstart or localPlayer.CoreStats.Honey.Value)
+								local info = formatNumber(gained / math.max(1, elapsed) * 3600) .. " mật mỗi giờ"
+								if uiParts.kcShell.tabW > 100 then
+									info ..= ", chạy " .. formatTime(elapsed)
+									local perf = state.kcPerfText and string.gsub(state.kcPerfText(), " | RAM [^|]*|", " |") or ""
+									if perf ~= "" then info ..= "  (" .. perf .. ")" end
+								end
+								uiParts.kcSyncPage(info)
+							end)
+							task.wait(1)
+						end
+					end)
 
 					-- hình nền khung script
 					local function applyBg()
