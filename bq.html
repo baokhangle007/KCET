@@ -23,7 +23,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .toast.show{display:flex}
 .toast button{background:none;border:0;color:var(--muted)}
 .wrap{display:grid;grid-template-columns:400px 1fr;gap:18px;padding:18px 22px}
-@media (max-width:900px){.wrap{grid-template-columns:1fr}}
+@media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
 .panel h2{margin:0;font-size:17px}
 .sub{color:var(--muted);font-size:13px}
@@ -100,6 +100,29 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mbox h3{margin:0 0 8px}
 .mbox p{color:var(--muted);margin:0 0 16px}
 .mbox .actions{justify-content:flex-end}
+.dash{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;padding:18px 22px 0}
+@media (max-width:900px){.dash{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:600px){.top{flex-wrap:wrap;padding:12px 14px}.dash{padding:14px 14px 0}.wrap{padding:14px}}
+.fhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.state{font-size:12px;font-weight:600;border-radius:99px;padding:3px 10px;background:var(--card);color:var(--muted)}
+.state.run{background:#14312a;color:var(--green)}.state.stop{background:#33191b;color:#ff8d90}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.tile small{display:block;color:var(--muted);font-size:12px}
+.tile b{display:block;font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.goal{height:8px;border-radius:99px;background:var(--card);overflow:hidden;margin:6px 0 12px}.goal i{display:block;height:100%;background:var(--green)}
+.fctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.fctl select{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);font:inherit;min-width:160px;flex:0 1 220px}
+.bars{display:flex;gap:8px;align-items:flex-end;height:130px;margin-top:10px}
+.bar{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:11px;color:var(--muted);text-align:center}
+.bar i{display:block;width:100%;max-width:34px;background:var(--blue);border-radius:4px 4px 0 0;min-height:2px}
+.bar span{white-space:nowrap}
+.rank{margin:0;padding:0;list-style:none;font-size:13px}.rank li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-top:1px solid var(--line)}
+.accs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:12px}
+.accc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.accc.me{border-color:var(--blue)}
+.accc .fhead{justify-content:space-between}.accc .actions .btn{padding:5px 11px;font-size:13px}
+.full{grid-column:1/-1}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -112,19 +135,31 @@ button{font:inherit;color:inherit;cursor:pointer}
 </div>
 <div class="toast" id="toast"><span id="toastText"></span><button onclick="hideToast()">✕</button></div>
 
-<div class="panel" id="farm" style="margin:14px 14px 0">
-  <div style="display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center">
-    <h2 style="margin:0">Farm</h2><span class="sub" id="fState"></span>
+<div class="dash">
+  <div class="panel" id="farm">
+    <div class="fhead"><h2>Farm</h2><span class="state" id="fState"></span><span class="sub" id="fAge"></span></div>
+    <div class="tiles" id="fTiles"></div>
+    <div id="fGoal"></div>
+    <div class="fctl">
+      <button class="btn" id="fFarm"></button>
+      <button class="btn danger" id="fStop"></button>
+      <select id="fField" aria-label="Chọn field"></select>
+      <button class="btn" id="fGo">Chuyển field</button>
+    </div>
   </div>
-  <div class="sub" id="fInfo" style="margin:8px 0"></div>
-  <div class="actions" style="align-items:center">
-    <button class="btn" id="fFarm"></button>
-    <button class="btn danger" id="fStop"></button>
-    <label class="sub" for="fField">Field</label>
-    <select id="fField" class="search" style="width:auto;min-width:170px;margin:0"></select>
-    <button class="btn" id="fGo">Chuyển field</button>
+  <div class="panel">
+    <h2>Mật mỗi ngày</h2>
+    <div class="bars" id="fBars"></div>
+    <div class="sect" style="margin-top:14px">FIELD KIẾM NHIỀU NHẤT</div>
+    <ol class="rank" id="fRank"></ol>
   </div>
-  <div class="sub" id="fRank" style="margin-top:8px"></div>
+  <div class="panel full">
+    <div class="fhead"><h2>Các acc của tôi</h2><span class="spacer"></span>
+      <button class="btn" id="aRefresh">Cập nhật</button><button class="btn" id="aStop">Dừng tất cả</button><button class="btn" id="aRun">Chạy lại tất cả</button></div>
+    <div class="sub">Mở link của acc nào thì acc đó tự được lưu ở đây (chỉ lưu trên trình duyệt này). Acc khác: dán link rồi bấm Thêm.</div>
+    <div class="fctl" style="margin-top:10px"><input class="search" id="aLink" style="margin:0;flex:1 1 240px" placeholder="Dán link điều khiển của acc khác"><button class="btn" id="aAdd">Thêm</button></div>
+    <div class="accs" id="accs"></div>
+  </div>
 </div>
 
 <div class="wrap">
@@ -346,31 +381,75 @@ function applyState(st){
   if (!FARM && can("farmget")) sendCmd({a:"farmget"},true);
 }
 // ---------- Bảng farm: script gửi 1 tin nhỏ "F|{...}" ----------
-let FARM = LIVE ? null : {farm:true,stop:false,field:"Pine Tree Forest",at:"Pine Tree Forest",honey:1.25e9,rate:3.4e8,day:2.1e9,nxt:"Porcelain Dipper",fields:["Bamboo Field","Clover Field","Pine Tree Forest"],rank:[["Pine Tree Forest",5.1e8],["Bamboo Field",3.9e8]]};
+let FARM = LIVE ? null : {farm:true,stop:false,field:"Pine Tree Forest",at:"Pine Tree Forest",honey:1.25e9,rate:3.4e8,day:2.1e9,nxt:"Porcelain Dipper",fields:["Bamboo Field","Clover Field","Pine Tree Forest"],goal:5e9,hist:[["2026-12-16",9e8],["2026-12-17",1.4e9],["2026-12-18",1.1e9],["2026-12-19",1.9e9],["2026-12-20",1.6e9],["2026-12-21",2.4e9],["2026-12-22",2.1e9]],rank:[["Pine Tree Forest",5.1e8],["Bamboo Field",3.9e8]]};
 const shortN = n => {n=+n||0;for(const [v,s] of [[1e15,"Qd"],[1e12,"T"],[1e9,"B"],[1e6,"M"],[1e3,"K"]])if(n>=v)return (n/v).toFixed(2)+s;return String(Math.floor(n))};
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+const stateOf=f=>f.stop?["Đang dừng","stop"]:f.farm?["Đang farm","run"]:["Farm đang tắt",""];
 let fieldSig="";
 function renderFarm(){
   const f=FARM, ready=!!f&&can("farmset");
   ["#fFarm","#fStop","#fGo","#fField"].forEach(s=>$(s).disabled=!ready);
   $("#fFarm").textContent=f&&f.farm?"Tắt farm":"Bật farm";
   $("#fStop").textContent=f&&f.stop?"Cho chạy lại":"Stop Everything";
-  if(!f){$("#fState").textContent=CAP&&!CAP.includes("farmset")?"Cần chạy bản b106 trở lên":"Chưa có dữ liệu";$("#fInfo").textContent="";$("#fRank").textContent="";return}
-  $("#fState").textContent=f.stop?"Đang dừng":f.farm?"Đang farm":"Farm đang tắt";
-  $("#fInfo").textContent=[`Field: ${f.field||"?"}`,`Đang ở: ${f.at||"ngoài field"}`,`Mật: ${shortN(f.honey)}`,f.rate>0?`${shortN(f.rate)}/giờ`:"đang đo tốc độ",`Hôm nay: ${shortN(f.day)}`,f.nxt?`Sắp mua: ${f.nxt}`:""].filter(Boolean).join(" · ");
-  const list=Array.isArray(f.fields)?f.fields:[], sig=list.join("|")+"#"+f.field;
-  if(sig!==fieldSig){fieldSig=sig;const s=$("#fField");s.replaceChildren(...list.map(n=>{const o=document.createElement("option");o.value=o.textContent=n;o.selected=n===f.field;return o}))}
-  const r=Array.isArray(f.rank)?f.rank:[];
-  $("#fRank").textContent=r.length?"Field tốt nhất: "+r.map(([n,v],i)=>`${i+1}. ${n} ${shortN(v)}/giờ`).join("  "):"Field tốt nhất: chưa đủ dữ liệu (mỗi field cần farm từ 3 phút)";
+  const st=f?stateOf(f):[CAP&&!CAP.includes("farmset")?"Cần chạy bản b106 trở lên":"Chưa có dữ liệu",""];
+  $("#fState").textContent=st[0]; $("#fState").className="state "+st[1];
+  $("#fAge").textContent=f&&f.t?"cập nhật "+new Date(f.t*1000).toLocaleTimeString():"";
+  const tiles=f?[["Mật đang có",shortN(f.honey)],["Mật / giờ",f.rate>0?shortN(f.rate):"đang đo"],["Hôm nay",shortN(f.day)],["Đang ở",f.at||"ngoài field"],["Field đã chọn",f.field||"?"],...(f.nxt?[["Sắp mua",f.nxt]]:[])]:[["Mật đang có","-"],["Mật / giờ","-"],["Hôm nay","-"]];
+  $("#fTiles").replaceChildren(...tiles.map(([k,v])=>{const d=el("div","tile");d.title=v;d.append(el("small","",k),el("b","",v));return d}));
+  const g=$("#fGoal");g.replaceChildren();
+  if(f&&f.goal>0){const p=Math.min(1,f.honey/f.goal);g.append(el("div","sub",`Mục tiêu ${shortN(f.goal)}: ${Math.floor(p*100)}%`));const w=el("div","goal"),i=el("i");i.style.width=p*100+"%";w.append(i);g.append(w)}
+  const list=f&&Array.isArray(f.fields)?f.fields:[], sig=list.join("|")+"#"+(f&&f.field);
+  if(sig!==fieldSig){fieldSig=sig;$("#fField").replaceChildren(...list.map(n=>{const o=el("option","",n);o.value=n;o.selected=n===f.field;return o}))}
+  const h=f&&Array.isArray(f.hist)?f.hist:[], max=Math.max(1,...h.map(x=>+x[1]||0));
+  $("#fBars").replaceChildren(...(h.length?h.map(([d,v])=>{const b=el("div","bar"),i=el("i");i.style.height=(+v||0)/max*70+"%";b.title=d+": "+shortN(v);b.append(el("span","",shortN(v)),i,el("span","",String(d).slice(8)+"/"+String(d).slice(5,7)));return b}):[el("div","sub","Chưa có dữ liệu (cần bản b108 trở lên)")]));
+  const r=f&&Array.isArray(f.rank)?f.rank:[];
+  $("#fRank").replaceChildren(...(r.length?r.map(([n,v],i)=>{const li=el("li");li.append(el("span","",`${i+1}. ${n}`),el("b","",shortN(v)+"/giờ"));return li}):[el("li","sub","Mỗi field cần farm từ 3 phút")]));
 }
+
+// ---------- Nhiều acc: danh sách mã lưu trong trình duyệt này ----------
+const ACCKEY="kitcet_accs";
+let ACCS=[]; try{ACCS=JSON.parse(localStorage.getItem(ACCKEY)||"[]").filter(a=>a&&/^[a-z0-9]{20,64}$/i.test(a.k))}catch(e){ACCS=[]}
+const ASTATE={};
+if(!LIVE){ACCS=[{k:"demo1",n:"AccChinh"},{k:"demo2",n:"AccPhu"}];ASTATE.demo1={acc:"AccChinh",farm:true,stop:false,honey:1.25e9,rate:3.4e8,at:"Pine Tree Forest"};ASTATE.demo2={acc:"AccPhu",farm:true,stop:true,honey:4.1e7,rate:0,at:null}}
+function saveAccs(){if(LIVE)try{localStorage.setItem(ACCKEY,JSON.stringify(ACCS))}catch(e){}}
+function addAcc(k,n){const o=ACCS.find(a=>a.k===k);if(o){if(n)o.n=n}else ACCS.push({k,n:n||"Acc mới"});saveAccs()}
+function renderAccs(){
+  $("#accs").replaceChildren(...ACCS.map(a=>{
+    const s=ASTATE[a.k], c=el("div","accc"+(a.k===KEY?" me":"")), h=el("div","fhead"), st=s?stateOf(s):["Chưa trả lời",""];
+    h.append(el("b","",s&&s.acc||a.n),el("span","state "+st[1],st[0])); c.append(h);
+    c.append(el("div","sub",s?`${shortN(s.honey)} mật · ${s.rate>0?shortN(s.rate)+"/giờ":"đang đo"} · ${s.at||"ngoài field"}`:"Script chưa chạy hoặc chưa bật điều khiển từ web"));
+    const x=el("div","actions"), b1=el("button","btn",s&&s.stop?"Chạy lại":"Dừng"), b2=el("button","btn","Mở"), b3=el("button","btn","Bỏ");
+    b1.disabled=!s; b1.onclick=()=>accStop([a],!s.stop);
+    b2.disabled=a.k===KEY||!LIVE; b2.onclick=()=>{location.hash=a.k;location.reload()};
+    b3.disabled=a.k===KEY; b3.onclick=()=>{ACCS=ACCS.filter(o=>o.k!==a.k);saveAccs();renderAccs()};
+    x.append(b1,b2,b3); c.append(x); return c}));
+}
+const accSend=(k,cmd)=>fetch("https://ntfy.envs.net/kc_"+k+"_c",{method:"POST",body:JSON.stringify({id:Math.random().toString(36).slice(2,10),...cmd})}).catch(()=>{});
+async function accRead(k){try{const r=await fetch("https://ntfy.sh/kc_"+k+"_s/json?poll=1&since=15m");for(const line of (await r.text()).split("\n")){if(!line)continue;try{const ev=JSON.parse(line);if(ev.event==="message"&&String(ev.message).startsWith("F|")){const f=JSON.parse(ev.message.slice(2));ASTATE[k]=f;if(f.acc)addAcc(k,f.acc)}}catch(e){}}}catch(e){}}
+async function accPull(ask){
+  if(!LIVE)return;
+  const others=ACCS.filter(a=>a.k!==KEY);
+  if(ask){sendCmd({a:"farmget"},true);await Promise.all(others.map(a=>accSend(a.k,{a:"farmget"})));await new Promise(r=>setTimeout(r,9000))}
+  await Promise.all(others.map(a=>accRead(a.k))); renderAccs();
+}
+async function accStop(list,on){
+  if(!LIVE){list.forEach(a=>ASTATE[a.k]&&(ASTATE[a.k].stop=on));renderAccs();return}
+  toast(on?"Đã gửi lệnh dừng, chờ game làm...":"Đã gửi lệnh chạy lại, chờ game làm...");
+  await Promise.all(list.map(a=>accSend(a.k,{a:"stopset",on}))); setTimeout(()=>accPull(false),9000);
+}
+$("#aRefresh").onclick=()=>{toast("Đang hỏi các acc (khoảng 10 giây)...");accPull(true)};
+$("#aStop").onclick=()=>confirmBox("Dừng tất cả acc?","Bật Stop Everything trên mọi acc trong danh sách.",()=>accStop(ACCS,true));
+$("#aRun").onclick=()=>accStop(ACCS,false);
+$("#aAdd").onclick=()=>{const m=$("#aLink").value.trim().match(/(?:#|^)([a-z0-9]{20,64})$/i);if(!m){toast("Link không đúng. Lấy ở Webhook → Copy link điều khiển.",true);return}addAcc(m[1]);$("#aLink").value="";renderAccs();accPull(true)};
 function farmCmd(cmd,demo){if(LIVE){sendCmd(cmd);return}demo();renderFarm()}
 $("#fFarm").onclick=()=>farmCmd({a:"farmset",on:!FARM.farm},()=>FARM.farm=!FARM.farm);
 $("#fStop").onclick=()=>farmCmd({a:"stopset",on:!FARM.stop},()=>FARM.stop=!FARM.stop);
 $("#fGo").onclick=()=>{const v=$("#fField").value;farmCmd({a:"farmfield",field:v},()=>FARM.field=FARM.at=v)};
-if(LIVE) setInterval(()=>{if(!document.hidden&&CAP&&CAP.includes("farmget"))sendCmd({a:"farmget"},true)},60000);
+if(LIVE) setInterval(()=>{if(!document.hidden&&CAP&&CAP.includes("farmget"))sendCmd({a:"farmget"},true)},300000); // ntfy.sh chỉ cho 250 tin/ngày mỗi mạng
 
 function onMsg(text){
   if (typeof text!=="string") return;
-  if (text.startsWith("F|")) { try{FARM=JSON.parse(text.slice(2));renderFarm()}catch(e){} return }
+  if (text.startsWith("F|")) { try{FARM=JSON.parse(text.slice(2));ASTATE[KEY]=FARM;addAcc(KEY,FARM.acc);renderFarm();renderAccs()}catch(e){} return }
   if (text.startsWith("S|")) {
     const m = text.match(/^S\|(\d+)\|(\d+)\|(\d+)\|([\s\S]*)$/); if(!m) return;
     const [_,snap,i,n,data]=m; (parts[snap] ||= {n:+n,got:{}}).got[+i]=data;
@@ -430,8 +509,9 @@ function delBq(){const b=bq(shown);confirmBox(`Xoá ${b.name}?`,"Beequip bị xo
 
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{tab=t.dataset.tab;renderCards()});
 $("#search").oninput=renderCards;
-renderFarm();
-if(LIVE) startLive(); else renderAll();
+if(LIVE) addAcc(KEY);
+renderFarm();renderAccs();
+if(LIVE){startLive();accPull(false)} else renderAll();
 </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b107" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b108" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -4531,6 +4531,13 @@ end))
 		ImageLabel.Size = UDim2.new(0, 750, 0, 400)
 		vector2 = Vector2.new(750, 400)
 		vector22 = Vector2.new(750, 400)
+		if _G.KitcetModernUI then -- KIT_CET: menu dọc cần rộng hơn một chút (màn hình đủ chỗ mới nới)
+			local screen = ScreenGui.AbsoluteSize
+			local cam = workspace.CurrentCamera
+			if screen.X < 10 and cam then screen = cam.ViewportSize end
+			if screen.X >= 1000 and screen.Y >= 640 then vector22 = Vector2.new(880, 460) end
+			ImageLabel.Size = UDim2.new(0, vector22.X, 0, vector22.Y)
+		end
 		local UICorner6 = Instance.new("UICorner")
 		UICorner6.CornerRadius = UDim.new(0, 5)
 		UICorner6.Parent = Frame8
@@ -4643,6 +4650,99 @@ end))
 		end
 	end)
 
+	-- ===== KIT_CET: menu dọc bên trái, chia nhóm (đổi qua lại với menu ngang được ngay) =====
+	uiParts.kcDefaultSide = isDesktop and true or false
+	uiParts.kcSide = _G.KitcetModernUI and uiParts.kcDefaultSide or false
+	uiParts.kcTabs, uiParts.kcHeaders = {}, {}
+	uiParts.kcTabAlpha = function(kind)
+		if not _G.KitcetModernUI then return kind == "active" and 0.85 or kind == "hover" and 0.93 or 0.96 end
+		if kind == "active" then return 0.05 end
+		if uiParts.kcSide then return kind == "hover" and 0.8 or 0.97 end
+		return kind == "hover" and 0.7 or 0.85
+	end
+	uiParts.kcTabRank = {}
+	for g, group in ipairs({
+		{ "TỔNG QUAN", { "Home", "Progression", "Auto Alt (Test)" } },
+		{ "FARM", { "Farming", "Combat", "Quests", "Planters", "Toys", "Beesmas", "RBC", "RBC Boosts", "Hop", "QOL" } },
+		{ "HỆ THỐNG", { "Anti Lag", "Webhook", "Giao diện", "Config", "Dev", "Debug" } },
+	}) do
+		for i, name in ipairs(group[2]) do uiParts.kcTabRank[name] = g * 100 + i end
+		if _G.KitcetModernUI then
+			local head = Instance.new("TextLabel")
+			head.Name = "KcGroup"
+			head.BackgroundTransparency = 1
+			head.Font = Enum.Font.GothamMedium
+			head.TextSize = 10
+			head.TextColor3 = Color3.fromRGB(120, 131, 156)
+			head.TextXAlignment = Enum.TextXAlignment.Left
+			head.TextYAlignment = Enum.TextYAlignment.Bottom
+			head.Text = "  " .. group[1]
+			head.Size = UDim2.new(1, 0, 0, 20)
+			head.LayoutOrder = g * 100
+			head.Visible = false
+			head.Parent = ScrollingFrame
+			table.insert(uiParts.kcHeaders, head)
+		end
+	end
+	uiParts.kcStyleTab = function(tab)
+		local side = uiParts.kcSide
+		local btn = tab.btn
+		btn.AutomaticSize = side and Enum.AutomaticSize.None or Enum.AutomaticSize.X
+		btn.Size = side and UDim2.new(1, 0, 0, 27) or UDim2.new(0, 0, 0, 26)
+		btn.TextTruncate = side and Enum.TextTruncate.AtEnd or Enum.TextTruncate.None
+		btn.LayoutOrder = side and (uiParts.kcTabRank[tab.name] or 900 + tab.order) or tab.order
+		btn.BackgroundTransparency = uiParts.kcTabAlpha(activeTabButton == btn and "active" or "idle")
+		local corner = btn:FindFirstChildOfClass("UICorner")
+		if corner then corner.CornerRadius = side and UDim.new(0, 8) or UDim.new(1, 0) end
+		if side then
+			local x0 = (isDesktop and 140 or 108) + 16
+			tab.left.Position = UDim2.new(0, x0, 0, 33)
+			tab.left.Size = tab.right and UDim2.new(0.5, -(x0 + 16) / 2, 1, -63) or UDim2.new(1, -(x0 + 8), 1, -63)
+			if tab.right then
+				tab.right.Position = UDim2.new(0.5, x0 / 2, 0, 33)
+				tab.right.Size = tab.left.Size
+			end
+		else
+			tab.left.Position = UDim2.new(0, 8, 0, 66)
+			tab.left.Size = tab.right and UDim2.new(0.5, -12, 1, -96) or UDim2.new(1, -16, 1, -96)
+			if tab.right then
+				tab.right.Position = UDim2.new(0.5, 4, 0, 66)
+				tab.right.Size = tab.left.Size
+			end
+		end
+	end
+	uiParts.kcApplyLayout = function(side)
+		if not _G.KitcetModernUI then return end
+		side = side and true or false
+		uiParts.kcSide = side
+		Frame8.Position = side and UDim2.new(0, 8, 0, 33) or UDim2.new(0, 8, 0, 31)
+		Frame8.Size = side and UDim2.new(0, isDesktop and 140 or 108, 1, -63) or UDim2.new(1, -16, 0, 30)
+		Frame8.BackgroundTransparency = side and 0 or 1
+		ScrollingFrame.Position = side and UDim2.new(0, 6, 0, 6) or UDim2.new(0, 0, 0, 0)
+		ScrollingFrame.Size = side and UDim2.new(1, -8, 1, -12) or UDim2.new(1, 0, 1, 0)
+		ScrollingFrame.CanvasPosition = Vector2.new(0, 0)
+		ScrollingFrame.AutomaticCanvasSize = side and Enum.AutomaticSize.Y or Enum.AutomaticSize.X
+		ScrollingFrame.ScrollingDirection = side and Enum.ScrollingDirection.Y or Enum.ScrollingDirection.X
+		ScrollingFrame.ScrollBarThickness = side and 2 or 0
+		UIListLayout3.FillDirection = side and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal
+		UIListLayout3.VerticalAlignment = side and Enum.VerticalAlignment.Top or Enum.VerticalAlignment.Center
+		UIListLayout3.Padding = UDim.new(0, side and 2 or 6)
+		Frame10.Size = side and UDim2.new(1, 0, 0, 27) or UDim2.new(0, 110, 0, 26)
+		Frame10.LayoutOrder = side and -1 or 100000
+		for _, head in ipairs(uiParts.kcHeaders) do head.Visible = side and TextBox.Text == "" end
+		for _, tab in ipairs(uiParts.kcTabs) do uiParts.kcStyleTab(tab) end
+	end
+	if _G.KitcetModernUI then
+		Frame8.BackgroundColor3 = Color3.fromRGB(19, 26, 41)
+		local corner = Frame8:FindFirstChildOfClass("UICorner") or Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 10)
+		corner.Parent = Frame8
+		TextBox:GetPropertyChangedSignal("Text"):Connect(function()
+			for _, head in ipairs(uiParts.kcHeaders) do head.Visible = uiParts.kcSide and TextBox.Text == "" end
+		end)
+		uiParts.kcApplyLayout(uiParts.kcSide)
+	end
+
 	ui.AddTab = function(tabName, image, twoColumn, v71)
 		local clone = uiParts.tabbutton:Clone()
 		clone.Text = "        " .. ui.Tr(tabName)
@@ -4740,16 +4840,21 @@ end))
 			clone2.Parent = ScrollingFrame3
 			uiParts[tabName .. "2"] = ScrollingFrame3
 		end
+		if _G.KitcetModernUI then
+			local tab = { btn = clone, name = tabName, order = tabOrder, left = ScrollingFrame2, right = ScrollingFrame3 }
+			table.insert(uiParts.kcTabs, tab)
+			uiParts.kcStyleTab(tab)
+		end
 
 		clone.MouseEnter:Connect(function()
 			if activeTabButton ~= clone then
-				TweenService:Create(clone, TweenInfo.new(0.15, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { BackgroundTransparency = _G.KitcetModernUI and 0.7 or 0.93 }):Play()
+				TweenService:Create(clone, TweenInfo.new(0.15, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { BackgroundTransparency = uiParts.kcTabAlpha("hover") }):Play()
 			end
 		end)
 
 		clone.MouseLeave:Connect(function()
 			if activeTabButton ~= clone then
-				TweenService:Create(clone, TweenInfo.new(0.15, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { BackgroundTransparency = _G.KitcetModernUI and 0.85 or 0.96 }):Play()
+				TweenService:Create(clone, TweenInfo.new(0.15, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { BackgroundTransparency = uiParts.kcTabAlpha("idle") }):Play()
 			end
 		end)
 
@@ -4767,9 +4872,9 @@ end))
 				end
 
 				if activeTabButton then
-					TweenService:Create(activeTabButton, TweenInfo.new(0.15, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { BackgroundTransparency = _G.KitcetModernUI and 0.85 or 0.96 }):Play()
+					TweenService:Create(activeTabButton, TweenInfo.new(0.15, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { BackgroundTransparency = uiParts.kcTabAlpha("idle") }):Play()
 				end
-				TweenService:Create(clone, TweenInfo.new(0.15, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { BackgroundTransparency = _G.KitcetModernUI and 0.05 or 0.85 }):Play()
+				TweenService:Create(clone, TweenInfo.new(0.15, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { BackgroundTransparency = uiParts.kcTabAlpha("active") }):Play()
 				ScrollingFrame2.Parent = ImageLabel
 				ScrollingFrame2.Visible = tabVisible
 				if ScrollingFrame3 then ScrollingFrame3.Visible = tabVisible end
@@ -4785,7 +4890,7 @@ end))
 		end)
 
 		if v71 then
-			TweenService:Create(clone, TweenInfo.new(0.15, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { BackgroundTransparency = _G.KitcetModernUI and 0.05 or 0.85 }):Play()
+			TweenService:Create(clone, TweenInfo.new(0.15, Enum.EasingStyle.Linear, Enum.EasingDirection.In), { BackgroundTransparency = uiParts.kcTabAlpha("active") }):Play()
 			ScrollingFrame2.Parent = ImageLabel
 			activeTabButton = clone
 			activeTabFrame = ScrollingFrame2
@@ -80914,7 +81019,8 @@ end
 					state.kcApplyModern = applyModern
 					local modernFolder = themeTab.AddFolder("Kiểu giao diện")
 					-- dùng nút bấm (không dùng công tắc): công tắc có thể bị đổi khi nạp preset/config, làm mất giao diện mới
-					pcall(function() modernFolder.SetVisible(false) end) -- KIT_CET: chỉ còn giao diện mới
+					if cfg.misc.kcside == nil then cfg.misc.kcside = uiParts.kcDefaultSide end
+					modernFolder.AddSwitch("Menu dọc bên trái", function(on) pcall(uiParts.kcApplyLayout, on) end, "misc", "kcside", { Tooltip = "Bật: danh sách tab nằm dọc bên trái, chia nhóm.\nTắt: quay về hàng tab ngang như cũ." })
 					if _G.KitcetModernUI then task.delay(1, function() pcall(applyModern) end) end
 					-- cập nhật màu nút gạt khi đổi màu chủ đạo
 					task.spawn(function()
@@ -83978,7 +84084,14 @@ Are you sure you want to enable it?]])
 					end
 					local function post(body)
 						if not req then return false end
-						local ok = pcall(req, { Url = topic("s"), Method = "POST", Body = body, Headers = { ["Content-Type"] = "text/plain" } })
+						local ok, res = pcall(req, { Url = topic("s"), Method = "POST", Body = body, Headers = { ["Content-Type"] = "text/plain" } })
+						if ok and type(res) == "table" and res.StatusCode == 429 then -- KIT_CET: ntfy.sh giới hạn số tin mỗi ngày theo mạng (IP)
+							if os.clock() - (rc.limitAt or -9999) > 1800 then
+								rc.limitAt = os.clock()
+								logger.warn("Điều khiển web: hết lượt gửi của ntfy.sh (giới hạn mỗi ngày theo mạng), trang web tạm không cập nhật")
+							end
+							return false
+						end
 						return ok
 					end
 					local function reply(id, ok, msg)
@@ -84535,6 +84648,14 @@ Are you sure you want to enable it?]])
 					if opt.hud == nil then opt.hud = false end
 					if opt.daily == nil then opt.daily = false end
 					if tonumber(opt.dailyhour) == nil then opt.dailyhour = 22 end
+					if opt.autobest == nil then opt.autobest = false end
+					if type(opt.bestfields) ~= "table" then opt.bestfields = {} end
+					if tonumber(opt.bestmins) == nil then opt.bestmins = 10 end
+					if tonumber(opt.besthours) == nil then opt.besthours = 6 end
+					if tonumber(opt.goal) == nil then opt.goal = 0 end
+					if opt.goalstop == nil then opt.goalstop = false end
+					if opt.idle == nil then opt.idle = false end
+					if tonumber(opt.idlemins) == nil then opt.idlemins = 10 end
 					local FILE = "kitcet_stats_" .. localPlayer.Name .. ".json"
 					local db = nil
 					pcall(function() if isfile and isfile(FILE) then db = HttpService:JSONDecode(readfile(FILE)) end end)
@@ -84542,6 +84663,7 @@ Are you sure you want to enable it?]])
 					if type(db.fields) ~= "table" then db.fields = {} end
 					local function today() return os.date("%Y-%m-%d") end
 					local function newDay() return { date = today(), honey = 0, farm = 0, run = 0, fields = {}, errors = 0 } end
+					if type(db.history) ~= "table" then db.history = {} end
 					if type(db.day) ~= "table" or type(db.day.fields) ~= "table" then db.day = newDay() end
 					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
 					local function save() if writefile then pcall(function() writefile(FILE, HttpService:JSONEncode(db)) end) end end
@@ -84584,6 +84706,161 @@ Are you sure you want to enable it?]])
 						return true, "Đã chuyển sang " .. name
 					end
 
+					local function control(name)
+						return controls[name] or (_G.KitcetCtl and _G.KitcetCtl[string.lower(name)] and _G.KitcetCtl[string.lower(name)].api)
+					end
+					local function switch(name, on)
+						local c = control(name)
+						if not c or not c.Set then return false end
+						return (pcall(c.Set, on))
+					end
+					-- đọc số mật kiểu "500M", "1.5B", "2T"
+					local UNIT = { k = 1e3, m = 1e6, b = 1e9, t = 1e12, qd = 1e15, q = 1e15 }
+					local function parseHoney(text)
+						text = string.lower(tostring(text or "")):gsub("[%s,]", "")
+						local num, unit = string.match(text, "^(%d+%.?%d*)(%a*)$")
+						num = tonumber(num)
+						if not num then return nil end
+						if unit == "" then return num end
+						return UNIT[unit] and num * UNIT[unit] or nil
+					end
+					local function duration(sec)
+						local h = math.floor(sec / 3600)
+						local m = math.floor(sec % 3600 / 60)
+						return h > 0 and (h .. " giờ " .. m .. " phút") or (m .. " phút")
+					end
+					local function sendNote(title, text, color)
+						task.spawn(function() pcall(function()
+							if state.kcSendEmbed then state.kcSendEmbed({ title = title, description = text, color = color or 0x4C8DFF, footer = { text = localPlayer.Name .. " • KIT_CET " .. tostring(_G.KitcetBuild or "?") } }) end
+						end) end)
+					end
+
+					-- Tự thử lần lượt các field đã chọn rồi ở lại field tốt nhất
+					local bestStatus = ""
+					local function bestTick(dt, at, gain)
+						local tr = live.trial
+						if not opt.autobest then live.trial = nil bestStatus = "Đang tắt" return end
+						if state.stop or not cfg.autofarm.enabled then bestStatus = "Chờ bật Autofarm" return end
+						if cfg.rbc.enabled then bestStatus = "Tạm nghỉ khi làm RBC" return end
+						if not tr then
+							local left = (tonumber(db.bestAt) or 0) + opt.besthours * 3600 - os.time()
+							if left > 0 then
+								bestStatus = (db.best and ("Tốt nhất: " .. db.best .. ". ") or "") .. "Thử lại sau " .. duration(left)
+								return
+							end
+							local list = {}
+							for name, on in pairs(opt.bestfields) do if on and availableFields[name] then table.insert(list, name) end end
+							table.sort(list)
+							if #list < 2 then bestStatus = "Hãy chọn ít nhất 2 field" return end
+							tr = { list = list, i = 1, res = {}, g = 0, t = 0, wall = 0, warm = 0, from = cfg.autofarm.field1 }
+							live.trial = tr
+							setField(list[1])
+							return
+						end
+						local name = tr.list[tr.i]
+						if cfg.autofarm.field1 ~= name then -- người dùng tự đổi field: tôn trọng, không giành lại
+							live.trial = nil
+							db.bestAt = os.time()
+							return
+						end
+						tr.wall += dt
+						if at == name then
+							if tr.warm < 30 then tr.warm += dt else tr.g += gain tr.t += dt end -- 30 giây đầu chưa ổn định, bỏ
+						end
+						local need = opt.bestmins * 60
+						bestStatus = string.format("Đang thử %d/%d: %s (%d%%)", tr.i, #tr.list, name, math.min(99, math.floor(tr.t / need * 100)))
+						if tr.t < need and tr.wall < need * 3 then return end
+						if tr.t >= need * 0.5 then table.insert(tr.res, { name = name, rate = tr.g / tr.t * 3600 }) end
+						if tr.i < #tr.list then
+							tr.i, tr.g, tr.t, tr.wall, tr.warm = tr.i + 1, 0, 0, 0, 0
+							setField(tr.list[tr.i])
+							return
+						end
+						live.trial = nil
+						db.bestAt = os.time()
+						table.sort(tr.res, function(a, b) return a.rate > b.rate end)
+						if #tr.res < 2 then
+							db.best = nil
+							setField(tr.from)
+							ui.Notify("Tự tìm field", "Không đủ số liệu, quay về " .. tostring(tr.from))
+						else
+							db.best = tr.res[1].name
+							setField(db.best)
+							ui.Notify("Tự tìm field", db.best .. " tốt nhất: " .. short(tr.res[1].rate) .. "/giờ")
+						end
+						save()
+					end
+
+					local function goalText(honey)
+						if opt.goal <= 0 then return "Chưa đặt mục tiêu mật", 0 end
+						local part = math.clamp(honey / opt.goal, 0, 1)
+						local text = "Mục tiêu: " .. short(honey) .. " / " .. short(opt.goal) .. " (" .. math.floor(part * 100) .. "%)"
+						if part < 1 and honeyRate() > 0 then text = text .. " • còn khoảng " .. duration((opt.goal - honey) / honeyRate()) end
+						return text, part
+					end
+					local function goalTick(honey)
+						if opt.goal <= 0 or honey < opt.goal or opt.goaldone == opt.goal then return end
+						opt.goaldone = opt.goal
+						pcall(saveConfig)
+						ui.Notify("Mục tiêu mật", "Đã đạt " .. short(opt.goal))
+						sendNote("🎯 Đã đạt mục tiêu mật", "Đang có " .. short(honey) .. " mật (mục tiêu " .. short(opt.goal) .. ")." .. (opt.goalstop and "\nĐã tắt farm theo cài đặt." or ""), 0x3FC07A)
+						if opt.goalstop then switch("Autofarm", false) end
+					end
+					local function idleTick(dt, gain)
+						if not opt.idle or state.stop or not cfg.autofarm.enabled or gain > 0 then live.idle = 0 return end
+						live.idle = (live.idle or 0) + dt
+						if live.idle < opt.idlemins * 60 or os.clock() - (live.idleAt or -9999) < 1800 then return end
+						live.idleAt = os.clock()
+						sendNote("⚠️ Farm không kiếm được gì", "Đã " .. math.floor(live.idle / 60) .. " phút không thêm phấn hay mật.\nĐang ở: " .. tostring(fieldNow() or "ngoài field"), 0xF1A13C)
+					end
+
+					-- Tab Home: hôm nay + mục tiêu
+					local todayFolder = controls.home.AddFolder("Hôm nay + mục tiêu")
+					local todayLabel = todayFolder.AddLabel("Hôm nay: đang đo...")
+					local yesterdayLabel = todayFolder.AddLabel("")
+					local goalLabel = todayFolder.AddLabel("Chưa đặt mục tiêu mật")
+					local goalFill
+					pcall(function()
+						local holder = todayFolder.AddLabel("")
+						holder.Text = ""
+						holder.Size = UDim2.new(1, -10, 0, 10)
+						local track = Instance.new("Frame")
+						track.BackgroundColor3 = Color3.fromRGB(34, 43, 64)
+						track.BorderSizePixel = 0
+						track.Position = UDim2.new(0, 0, 0, 1)
+						track.Size = UDim2.new(1, 0, 0, 8)
+						track.Parent = holder
+						local c1 = Instance.new("UICorner")
+						c1.CornerRadius = UDim.new(1, 0)
+						c1.Parent = track
+						goalFill = Instance.new("Frame")
+						goalFill.BackgroundColor3 = Color3.fromRGB(52, 195, 143)
+						goalFill.BorderSizePixel = 0
+						goalFill.Size = UDim2.new(0, 0, 1, 0)
+						goalFill:SetAttribute("AtlasPreserveBeeColors", true)
+						goalFill.Parent = track
+						local c2 = Instance.new("UICorner")
+						c2.CornerRadius = UDim.new(1, 0)
+						c2.Parent = goalFill
+					end)
+					todayFolder.AddTextBox("Mục tiêu mật (vd: 500M, 5B, 0 = tắt)", function(text)
+						if text == "" then return end
+						local n = parseHoney(text)
+						if not n then ui.Notify("Mục tiêu mật", "Không đọc được số. Ví dụ: 500M, 1.5B, 2T") return end
+						opt.goal, opt.goaldone = n, nil
+						pcall(saveConfig)
+						ui.Notify("Mục tiêu mật", n > 0 and ("Đã đặt " .. short(n)) or "Đã tắt mục tiêu")
+					end, nil, true, { Clear = true, Size = 200 })
+					todayFolder.AddSwitch("Đạt mục tiêu thì tắt farm", nil, "kcplus", "goalstop")
+					local function renderToday(honey)
+						todayLabel.Text = "Hôm nay: " .. short(db.day.honey) .. " mật trong " .. duration(db.day.run or 0)
+						local prev = db.history[#db.history]
+						yesterdayLabel.Text = prev and ("Lần chạy trước (" .. tostring(prev.d) .. "): " .. short(prev.h)) or "Chưa có số liệu ngày trước"
+						local text, part = goalText(honey)
+						goalLabel.Text = text
+						if goalFill then goalFill.Size = UDim2.new(part, 0, 1, 0) end
+					end
+
 					-- UI
 					local statFolder = controls.farming.AddFolder("So sánh field + HUD")
 					statFolder.AddSwitch("Đo field nào farm tốt nhất", nil, "kcplus", "fieldstats", { Tooltip = "Cộng phấn + mật thu được khi đang đứng trong từng field rồi chia theo giờ.\nField phải farm từ 3 phút mới được xếp hạng." })
@@ -84605,9 +84882,17 @@ Are you sure you want to enable it?]])
 					end)
 					statFolder.AddButton("Xoá số liệu field", function() table.clear(db.fields) save() renderRank() end)
 
+					local bestFolder = controls.farming.AddFolder("Tự tìm field tốt nhất", true)
+					bestFolder.AddSwitch("Tự thử và chọn field tốt nhất", nil, "kcplus", "autobest", { Tooltip = "Farm thử lần lượt các field đã chọn, rồi ở lại field kiếm nhiều nhất.\nSẽ tắt \"Tự đổi field theo số ong\". Bạn tự đổi field thì script dừng thử." })
+					bestFolder.AddDropdown("Field muốn thử", availableFields, true, nil, "kcplus", "bestfields", { Field = true, Multiple = true })
+					bestFolder.AddSlider("Thử mỗi field (phút)", nil, 5, 30, "kcplus", "bestmins", { Left = true })
+					bestFolder.AddSlider("Thử lại sau (giờ)", nil, 1, 24, "kcplus", "besthours", { Left = true })
+					local bestLabel = bestFolder.AddLabel("Đang tắt")
+					bestFolder.AddButton("Thử lại ngay", function() live.trial = nil db.bestAt = 0 end)
+
 					-- HUD
-					local hudGui, hudText
-					local function hudClose() if hudGui then pcall(function() hudGui:Destroy() end) end hudGui, hudText = nil, nil end
+					local hudGui, hudText, hudFarm, hudStop
+					local function hudClose() if hudGui then pcall(function() hudGui:Destroy() end) end hudGui, hudText, hudFarm, hudStop = nil, nil, nil, nil end
 					local function hudOpen()
 						hudClose()
 						if not _G.atlas then return end
@@ -84616,7 +84901,7 @@ Are you sure you want to enable it?]])
 						hudGui.ResetOnSpawn = false
 						hudGui.DisplayOrder = 5
 						local frame = Instance.new("Frame")
-						frame.Size = UDim2.fromOffset(210, 78)
+						frame.Size = UDim2.fromOffset(210, 112)
 						frame.Position = UDim2.fromOffset(tonumber(opt.hudx) or 12, tonumber(opt.hudy) or 120)
 						frame.BackgroundColor3 = Color3.fromRGB(18, 18, 22)
 						frame.BackgroundTransparency = 0.25
@@ -84627,7 +84912,7 @@ Are you sure you want to enable it?]])
 						corner.CornerRadius = UDim.new(0, 8)
 						corner.Parent = frame
 						hudText = Instance.new("TextLabel")
-						hudText.Size = UDim2.new(1, -16, 1, -8)
+						hudText.Size = UDim2.new(1, -16, 1, -40)
 						hudText.Position = UDim2.fromOffset(8, 4)
 						hudText.BackgroundTransparency = 1
 						hudText.TextColor3 = Color3.fromRGB(240, 240, 240)
@@ -84637,6 +84922,27 @@ Are you sure you want to enable it?]])
 						hudText.TextWrapped = true
 						hudText.Text = "Đang đo..."
 						hudText.Parent = frame
+						-- 2 nút bấm nhanh, tiện cho máy cảm ứng
+						local function hudButton(x, click)
+							local b = Instance.new("TextButton")
+							b.Size = UDim2.new(0.5, -12, 0, 26)
+							b.Position = UDim2.new(x, x == 0 and 8 or 4, 1, -32)
+							b.BorderSizePixel = 0
+							b.Font = Enum.Font.GothamMedium
+							b.TextSize = 12
+							b.TextColor3 = Color3.fromRGB(240, 240, 240)
+							b.Parent = frame
+							local bc = Instance.new("UICorner")
+							bc.CornerRadius = UDim.new(0, 7)
+							bc.Parent = b
+							b.MouseButton1Click:Connect(function() task.spawn(click) end)
+							return b
+						end
+						hudFarm = hudButton(0, function()
+							if state.stop then ui.Notify("HUD", "Đang Stop, bấm Chạy lại trước") return end
+							switch("Autofarm", not cfg.autofarm.enabled)
+						end)
+						hudStop = hudButton(0.5, function() switch("Stop Everything", not state.stop) end)
 						-- kéo bằng chuột hoặc ngón tay
 						local dragStart, startPos, dragInput
 						frame.InputBegan:Connect(function(i)
@@ -84661,7 +84967,7 @@ Are you sure you want to enable it?]])
 						hudGui.Parent = _G.atlas.Parent
 						_G.atlas.Destroying:Connect(hudClose)
 					end
-					statFolder.AddSwitch("Hiện HUD nhỏ trên màn hình", function(on) if on then pcall(hudOpen) else hudClose() end end, "kcplus", "hud", { Tooltip = "Khung nhỏ: mật/giờ, đang ở đâu, balo, món sắp mua. Kéo để đổi chỗ." })
+					statFolder.AddSwitch("Hiện HUD nhỏ trên màn hình", function(on) if on then pcall(hudOpen) else hudClose() end end, "kcplus", "hud", { Tooltip = "Khung nhỏ: mật/giờ, đang ở đâu, balo, món sắp mua, nút Farm và Stop. Kéo để đổi chỗ." })
 					statFolder.AddButton("Đưa HUD về góc trái", function()
 						opt.hudx, opt.hudy = 12, 120
 						if opt.hud then pcall(hudOpen) end
@@ -84675,6 +84981,8 @@ Are you sure you want to enable it?]])
 							table.insert(lines, i .. ". " .. r.name .. ": " .. short(r.rate) .. "/giờ")
 						end
 						local hours = (day.run or 0) / 3600
+						local prev = nil
+						for i = #db.history, 1, -1 do if db.history[i].d ~= day.date then prev = db.history[i] break end end
 						return {
 							title = "📅 Báo cáo ngày " .. tostring(day.date) .. " • " .. localPlayer.Name,
 							color = 0x3FC07A,
@@ -84683,6 +84991,7 @@ Are you sure you want to enable it?]])
 								{ name = "📈 Trung bình / giờ", value = hours > 0.05 and short(day.honey / hours) or "chưa đủ dữ liệu", inline = true },
 								{ name = "⏱️ Script chạy", value = string.format("%d giờ %d phút", math.floor(hours), math.floor(hours * 60) % 60), inline = true },
 								{ name = "🌼 Ở trong field", value = math.floor((day.farm or 0) / 60) .. " phút", inline = true },
+								{ name = "↔️ Lần chạy trước", value = prev and (short(prev.h) .. " (" .. tostring(prev.d) .. ")") or "chưa có", inline = true },
 								{ name = "⚠️ Số lỗi", value = tostring(day.errors or 0), inline = true },
 								{ name = "🏆 Field tốt nhất", value = #lines > 0 and table.concat(lines, "\n") or "chưa đủ dữ liệu" },
 							},
@@ -84695,7 +85004,9 @@ Are you sure you want to enable it?]])
 						pcall(function() ok = state.kcSendEmbed and state.kcSendEmbed(dailyEmbed(day)) end)
 						return ok and true or false
 					end
-					local dayFolder = controls.webhook.AddFolder("Báo cáo cuối ngày", true)
+					local dayFolder = controls.webhook.AddFolder("Báo cáo cuối ngày + cảnh báo", true)
+					dayFolder.AddSwitch("Báo khi farm không kiếm được gì", nil, "kcplus", "idle", { Tooltip = "Đang bật Autofarm mà phấn và mật đứng yên quá lâu thì gửi 1 tin về Discord.\nTối đa 1 tin mỗi 30 phút." })
+					dayFolder.AddSlider("Đứng yên bao lâu thì báo (phút)", nil, 3, 60, "kcplus", "idlemins", { Left = true })
 					dayFolder.AddSwitch("Gửi báo cáo mỗi ngày", nil, "kcplus", "daily", { Tooltip = "Mỗi ngày gửi 1 tin về Webhook (hoặc bot Discord): mật kiếm được, thời gian chạy, field tốt nhất, số lỗi." })
 					dayFolder.AddSlider("Giờ gửi (giờ trên máy)", nil, 0, 23, "kcplus", "dailyhour", { Left = true })
 					dayFolder.AddButton("Gửi thử báo cáo hôm nay", function()
@@ -84710,7 +85021,11 @@ Are you sure you want to enable it?]])
 						local rank = {}
 						for i, r in ipairs(ranking(db.fields)) do if i > 5 then break end table.insert(rank, { r.name, math.floor(r.rate) }) end
 						local near = state.kcProgNear
+						local hist = {}
+						for i = math.max(1, #db.history - 5), #db.history do table.insert(hist, { db.history[i].d, math.floor(db.history[i].h) }) end
+						table.insert(hist, { db.day.date, math.floor(db.day.honey) })
 						return {
+							hist = hist, goal = opt.goal > 0 and opt.goal or nil,
 							acc = localPlayer.Name, t = os.time(), b = _G.KitcetBuild, farm = cfg.autofarm.enabled == true, stop = state.stop == true,
 							field = cfg.autofarm.field1, at = fieldNow(), honey = math.floor(localPlayer.CoreStats.Honey.Value), rate = math.floor(honeyRate()),
 							day = math.floor(db.day.honey), nxt = near and os.clock() - near.at < 300 and near.item or nil, fields = fields, rank = rank,
@@ -84719,11 +85034,6 @@ Are you sure you want to enable it?]])
 					local acts = state.kcRemoteActions
 					if type(acts) == "table" and state.kcRemotePost then
 						local function push() task.spawn(function() task.wait(0.5) pcall(function() state.kcRemotePost("F|" .. HttpService:JSONEncode(farmState())) end) end) end
-						local function switch(name, on)
-							local c = controls[name] or (_G.KitcetCtl and _G.KitcetCtl[string.lower(name)] and _G.KitcetCtl[string.lower(name)].api)
-							if not c or not c.Set then return false end
-							return (pcall(c.Set, on))
-						end
 						acts.farmget = function() push() return true, "Đã cập nhật" end
 						acts.farmset = function(cmd)
 							local on = cmd.on == true
@@ -84752,6 +85062,10 @@ Are you sure you want to enable it?]])
 								local dt = math.min(now - lastAt, 5)
 								lastAt = now
 								if db.day.date ~= today() then
+									if (db.day.run or 0) > 60 then
+										table.insert(db.history, { d = db.day.date, h = db.day.honey, r = db.day.run })
+										while #db.history > 14 do table.remove(db.history, 1) end
+									end
 									if opt.daily and db.day.sent ~= db.day.date and (db.day.run or 0) > 600 then sendDaily(db.day) end
 									db.day = newDay()
 								end
@@ -84780,6 +85094,9 @@ Are you sure you want to enable it?]])
 										if e.t > 18000 then e.g, e.t = e.g / 2, e.t / 2 end
 									end
 								end
+								bestTick(dt, at, gainH + gainP)
+								goalTick(honey)
+								idleTick(dt, gainH + gainP)
 								if opt.daily and day.sent ~= day.date and tonumber(os.date("%H")) == math.floor(tonumber(opt.dailyhour) or 22) and now - (state.kcDailyTry or -999) > 300 then
 									state.kcDailyTry = now
 									if sendDaily(day) then day.sent = day.date save() end
@@ -84791,7 +85108,14 @@ Are you sure you want to enable it?]])
 										.. (state.stop and "Đang DỪNG" or (at or "Ngoài field")) .. "\nBalo: " .. math.floor(pollen / cap * 100) .. "%"
 										.. (cfg.toys.prog and near and now - near.at < 300 and "\nSắp mua: " .. near.item or "")
 								end
-								if now - uiAt > 5 then uiAt = now renderRank() end
+								if hudFarm then
+									hudFarm.Text = cfg.autofarm.enabled and "Farm: BẬT" or "Farm: TẮT"
+									hudFarm.BackgroundColor3 = cfg.autofarm.enabled and Color3.fromRGB(34, 110, 78) or Color3.fromRGB(58, 61, 69)
+									hudStop.Text = state.stop and "Chạy lại" or "Stop"
+									hudStop.BackgroundColor3 = state.stop and Color3.fromRGB(52, 92, 170) or Color3.fromRGB(140, 45, 52)
+								end
+								bestLabel.Text = bestStatus
+								if now - uiAt > 5 then uiAt = now renderRank() renderToday(honey) end
 								if opt.hud and not hudGui then hudOpen() end
 								if now - saveAt > 60 then saveAt = now save() end
 							end)
