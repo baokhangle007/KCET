@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b114" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b115" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -6918,11 +6918,12 @@ end))
 				end
 				kcWrap("AddLabel", "l", function(e, text) e.t = text end)
 				kcWrap("AddButton", "b", function(e, text, callback) e.t, e.cb = text, callback end)
-				kcWrap("AddSwitch", "s", function(e, text, _, _, _, options) e.t, e.tip = text, options and options.Tooltip end)
+				kcWrap("AddSwitch", "s", function(e, text, _, source, key, options) e.t, e.tip, e.cs, e.ck = text, options and options.Tooltip, source, key end)
 				kcWrap("AddTextBox", "t", function(e, text, callback, _, _, options) e.t, e.cb, e.num, e.clear = text, callback, options and options.Number, options and options.Clear end)
-				kcWrap("AddDropdown", "d", function(e, text, _, _, _, _, _, options) e.t, e.tip = text, options and options.Tooltip end)
+				kcWrap("AddDropdown", "d", function(e, text, _, _, _, source, key, options) e.t, e.tip, e.cs, e.ck = text, options and options.Tooltip, source, key end)
 				kcWrap("AddSlider", "r", function(e, text, _, minValue, maxValue, source, key, options)
 					e.t, e.min, e.max, e.key, e.dec = text, minValue, maxValue, key, options and options.Decimal
+					e.cs, e.ck = source, key
 					e.src = source and type(source) == "string" and cfg[source] or source
 				end)
 				kcWrap("AddModal", "m", function(e, text, names, _, kindName, info) e.t, e.names, e.kind, e.info = text, names, kindName, info end)
@@ -85518,7 +85519,8 @@ Are you sure you want to enable it?]])
 					-- KIT_CET b111: ntfy.sh chặn trình duyệt gửi tin, ntfy.envs.net thì đầy (429) -> dùng 2 máy chủ khác, cái này hỏng tự qua cái kia.
 					-- Trang web gửi lệnh lên cả 2 và nghe cả 2 nên script dùng cái nào cũng được.
 					local HOSTS = { "https://ntfy.adminforge.de/kc_", "https://ntfy.hostux.net/kc_" }
-					rc.host, rc.last, rc.seen, rc.hot = 1, {}, {}, 0
+					rc.host, rc.last, rc.seen, rc.hot = 1, {}, _G.KitcetRemoteSeen or {}, 0
+					_G.KitcetRemoteSeen = rc.seen -- chạy lại script không làm lại lệnh cũ
 					local function topic(kind, host) return HOSTS[host or rc.host] .. rc.key .. "_" .. kind end
 					local function asciiJson(s)
 						-- ntfy cần UTF-8 hợp lệ ở mỗi tin -> đổi ký tự ngoài ASCII thành \uXXXX để chia nhỏ an toàn
@@ -86129,6 +86131,185 @@ Are you sure you want to enable it?]])
 						sendValues(e.tab, { id = cmd.id, ok = ok == true, msg = clean(msg) }, extra)
 						return ok, msg, true
 					end
+					-- ===== KIT_CET b115: chép cài đặt sang acc khác (trang web làm cầu nối) =====
+					-- Không bao giờ chép: webhook / Discord / mã điều khiển web, vai trò của từng acc, vị trí ô ong, số liệu đã đếm
+					local COPY_KHONG = {
+						webhook = true, discordctl = true, kcremote = true,
+						misc = { follow = true, kcrobo = true, kcrobomain = true, consoleposx = true, consoleposy = true },
+						kcalt = { enabled = true }, vicscout = { role = true, room = true }, sproutscout = { role = true, room = true },
+						hive = { bee = true }, progression = { selectedcell = true, celllevels = true, autoplaybook = true },
+						kcrbc = { runs = true, best = true, totalRounds = true, totalTime = true, last = true },
+						kcplus = { goal = true, goaldone = true, hudy = true }, sprouts = { left = true }, toys = { kcprogfield = true }, antilag = { kcphonedone = true },
+					}
+					-- hợp với từng máy (điện thoại / máy tính): chỉ chép khi chọn đúng tab đó, không đi theo "cả config"
+					local COPY_THEO_MAY = { antilag = { kcphone = true, kcrejoinram = true }, rbc = { uiscale = true } }
+					local COPY_MODAL = { Materials = { "toys", "materials2" }, ["RBC Materials"] = { "rbc", "materials" }, ["RBC Upgrades"] = { "rbc", "upgrades" }, Mutations = { "hive", "mutas3" }, ["BQs To Buy"] = { "misc", "bqbuyconf" }, ["BQs To Delete"] = { "misc", "bqdelconf" } }
+					-- mục nhập bằng ô chữ / danh sách: không đọc được từ nút nên ghi rõ thuộc tab nào
+					local COPY_TAB = {
+						misc = { kcbgimg = "Giao diện", kchomeimg = "Giao diện", custompatterns = "Farming" },
+						toys = { routebuilder = "Progression" },
+					}
+					local function copyCam(sec, key, wholeConfig)
+						local rule = COPY_KHONG[sec]
+						if rule == true or (rule and rule[key]) then return true end
+						if string.find(key, "v%d+$") then return true end -- dấu "đã chỉnh 1 lần" của từng acc
+						return wholeConfig and COPY_THEO_MAY[sec] and COPY_THEO_MAY[sec][key] or false
+					end
+					local function copyLa(value) -- có link webhook / token lẫn bên trong thì bỏ cả mục
+						if type(value) == "string" then return string.find(string.lower(value), "webhook", 1, true) ~= nil or string.find(value, rc.key, 1, true) ~= nil end
+						if type(value) == "table" then for k, v in pairs(value) do if copyLa(k) or copyLa(v) then return true end end end
+						return false
+					end
+					local function copyGiong(a, b)
+						if type(a) ~= "table" or type(b) ~= "table" then return a == b end
+						for k, v in pairs(a) do if not copyGiong(v, b[k]) then return false end end
+						for k in pairs(b) do if a[k] == nil then return false end end
+						return true
+					end
+					-- mỗi mục trong menu đang lưu vào chỗ nào của config: { {nhóm, khoá}, ... }
+					local function copyCho(e)
+						if e.k == "m" then
+							if e.amu then return { { "amulet", e.key .. "3" }, { "amulet", e.key .. "4" } } end
+							return COPY_MODAL[e.kind] and { COPY_MODAL[e.kind] } or {}
+						elseif e.k == "h" then return { { e.cfgKey, e.sub } } end
+						local src, key = e.cs, e.ck
+						if type(key) ~= "string" then return {} end
+						if type(src) == "string" then return { { src, key } } end
+						if type(src) ~= "table" then return {} end
+						local function has(t, depth)
+							if t == src then return true end
+							if depth > 0 then for _, v in pairs(t) do if type(v) == "table" and has(v, depth - 1) then return true end end end
+							return false
+						end
+						for sec, group in pairs(cfg) do
+							if group == src then return { { sec, key } } end
+							if type(group) == "table" then for k, v in pairs(group) do if type(v) == "table" and has(v, 3) then return { { sec, k } } end end end
+						end
+						return {}
+					end
+					local function copyGom(tabName)
+						local owner, count = {}, {} -- owner[nhóm][khoá][tab]; count[nhóm][tab] = số mục
+						for _, f in ipairs(menu.folders) do
+							for _, e in ipairs(f.items) do
+								for _, at in ipairs(copyCho(e)) do
+									local sec, key = at[1], at[2]
+									owner[sec] = owner[sec] or {}
+									owner[sec][key] = owner[sec][key] or {}
+									owner[sec][key][f.tab] = true
+									count[sec] = count[sec] or {}
+									count[sec][f.tab] = (count[sec][f.tab] or 0) + 1
+								end
+							end
+						end
+						local set, del, n = {}, {}, 0
+						for sec, group in pairs(cfg) do
+							if type(sec) == "string" and type(group) == "table" and COPY_KHONG[sec] ~= true then
+								-- khoá không có nút riêng (danh sách, lộ trình...) đi theo tab có nhiều mục của nhóm đó nhất
+								local home, most = nil, 0
+								for tab, c in pairs(count[sec] or {}) do if c > most or (c == most and home and tab < home) then home, most = tab, c end end
+								local function wanted(key)
+									if type(key) ~= "string" or copyCam(sec, key, tabName == nil) then return false end
+									if not tabName then return true end
+									local tabs = owner[sec] and owner[sec][key]
+									if tabs then return tabs[tabName] == true end
+									return ((COPY_TAB[sec] and COPY_TAB[sec][key]) or home) == tabName
+								end
+								for key, value in pairs(group) do
+									if wanted(key) and not copyLa(value) then
+										set[sec] = set[sec] or {}
+										set[sec][key] = value
+										n = n + 1
+									end
+								end
+								-- mục chưa từng đặt ở acc này thì acc kia cũng bỏ, không giữ giá trị cũ
+								for key in pairs(owner[sec] or {}) do
+									if group[key] == nil and wanted(key) then table.insert(del, { sec, key }) end
+								end
+							end
+						end
+						return set, del, n
+					end
+					local function copyFile() return "atlas/" .. tostring(state.config) .. ".json" end
+					-- tải script trước, chắc chắn chạy lại được rồi mới ghi config
+					local function copyGhi(result, cmdId, message)
+						local okG, src = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua") end)
+						local run = okG and type(src) == "string" and #src > 1000 and loadstring(src)
+						if not run then return false, "Không tải được script để chạy lại, chưa đổi gì. Thử lại sau." end
+						local backup = copyFile() .. ".chep.bak"
+						local okW, err = pcall(function()
+							local now = HttpService:JSONEncode(cfg)
+							writefile(backup, now)
+							assert(readfile(backup) == now, "không lưu được bản cũ")
+							configStore.ready = false -- bản đang chạy không được ghi đè lên cài đặt mới
+							configStore:Write(copyFile(), result)
+						end)
+						if not okW then
+							configStore.ready = true
+							pcall(saveConfig)
+							return false, "Không ghi được config: " .. tostring(err)
+						end
+						reply(cmdId, true, message)
+						ui.Notify("Chép cài đặt", message)
+						if state.stop then _G.KitcetGiuStop = true end
+						_G.AtlasByBlubRequestedConfig = tostring(state.config) .. ".json"
+						task.delay(2, run)
+						return true, message, true
+					end
+					if _G.KitcetGiuStop then -- acc đang Stop Everything mà chép cài đặt thì chạy lại xong vẫn Stop
+						_G.KitcetGiuStop = nil
+						task.spawn(function()
+							for _ = 1, 60 do
+								if not state or configStore.ready then break end
+								task.wait(0.5)
+							end
+							if state and controls["Stop Everything"] then pcall(controls["Stop Everything"].Set, true) end
+						end)
+					end
+					actions.cfgget = function(cmd)
+						local tabName = type(cmd.tab) == "string" and cmd.tab ~= "" and cmd.tab or nil
+						local set, del, n = copyGom(tabName)
+						if n == 0 and #del == 0 then return false, "Tab này không có cài đặt nào để chép" end
+						local ok = post("C|" .. asciiJson(HttpService:JSONEncode({ id = cmd.id, acc = localPlayer.Name, tab = tabName, n = n, set = set, del = del })))
+						return ok, ok and "Đã gửi cài đặt" or "Chưa gửi được cài đặt", ok
+					end
+					actions.cfgset = function(cmd)
+						local d = cmd.d
+						if cmd.confirm ~= true or type(d) ~= "table" or type(d.set) ~= "table" then return false, "Dữ liệu chép không đúng" end
+						if not configStore.ready or not state.config then return false, "Script đang khởi động, thử lại sau 1 phút" end
+						if state.kcCopying then return false, "Đang chép dở, đợi chạy lại xong đã" end
+						local whole = type(d.tab) ~= "string"
+						local result, changed = configStore:Clone(cfg), 0
+						local function put(sec, key, value)
+							if type(sec) ~= "string" or type(key) ~= "string" or copyCam(sec, key, whole) or copyLa(value) then return end
+							if result[sec] == nil then result[sec] = {} end
+							if type(result[sec]) ~= "table" then return end
+							local old = result[sec][key]
+							if value ~= nil and type(old) == "table" and type(value) ~= "table" then return end
+							if copyGiong(old, value) then return end
+							result[sec][key] = configStore:Clone(value)
+							changed = changed + 1
+						end
+						for sec, group in pairs(d.set) do
+							if type(group) == "table" then for key, value in pairs(group) do put(sec, key, value) end end
+						end
+						for _, at in ipairs(type(d.del) == "table" and d.del or {}) do if type(at) == "table" then put(at[1], at[2], nil) end end
+						if changed == 0 then return true, "Cài đặt đã giống sẵn, không cần đổi" end
+						state.kcCopying = true
+						local ok, msg, sent = copyGhi(result, cmd.id, "Đã chép " .. changed .. " mục từ " .. string.sub(tostring(d.acc or "acc khác"), 1, 40) .. ", đang chạy lại script")
+						if not ok then state.kcCopying = nil end
+						return ok, msg, sent
+					end
+					actions.cfgundo = function(cmd)
+						if cmd.confirm ~= true then return false, "Thiếu xác nhận" end
+						if not configStore.ready or not state.config then return false, "Script đang khởi động, thử lại sau 1 phút" end
+						if state.kcCopying then return false, "Đang chép dở, đợi chạy lại xong đã" end
+						local ok, old = pcall(function() return HttpService:JSONDecode(readfile(copyFile() .. ".chep.bak")) end)
+						if not ok or type(old) ~= "table" or type(old.autofarm) ~= "table" then return false, "Không có bản cũ để trả lại" end
+						state.kcCopying = true
+						local okU, msg, sent = copyGhi(old, cmd.id, "Đã trả lại cài đặt trước khi chép, đang chạy lại script")
+						if not okU then state.kcCopying = nil end
+						return okU, msg, sent
+					end
 					state.kcRemoteActions = actions
 					state.kcRemotePost = function(body) return post(asciiJson(body)) end
 					local function handle(cmd)
@@ -86155,7 +86336,15 @@ Are you sure you want to enable it?]])
 							local okL, ev = pcall(HttpService.JSONDecode, HttpService, line)
 							if okL and type(ev) == "table" and ev.event == "message" and ev.id then
 								rc.last[host] = ev.id
-								local okC, cmd = pcall(HttpService.JSONDecode, HttpService, tostring(ev.message))
+								local text = tostring(ev.message)
+								if type(ev.attachment) == "table" then -- lệnh dài hơn 4KB (chép cài đặt) nằm trong tệp đính kèm, chỉ tải từ đúng máy chủ đang dùng
+									local url, base = tostring(ev.attachment.url), (HOSTS[host]:gsub("kc_$", "file/"))
+									if string.sub(url, 1, #base) == base and (tonumber(ev.attachment.size) or 0) < 500000 then
+										local okF, file = pcall(req, { Url = url, Method = "GET" })
+										if okF and type(file) == "table" and tonumber(file.StatusCode) == 200 then text = tostring(file.Body or "") end
+									end
+								end
+								local okC, cmd = pcall(HttpService.JSONDecode, HttpService, text)
 								if okC and type(cmd) == "table" and cmd.id and not rc.seen[cmd.id] then
 									rc.seen[cmd.id] = true
 									-- lệnh cũ quá 10 phút (kẹt ở máy chủ kia) thì bỏ, khỏi làm trễ
