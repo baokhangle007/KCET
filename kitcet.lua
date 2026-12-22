@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b117" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b118" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -1349,6 +1349,16 @@ stopMovement = function()
 
 		if cfg.vars.movement ~= "Tween" then
 			state.break1 = true
+			-- KIT_CET b118: kiểu Walk vẫn bay thẳng khi đi bộ bị kẹt; trước đây bay xong không gỡ lực kéo
+			-- nên nhân vật bị ghim ở field đó, mọi lần đi sau đều hỏng (không thu / đặt được planter)
+			if state.tweennoclip then
+				state.tweennoclip:Disconnect()
+				state.tweennoclip = nil
+				for _, child in ipairs(rootPart:GetChildren()) do
+					if child.Name == "KcTween" then child:Destroy() end
+				end
+				humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+			end
 		else
 			for _, child in ipairs(rootPart:GetChildren()) do
 				if child.ClassName == "AlignPosition" or child.ClassName == "AlignOrientation" then
@@ -11078,8 +11088,10 @@ do
 		AlignPosition.MaxForce = math.huge
 		AlignPosition.MaxVelocity = maxVelocity
 		AlignPosition.Position = position2
+		AlignPosition.Name = "KcTween"
 		AlignPosition.Parent = rootPart
 		local AlignOrientation = Instance.new("AlignOrientation")
+		AlignOrientation.Name = "KcTween"
 		AlignOrientation.Attachment0 = rootPart.RootAttachment
 		AlignOrientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
 		AlignOrientation.RigidityEnabled = true
@@ -58393,6 +58405,17 @@ end
 		end
 
 		local function harvestPlanter(planterData)
+			-- KIT_CET b118: 3 lần liền không thu được thì tạm bỏ qua planter đó 5 phút, để còn đặt planter khác và farm tiếp
+			state.kcPlantFail = state.kcPlantFail or {}
+			local tries = state.kcPlantFail[planterData.name]
+			if tries and tries.n >= 3 then
+				if os.clock() - tries.at < 300 then return end
+				tries = nil
+			end
+			tries = tries or { n = 0 }
+			tries.n, tries.at = tries.n + 1, os.clock()
+			state.kcPlantFail[planterData.name] = tries
+			if tries.n == 3 then logger.warn("Thu " .. planterData.name .. " hỏng 2 lần, thử lần cuối rồi bỏ qua 5 phút") end
 			reportStatus(3)
 			logger.log("Harvesting", planterData.name, "in", planterData.field, (function() -- KIT_CET: ghi % lớn + nectar hiện có để dò lỗi nectar không lên
 				local ok, txt = pcall(function()
@@ -58439,6 +58462,7 @@ end
 				error("return", 0)
 			end
 
+			state.kcPlantFail[planterData.name] = nil
 			local stats = discord.stats
 			stats["Total Planters"] = stats["Total Planters"] + 1
 			farmFor({ loot = true }, planterData.name == "The Planter Of Plenty" and 50 or 40, 4)
