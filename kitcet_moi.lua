@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b126" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b127" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -3672,7 +3672,15 @@ end))
 		local function sync()
 			local r = img.Rotation % 360
 			local open = math.abs(r - 90) < 45
-			chev.Rotation = open and 90 or 0
+			local turn, shell = open and 90 or 0, uiParts.kcShell
+			if chev:GetAttribute("KcTurn") ~= turn then
+				chev:SetAttribute("KcTurn", turn)
+				if shell and shell.moves and shell.moves() then
+					TweenService:Create(chev, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Rotation = turn }):Play()
+				else
+					chev.Rotation = turn
+				end
+			end
 			chev.Visible = img.Visible
 		end
 		sync()
@@ -3715,6 +3723,11 @@ end))
 		uiParts.kcShell.buttons[btn] = fit
 		btn.MouseEnter:Connect(function() btn.BackgroundTransparency = 0.25 end)
 		btn.MouseLeave:Connect(function() btn.BackgroundTransparency = 0 end)
+		btn.MouseButton1Down:Connect(function()
+			if not uiParts.kcShell.moves() then return end
+			btn.TextSize, btn.BackgroundTransparency = 11, 0.5
+			TweenService:Create(btn, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { TextSize = 14, BackgroundTransparency = 0 }):Play()
+		end)
 	end
 	uiParts.kcNoTween = function() return { Play = function() end } end -- thư mục tự co giãn, không cần kéo chiều cao
 	uiParts.kcTile = function(frame, height)
@@ -3880,7 +3893,15 @@ end))
 		else -- vừa bấm: trượt nhẹ cho mượt
 			local info = TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 			TweenService:Create(pill, info, { BackgroundColor3 = color }):Play()
-			TweenService:Create(knob, info, { Position = spot }):Play()
+			local shell, size = uiParts.kcShell, big and 18 or 16
+			if shell and shell.moves and shell.moves() then
+				knob.Size = UDim2.new(0, size + 9, 0, size)
+				TweenService:Create(knob, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = spot, Size = UDim2.new(0, size, 0, size) }):Play()
+				if on then shell.splash(pill, UDim2.new(0.5, 0, 0.5, 0), 30, 6) end
+			else
+				knob.Size = UDim2.new(0, size, 0, size)
+				TweenService:Create(knob, info, { Position = spot }):Play()
+			end
 		end
 		local title = btn:FindFirstChild("Title")
 		if title then title.TextColor3 = (on or big) and Color3.fromRGB(246, 241, 228) or Color3.fromRGB(196, 195, 187) end
@@ -4733,6 +4754,9 @@ end))
 	}	do local function kitcetShellInit()
 		local S = { sliders = {}, mini = false, tabW = 168, secW = 196, headH = 124, mainW = 480 }
 		uiParts.kcShell = S
+		S.moves = function() -- công tắc "Chuyển động" ở tab Giao diện; đồ họa thấp thì tự tắt cho nhẹ
+			return not (cfg and cfg.misc and cfg.misc.kcanim == false) and not (cfg and cfg.antilag and cfg.antilag.super == true)
+		end
 		local CLEAR = 0.999 -- mắt thường không thấy, nhưng bộ tô màu theo field vẫn tô (nó bỏ qua phần trong suốt hẳn)
 		S.tint = function() -- tô màu ngay phần vừa hiện ra, không đợi vòng lặp
 			task.defer(function() if state and state.rbcCombat then pcall(state.rbcCombat.ApplyTheme, state.rbcCombat) end end)
@@ -4754,6 +4778,23 @@ end))
 		local function round(o, r) return new("UICorner", { CornerRadius = r and UDim.new(0, r) or UDim.new(1, 0) }, o) end
 		local function hex(n) return Color3.fromRGB(math.floor(n / 65536) % 256, math.floor(n / 256) % 256, n % 256) end
 		S.new, S.keep, S.round = new, keep, round
+		S.splash = function(parent, at, reach, size) -- giọt mật bắn ra khi vừa bật
+			if not S.moves() or not ImageLabel.Visible or (S.drops or 0) >= 4 then return end
+			S.drops = (S.drops or 0) + 1
+			local all = {}
+			for i = 1, 7 do
+				local a = math.rad(i * 360 / 7 - 90)
+				local x, y = math.cos(a) * reach, math.sin(a) * reach
+				local d = keep(new("Frame", { Name = "KcDrop", BackgroundColor3 = HONEY, AnchorPoint = Vector2.new(0.5, 0.5), Position = at + UDim2.new(0, x * 0.5, 0, y * 0.5), Size = UDim2.new(0, size, 0, size) }, parent))
+				round(d)
+				TweenService:Create(d, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = at + UDim2.new(0, x, 0, y), Size = UDim2.new(0, 0, 0, 0) }):Play()
+				all[i] = d
+			end
+			task.delay(0.55, function()
+				S.drops = S.drops - 1
+				for _, d in ipairs(all) do d:Destroy() end
+			end)
+		end
 		-- chữ tròn Nunito cho cả khung; tắt được trong tab Giao diện
 		S.font = function(o, weight)
 			if not o then return o end
@@ -4996,7 +5037,7 @@ end))
 			for s in pairs(S.sliders) do pcall(S.fitSlider, s) end
 		end
 		S.beeRun = function(run)
-			run = run and S.sceneOn and not S.mini and true or false
+			run = run and S.sceneOn and not S.mini and S.moves() and true or false
 			if S.beeOn == run then return end
 			S.beeOn = run
 			for _, t in ipairs(S.beeTweens or {}) do pcall(function() t:Cancel() end) end
@@ -5047,6 +5088,11 @@ end))
 			round(b, 12)
 			S.font(b, "ExtraBold")
 			b.MouseButton1Click:Connect(function() task.spawn(click) task.delay(0.1, function() pcall(uiParts.kcSyncPage) end) end)
+			local home
+			local function up() if home then b.Position = home home = nil end end
+			b.MouseButton1Down:Connect(function() if not home then home = b.Position b.Position = home + UDim2.new(0, 0, 0, 3) end end)
+			b.MouseButton1Up:Connect(up)
+			b.MouseLeave:Connect(up)
 			return b, under
 		end
 		local farmBtn, farmEdge = big("Farm", HONEY, Color3.fromRGB(192, 138, 19), COCOA, function()
@@ -5129,19 +5175,21 @@ end))
 					cell.label.TextColor3 = on and COCOA or INK
 					for _, o in ipairs(cell.ink) do o.BackgroundColor3 = on and COCOA or hex(0xe9e2cd) end
 					for _, o in ipairs(cell.cut) do o.BackgroundColor3 = face end
-					if flipped and hive.Visible then
-						cell.scale.Scale = 0.86
+					if flipped and hive.Visible and S.moves() then
+						if on then S.splash(hive, cell.box.Position, cell.box.Size.X.Offset * 0.72, 10) end
+						cell.scale.Scale = 0.8
 						TweenService:Create(cell.scale, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 					end
 				end
 			end
+			S.motion()
 		end
 		for i, c in ipairs({
 			{ "farm", "Farm", "autofarm", "enabled" }, { "quest", "Quest", "autoquest", "enabled" }, { "planter", "Planter", "planters", "enabled" }, { "toys", "Đồ chơi", "toys", "enabled" },
 			{ "up", "Lên đồ", "toys", "prog" }, { "sprout", "Sprout", "sprouts", "enabled" }, { "puff", "Nấm", "puffshrooms", "enabled" },
 			{ "vicious", "Vicious", "combat", "killvicious" }, { "windy", "Windy", "combat", "killwindy" }, { "ant", "Kiến", "ant", "enabled" }, { "robot", "RBC", "rbc", "enabled" },
 		}) do
-			local cell = { src = c[3], key = c[4], ink = {}, cut = {}, row = i <= 4 and 0 or i <= 7 and 1 or 2, col = i <= 4 and i - 1 or i <= 7 and i - 4.5 or i - 8 }
+			local cell = { name = c[1], art = art[c[1]], bits = {}, src = c[3], key = c[4], ink = {}, cut = {}, row = i <= 4 and 0 or i <= 7 and 1 or 2, col = i <= 4 and i - 1 or i <= 7 and i - 4.5 or i - 8 }
 			cell.box = new("Frame", { Name = "KcCell", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5) }, hive)
 			cell.scale = new("UIScale", { Scale = 1 }, nil)
 			cell.scale.Parent = cell.box
@@ -5152,10 +5200,12 @@ end))
 			cell.shine = keep(new("Frame", { Name = "Shine", BackgroundColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.27, 0, 0.25, 0), Size = UDim2.new(0.2, 0, 0.045, 0), Rotation = -30 }, cell.face))
 			round(cell.shine)
 			local pic = new("Frame", { Name = "Pic", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.42, 0), Size = UDim2.new(0.37, 0, 0.32, 0) }, cell.face)
-			for _, p in ipairs(art[c[1]]) do
+			cell.pic = pic
+			for n, p in ipairs(art[c[1]]) do
 				local o = keep(new("Frame", { Name = "Bit", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5 + p[1] / 32, 0, 0.5 + p[2] / 32, 0), Size = UDim2.new(p[3] / 32, 0, p[4] / 32, 0), Rotation = p[6] or 0 }, pic))
 				if p[5] > 0 then new("UICorner", { CornerRadius = UDim.new(math.min(1, p[5] / math.min(p[3], p[4])), 0) }, o) end
 				table.insert(p[7] and cell.cut or cell.ink, o)
+				cell.bits[n] = o
 			end
 			cell.label = text({ Name = "Name", Text = c[2], TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.new(0, 0, 0.62, 0), Size = UDim2.new(1, 0, 0.16, 0) }, "ExtraBold", cell.face)
 			cell.btn = new("TextButton", { Name = "Hit", BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Position = UDim2.new(0, 0, 0.12, 0), Size = UDim2.new(1, 0, 0.76, 0) }, cell.box)
@@ -5190,6 +5240,81 @@ end))
 		local honeyFill = new("UIGradient", { Rotation = 90, Color = ColorSequence.new(hex(0xffd257), hex(0xf0a01e)) }, honey)
 		local skin = keep(new("Frame", { Name = "Skin", BackgroundColor3 = hex(0xffe48a), AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0.9, 0, 0, 6) }, glass))
 		round(skin)
+		-- ===== b127: mỗi chức năng một kiểu chuyển động. Số theo lưới 32 của hình =====
+		-- { nét thứ mấy (0 = cả hình), số giây, dời x, dời y, thêm rộng, thêm cao, xoay, true = quay tròn }
+		local moves = {
+			farm = { { 0, 7, 0, 0, 0, 0, 360, true } },
+			quest = { { 2, 0.7, -2, 0, -4, 0, 0 }, { 3, 1, -1.5, 0, -3, 0, 0 }, { 4, 0.85, 2, 0, 4, 0, 0 } },
+			planter = { { 1, 1, 0, -1, 0, 2, 0 }, { 2, 0.9, -0.6, -1, 0, 0, -14 }, { 3, 1.1, 0.6, -1, 0, 0, 14 } },
+			toys = { { 1, 0.6, -1, -4, 0, 0, -16 }, { 2, 0.6, 1, -4, 0, 0, 16 }, { 3, 0.6, 0, -3, 0, 0, 0 } },
+			up = { { 1, 0.8, 0, -4, 0, 8, 0 }, { 2, 1.1, 0, 3, 0, -6, 0 }, { 3, 0.95, 0, 3.5, 0, -7, 0 } },
+			sprout = { { 2, 0.8, 0, -2, 0, 0, -16 }, { 3, 0.8, 0, -2, 0, 0, 16 } },
+			puff = { { 1, 0.7, 0, 0.5, 1, -1, 0 }, { 2, 0.7, 0, 1.5, 2, -3, 0 }, { 3, 0.7, -0.5, 1.5, 0, -1, 0 }, { 4, 0.7, 0.3, 1.5, 0, -1, 0 }, { 5, 0.7, 0.5, 1.5, 0, -1, 0 } },
+			vicious = { { 1, 0.45, 3, 0, 0, 0, 0 }, { 2, 0.14, -1, 0, 0, 0, -22 }, { 3, 0.14, 1, 0, 0, 0, 22 } },
+			windy = { { 1, 0.9, -3, 0, 0, 0, 0 }, { 2, 0.7, 2, 0, -2, 0, 0 }, { 3, 1.1, 3, 0, 0, 0, 0 }, { 4, 1.1, 3, 0, 0, 0, 0 }, { 5, 0.9, -2, 0, 0, 0, 0 } },
+			ant = { { 0, 0.5, 1.5, 0, 0, 0, 0 }, { 1, 0.2, 0, 0, 0, 0, -36 }, { 2, 0.2, 0, 0, 0, 0, 30 }, { 3, 0.2, 0, 0, 0, 0, 40 }, { 4, 0.45, 0, 0, 0, 0, -16 } },
+			robot = { { 1, 0.7, 0, -1, 0, 2, 0 }, { 2, 0.7, 0, -2, 0, 0, 0 }, { 4, 0.9, 2, 0, 0, 0, 0 }, { 5, 0.9, 2, 0, 0, 0, 0 }, { 6, 0.6, 0, 0, -5, 0, 0 } },
+		}
+		local function pose(cell, m, k) -- k = 0: đứng yên, k = 1: hết biên độ
+			if m[1] == 0 then
+				return cell.pic, { Position = UDim2.new(0.5 + m[3] / 32 * 0.37 * k, 0, 0.42 + m[4] / 32 * 0.32 * k, 0), Rotation = m[7] * k }
+			end
+			local p = cell.art[m[1]]
+			return cell.bits[m[1]], {
+				Position = UDim2.new(0.5 + (p[1] + m[3] * k) / 32, 0, 0.5 + (p[2] + m[4] * k) / 32, 0),
+				Size = UDim2.new((p[3] + m[5] * k) / 32, 0, (p[4] + m[6] * k) / 32, 0),
+				Rotation = (p[6] or 0) + m[7] * k,
+			}
+		end
+		local function cellMove(cell, want)
+			if cell.moving == want then return end
+			cell.moving = want
+			for _, t in ipairs(cell.tweens or {}) do t:Cancel() end
+			cell.tweens = {}
+			for _, m in ipairs(moves[cell.name] or {}) do
+				local o, rest = pose(cell, m, 0)
+				for k, v in pairs(rest) do o[k] = v end
+				if want then
+					local _, goal = pose(cell, m, 1)
+					local t = TweenService:Create(o, TweenInfo.new(m[2], m[8] and Enum.EasingStyle.Linear or Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, not m[8]), goal)
+					table.insert(cell.tweens, t)
+					t:Play()
+				end
+			end
+		end
+		local bubbles = {}
+		for i, x in ipairs({ 0.24, 0.78, 0.5 }) do
+			local b = keep(new("Frame", { Name = "Bubble", BackgroundColor3 = hex(0xfff0b8), BackgroundTransparency = 0.4, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 4 + i, 0, 4 + i), Visible = false }, glass))
+			round(b)
+			b.LayoutOrder = i
+			bubbles[i] = { b, x }
+		end
+		local function jarMove(want) -- mật sóng sánh, bọt nổi lên
+			local cut = S.jarCut or 1
+			if want and cut > 0.72 then want = false end
+			if S.jarOn == want and (not want or math.abs(cut - (S.jarAt or 9)) < 0.04) then return end
+			S.jarOn, S.jarAt = want, cut
+			for _, t in ipairs(S.jarTweens or {}) do t:Cancel() end
+			S.jarTweens = {}
+			skin.Rotation = want and -1.3 or 0
+			for i, b in ipairs(bubbles) do
+				b[1].Visible = want
+				if want then
+					b[1].Position, b[1].BackgroundTransparency = UDim2.new(b[2], 0, 0.9, 0), 0.35
+					table.insert(S.jarTweens, TweenService:Create(b[1], TweenInfo.new(1.9 + i * 0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.In, -1), { Position = UDim2.new(b[2], 0, 0.08 + 0.92 * cut, 0), BackgroundTransparency = 0.85 }))
+				end
+			end
+			if want then
+				table.insert(S.jarTweens, TweenService:Create(skin, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Rotation = 1.3 }))
+				for _, t in ipairs(S.jarTweens) do t:Play() end
+			end
+		end
+		S.motion = function() -- ô nào đang bật thì hình của ô đó cử động; vừa mở Home thì cả 11 ô diễn vài giây
+			local run = S.stage and ImageLabel.Visible and not S.mini and S.moves() or false
+			local show = (S.showTill or 0) > os.clock()
+			for _, cell in ipairs(S.cells) do cellMove(cell, run and (cell.on or show) or false) end
+			jarMove(run)
+		end
 		round(keep(new("Frame", { Name = "Gleam", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.55, Position = UDim2.new(0.1, 0, 0.14, 0), Size = UDim2.new(0.055, 0, 0.5, 0) }, glass)))
 		local paper = keep(new("Frame", { Name = "Paper", BackgroundColor3 = hex(0xfff3d3), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.58, 0), Size = UDim2.new(0.62, 0, 0.36, 0) }, glass))
 		round(paper, 8)
@@ -5200,6 +5325,7 @@ end))
 		S.fillJar = function()
 			local part = math.clamp(S.bag or 0, 0, 1)
 			local cut = math.clamp(1 - part, 0.002, 0.997)
+			S.jarCut = cut
 			honeyFill.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(cut, 1), NumberSequenceKeypoint.new(cut + 0.001, 0), NumberSequenceKeypoint.new(1, 0) })
 			skin.Position = UDim2.new(0.5, 0, 0.04 + 0.92 * cut, 0)
 			skin.Visible = part > 0.12 and part < 0.93
@@ -5240,7 +5366,14 @@ end))
 			end
 		end
 		S.popIn = function() -- các ô nở ra lần lượt, hũ mật rơi xuống sau
-			if not S.stage then return end
+			if not S.stage or not S.moves() then return end
+			S.showTill = os.clock() + 3.4
+			S.motion()
+			task.delay(3.5, function() S.motion() end)
+			if S.dockAt then
+				dock.Position = S.dockAt + UDim2.new(0, 0, 0, 34)
+				TweenService:Create(dock, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = S.dockAt }):Play()
+			end
 			for _, cell in ipairs(S.cells) do
 				cell.scale.Scale = 0.05
 				TweenService:Create(cell.scale, TweenInfo.new(0.38, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, 0.04 * (cell.col + cell.row)), { Scale = 1 }):Play()
@@ -5277,6 +5410,7 @@ end))
 			pot.Position, pot.Size = UDim2.new(0.5, 0, 0, y), UDim2.new(0, ph * 0.84, 0, ph)
 			jarPart.TextSize, jarWord.TextSize = math.floor(ph * 0.15), math.floor(ph * 0.075)
 			dock.Position, dock.Size = UDim2.new(0, pad, 1, -(S.pillH + (S.tall and 16 or 9))), UDim2.new(1, -pad * 2, 0, S.pillH)
+			S.dockAt = dock.Position
 			S.fillDock()
 			S.fillJar()
 			S.paintCells(true)
@@ -5293,16 +5427,17 @@ end))
 				tab.secs.Visible = not want and not S.mini
 			end
 			if not S.mini then Frame10.Visible = not want end
+			S.motion()
 			if was ~= want and not quiet then
 				S.reflow()
 				if want then S.popIn() end
 				S.tint()
 			end
 		end
-		ImageLabel:GetPropertyChangedSignal("Visible"):Connect(function() if ImageLabel.Visible then S.popIn() end end)
+		ImageLabel:GetPropertyChangedSignal("Visible"):Connect(function() if ImageLabel.Visible then S.popIn() else S.motion() end end)
 		end)
 		if not hiveOk then hiveFail(hiveErr) end
-		for _, name in ipairs({ "paintCells", "fillJar", "fillDock", "popIn", "layStage", "stageSync" }) do
+		for _, name in ipairs({ "paintCells", "fillJar", "fillDock", "popIn", "layStage", "motion", "stageSync" }) do
 			local run = S[name]
 			S[name] = function(a, b, c)
 				if not run or (S.hiveBad and name ~= "stageSync") then return end
@@ -5426,6 +5561,17 @@ end))
 			tab.secs.Size = UDim2.new(0, S.secW - (wide and 14 or 8), 1, -(y + S.findH + 18))
 			for _, sec in ipairs(tab.list) do S.fitSec(sec) end
 		end
+		local hops = { -- dời x, dời y, xoay lúc bắt đầu
+			Home = { 0, -9, 0 }, Progression = { -8, 8, 0 }, ["Auto Alt (Test)"] = { -11, 0, 0 }, Farming = { 0, 0, -360 }, Combat = { 0, 0, -80 }, Quests = { 0, -10, -25 },
+			Planters = { 0, 11, 0 }, Toys = { 0, -8, 40 }, Beesmas = { 0, -10, 90 }, RBC = { 0, 0, 35 }, Hop = { 12, 0, 0 }, ["Anti Lag"] = { 0, 0, -200 },
+			Webhook = { -12, 10, -20 }, ["Giao diện"] = { 0, 0, 180 }, Config = { 0, -12, 0 }, Debug = { 0, 0, -50 },
+		}
+		local function hop(tab, icon)
+			if not icon or not S.moves() then return end
+			local at, h = UDim2.new(0, S.tabW > 100 and 17 or 16, 0.5, -7.5), hops[tab.name] or { 0, -7, 0 }
+			icon.Position, icon.Rotation = at + UDim2.new(0, h[1], 0, h[2]), h[3]
+			TweenService:Create(icon, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = at, Rotation = 0 }):Play()
+		end
 		uiParts.kcPaintTabs = function()
 			for _, tab in ipairs(uiParts.kcTabs) do
 				local on = tab.btn == activeTabButton
@@ -5438,6 +5584,8 @@ end))
 					if comb.Parent ~= tab.btn then
 						comb.Size = UDim2.new(0, 17, 0, 20)
 						TweenService:Create(comb, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.new(0, 26, 0, 30) }):Play()
+						hop(tab, icon)
+						S.slide(tab.sel)
 					end
 					comb.Parent = tab.btn
 					comb.Position = UDim2.new(0, S.tabW > 100 and 11.5 or 10.5, 0.5, 0)
@@ -5461,8 +5609,12 @@ end))
 		end
 		S.slide = function(sec) -- nội dung trượt nhẹ vào khi vừa mở
 			if not sec or not sec.card then return end
-			sec.card.Position = UDim2.new(0, 14, 0, 0)
-			TweenService:Create(sec.card, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(0, 0, 0, 0) }):Play()
+			if not S.moves() then sec.card.Position = UDim2.new(0, 0, 0, 0) return end
+			sec.card.Position = UDim2.new(0, 34, 0, 0)
+			TweenService:Create(sec.card, TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.new(0, 0, 0, 0) }):Play()
+			local x = S.tabW > 100 and 12 or 9
+			sec.label.Position = UDim2.new(0, x + 9, 0, 0)
+			TweenService:Create(sec.label, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0, x, 0, 0) }):Play()
 		end
 		S.select = function(tab, sec)
 			tab.sel = sec
@@ -6966,6 +7118,18 @@ end))
 					shell.round(grip)
 					local ring = shell.new("UIStroke", { Name = "KcRing", Thickness = 4 }, grip)
 					shell.sliders[clone5] = { title = title2, value = value, track = kcTrack, button = button, fill = indicator, ring = ring }
+					local fat = ring.Thickness
+					button.InputBegan:Connect(function(input) -- đang kéo thì viền nút phồng lên
+						if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then return end
+						if not shell.moves() then return end
+						TweenService:Create(ring, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Thickness = fat + 3 }):Play()
+						local link
+						link = input.Changed:Connect(function()
+							if input.UserInputState ~= Enum.UserInputState.End then return end
+							link:Disconnect()
+							TweenService:Create(ring, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Thickness = fat }):Play()
+						end)
+					end)
 					shell.fitSlider(clone5)
 					title2:GetPropertyChangedSignal("Text"):Connect(function() shell.fitSlider(clone5) end)
 				end
@@ -82792,7 +82956,7 @@ end
 					state.kcApplyModern = applyModern
 					local modernFolder = themeTab.AddFolder("Kiểu giao diện")
 					-- dùng nút bấm (không dùng công tắc): công tắc có thể bị đổi khi nạp preset/config, làm mất giao diện mới
-					for _, key in ipairs({ "kcscene", "kcfieldcolor", "kcround", "kchive" }) do if cfg.misc[key] == nil then cfg.misc[key] = true end end
+					for _, key in ipairs({ "kcscene", "kcfieldcolor", "kcround", "kchive", "kcanim" }) do if cfg.misc[key] == nil then cfg.misc[key] = true end end
 					local function redraw() if uiParts.kcShell then uiParts.kcShell.force = true end pcall(uiParts.kcSyncPage) end
 					modernFolder.AddSwitch("Hiện cảnh field ở trên menu", redraw, "misc", "kcscene", { Tooltip = "Vẽ cảnh field đang farm và con ong bay ở đầu menu. Máy yếu có thể tắt." })
 					fieldColorSwitch = modernFolder.AddSwitch("Menu đổi màu theo field", function(on)
@@ -82800,6 +82964,11 @@ end
 						restyle()
 					end, "misc", "kcfieldcolor", { Tooltip = "Bật: cả menu mang màu của field đang farm.\nTắt: dùng màu bạn chọn ở mục Màu chủ đạo." })
 					modernFolder.AddSwitch("Trang Home dạng tổ ong", function() if uiParts.kcShell then pcall(uiParts.kcShell.stageSync) end end, "misc", "kchive", { Tooltip = "Bật: Home là cánh đồng với các ô bấm để bật tắt chức năng và hũ mật đầy theo balo.\nTắt: Home hiện dạng danh sách như cũ." })
+					modernFolder.AddSwitch("Chuyển động", function()
+						local shell = uiParts.kcShell
+						if shell then shell.beeOn = nil pcall(shell.motion) end
+						redraw()
+					end, "misc", "kcanim", { Tooltip = "Bật: hình trong tổ ong, tab, công tắc, nút và hũ mật cử động.\nTắt nếu máy yếu. Khi bật đồ họa thấp thì tự tắt." })
 					modernFolder.AddSwitch("Chữ tròn (Nunito)", function() if uiParts.kcShell then pcall(uiParts.kcShell.refont) end end, "misc", "kcround", { Tooltip = "Tắt nếu máy bạn hiện chữ tiếng Việt bị lỗi hoặc khó đọc." })
 					if _G.KitcetModernUI then task.delay(1, function() pcall(applyModern) end) end
 					-- cập nhật màu nút gạt khi đổi màu chủ đạo
