@@ -1,5 +1,5 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b127" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b128" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -3898,6 +3898,11 @@ end))
 				knob.Size = UDim2.new(0, size + 9, 0, size)
 				TweenService:Create(knob, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = spot, Size = UDim2.new(0, size, 0, size) }):Play()
 				if on then shell.splash(pill, UDim2.new(0.5, 0, 0.5, 0), 30, 6) end
+				local name = big and btn:FindFirstChild("Title")
+				if name then
+					name.Position = UDim2.new(0, on and 9 or -5, 0, 0)
+					TweenService:Create(name, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0, 0, 0, 0) }):Play()
+				end
 			else
 				knob.Size = UDim2.new(0, size, 0, size)
 				TweenService:Create(knob, info, { Position = spot }):Play()
@@ -5255,6 +5260,7 @@ end))
 			ant = { { 0, 0.5, 1.5, 0, 0, 0, 0 }, { 1, 0.2, 0, 0, 0, 0, -36 }, { 2, 0.2, 0, 0, 0, 0, 30 }, { 3, 0.2, 0, 0, 0, 0, 40 }, { 4, 0.45, 0, 0, 0, 0, -16 } },
 			robot = { { 1, 0.7, 0, -1, 0, 2, 0 }, { 2, 0.7, 0, -2, 0, 0, 0 }, { 4, 0.9, 2, 0, 0, 0, 0 }, { 5, 0.9, 2, 0, 0, 0, 0 }, { 6, 0.6, 0, 0, -5, 0, 0 } },
 		}
+		S.art, S.artMoves = art, moves
 		local function pose(cell, m, k) -- k = 0: đứng yên, k = 1: hết biên độ
 			if m[1] == 0 then
 				return cell.pic, { Position = UDim2.new(0.5 + m[3] / 32 * 0.37 * k, 0, 0.42 + m[4] / 32 * 0.32 * k, 0), Rotation = m[7] * k }
@@ -5446,6 +5452,215 @@ end))
 			end
 		end
 
+		-- ===== b128: mỗi mục trong các tab có hình động riêng. Chỉ vẽ khi mở tab đó cho nhẹ =====
+		local signOk, signErr = pcall(function()
+		-- b = nét vẽ (tâm x, tâm y, rộng, cao, bo, xoay, true = khoét), m = chuyển động (nét, giây, dời x, dời y, rộng, cao, xoay, true = quay tròn)
+		local signs = {
+			gear = { b = { { 0, 0, 29, 7, 2 }, { 0, 0, 29, 7, 2, 45 }, { 0, 0, 29, 7, 2, 90 }, { 0, 0, 29, 7, 2, 135 }, { 0, 0, 21, 21, 11 }, { 0, 0, 9, 9, 9, 0, true } }, m = { { 0, 5, 0, 0, 0, 0, 360, true } } },
+			clock = { b = { { 0, 0, 29, 29, 15 }, { 0, -5, 3.4, 11, 1, 0, true }, { 3.5, 1, 9, 3.4, 1, 0, true } }, m = { { 2, 0.8, 4, 2, 0, 0, 60 }, { 3, 1.6, -1.5, 2.5, 0, 0, 50 } } },
+			sword = { b = { { 3, -3, 6, 23, 2, 45 }, { -5, 5, 15, 4, 2, 45 }, { -9.5, 9.5, 4.5, 9, 2, 45 } }, m = { { 0, 0.45, 2, -1, 0, 0, 38 } } },
+			skull = { b = { { 0, -3, 26, 20, 10 }, { 0, 10, 15, 8, 3 }, { -5.5, -2, 7, 8, 9, 0, true }, { 5.5, -2, 7, 8, 9, 0, true } }, m = { { 2, 0.35, 0, 3, 0, 0, 0 }, { 3, 1, 1.5, 0, 0, 0, 0 }, { 4, 1, 1.5, 0, 0, 0, 0 } } },
+			crown = { b = { { 0, 7, 27, 13, 2 }, { -9.5, 0, 11, 11, 1, 45 }, { 0, -2, 13, 13, 1, 45 }, { 9.5, 0, 11, 11, 1, 45 }, { -12.5, -9, 5, 5, 9 }, { 0, -13, 5, 5, 9 }, { 12.5, -9, 5, 5, 9 }, { 0, 9, 21, 2.6, 1, 0, true } }, m = { { 5, 0.5, 0, -3, 0, 0, 0 }, { 6, 0.6, 0, -3, 0, 0, 0 }, { 7, 0.7, 0, -3, 0, 0, 0 }, { 0, 0.6, 0, 1.5, 0, 0, 8 } } },
+			crab = { b = { { 0, 5, 22, 15, 8 }, { -12, 0, 3, 10, 1, -20 }, { 12, 0, 3, 10, 1, 20 }, { -12, -8, 10, 9, 5 }, { 12, -8, 10, 9, 5 }, { -4, 4, 4, 4, 9, 0, true }, { 4, 4, 4, 4, 9, 0, true } }, m = { { 4, 0.3, 1, -3, 0, 0, 24 }, { 5, 0.3, -1, -3, 0, 0, -24 }, { 0, 0.6, 2, 0, 0, 0, 0 } } },
+			chick = { b = { { 0, 3, 25, 23, 11 }, { 0, -11, 5, 8, 2 }, { -5, 0, 4, 5, 9, 0, true }, { 5, 0, 4, 5, 9, 0, true }, { 0, 7, 8, 4, 2, 0, true } }, m = { { 0, 0.35, 0, -4, 0, 0, 0 }, { 5, 0.35, 0, 0, 0, 3, 0 } } },
+			snail = { b = { { 4, -2, 21, 21, 11 }, { 4, -2, 9, 9, 9, 0, true }, { 0, 11, 30, 6, 3 }, { -12, 4, 6, 14, 3 }, { -14, -7, 2.4, 8, 1, -12 } }, m = { { 3, 1.1, -1, 0, 4, 0, 0 }, { 4, 1.1, -2, 0, 0, 0, 0 }, { 5, 1.1, -3, 0, 0, 0, -14 } } },
+			stick = { b = { { 0, -1, 30, 4, 2, -24 }, { -7, 7, 2.4, 13, 1, 18 }, { 1, 5, 2.4, 14, 1, -8 }, { 8, 2, 2.4, 14, 1, -24 }, { 13, -11, 2.4, 8, 1, 30 } }, m = { { 2, 0.25, 0, 0, 0, 0, -36 }, { 3, 0.25, 0, 0, 0, 0, 30 }, { 4, 0.25, 0, 0, 0, 0, 40 } } },
+			shop = { b = { { 0, -7, 16, 15, 7 }, { 0, -5, 9, 12, 4, 0, true }, { 0, 5, 26, 20, 4 }, { 0, 1, 12, 3, 1, 0, true } }, m = { { 0, 0.6, 0, -1, 0, 0, 13 }, { 4, 0.6, 0, 1, -4, 0, 0 } } },
+			star = { b = { { 0, 0, 20, 20, 2 }, { 0, 0, 20, 20, 2, 45 } }, m = { { 0, 3.5, 0, 0, 0, 0, 360, true } } },
+			moon = { b = { { -1, 1, 28, 28, 14 }, { 6, -5, 21, 21, 11, 0, true }, { 9, -7, 5, 5, 1, 45 } }, m = { { 2, 1.6, 2, -2, 0, 0, 0 }, { 3, 0.8, 0, 0, -3, -3, 90 } } },
+			chat = { b = { { 0, -3, 30, 21, 6 }, { -7, 8, 9, 9, 1, 45 }, { -8, -3, 4.4, 4.4, 9, 0, true }, { 0, -3, 4.4, 4.4, 9, 0, true }, { 8, -3, 4.4, 4.4, 9, 0, true } }, m = { { 3, 0.4, 0, -4, 0, 0, 0 }, { 4, 0.5, 0, -4, 0, 0, 0 }, { 5, 0.6, 0, -4, 0, 0, 0 } } },
+			screen = { b = { { 0, -3, 31, 22, 4 }, { 0, -3, 25, 16, 2, 0, true }, { 0, 10, 5, 6, 0 }, { 0, 14, 17, 3, 1 }, { -6, 0, 4, 7, 1 }, { 0, -1, 4, 9, 1 }, { 6, -2, 4, 11, 1 } }, m = { { 5, 0.6, 0, -2, 0, 4, 0 }, { 6, 0.8, 0, 2, 0, -4, 0 }, { 7, 0.7, 0, 3, 0, -6, 0 } } },
+			phone = { b = { { 0, 0, 19, 31, 5 }, { 0, -2, 13, 20, 1, 0, true }, { 0, 4, 9, 6, 1 }, { 0, 11.5, 5, 2.4, 1, 0, true } }, m = { { 3, 0.9, 0, -5, 0, 9, 0 } } },
+			chip = { b = { { 0, 0, 30, 3, 1 }, { 0, -7, 30, 3, 1 }, { 0, 7, 30, 3, 1 }, { 0, 0, 22, 24, 4 }, { 0, 0, 10, 10, 2, 0, true } }, m = { { 5, 0.6, 0, 0, 5, 5, 0 }, { 1, 0.5, 0, 0, -6, 0, 0 }, { 2, 0.6, 0, 0, -6, 0, 0 }, { 3, 0.7, 0, 0, -6, 0, 0 } } },
+			route = { b = { { -11, 10, 9, 9, 9 }, { -5, 5, 6, 3, 1, -40 }, { 0, 0, 6, 3, 1, -40 }, { 5, -5, 6, 3, 1, -40 }, { 11, -10, 11, 11, 9 }, { 11, -10, 4, 4, 9, 0, true } }, m = { { 1, 1.1, 18, -16, 0, 0, 0 }, { 5, 0.55, 0, 0, 2, 2, 0 } } },
+			heart = { b = { { -5.5, -4, 15, 15, 8 }, { 5.5, -4, 15, 15, 8 }, { 0, 2, 15, 15, 2, 45 } }, m = { { 0, 0.35, 0, 0, 6, 6, 0 } } },
+			drop = { b = { { 0, 5, 22, 21, 11 }, { 0, -4, 14, 14, 2, 45 }, { -4, 7, 4, 7, 2, 20, true } }, m = { { 0, 0.7, 0, 2.5, -2, 3, 0 } } },
+			jar = { b = { { 0, 3, 26, 25, 6 }, { 0, -13, 20, 5, 2 }, { 0, 0, 18, 13, 2, 0, true } }, m = { { 3, 1.1, 0, -4, 0, -8, 0 }, { 2, 0.55, 0, -1.5, 0, 0, 0 } } },
+			medal = { b = { { -5, 9, 7, 13, 1, 16 }, { 5, 9, 7, 13, 1, -16 }, { 0, -4, 22, 22, 11 }, { 0, -4, 10, 10, 9, 0, true } }, m = { { 1, 0.7, -1, 0, 0, 0, 14 }, { 2, 0.7, 1, 0, 0, 0, -14 }, { 4, 0.7, 0, 0, -5, -5, 0 } } },
+			cards = { b = { { -7.5, 0, 13, 22, 3 }, { 7.5, 0, 13, 22, 3 }, { -7.5, 0, 5, 5, 9, 0, true }, { 7.5, 0, 5, 5, 1, 45, true } }, m = { { 1, 0.6, 0, 0, -11, 0, 0 }, { 3, 0.6, 0, 0, -5, 0, 0 }, { 2, 0.9, 0, 0, -11, 0, 0 }, { 4, 0.9, 0, 0, -5, -4, 0 } } },
+			gem = { b = { { 0, 1, 21, 21, 3, 45 }, { -4, -3, 3, 9, 1, 45, true }, { 11, -10, 4, 4, 1, 45 } }, m = { { 2, 0.9, 6, 6, 0, 0, 0 }, { 3, 0.45, 0, 0, 4, 4, 90 } } },
+			blender = { b = { { 0, -4, 20, 21, 4 }, { 0, 11, 24, 8, 3 }, { 0, -15, 10, 4, 1 }, { 0, 1, 13, 3.4, 1, 0, true } }, m = { { 4, 0.5, 0, 0, 0, 0, 360, true }, { 0, 0.09, 0.7, 0, 0, 0, 0 } } },
+			tree = { b = { { 0, 12, 5, 7, 1 }, { 0, 3, 17, 17, 1, 45 }, { 0, -5, 13, 13, 1, 45 }, { -3, 5, 4, 4, 9, 0, true }, { 4, 1, 4, 4, 9, 0, true }, { -1, -5, 4, 4, 9, 0, true } }, m = { { 4, 0.4, 0, 0, -3, -3, 0 }, { 5, 0.55, 0, 0, -3, -3, 0 }, { 6, 0.7, 0, 0, -3, -3, 0 }, { 0, 1, 0, 0, 0, 0, 7 } } },
+			snow = { b = { { 0, 0, 30, 4, 2 }, { 0, 0, 30, 4, 2, 60 }, { 0, 0, 30, 4, 2, 120 }, { 0, 0, 13, 13, 7 }, { 0, 0, 5, 5, 9, 0, true } }, m = { { 0, 6, 0, 0, 0, 0, 360, true } } },
+			beacon = { b = { { 0, 11, 20, 8, 2 }, { 0, 1, 14, 16, 7 }, { -12, -5, 7, 3, 1, 24 }, { 12, -5, 7, 3, 1, -24 }, { 0, -12, 3, 7, 1 } }, m = { { 3, 0.45, -2, -1, -3, 0, 0 }, { 4, 0.45, 2, -1, -3, 0, 0 }, { 5, 0.45, 0, -2, 0, -3, 0 } } },
+			wrench = { b = { { 3, 3, 7, 24, 3, -45 }, { -7, -7, 16, 16, 8 }, { -11, -11, 7, 11, 1, -45, true } }, m = { { 0, 0.5, 0, 0, 0, 0, 34 } } },
+			cookie = { b = { { 0, 0, 29, 29, 15 }, { -6, -3, 5, 5, 9, 0, true }, { 3, 6, 5, 5, 9, 0, true }, { -4, 8, 4, 4, 9, 0, true }, { 11, -10, 13, 13, 9, 0, true } }, m = { { 5, 0.6, -4, 3, 3, 3, 0 }, { 0, 0.6, 0, 0, 0, 0, -12 } } },
+			bug = { b = { { 0, -3, 31, 2.8, 1 }, { 0, 4, 31, 2.8, 1 }, { 0, 10, 29, 2.8, 1 }, { 0, 3, 18, 23, 9 }, { 0, -11, 11, 8, 4 }, { 0, 4, 2.4, 18, 1, 0, true } }, m = { { 1, 0.16, 0, 0, 0, 0, 14 }, { 2, 0.16, 0, 0, 0, 0, -12 }, { 3, 0.16, 0, 0, 0, 0, 14 } } },
+			find = { b = { { 8.5, 8.5, 6, 15, 3, -45 }, { -3, -3, 23, 23, 12 }, { -3, -3, 13, 13, 9, 0, true } }, m = { { 0, 0.9, 4, 3, 0, 0, 16 } } },
+			camera = { b = { { 0, -9, 13, 8, 2 }, { 0, 3, 31, 21, 5 }, { 0, 3, 14, 14, 9, 0, true }, { 0, 3, 7, 7, 9 } }, m = { { 4, 0.6, 0, 0, 4, 4, 0 }, { 1, 0.6, 0, 1.5, 0, 0, 0 } } },
+			paint = { b = { { 0, 0, 30, 28, 14 }, { -7, -4, 6, 6, 9, 0, true }, { 1, -8, 6, 6, 9, 0, true }, { 8, -2, 6, 6, 9, 0, true }, { -4, 6, 6, 6, 9, 0, true } }, m = { { 2, 0.4, 0, 0, -3, -3, 0 }, { 3, 0.55, 0, 0, -3, -3, 0 }, { 4, 0.7, 0, 0, -3, -3, 0 }, { 5, 0.85, 0, 0, -3, -3, 0 } } },
+			photo = { b = { { 0, 0, 31, 26, 4 }, { 0, 0, 25, 20, 2, 0, true }, { -6, 3, 6, 6, 9 }, { 5, 5, 9, 9, 1, 45 }, { 0, 10, 25, 4, 0 } }, m = { { 3, 1.4, 5, -8, 0, 0, 0 } } },
+			globe = { b = { { 0, 0, 29, 29, 15 }, { 0, 0, 29, 2.6, 0, 0, true }, { -6, 0, 2.6, 25, 0, 0, true }, { 3, 0, 2.6, 28, 0, 0, true } }, m = { { 3, 1.3, 7, 0, 0, 3, 0 }, { 4, 1.3, 7, 0, 0, -8, 0 } } },
+			run = { b = { { -6, -4.6, 4.6, 16, 2, -45 }, { -6, 4.6, 4.6, 16, 2, 45 }, { 5, -4.6, 4.6, 16, 2, -45 }, { 5, 4.6, 4.6, 16, 2, 45 } }, m = { { 1, 0.45, 3, 0, 0, 0, 0 }, { 2, 0.45, 3, 0, 0, 0, 0 }, { 3, 0.45, 5, 0, 0, 0, 0 }, { 4, 0.45, 5, 0, 0, 0, 0 } } },
+			folder = { b = { { 2, -7, 21, 12, 2 }, { 0, -4, 29, 2, 0, 0, true }, { -8, -7, 14, 7, 2 }, { 0, 5, 30, 18, 4 } }, m = { { 1, 0.8, 0, -5, 0, 0, 0 } } },
+			follow = { b = { { 7, -1, 18, 18, 9 }, { 4, -2, 4, 5, 9, 0, true }, { 11, -2, 4, 5, 9, 0, true }, { -11, 6, 10, 10, 9 }, { 0, 14, 28, 2.6, 1 } }, m = { { 1, 0.4, 0, -3, 0, 0, 0 }, { 2, 0.4, 0, -3, 0, 0, 0 }, { 3, 0.4, 0, -3, 0, 0, 0 }, { 4, 0.4, 4, 0, 0, 0, 0 } } },
+			cycle = { b = { { 0, -11, 9, 9, 9 }, { 11, 0, 8, 8, 9 }, { 0, 11, 7, 7, 9 }, { -11, 0, 5.5, 5.5, 9 }, { 0, 0, 7, 7, 2, 45 } }, m = { { 0, 2.8, 0, 0, 0, 0, 360, true } } },
+			month = { b = { { 0, 3, 29, 25, 4 }, { -7, -11, 4.4, 8, 2 }, { 7, -11, 4.4, 8, 2 }, { 0, -3, 23, 2.4, 0, 0, true }, { -6, 6, 6, 6, 1, 0, true }, { 6, 6, 6, 6, 1, 0, true } }, m = { { 5, 0.5, 0, 0, -3, -3, 0 }, { 6, 0.8, 0, 0, -3, -3, 0 }, { 0, 0.8, 0, -2, 0, 0, 0 } } },
+			hive = { b = { { 0, 0, 27, 15.6, 1 }, { 0, 0, 27, 15.6, 1, 60 }, { 0, 0, 27, 15.6, 1, 120 }, { 0, 0, 11, 11, 9, 0, true } }, m = { { 0, 1.1, 0, 0, 0, 0, 60 }, { 4, 0.55, 0, 0, -5, -5, 0 } } },
+			buoy = { b = { { 0, 0, 30, 30, 15 }, { 0, 0, 30, 5, 0, 45, true }, { 0, 0, 30, 5, 0, -45, true }, { 0, 0, 13, 13, 9, 0, true } }, m = { { 0, 1.2, 0, 0, 0, 0, 90 } } },
+			egg = { b = { { 0, 1, 22, 28, 11 }, { -4, -3, 5, 5, 9, 0, true }, { 4, 3, 5, 5, 9, 0, true }, { -3, 8, 4, 4, 9, 0, true } }, m = { { 0, 0.3, 1, 0, 0, 0, 20 } } },
+			flask = { b = { { 0, 6, 25, 19, 7 }, { 0, -7, 9, 15, 1 }, { 0, -14, 14, 4, 1 }, { -4, 8, 5, 5, 9, 0, true }, { 4, 10, 4, 4, 9, 0, true } }, m = { { 4, 0.9, 2, -10, -2, -2, 0 }, { 5, 1.2, -2, -13, -1, -1, 0 } } },
+			face = { b = { { 0, 0, 29, 29, 15 }, { -5.5, -3, 4.6, 7, 9, 0, true }, { 5.5, -3, 4.6, 7, 9, 0, true }, { 0, 7, 12, 3.4, 2, 0, true } }, m = { { 2, 0.7, 2, 0, 0, -3, 0 }, { 3, 0.7, 2, 0, 0, -3, 0 }, { 4, 0.7, 2, 0, -5, 1, 0 } } },
+			bolt = { b = { { 3, -7, 8, 17, 1, 28 }, { 0, 0.5, 19, 6, 1, -14 }, { -3, 8, 6.5, 17, 1, 28 } }, m = { { 0, 0.18, 0, 1.5, 4, 4, 0 }, { 1, 0.36, 1, -1, 0, 0, 0 }, { 3, 0.36, -1, 1, 0, 0, 0 } } },
+			vend = { b = { { 0, 0, 25, 30, 4 }, { 0, -6, 17, 9, 2, 0, true }, { 0, 9, 15, 7, 1, 0, true }, { 0, 7, 5, 5, 9 }, { -4, -6, 4, 4, 9 }, { 4, -6, 4, 4, 9 } }, m = { { 4, 0.5, 0, 3.5, 0, 0, 0 }, { 5, 0.5, 0, 1.5, 0, 0, 0 }, { 6, 0.65, 0, 1.5, 0, 0, 0 } } },
+			sticker = { b = { { 0, 0, 28, 28, 7 }, { 0, 0, 12, 12, 1, 0, true }, { 0, 0, 12, 12, 1, 45, true } }, m = { { 2, 2.4, 0, 0, 0, 0, 360, true }, { 3, 2.4, 0, 0, 0, 0, 360, true } } },
+			eye = { b = { { 0, 0, 31, 20, 10 }, { 0, 0, 13, 13, 9, 0, true }, { 0, 0, 7, 7, 9 } }, m = { { 2, 0.8, 4, 0, 0, 0, 0 }, { 3, 0.8, 5, 0, 0, 0, 0 } } },
+			goal = { b = { { 0, 0, 30, 30, 15 }, { 0, 0, 20, 20, 10, 0, true }, { 0, 0, 10, 10, 9 } }, m = { { 3, 0.5, 0, 0, 5, 5, 0 } } },
+			coin = { b = { { 0, 0, 29, 29, 15 }, { 0, 0, 5, 15, 1, 0, true } }, m = { { 0, 0.7, 0, 0, -27, 0, 0 } } },
+		}
+		for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
+		local pick = { -- tên mục -> hình
+			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye",
+			["Anti Lag"] = "bolt", ["Giảm RAM (điện thoại)"] = "phone",
+			["Acc phụ tự farm + tự lên đồ"] = "follow", ["Danh sách đồ sẽ mua (lộ trình Atlas Premium)"] = "shop", ["Nhiệm vụ sẽ làm"] = "quest", ["Tự tạo danh sách đồ"] = "wrench", ["Dùng trứng Silver / Basic nâng ong"] = "egg",
+			["Màu giao diện (nâng cao)"] = "paint", ["Màu chủ đạo"] = "drop", ["Kiểu giao diện"] = "screen", ["Hình nền khung script"] = "photo", ["Hình tab Home"] = "camera",
+			Farming = "farm", ["Farm Settings"] = "gear", ["Convert Settings"] = "jar", ["Guiding Star Settings"] = "star", ["Sprout Settings"] = "sprout", ["Natro Patterns"] = "route", ["Face Settings"] = "face", Puffshrooms = "puff",
+			["Follow Player"] = "follow", Badges = "medal", ["Alt Robo (theo acc main)"] = "robot", ["So sánh field + HUD"] = "up", ["Tự tìm field tốt nhất"] = "find", ["Tự cứu khi kẹt"] = "buoy",
+			Combat = "sword", ["Boss Timers"] = "clock", Bosses = "crown", Monsters = "skull", ["Vicious Bee"] = "vicious", ["Windy Bee"] = "windy", ["Coconut Crab"] = "crab", ["Mondo Chick"] = "chick", ["Ant Challenge"] = "ant",
+			["Stump Snail"] = "snail", ["Commando Chick"] = "chick", ["Stick Bug Challenge"] = "stick", ["Vicious Hop"] = "vicious", ["Sprout Hop"] = "sprout", ["Báo cáo Hop"] = "chat",
+			Quests = "quest", ["Quest Settings"] = "gear", ["Main Quest Toggles"] = "medal", ["Repeatable Quest Toggles"] = "cycle", ["Feed Settings"] = "cookie", ["Robo Bear Repair"] = "wrench",
+			Planters = "planter", ["Planter Timers"] = "clock", Nectar = "drop", ["Monthly Rewards"] = "month",
+			Toys = "toys", Miscellaneous = "star", Boosters = "bolt", Dispensers = "vend", ["Memory Match"] = "cards", ["Wind Shrine"] = "windy", Materials = "gem", Stickers = "sticker", Progression = "up", ["Hàng chờ Blender"] = "blender",
+			["Tính đồ & farm để chế"] = "find", ["Dapper Bear Shop"] = "shop", ["Nectar Condenser"] = "flask", ["Auto Moon Amulet"] = "moon", ["Auto Star Amulet"] = "star", Hive = "hive",
+			["Nhiệm vụ Beesmas"] = "tree", ["Đổi mật Beesmas"] = "coin", ["Máy & Đồ Beesmas"] = "snow", ["Gummy Beacon"] = "beacon", ["Quái Beesmas"] = "skull",
+			["Robo Bear Challenge"] = "robot", ["RBC Optimization"] = "bolt", ["Upgrade Settings"] = "up", ["Equipment Settings"] = "wrench", ["Amulet Settings"] = "medal", ["Smart Farming and RBC"] = "farm", ["Combat Tracking"] = "sword",
+			["Thống kê RBC"] = "screen", ["Ưu tiên bee theo round"] = "cycle", ["Cloud Vial Materials"] = "flask", ["Quest Preferences By Round"] = "quest",
+			Webhook = "chat", ["Webhook Settings"] = "gear", ["Graph Settings"] = "up", ["Dashboard Settings"] = "screen", ["Discord Control"] = "robot", ["Điều khiển từ web (cả menu)"] = "globe", ["Báo cáo cuối ngày + cảnh báo"] = "month",
+			["Ngôn ngữ (Language)"] = "globe", Movement = "run", Settings = "gear", Preset = "folder",
+			["Build Profile & Playbook"] = "folder", ["Route Builder"] = "route", ["Amulet Progression"] = "medal", ["SSA and Hive Color"] = "paint", ["Gifted Bee Types Allowed"] = "star", ["Ungifted Bee Types Allowed"] = "heart", ["View Hive"] = "eye",
+			["Auto Level Up"] = "up", ["Treat and Royal Jelly Purchases"] = "cookie", ["Hidden Items and Field Buffs"] = "gem", ["Auto Vicious Bee"] = "vicious", ["Off-Color Quest Glitter"] = "gem",
+			["Hẹn giờ"] = "clock", ["Đổi server khi lag mạng"] = "globe",
+			["Control Panel"] = "chip", Debug = "bug", ["Detected Features"] = "find", Camera = "camera", ["Lỗi & Cập nhật"] = "bug",
+		}
+		S.signs, S.signPick = signs, pick
+		local function signFor(sec)
+			local raw = tostring(sec.raw or "")
+			local name = pick[raw] or (string.find(raw, "^Planter %d") and "planter") or (string.find(raw, "^Cycle %d") and "cycle")
+			return signs[name] or signs.gear
+		end
+		local BASE = 0.7
+		local function pose(sec, m, k)
+			if m[1] == 0 then
+				return sec.pic, { Position = UDim2.new(0.5 + m[3] / 32 * BASE * k, 0, 0.5 + m[4] / 32 * BASE * k, 0), Size = UDim2.new(BASE * (1 + m[5] / 32 * k), 0, BASE * (1 + m[6] / 32 * k), 0), Rotation = m[7] * k }
+			end
+			local p = sec.sign.b[m[1]]
+			return sec.bits[m[1]], {
+				Position = UDim2.new(0.5 + (p[1] + m[3] * k) / 32, 0, 0.5 + (p[2] + m[4] * k) / 32, 0),
+				Size = UDim2.new((p[3] + m[5] * k) / 32, 0, (p[4] + m[6] * k) / 32, 0),
+				Rotation = (p[6] or 0) + m[7] * k,
+			}
+		end
+		local function build(sec)
+			sec.sign, sec.bits = signFor(sec), {}
+			sec.plate = keep(new("Frame", { Name = "KcSign", BackgroundColor3 = COCOA, AnchorPoint = Vector2.new(0.5, 0.5) }, sec.btn))
+			round(sec.plate, 8)
+			sec.pic = new("Frame", { Name = "Pic", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(BASE, 0, BASE, 0) }, sec.plate)
+			for n, p in ipairs(sec.sign.b) do
+				local o = keep(new("Frame", { Name = "Bit", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5 + p[1] / 32, 0, 0.5 + p[2] / 32, 0), Size = UDim2.new(p[3] / 32, 0, p[4] / 32, 0), Rotation = p[6] or 0 }, sec.pic))
+				if p[5] > 0 then new("UICorner", { CornerRadius = UDim.new(math.min(0.5, p[5] / math.min(p[3], p[4])), 0) }, o) end
+				sec.bits[n] = o
+			end
+			S.fitSec(sec)
+		end
+		local function move(sec, want)
+			if sec.moving == want then return end
+			sec.moving = want
+			for _, t in ipairs(sec.tweens or {}) do t:Cancel() end
+			sec.tweens = {}
+			for _, m in ipairs(sec.sign.m) do
+				local o, rest = pose(sec, m, 0)
+				for k, v in pairs(rest) do o[k] = v end
+				if want then
+					local _, goal = pose(sec, m, 1)
+					local t = TweenService:Create(o, TweenInfo.new(m[2], m[8] and Enum.EasingStyle.Linear or Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, not m[8]), goal)
+					table.insert(sec.tweens, t)
+					t:Play()
+				end
+			end
+		end
+		local function paint(sec, on, sel, low)
+			local look = tostring(on) .. tostring(sel) .. tostring(low)
+			if sec.look == look and sec.low == S.scene then return end
+			sec.look, sec.low = look, S.scene
+			local plate = on and HONEY or sel and mix(low, INK, 0.2) or low
+			local ink = on and COCOA or sel and INK or DIM
+			sec.plate.BackgroundColor3 = plate
+			for n, p in ipairs(sec.sign.b) do sec.bits[n].BackgroundColor3 = p[7] and plate or ink end
+		end
+		-- Roblox không cắt nét xoay khi cuộn, nên hình nào ló ra ngoài cột thì ẩn đi
+		local function inView(tab, sec)
+			local a, h, b, k = tab.secs.AbsolutePosition, tab.secs.AbsoluteSize, sec.plate.AbsolutePosition, sec.plate.AbsoluteSize
+			if h.Y < 1 or k.Y < 1 then return true end
+			return b.Y >= a.Y - 1 and b.Y + k.Y <= a.Y + h.Y + 1
+		end
+		local function look(tab, run, show)
+			for _, sec in ipairs(tab.list) do
+				if sec.plate then
+					local see = inView(tab, sec)
+					sec.pic.Visible = see
+					move(sec, run and see and sec.btn.Visible and (show or sec == tab.sel or next(sec.on) ~= nil) or false)
+				end
+			end
+		end
+		local function drawSigns()
+			local now
+			for _, tab in ipairs(uiParts.kcTabs) do if tab.btn == activeTabButton then now = tab end end
+			if S.signTab and S.signTab ~= now then look(S.signTab, false) end
+			local fresh = S.signTab ~= now
+			S.signTab = now
+			if not now then return end
+			local seen = not S.stage and ImageLabel.Visible and not S.mini and not S.finding
+			if not seen then look(now, false) return end
+			local d = S.scenes[S.scene] or S.scenes["Pine Tree Forest"]
+			local low = uiParts.kcFieldHue and mix(hex(d[7]), hex(0x0b1512), 0.5) or Color3.fromRGB(56, 56, 56)
+			for _, sec in ipairs(now.list) do
+				if sec.btn.Visible then
+					if not sec.plate then build(sec) end
+					paint(sec, next(sec.on) ~= nil, sec == now.sel, low)
+				end
+			end
+			if not now.signScroll then
+				now.signScroll = true
+				local job = false
+				now.secs:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+					if job then return end
+					job = true
+					task.delay(0.05, function() job = false S.drawSigns() end)
+				end)
+			end
+			if fresh then -- vừa mở tab: mọi hình diễn vài giây
+				S.signTill = os.clock() + 2.6
+				task.delay(2.7, function() S.drawSigns() end)
+			end
+			look(now, S.moves(), (S.signTill or 0) > os.clock())
+		end
+		S.drawSigns = function()
+			if S.signBad then return end
+			local ok, err = pcall(drawSigns)
+			if ok then return end
+			S.signBad = true
+			warn("[KIT_CET] hình động của mục lỗi, bỏ hình: " .. tostring(err))
+			for _, tab in ipairs(uiParts.kcTabs) do
+				for _, sec in ipairs(tab.list) do
+					for _, t in ipairs(sec.tweens or {}) do pcall(function() t:Cancel() end) end
+					if sec.plate then sec.plate:Destroy() sec.plate = nil end
+					pcall(S.fitSec, sec)
+				end
+			end
+		end
+		S.signPop = function(sec) -- bấm vào mục thì hình nảy lên
+			if not sec or not sec.plate or not S.moves() then return end
+			local size = sec.signSize or 24
+			sec.plate.Size = UDim2.new(0, size * 0.55, 0, size * 0.55)
+			TweenService:Create(sec.plate, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.new(0, size, 0, size) }):Play()
+		end
+		ImageLabel:GetPropertyChangedSignal("Visible"):Connect(function() S.drawSigns() end)
+		end)
+		if not signOk then
+			S.signBad, S.drawSigns, S.signPop = true, function() end, function() end
+			warn("[KIT_CET] hình động của mục lỗi, bỏ hình: " .. tostring(signErr))
+		end
+
 		-- ===== chọn field ngay trên phần cảnh =====
 		local function closePicker()
 			for _, n in ipairs({ "KcPicker", "KcPickerOff" }) do local o = ImageLabel:FindFirstChild(n) if o then o:Destroy() end end
@@ -5593,26 +5808,44 @@ end))
 			end
 			combSync()
 			S.stageSync()
+			S.drawSigns()
 		end
 
 		-- ===== cột mục =====
 		S.fitSec = function(sec)
 			local wide = S.tabW > 100
 			local size = wide and 14 or 13
-			local room = S.secW - (wide and 14 or 8) - (wide and 40 or 28)
+			local room = S.secW - (wide and 14 or 8) - (wide and 50 or 40)
 			local long = (utf8.len(sec.label.Text) or #sec.label.Text) * size * 0.5 > room
 			sec.label.TextSize = size
-			sec.label.Position = UDim2.new(0, wide and 12 or 9, 0, 0)
-			sec.label.Size = UDim2.new(1, wide and -34 or -24, 1, 0)
+			local sign = not S.signBad
+			sec.signX, sec.signSize = sign and (wide and 40 or 30) or (wide and 12 or 9), wide and 26 or 22
+			sec.label.Position = UDim2.new(0, sec.signX, 0, 0)
+			sec.label.Size = UDim2.new(1, sign and -(sec.signX + 4) or wide and -34 or -24, 1, 0)
+			sec.dot.BackgroundTransparency = sec.plate and 1 or 0
+			if sec.plate then
+				sec.plate.Position = UDim2.new(0, wide and 20 or 15, 0.5, 0)
+				sec.plate.Size = UDim2.new(0, sec.signSize, 0, sec.signSize)
+			end
 			sec.btn.Size = UDim2.new(1, -6, 0, long and 46 or (touch or S.tall) and 38 or 34)
 			sec.dot.Position = UDim2.new(1, wide and -18 or -14, 0.5, -4)
+		end
+		S.fan = function(sec) -- các dòng chức năng xòe ra khi mở mục
+			local box = sec.card:FindFirstChild("Box", true)
+			local list = box and box:FindFirstChildOfClass("UIListLayout")
+			if not list or #box:GetChildren() > 45 then return end
+			sec.gap = sec.gap or list.Padding
+			list.Padding = UDim.new(0, sec.gap.Offset + 12)
+			TweenService:Create(list, TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Padding = sec.gap }):Play()
 		end
 		S.slide = function(sec) -- nội dung trượt nhẹ vào khi vừa mở
 			if not sec or not sec.card then return end
 			if not S.moves() then sec.card.Position = UDim2.new(0, 0, 0, 0) return end
 			sec.card.Position = UDim2.new(0, 34, 0, 0)
 			TweenService:Create(sec.card, TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { Position = UDim2.new(0, 0, 0, 0) }):Play()
-			local x = S.tabW > 100 and 12 or 9
+			local x = sec.signX or 9
+			S.signPop(sec)
+			S.fan(sec)
 			sec.label.Position = UDim2.new(0, x + 9, 0, 0)
 			TweenService:Create(sec.label, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0, x, 0, 0) }):Play()
 		end
@@ -5625,6 +5858,7 @@ end))
 				s.label.TextColor3 = on and INK or DIM
 			end
 			tab.left.CanvasPosition = Vector2.new(0, 0)
+			if tab.btn == activeTabButton and not S.signJob then S.drawSigns() end
 		end
 		S.fixSel = function(tab)
 			local first, ok = nil, false
@@ -5654,8 +5888,8 @@ end))
 				end)
 			end
 		end
-		S.addSec = function(tab, card, header, parent)
-			local sec = { tab = tab, card = card, on = {} }
+		S.addSec = function(tab, card, header, parent, raw)
+			local sec = { tab = tab, card = card, on = {}, raw = raw }
 			sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = #tab.list + 1, Visible = false }, parent)
 			sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = #tab.list + 1 }, tab.secs)
 			round(sec.btn, 11)
@@ -5708,6 +5942,9 @@ end))
 		S.setDot = function(sec, key, on)
 			sec.on[key] = on or nil
 			sec.dot.Visible = next(sec.on) ~= nil
+			if S.signJob or sec.tab.btn ~= activeTabButton then return end
+			S.signJob = true -- nạp config bật nhiều công tắc cùng lúc: gộp lại vẽ một lần
+			task.delay(0.1, function() S.signJob = nil S.drawSigns() end)
 		end
 
 		-- ===== ô tìm: gõ không dấu cũng ra =====
@@ -5954,6 +6191,7 @@ end))
 				if state.rbcCombat then pcall(state.rbcCombat.ApplyTheme, state.rbcCombat) end
 			end
 			S.beeRun(S.farming and ImageLabel.Visible)
+			S.drawSigns()
 		end
 		uiParts.kcDragging = function() return dragState ~= nil end
 		reflow()
@@ -6178,7 +6416,7 @@ end))
 			table.insert(i18nRefreshers, function()
 				textButton.Text = ui.Tr(folderName)
 			end)
-			kcSec = uiParts.kcShell.addSec(kcTab, clone4, textButton, clone3)
+			kcSec = uiParts.kcShell.addSec(kcTab, clone4, textButton, clone3, folderName)
 			local folderParent = kcSec.hold
 			folderOrder += 1
 			clone4.LayoutOrder = folderOrder
@@ -82968,7 +83206,7 @@ end
 						local shell = uiParts.kcShell
 						if shell then shell.beeOn = nil pcall(shell.motion) end
 						redraw()
-					end, "misc", "kcanim", { Tooltip = "Bật: hình trong tổ ong, tab, công tắc, nút và hũ mật cử động.\nTắt nếu máy yếu. Khi bật đồ họa thấp thì tự tắt." })
+					end, "misc", "kcanim", { Tooltip = "Bật: hình trong tổ ong, hình ở các mục, tab, công tắc, nút và hũ mật cử động.\nTắt nếu máy yếu. Khi bật đồ họa thấp thì tự tắt." })
 					modernFolder.AddSwitch("Chữ tròn (Nunito)", function() if uiParts.kcShell then pcall(uiParts.kcShell.refont) end end, "misc", "kcround", { Tooltip = "Tắt nếu máy bạn hiện chữ tiếng Việt bị lỗi hoặc khó đọc." })
 					if _G.KitcetModernUI then task.delay(1, function() pcall(applyModern) end) end
 					-- cập nhật màu nút gạt khi đổi màu chủ đạo
