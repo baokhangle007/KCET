@@ -1,12 +1,13 @@
 -- Tăng tốc: script nhỏ chạy riêng, chỉ chỉnh tốc độ đi bộ. Mỗi lần chạy đều bắt đầu ở trạng thái TẮT.
 -- Bấm X để gỡ hẳn, nhân vật trở về tốc độ của game.
-local MIN, MAX, STEP = 20, 70, 5
+local MIN, MAX, STEP = 20, 90, 5
 local FILE = "atlas_tangtoc.txt"
 
 if _G.AtlasTangToc then pcall(_G.AtlasTangToc) end -- đang chạy bản cũ thì gỡ trước
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 local player = Players.LocalPlayer
 
 local speed, on, alive = 45, false, true
@@ -45,7 +46,7 @@ end
 -- ===== bảng điều khiển =====
 local INK, CARD, LINE = Color3.fromRGB(28, 21, 14), Color3.fromRGB(46, 35, 23), Color3.fromRGB(94, 71, 41)
 local HONEY, TEXT, DIM = Color3.fromRGB(247, 178, 45), Color3.fromRGB(255, 243, 220), Color3.fromRGB(196, 172, 134)
-local FULL, SMALL = 176, 44
+local FULL, SMALL = 200, 44
 
 local function make(class, props, parent)
 	local object = Instance.new(class)
@@ -83,7 +84,8 @@ local number = label("", 34, HONEY, 62, 50, 112, 44, Enum.TextXAlignment.Center)
 local touch = make("TextButton", { BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Position = UDim2.new(0, 14, 0, 98), Size = UDim2.new(0, 208, 0, 24) }, panel)
 local track = round(make("Frame", { BackgroundColor3 = CARD, BorderSizePixel = 0, Active = false, Position = UDim2.new(0, 0, 0.5, -3), Size = UDim2.new(1, 0, 0, 6) }, touch), 3)
 local fill = round(make("Frame", { BackgroundColor3 = HONEY, BorderSizePixel = 0, Active = false, Size = UDim2.new(0, 0, 1, 0) }, track), 3)
-local toggle = button("", 14, 128, 208, 38, 15)
+local info = label("", 13, DIM, 14, 122, 208, 24, Enum.TextXAlignment.Center)
+local toggle = button("", 14, 150, 208, 38, 15)
 
 local function paint()
 	number.Text = tostring(speed)
@@ -110,7 +112,11 @@ link(minus.MouseButton1Click, function() setSpeed(speed - STEP) end)
 link(plus.MouseButton1Click, function() setSpeed(speed + STEP) end)
 link(toggle.MouseButton1Click, function()
 	on = not on
-	if not on then restore() end
+	if not on then
+		restore()
+	elseif gameSpeed and speed <= gameSpeed then
+		setSpeed(gameSpeed + 15, true) -- acc đã nhanh bằng số đang chọn thì tự nâng lên, nếu không bật cũng như không
+	end
 	paint()
 end)
 local folded = false
@@ -155,10 +161,29 @@ end
 link(closeButton.MouseButton1Click, remove)
 _G.AtlasTangToc = remove
 
+-- Game có thể đặt lại tốc độ liên tục, nên đặt ở mọi khung hình, ngay trước lúc game tính di chuyển
+local problem = nil
+local function guarded()
+	local ok, err = pcall(step)
+	problem = not ok and tostring(err) or nil
+end
+link(RunService.PreSimulation, guarded)
+link(RunService.Heartbeat, guarded)
+
+local function status()
+	if problem then return "Lỗi: " .. problem end
+	if not current or not gameSpeed then return "Đang chờ nhân vật" end
+	local root = current.Parent and current.Parent:FindFirstChild("HumanoidRootPart")
+	local v = root and root.AssemblyLinearVelocity
+	local real = v and math.floor(math.sqrt(v.X * v.X + v.Z * v.Z) + 0.5) or 0
+	return "Đang chạy: " .. real .. "   Game cho: " .. math.floor(gameSpeed + 0.5)
+end
+
 paint()
 task.spawn(function()
 	while alive do
-		pcall(step)
-		task.wait(0.1)
+		local ok, text = pcall(status)
+		info.Text = ok and text or "Lỗi: " .. tostring(text)
+		task.wait(0.25)
 	end
 end)
