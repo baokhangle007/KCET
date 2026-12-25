@@ -1,5 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetBuild = "b128" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween) và chỉnh tốc độ đi; đổi thành false là có lại như cũ
+_G.KitcetBuild = "b129" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -1575,6 +1576,22 @@ function configStore:Clone(value)
 	local result={};for key,item in pairs(value) do result[key]=self:Clone(item) end
 	return result
 end
+function configStore:Ground(c) -- KIT_CET b129: đưa mọi mục Tween / tốc độ đi trong config về tắt
+	if not _G.KitcetNoFly or type(c)~="table" then return end
+	for group,keys in pairs({
+		vars={movement="Walk",walkspeedenabled=false,walkdynamic=false},
+		detected={fastshowertween=false,fastcoconuttween=false,fastraretween=false,background=false},
+		misc={kcrobotween=false},ant={hover=false},
+		combat={crabmethod="Walk",commandomethod="Walk",demonmask=false,killcommando=false,commandohelp=false},
+		stickbug={enabled=false},autoquest={stickbug=false},toys={hiddenstickers=false},
+	}) do
+		if type(c[group])=="table" then
+			for key,value in pairs(keys) do
+				if c[group][key]~=nil and c[group][key]~=value then c[group][key]=value end
+			end
+		end
+	end
+end
 function configStore:Read(path)
 	for _,candidate in ipairs({path,path..".bak"}) do
 		local ok,result=pcall(function()
@@ -1681,6 +1698,7 @@ function configStore:Import(value)
 	local result=self:Clone(cfg)
 	mergeTable(result,data)
 	self:OverlayCustom(result)
+	self:Ground(result)
 	-- Không nhập thông tin liên hệ và quyền điều khiển từ tệp được chia sẻ.
 	-- KIT_CET: Auto Playbook tự bật gần như mọi công tắc (farm, quest, đánh boss, giảm lag, planter...),
 	-- nên config nhập vào luôn để nó TẮT; muốn dùng thì tự bật lại ở tab Progression
@@ -1704,6 +1722,7 @@ configStore.customKeys={
 local function saveConfig(cacheOnly,encoded)
 	if not cfg or not state then return false end
 	if not cacheOnly and (not configStore.ready or not state.config) then return false end
+	if not encoded then configStore:Ground(cfg) end
 	local ok,err=pcall(function()
 		if cacheOnly then
 			writefile("atlascache-"..localPlayer.Name..".json",HttpService:JSONEncode(cache))
@@ -1732,6 +1751,7 @@ function configStore:StartAutoSave()
 		local now=os.clock()
 		if self.checked and now-self.checked<1.5 then return end -- KIT_CET: nén cả config mỗi 0.5s gây giật trên máy yếu
 		self.checked=now
+		self:Ground(cfg)
 		local ok,encoded=pcall(HttpService.JSONEncode,HttpService,cfg)
 		if not ok then
 			if now-self.lastError>10 then
@@ -2556,6 +2576,8 @@ do
 		["Hatching requires an empty slot"] = "Ấp trứng cần một ô tổ trống",
 		["Help Alt"] = "Hỗ trợ acc phụ",
 		["Hidden Items and Field Buffs"] = "Vật phẩm ẩn và Buff bãi",
+		["Field Buffs"] = "Buff bãi",
+		["Need Red Cannon for Blue SSA"] = "Cần bật Red Cannon để quay Blue SSA",
 		["Hidden item route cancelled"] = "Đã hủy lộ trình nhặt vật phẩm ẩn",
 		["Hidden item route is already running"] = "Lộ trình nhặt vật phẩm ẩn đang chạy",
 		["Hidden item route queued at tween speed 40"] = "Đã xếp hàng nhặt vật phẩm ẩn ở tốc độ Tween 40",
@@ -5528,7 +5550,7 @@ end))
 			Webhook = "chat", ["Webhook Settings"] = "gear", ["Graph Settings"] = "up", ["Dashboard Settings"] = "screen", ["Discord Control"] = "robot", ["Điều khiển từ web (cả menu)"] = "globe", ["Báo cáo cuối ngày + cảnh báo"] = "month",
 			["Ngôn ngữ (Language)"] = "globe", Movement = "run", Settings = "gear", Preset = "folder",
 			["Build Profile & Playbook"] = "folder", ["Route Builder"] = "route", ["Amulet Progression"] = "medal", ["SSA and Hive Color"] = "paint", ["Gifted Bee Types Allowed"] = "star", ["Ungifted Bee Types Allowed"] = "heart", ["View Hive"] = "eye",
-			["Auto Level Up"] = "up", ["Treat and Royal Jelly Purchases"] = "cookie", ["Hidden Items and Field Buffs"] = "gem", ["Auto Vicious Bee"] = "vicious", ["Off-Color Quest Glitter"] = "gem",
+			["Auto Level Up"] = "up", ["Treat and Royal Jelly Purchases"] = "cookie", ["Hidden Items and Field Buffs"] = "gem", ["Field Buffs"] = "gem", ["Auto Vicious Bee"] = "vicious", ["Off-Color Quest Glitter"] = "gem",
 			["Hẹn giờ"] = "clock", ["Đổi server khi lag mạng"] = "globe",
 			["Control Panel"] = "chip", Debug = "bug", ["Detected Features"] = "find", Camera = "camera", ["Lỗi & Cập nhật"] = "bug",
 		}
@@ -6673,6 +6695,7 @@ end))
 					clone5.Visible = visible2
 				end
 
+				if _G.KitcetNoFly and options and options.Tween then switchApi.SetVisible(false) end
 				table.insert(fieldClones, { text, clone, clone4 })
 				if _G.KitcetCtl and type(rawTitle) == "string" and not _G.KitcetCtl[string.lower(rawTitle)] then
 					_G.KitcetCtl[string.lower(rawTitle)] = { kind = "switch", api = switchApi, title = rawTitle }
@@ -9795,7 +9818,7 @@ end))
 			if not decal then tracked.tokens[n] = true return end
 			local u = decal.Texture
 
-			if cfg.detected.fastraretween and not state.stop and not state.fasttween and not state.stopfasttween and (state.rares[string.match(u, "%d+")] or state.rares.Sticker and n:FindFirstChild("Spots")) then
+			if not _G.KitcetNoFly and cfg.detected.fastraretween and not state.stop and not state.fasttween and not state.stopfasttween and (state.rares[string.match(u, "%d+")] or state.rares.Sticker and n:FindFirstChild("Spots")) then
 				v69(n.Position)
 			elseif u == "rbxassetid://1629547638" then
 				tracked.tokenlink[n] = true
@@ -11753,6 +11776,7 @@ local convertHoney, nightMemoryMatch
 
 do
 	tweenTo = function(position2, gentle, skipCaveCheck)
+		if _G.KitcetNoFly then return end
 		threads.KcHold()
 		if getHumanoid().Health == 0 then
 			error("return", 0)
@@ -11988,7 +12012,7 @@ do
 		return out
 	end
 
-	local function travelTo(to, stepLabel)
+	local function travelTo(to, stepLabel, noCannon)
 		threads.KcHold(stepLabel)
 		if getHumanoid().Health == 0 then
 			error("return", 0)
@@ -11996,7 +12020,7 @@ do
 
 		waitForLanding()
 		state.break1 = nil
-		local cannon = cfg.vars.cannon
+		local cannon = cfg.vars.cannon and not noCannon
 		local path = findPath(getRootPart().Position, to, cannon)
 
 		if not path and cfg.vars.kcpath ~= false and state.kcClear and state.kcClear(getRootPart().Position, to) then
@@ -12147,6 +12171,17 @@ do
 		end
 	end
 
+	-- KIT_CET b129: đi bộ bị kẹt -> đi lại bằng đường khác (Pathfinding, rồi đường lưới không dùng Red Cannon), không bay
+	local function kcWalkAgain(target, label, arrived)
+		stopMovement()
+		state.break1 = nil
+		state.kcSmoothOff = os.clock() + 90
+		if state.kcDetour then state.kcDetour(target, 25) end
+		if not arrived() and getHumanoid().Health > 0 and not state.stop then
+			travelTo(target, label, true)
+		end
+	end
+
 	goTo = function(target, label, gentleTween)
 		if state.kcPingPong then state.kcPingPong(target, label) end -- KIT_CET: chống bay qua bay lại
 		threads.KcHold(label)
@@ -12167,9 +12202,14 @@ do
 			if cfg.vars.movement ~= "Tween" then
 				travelTo(target, label)
 				if distanceTo(target) > 10 and getHumanoid().Health > 0 and not state.stop then -- KIT_CET: đi bộ kẹt -> bay thẳng
-					logger.log("Đi bộ bị kẹt" .. (label and (" (" .. tostring(label) .. ")") or "") .. ", bay thẳng tới nơi")
-					stopMovement(); state.break1 = nil
-					tweenTo(target + Vector3.new(0, 7, 0), gentleTween)
+					if _G.KitcetNoFly then
+						logger.log("Đi bộ bị kẹt" .. (label and (" (" .. tostring(label) .. ")") or "") .. ", thử đường khác")
+						kcWalkAgain(target, label, function() return distanceTo(target) <= 10 end)
+					else
+						logger.log("Đi bộ bị kẹt" .. (label and (" (" .. tostring(label) .. ")") or "") .. ", bay thẳng tới nơi")
+						stopMovement(); state.break1 = nil
+						tweenTo(target + Vector3.new(0, 7, 0), gentleTween)
+					end
 				end
 			else
 				target += Vector3.new(0, 7, 0)
@@ -12202,12 +12242,19 @@ do
 			-- KIT_CET: đi bộ tới field này đã hỏng 2 lần liền (vd đường Red Cannon tới Pineapple Patch) -> bay thẳng (Tween),
 			-- trước đây Auto Quest cứ thử lại đường cũ mỗi 5 giây -> bay đi rồi bay về mãi
 			state.kcFieldFails = state.kcFieldFails or {}
-			if cfg.vars.movement ~= "Tween" and (state.kcFieldFails[currentFieldName] or 0) < 2 then
-				travelTo(position + Vector3.new(0, 0, currentFieldName == "Coconut Field" and -10 or 0), currentFieldName)
+			local kcFails = state.kcFieldFails[currentFieldName] or 0
+			if _G.KitcetNoFly or cfg.vars.movement ~= "Tween" and kcFails < 2 then
+				local kcSpot = position + Vector3.new(0, 0, currentFieldName == "Coconut Field" and -10 or 0)
+				travelTo(kcSpot, currentFieldName, _G.KitcetNoFly and kcFails >= 2) -- hỏng 2 lần liền thì thôi đi đường Red Cannon
 				if getFieldAt(getRootPart().Position) ~= currentField and getHumanoid().Health > 0 and not state.stop then -- KIT_CET
-					logger.log("Đi bộ tới " .. tostring(currentFieldName) .. " bị kẹt, bay thẳng vào field")
-					stopMovement(); state.break1 = nil
-					tweenTo(position + Vector3.new(0, (currentFieldName == "Coconut Field" or currentFieldName == "Stump Field") and 16 or 9, currentFieldName == "Coconut Field" and -10 or 0))
+					if _G.KitcetNoFly then
+						logger.log("Đi bộ tới " .. tostring(currentFieldName) .. " bị kẹt, thử đường khác")
+						kcWalkAgain(kcSpot, currentFieldName, function() return getFieldAt(getRootPart().Position) == currentField end)
+					else
+						logger.log("Đi bộ tới " .. tostring(currentFieldName) .. " bị kẹt, bay thẳng vào field")
+						stopMovement(); state.break1 = nil
+						tweenTo(position + Vector3.new(0, (currentFieldName == "Coconut Field" or currentFieldName == "Stump Field") and 16 or 9, currentFieldName == "Coconut Field" and -10 or 0))
+					end
 				end
 			else
 				tweenTo(position + Vector3.new(0, (currentFieldName == "Coconut Field" or currentFieldName == "Stump Field") and 16 or 9, currentFieldName == "Coconut Field" and -10 or 0))
@@ -12220,7 +12267,7 @@ do
 				state.kcFieldFails = state.kcFieldFails or {}
 				state.kcFieldFails[currentFieldName] = (state.kcFieldFails[currentFieldName] or 0) + 1
 				if state.kcFieldFails[currentFieldName] == 2 and cfg.vars.movement ~= "Tween" then
-					logger.warn("Đi bộ tới " .. tostring(currentFieldName) .. " hỏng 2 lần, lần sau bay thẳng (Tween) vào field")
+					logger.warn("Đi bộ tới " .. tostring(currentFieldName) .. " hỏng 2 lần, lần sau " .. (_G.KitcetNoFly and "không dùng Red Cannon" or "bay thẳng (Tween) vào field"))
 				end
 				error("return", 0)
 			else
@@ -46983,7 +47030,7 @@ do
 				tokenData.Icon = type(icon) == "string" and icon or ""
 			end
 			if type(tokenData.Dur) ~= "number" then tokenData.Dur = tonumber(tokenData.Duration or tokenData.Life or tokenData.Time) or 8 end
-			if not cfg.detected.fastraretween or not (not state.stop and not state.fasttween and not state.stopfasttween and not (not state.rares[string.match(tokenData.Icon, "%d+")] and (not state.rares.Sticker or not tokenData.Rainbow))) then
+			if _G.KitcetNoFly or not cfg.detected.fastraretween or not (not state.stop and not state.fasttween and not state.stopfasttween and not (not state.rares[string.match(tokenData.Icon, "%d+")] and (not state.rares.Sticker or not tokenData.Rainbow))) then
 				if tokenData.Icon ~= "rbxassetid://1629547638" then
 					local tokenEntry = { Name = true, Position = tokenData.Pos, Rainbow = tokenData.Rainbow, Icon = tokenData.Icon }
 					threadCount += 1
@@ -56170,6 +56217,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 		end
 
 		collectObject = function(object, trackedKey, reachDistance, longTimeout, keepMoving, useTween, cloudMode, hasId)
+			if _G.KitcetNoFly then useTween = nil end
 			if not useTween then
 				if (reachDistance or 5) < distanceTo(object.Position, true) then
 					getHumanoid():MoveTo(object.Position)
@@ -60670,7 +60718,7 @@ end
 
 				if not kcInside then
 				goTo(antChallenge.Platform.Position, "Ant Challenge")
-				task.wait(cfg.vars.tweenspeed > 20 and 6 or cfg.vars.tweenspeed > 10 and 4 or 2)
+				task.wait(not _G.KitcetNoFly and cfg.vars.tweenspeed > 20 and 6 or not _G.KitcetNoFly and cfg.vars.tweenspeed > 10 and 4 or 2)
 				if antChallenge.Busy.Value then
 					antWhy("có người khác đang chơi, chờ lượt sau")
 					return
@@ -60904,7 +60952,7 @@ end
 					if not RunService.Heartbeat:Wait() or state.stop then
 						break
 					end
-					if cfg.ant.hover then
+					if cfg.ant.hover and not _G.KitcetNoFly then
 						local ant = kcNearestAnt()
 						if ant then
 							-- giữ điểm bay trong sân Ant Field (cách mép 4 stud): kiến mới sinh ở cửa hang nằm ngoài sân
@@ -75541,6 +75589,7 @@ do
 
  function p:QueueTreasures()
   if self.treasureActive then self:Status("Hidden item route is already running");return end
+  if _G.KitcetNoFly then return end
   self.cancelTreasures=false
   self.treasureQueued=true
   self.nextAction=nil
@@ -75563,6 +75612,7 @@ if cfg.autofarm.autodig and controls["Auto Dig"] and not threads:Get("autodig") 
  end
 
  function p:StartTreasures()
+  if _G.KitcetNoFly then return end
   if self.hiddenRouteStarting or self.treasureActive then self:Status("Item route is already running");return end
   local wasStopped=state.stop==true
   local resume={}
@@ -75653,6 +75703,7 @@ if cfg.autofarm.autodig and controls["Auto Dig"] and not threads:Get("autodig") 
 
  function p:CollectTreasures()
   self.treasureQueued=false
+  if _G.KitcetNoFly then return end
   local folders={}
   local root,humanoid,character=self:TreasureCharacter()
   if not root or not humanoid or humanoid.Health<=0 or not character then return end
@@ -76114,7 +76165,7 @@ if cfg.autofarm.autodig and controls["Auto Dig"] and not threads:Get("autodig") 
    else
     if honey>1e10 then
      if cfg.vars.movement=="Walk" and not cfg.vars.cannon then
-      self:Status("Need Red Cannon or Tween for Blue SSA")
+      self:Status(_G.KitcetNoFly and "Need Red Cannon for Blue SSA" or "Need Red Cannon or Tween for Blue SSA")
       return false
      end
      self:ConfigureBlueSSA()
@@ -76928,6 +76979,7 @@ do
    end
    local endgameCombat = hasSSA and beeCount >= 50 and allLv15
    syncSwitch("Train Stump Snail", endgameCombat, cfg.combat, "snail")
+   endgameCombat = endgameCombat and not _G.KitcetNoFly -- Stick Bug cần Tween
    syncSwitch("Auto Stick Bug", endgameCombat, cfg.autoquest, "stickbug")
    if cfg.stickbug.enabled ~= endgameCombat then cfg.stickbug.enabled = endgameCombat saveConfig() end
   end
@@ -77843,7 +77895,7 @@ end
 
 		setField(state.kcRoboField)
 		reportStatus(1, currentFieldName)
-		if misc.kcrobotween and getFieldAt(getRootPart().Position) ~= currentField then
+		if not _G.KitcetNoFly and misc.kcrobotween and getFieldAt(getRootPart().Position) ~= currentField then
 			-- bay thẳng tới field của main (nhanh hơn đi bộ nhiều)
 			tweenTo(position + Vector3.new(0, (currentFieldName == "Coconut Field" or currentFieldName == "Stump Field") and 16 or 9, currentFieldName == "Coconut Field" and -10 or 0))
 		end
@@ -78385,6 +78437,7 @@ do
 	state.config=filename:gsub("%.json$","")
 	local loaded=configStore:Read("atlas/"..filename)
 	if loaded then mergeTable(cfg,loaded) end
+	configStore:Ground(cfg)
 	-- KIT_CET: Đồ họa thấp từng tự bật "Ẩn người chơi khác" và lưu vào config -> tắt 1 lần (bật lại tay được)
 	if type(cfg.antilag) == "table" and not cfg.antilag.kcplayersoffv1 then
 		cfg.antilag.kcplayersoffv1 = true
@@ -79356,7 +79409,8 @@ which bees and get all 3 targets if
 				end, "misc", "kcrobomain", { Start = "None" })
 				roboFolder.AddSwitch("Đứng gần acc main", nil, "misc", "kcrobostick", { Tooltip = "Bật: farm quanh chỗ main đang đứng. Tắt: farm khắp field của main." })
 				roboFolder.AddSlider("Khoảng cách tới main (stud)", nil, 10, 60, "misc", "kcroborange", { Left = true })
-				roboFolder.AddSwitch("Bay tới field của main (Tween)", nil, "misc", "kcrobotween", { Tooltip = "Main đổi field thì acc phụ bay thẳng tới (nhanh hơn đi bộ nhiều). Tắt: đi theo cách đã chọn ở Movement." })
+				local roboFly = roboFolder.AddSwitch("Bay tới field của main (Tween)", nil, "misc", "kcrobotween", { Tooltip = "Main đổi field thì acc phụ bay thẳng tới (nhanh hơn đi bộ nhiều). Tắt: đi theo cách đã chọn ở Movement." })
+				if _G.KitcetNoFly then roboFly.SetVisible(false) end
 				roboFolder.AddSwitch("Nộp mật khi đầy túi", nil, "misc", "kcroboconvert", { Tooltip = "Tắt: không bao giờ về tổ, đứng buff field liên tục (ong vẫn dùng kỹ năng nhưng không thu thêm phấn)." })
 				roboReady = true
 			end
@@ -79381,7 +79435,7 @@ which bees and get all 3 targets if
 				local combat2 = cfg.combat
 				controls["Auto Demon Mask"] = Combat.AddSwitch("Auto Demon Mask", nil, "combat", "demonmask", { Tween = true, Tooltip = "Default mask is located in\nconvert settings" })
 
-				Combat.AddDropdown("Demon Mask Whitelist", {
+				local maskList = Combat.AddDropdown("Demon Mask Whitelist", {
 					"Ant Challenge",
 					"Coconut Crab",
 					"Commando Chick",
@@ -79511,6 +79565,7 @@ which bees and get all 3 targets if
 				end)
 
 				crabMethodDropdown.Set(combat2.crabmethod)
+				if _G.KitcetNoFly then crabMethodDropdown.SetVisible(false) maskList.SetVisible(false) end
 				crabFolder.AddSwitch("Auto Oil", nil, "combat", "craboil")
 				controls["Auto Kill Mondo Chick"] = mondoFolder.AddSwitch("Auto Kill Mondo Chick", nil, "combat", "killmondochick")
 				controls["Collect Mondo Chick Loot"] = mondoFolder.AddSwitch("Collect Mondo Chick Loot", nil, "combat", "lootmondo")
@@ -79520,8 +79575,9 @@ which bees and get all 3 targets if
 				antFolder.AddLabel("Fire cannot be dodged if hide flowers is enabled")
 				antFolder.AddSwitch("Auto Ant Challenge", nil, "ant", "enabled")
 				antFolder.AddSwitch("Auto Buy Ant Pass", nil, "ant", "antpass")
-				antFolder.AddSwitch("Bay trên đầu kiến (hết kiến thì xuống đào hoa)", nil, "ant", "hover", { Tooltip = "Còn kiến: bay lơ lửng trên đầu con kiến gần nhất cho ong đánh, kiến không cắn tới.\nHết kiến: hạ xuống đất đào hoa, nhặt token như thường." })
-				antFolder.AddSlider("Độ cao bay (stud)", nil, 6, 40, "ant", "hoverheight", { Left = true })
+				local hoverSwitch = antFolder.AddSwitch("Bay trên đầu kiến (hết kiến thì xuống đào hoa)", nil, "ant", "hover", { Tooltip = "Còn kiến: bay lơ lửng trên đầu con kiến gần nhất cho ong đánh, kiến không cắn tới.\nHết kiến: hạ xuống đất đào hoa, nhặt token như thường." })
+				local hoverSlider = antFolder.AddSlider("Độ cao bay (stud)", nil, 6, 40, "ant", "hoverheight", { Left = true })
+				if _G.KitcetNoFly then hoverSwitch.SetVisible(false) hoverSlider.SetVisible(false) end
 				antFolder.AddSwitch("Auto Ant Amulet", nil, "amulet", "ant")
 				antFolder.AddSwitch("Auto Keep Old", nil, "amulet", "ant2")
 				antFolder.AddAmuletModal("Ant Amulet", "ant")
@@ -79529,6 +79585,7 @@ which bees and get all 3 targets if
 				commandoFolder.AddDropdown("Kill Method", { "Walk", "Tween" }, nil, nil, "combat", "commandomethod")
 				commandoFolder.AddSwitch("Respawn When Shell", nil, "combat", "commandoshell")
 				commandoFolder.AddSwitch("Help Alt", nil, "combat", "commandohelp")
+				if _G.KitcetNoFly then commandoFolder.SetVisible(false) end
 				snailFolder.AddSwitch("Train Stump Snail", nil, "combat", "snail")
 				snailFolder.AddSwitch("Auto Shell Amulet", nil, "amulet", "snail")
 				snailFolder.AddSwitch("Auto Keep Old", nil, "amulet", "snail2")
@@ -79538,6 +79595,7 @@ which bees and get all 3 targets if
 				stickBugFolder.AddSwitch("Tween In Circle", nil, "stickbug", "circle", { Tooltip = "This is to avoid sticknymphs launching\nup and killing you" })
 				stickBugFolder.AddSwitch("Destroy Totems", nil, "stickbug", "totem")
 				stickBugFolder.AddSwitch("Collect Loot", nil, "stickbug", "loot")
+				if _G.KitcetNoFly then stickBugFolder.SetVisible(false) end
 				stickBugFolder.AddSwitch("Auto Spawn", nil, "stickbug", "spawn")
 				stickBugFolder.AddSwitch("Use Tickets", nil, "stickbug", "tickets")
 				stickBugFolder.AddSwitch("Maintain Nymph Blessing", nil, "stickbug", "maintain")
@@ -81586,6 +81644,7 @@ end
 			end, nil, nil, { Tween = true, Tooltip = "This will stop after finding an amulet\nto replace" })
 
 			moonAmuletFolder.AddAmuletModal("Moon Amulet", "moon", true)
+			if _G.KitcetNoFly then moonAmuletFolder.SetVisible(false) end
 			local starAmuletFolder = toys.AddFolder("Auto Star Amulet", true)
 
 			controls["Auto Star Amulet"] = starAmuletFolder.AddSwitch("Auto Star Amulet", function(enabled)
@@ -82649,7 +82708,8 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 					cfg.vars.tweenspeed = 40
 				end
 
-				Movement.AddSwitch("Enable Walk Speed", function(enabled)
+				local walkSpeedSwitch = Movement.AddSwitch("Enable Walk Speed", function(enabled)
+					if _G.KitcetNoFly then enabled = false end
 					if not enabled then
 						threads:Cancel("walkspeed")
 					else
@@ -82707,11 +82767,14 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 					end
 				end, 1, 40, "vars", "tweenspeed", { Left = true })
 
-				Movement.AddLabel("Walk speeds above 70 and tween speeds above 12 are risky")
+				if not _G.KitcetNoFly then Movement.AddLabel("Walk speeds above 70 and tween speeds above 12 are risky") end
 				Movement.AddLabel("If your character is sliding or stuck on ledges change it")
 				Movement.Toggle(true, true)
 				dynamicSpeedSwitch.Set(cfg.vars.walkdynamic)
 				Movement2.Set(cfg.vars.movement)
+				if _G.KitcetNoFly then
+					for _, item in ipairs({ Movement2, walkSpeedSwitch, dynamicSpeedSwitch, walkSpeedSlider, multiplierSlider, tweenSpeedSlider }) do item.SetVisible(false) end
+				end
 
 				Movement.AddButton("Copy Discord", function()
 					setclipboard("discord.gg/syncrypt")
@@ -82976,10 +83039,12 @@ do
  buying.AddButton("Buy Royal Jelly Now",function() p.jellyPurchaseQueued=true;p:Status("Royal Jelly purchase queued") end)
  buying.AddButton("Cancel Queued Royal Jelly Purchase",function() p.jellyPurchaseQueued=false end)
  buying.AddLabel("Buy max can spend all available honey.")
- local items=tab.AddFolder("Hidden Items and Field Buffs",true)
- items.AddButton("Start",function() p:StartTreasures() end,90)
- items.AddLabel("Start now from anywhere. Temporarily pauses the current task.")
- items.AddButton("Stop",function() p:CancelTreasureRoute() end,90)
+ local items=tab.AddFolder(_G.KitcetNoFly and "Field Buffs" or "Hidden Items and Field Buffs",true)
+ if not _G.KitcetNoFly then
+  items.AddButton("Start",function() p:StartTreasures() end,90)
+  items.AddLabel("Start now from anywhere. Temporarily pauses the current task.")
+  items.AddButton("Stop",function() p:CancelTreasureRoute() end,90)
+ end
  items.AddSwitch("Auto Cloud Vial - No Clouds In Field",nil,"progression","cloud")
  items.AddSlider("Cloud Vial Budget Per Execution",nil,0,100,"progression","cloudbudget",{Left=true})
  items.AddSwitch("Auto Jellybean Sharing Buff",nil,"progression","beans",{Tooltip="Uses beans only with another player nearby in the same field. They still need to collect the beans to grant the sharing buff."})
@@ -83312,7 +83377,7 @@ end
 				appearance.AddSlider("Outline Thickness", restyle, 1, 8, "rbc", "outlinethickness", {Left=true})
 				local antiLagFolder = (controls.antilag or debug_).AddFolder("Anti Lag", true) -- KIT_CET: nằm ở tab Anti Lag
 				local detectedFolder = debug_.AddFolder("Detected Features")
-				detectedFolder.SetVisible(true)
+				detectedFolder.SetVisible(not _G.KitcetNoFly)
 
 				Debug.AddSwitch("Anonymous Mode", function(enabled)
 					if not state.hive then
@@ -85754,7 +85819,7 @@ Are you sure you want to enable it?]])
 						"`!reload` – tải lại script mới nhất từ GitHub",
 						"`!configs` / `!config <tên>` – xem / chuyển config",
 						"`!switch <tên công tắc> on|off` – bật/tắt bất kỳ công tắc nào trong menu (tên tiếng Anh, vd `!switch Auto Kill Vicious Bee on`)",
-						"`!set <mục.khoá> <giá trị>` / `!get <mục.khoá>` – sửa/xem config (vd `!set vars.tweenspeed 10`)",
+						"`!set <mục.khoá> <giá trị>` / `!get <mục.khoá>` – sửa/xem config (vd `!set autofarm.fieldinterval 10`)",
 						"`!rejoin` – vào lại server | `!hop` – đổi server khác | `!leave` – thoát game",
 					}, "\n")
 
@@ -85854,7 +85919,7 @@ Are you sure you want to enable it?]])
 
 					dcCommands.set = function(args)
 						local pathText = args[1]
-						if not pathText or #args < 2 then return dcSend("Dùng: `!set mục.khoá giá_trị` (vd `!set vars.tweenspeed 10`)") end
+						if not pathText or #args < 2 then return dcSend("Dùng: `!set mục.khoá giá_trị` (vd `!set autofarm.fieldinterval 10`)") end
 						local section, key = string.match(pathText, "^([%w_]+)%.([%w_]+)$")
 						if not section or type(cfg[section]) ~= "table" then return dcSend("Không có mục `" .. tostring(section or pathText) .. "` trong config") end
 						local value = dcParseValue(table.concat(args, " ", 2))
@@ -89784,6 +89849,7 @@ Are you sure you want to enable it?]])
 				local now2 = nil
 
 				local function flyTo(target, trackedCategory)
+					if _G.KitcetNoFly then return end
 					local now3, reachedNear = os.clock()
 					local rootPart = getRootPart()
 					local humanoid = getHumanoid()
@@ -89999,7 +90065,7 @@ Are you sure you want to enable it?]])
 				end, "detected", "rares", { Multiple = true })
 
 				detectedFolder.Toggle(true, true)
-				detectedFolder.SetVisible(true)
+				detectedFolder.SetVisible(not _G.KitcetNoFly)
 			end
 -- Shared walking traction, used by normal farming, RBC, tokens and hive travel.
 do
