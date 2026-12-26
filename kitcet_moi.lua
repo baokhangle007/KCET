@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween) và chỉnh tốc độ đi; đổi thành false là có lại như cũ
-_G.KitcetBuild = "b129" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b130" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -981,6 +981,31 @@ local cfg = {
 
 local cache = {}
 
+-- KIT_CET b130: đang có Beesmas hay không (vừa vào server cây thông có thể chưa tải xong nên chờ tối đa 6 giây trong mùa)
+local function kcFindBeesmas()
+	local month = tonumber(os.date("%m")) or 0
+	local season = month == 12 or month <= 5
+	local function look()
+		if workspace.Toys:FindFirstChild("Beesmas Tree") then return true end
+		local npcs = season and workspace:FindFirstChild("NPCs")
+		if npcs then
+			for _, npc in ipairs(npcs:GetChildren()) do
+				if string.find(npc.Name, "Bee Bear", 1, true) then return true end
+			end
+		end
+		return false
+	end
+	local found = look()
+	if not found and (month == 12 or month <= 2) then
+		local untilAt = os.clock() + 6
+		while not found and os.clock() < untilAt do
+			task.wait(0.5)
+			found = look()
+		end
+	end
+	return found
+end
+
 local state = {
 	rares = {},
 	hooks = {},
@@ -989,7 +1014,7 @@ local state = {
 	whitefields = {},
 	conversions = 0,
 	honeyatstart = localPlayer.CoreStats.Honey.Value,
-	beesmas = workspace.Toys:FindFirstChild("Beesmas Tree") ~= nil,
+	beesmas = kcFindBeesmas(),
 	start = os.clock(),
 	language = "en",
 }
@@ -5544,7 +5569,7 @@ end))
 			Planters = "planter", ["Planter Timers"] = "clock", Nectar = "drop", ["Monthly Rewards"] = "month",
 			Toys = "toys", Miscellaneous = "star", Boosters = "bolt", Dispensers = "vend", ["Memory Match"] = "cards", ["Wind Shrine"] = "windy", Materials = "gem", Stickers = "sticker", Progression = "up", ["Hàng chờ Blender"] = "blender",
 			["Tính đồ & farm để chế"] = "find", ["Dapper Bear Shop"] = "shop", ["Nectar Condenser"] = "flask", ["Auto Moon Amulet"] = "moon", ["Auto Star Amulet"] = "star", Hive = "hive",
-			["Nhiệm vụ Beesmas"] = "tree", ["Đổi mật Beesmas"] = "coin", ["Máy & Đồ Beesmas"] = "snow", ["Gummy Beacon"] = "beacon", ["Quái Beesmas"] = "skull",
+			["Nhiệm vụ Beesmas"] = "tree", ["Tiến độ Beesmas"] = "month", ["Đổi mật Beesmas"] = "coin", ["Máy & Đồ Beesmas"] = "snow", ["Gummy Beacon"] = "beacon", ["Quái Beesmas"] = "skull",
 			["Robo Bear Challenge"] = "robot", ["RBC Optimization"] = "bolt", ["Upgrade Settings"] = "up", ["Equipment Settings"] = "wrench", ["Amulet Settings"] = "medal", ["Smart Farming and RBC"] = "farm", ["Combat Tracking"] = "sword",
 			["Thống kê RBC"] = "screen", ["Ưu tiên bee theo round"] = "cycle", ["Cloud Vial Materials"] = "flask", ["Quest Preferences By Round"] = "quest",
 			Webhook = "chat", ["Webhook Settings"] = "gear", ["Graph Settings"] = "up", ["Dashboard Settings"] = "screen", ["Discord Control"] = "robot", ["Điều khiển từ web (cả menu)"] = "globe", ["Báo cáo cuối ngày + cảnh báo"] = "month",
@@ -9294,7 +9319,7 @@ end))
 	controls.qol.SetVisible(false)
 	controls.rbcboosts.SetVisible(false)
 	controls.dev.SetVisible(false)
-	controls.beesmastab.SetVisible(false) -- KIT_CET: ẩn tab Beesmas
+	controls.beesmastab.SetVisible(state.beesmas and true or false) -- KIT_CET b130: có Beesmas thì hiện tab, hết mùa tự ẩn
 	-- KIT_CET: hiện tab Progression (bản gốc ẩn đi)
 
 	-- ===== KIT_CET: tab Beesmas gom mọi thứ Beesmas =====
@@ -9309,6 +9334,7 @@ end))
 		-- Tạo sẵn theo thứ tự hiển thị
 		for _, entry in ipairs({
 			{ "Nhiệm vụ Beesmas", false },
+			{ "Tiến độ Beesmas", false },
 			{ "Đổi mật Beesmas", false },
 			{ "Máy & Đồ Beesmas", true },
 			{ "Gummy Beacon", true },
@@ -9318,7 +9344,7 @@ end))
 		end
 		-- Ngoài mùa Beesmas: ẩn các mục chỉ có trong event
 		if not state.beesmas then
-			for _, name in ipairs({ "Máy & Đồ Beesmas", "Gummy Beacon", "Quái Beesmas" }) do
+			for _, name in ipairs({ "Máy & Đồ Beesmas", "Gummy Beacon", "Quái Beesmas", "Tiến độ Beesmas" }) do
 				pcall(function() state.kitcetBeesmasFolder(name).SetVisible(false) end)
 			end
 		end
@@ -11138,6 +11164,35 @@ inventory.Use = function(owner, itemName)
 	end
 	gameApi:Event("PlayerActivesCommand", { Name = itemName })
 	return true
+end
+
+-- KIT_CET b130: lấy 1 việc trong nhiệm vụ. Beesmas 2026 có nhiệm vụ mỗi người một khác (Tasks có thể là hàm) và
+-- nhiều kiểu việc mới thiếu Tag / MonsterType / Toy; bản cũ gặp là lỗi và dừng luôn Auto Quest.
+state.kcTask = function(quest, index, playerData)
+	local none = { Type = "", Tag = "", Description = "" }
+	local ok, result = pcall(function()
+		local tasks = quest.Tasks
+		if type(tasks) == "function" then tasks = secureCall(tasks, playerData) end
+		local task_ = type(tasks) == "table" and tasks[index]
+		if type(task_) ~= "table" or type(task_.Type) ~= "string" then return none end
+		local copy = {}
+		for key, value in pairs(task_) do copy[key] = value end
+		if type(copy.Description) ~= "string" then
+			local text = type(copy.Description) == "function" and secureCall(copy.Description, playerData) or nil
+			copy.Description = type(text) == "string" and text or copy.Type
+		end
+		if copy.Type == "Collect Tokens" and type(copy.Tag) ~= "string" then
+			local parts = {}
+			if type(copy.Tag) == "table" then
+				for _, part in pairs(copy.Tag) do if type(part) == "string" then table.insert(parts, part) end end
+			end
+			copy.Tag = table.concat(parts, " ")
+		end
+		if copy.Type == "Defeat Monsters" and type(copy.MonsterType) ~= "string" then copy.MonsterType = copy.Description end
+		if copy.Type == "Use Toy" and type(copy.Toy) ~= "string" then copy.Toy = "" end
+		return copy
+	end)
+	return ok and result or none
 end
 
 local function getTimer(name)
@@ -59600,13 +59655,13 @@ end
 						if not (not quest or not (not quest.Hidden and not ((not autoquest.xmas or quest.Theme ~= "Xmas") and quest.Theme == "Xmas"))) then
 							local npc = quest.NPC
 
-							if not (not npc or (npc ~= "Black Bear" or not (not quest.Repeatable and autoquest.blackbear)) and (npc ~= "Mother Bear" or not autoquest.motherbear) and (npc ~= "Panda Bear" or not autoquest.pandabear) and (npc ~= "Science Bear" or not autoquest.sciencebear) and (npc ~= "Dapper Bear" or not autoquest.dapperbear) and (npc ~= "Onett" or not autoquest.onett) and (npc ~= "Spirit Bear" or not autoquest.spiritbear) and (npc ~= "Black Bear" or not quest.Repeatable or not autoquest.blackbear2) and (npc ~= "Brown Bear" or not autoquest.brownbear) and (npc ~= "Bucko Bee" or not autoquest.buckobee) and (npc ~= "Riley Bee" or not autoquest.rileybee) and (npc ~= "Honey Bee" or not autoquest.honeybee) and (npc ~= "Polar Bear" or not autoquest.polarbear) and (npc ~= "Stick Bug" or not autoquest.stickbug) and (not string.find(npc, "Gummy Bear") or not autoquest.gummybear) and (not string.find(npc, "Bee Bear") or not autoquest.beebear)) then
+							if npc and quest.Theme == "Xmas" and state.beesmas or not (not npc or (npc ~= "Black Bear" or not (not quest.Repeatable and autoquest.blackbear)) and (npc ~= "Mother Bear" or not autoquest.motherbear) and (npc ~= "Panda Bear" or not autoquest.pandabear) and (npc ~= "Science Bear" or not autoquest.sciencebear) and (npc ~= "Dapper Bear" or not autoquest.dapperbear) and (npc ~= "Onett" or not autoquest.onett) and (npc ~= "Spirit Bear" or not autoquest.spiritbear) and (npc ~= "Black Bear" or not quest.Repeatable or not autoquest.blackbear2) and (npc ~= "Brown Bear" or not autoquest.brownbear) and (npc ~= "Bucko Bee" or not autoquest.buckobee) and (npc ~= "Riley Bee" or not autoquest.rileybee) and (npc ~= "Honey Bee" or not autoquest.honeybee) and (npc ~= "Polar Bear" or not autoquest.polarbear) and (npc ~= "Stick Bug" or not autoquest.stickbug) and (not string.find(npc, "Gummy Bear") or not autoquest.gummybear) and (not string.find(npc, "Bee Bear") or not autoquest.beebear)) then
 								local progress = secureCall(gameApi.Quests.Progress, nil, quest.Name, questCache)
 
 								if not (not progress or type(progress) ~= "table") then
 									for k, taskProgress in pairs(progress) do
 										if taskProgress[1] < 1 then
-											local questTask = quest.Tasks[k]
+											local questTask = state.kcTask(quest, k, questCache)
 											local entry = {}
 
 											if not (questTask.Type ~= "Collect Tokens" or not string.find(questTask.Tag, "Planter")) then
@@ -59852,13 +59907,13 @@ end
 							if not (not quest or not (not quest.Hidden and not ((not autoquest.xmas or quest.Theme ~= "Xmas") and quest.Theme == "Xmas"))) then
 								local npc = quest.NPC
 
-								if not (not npc or (npc ~= "Black Bear" or not (not quest.Repeatable and autoquest.blackbear)) and (npc ~= "Mother Bear" or not autoquest.motherbear) and (npc ~= "Panda Bear" or not autoquest.pandabear) and (npc ~= "Science Bear" or not autoquest.sciencebear) and (npc ~= "Dapper Bear" or not autoquest.dapperbear) and (npc ~= "Onett" or not autoquest.onett) and (npc ~= "Spirit Bear" or not autoquest.spiritbear) and (npc ~= "Black Bear" or not quest.Repeatable or not autoquest.blackbear2) and (npc ~= "Brown Bear" or not autoquest.brownbear) and (npc ~= "Bucko Bee" or not autoquest.buckobee) and (npc ~= "Riley Bee" or not autoquest.rileybee) and (npc ~= "Honey Bee" or not autoquest.honeybee) and (npc ~= "Polar Bear" or not autoquest.polarbear) and (npc ~= "Stick Bug" or not autoquest.stickbug) and (not string.find(npc, "Gummy Bear") or not autoquest.gummybear) and (not string.find(npc, "Bee Bear") or not autoquest.beebear)) then
+								if npc and quest.Theme == "Xmas" and state.beesmas or not (not npc or (npc ~= "Black Bear" or not (not quest.Repeatable and autoquest.blackbear)) and (npc ~= "Mother Bear" or not autoquest.motherbear) and (npc ~= "Panda Bear" or not autoquest.pandabear) and (npc ~= "Science Bear" or not autoquest.sciencebear) and (npc ~= "Dapper Bear" or not autoquest.dapperbear) and (npc ~= "Onett" or not autoquest.onett) and (npc ~= "Spirit Bear" or not autoquest.spiritbear) and (npc ~= "Black Bear" or not quest.Repeatable or not autoquest.blackbear2) and (npc ~= "Brown Bear" or not autoquest.brownbear) and (npc ~= "Bucko Bee" or not autoquest.buckobee) and (npc ~= "Riley Bee" or not autoquest.rileybee) and (npc ~= "Honey Bee" or not autoquest.honeybee) and (npc ~= "Polar Bear" or not autoquest.polarbear) and (npc ~= "Stick Bug" or not autoquest.stickbug) and (not string.find(npc, "Gummy Bear") or not autoquest.gummybear) and (not string.find(npc, "Bee Bear") or not autoquest.beebear)) then
 									local progress = secureCall(gameApi.Quests.Progress, nil, quest.Name, questCache)
 
 									if not (not progress or type(progress) ~= "table") then
 										for k, taskProgress in pairs(progress) do
 											if taskProgress[1] < 1 then
-												local questTask = quest.Tasks[k]
+												local questTask = state.kcTask(quest, k, questCache)
 												local entry = {}
 
 												if not (questTask.Type ~= "Collect Tokens" or not string.find(questTask.Tag, "Planter")) then
@@ -61320,7 +61375,27 @@ end
 			return cfg and cfg.progression and cfg.progression.autoplaybook and cfg.progression.targetbuild == "Blue" and cfg.progression.pbtoys
 		end
 
+		local kcXmasToys = {}
+		for _, toyName in ipairs({ "Beesmas Feast", "Honeyday Candles", "Gingerbread House", "Onett's Lid Art", "Samovar", "Stockings", "Snow Machine", "Gummy Beacon", "Winter Memory Match", "Snowbear", "Robo Party Cake" }) do kcXmasToys[toyName] = true end
+		state.kcXmasLocked = {}
+		-- KIT_CET b130: máy Beesmas mở dần theo nhiệm vụ; chưa mở thì 5 phút sau hỏi lại chứ không tắt công tắc
+		toyUse.KcLocked = function(toySelf, toyName, text)
+			if not kcXmasToys[toyName] then return false end
+			state.kcXmasLocked[toyName] = tostring(text)
+			toySelf.time[toyName] = os.clock()
+			if getTimer(toyName) then setTimer(toyName, nil) end
+			return true
+		end
+
 		toyUse.Do = function(toySelf, name, v141)
+			if kcXmasToys[name] then
+				if not workspace.Toys:FindFirstChild(name) then
+					toySelf.time[name] = os.clock()
+					return
+				end
+				local kcOld = getTimer(name)
+				if kcOld and os.time() - kcOld > 86400 then setTimer(name, nil) end -- hẹn giờ còn sót từ mùa trước
+			end
 			local toyObject, position2, toyText, toyColor, text2, matchedKey, timeText, timeDigits, hours, minutes, strippedText, colonCount, seconds, now, ok2, ok3, activateButton, text, v155, v156, v157, v158, v159, v160, v161, v162, v163, now2, v164, now3, options, now4, v166, v167, v168, minigameLayer, now5, GuiGrid, v169, now6, now7, ok4, result, now8, ok5, result2
 
 			if name == "Ant Pass Dispenser" or name == "Robo Pass Dispenser" then
@@ -61390,6 +61465,7 @@ end
 						end
 						matchedKey = findMatch(toySelf.messages, text2, true)
 						if matchedKey then
+							if toySelf:KcLocked(name, text2) then return end
 							if isPlaybookToysManaged() then
 								setTimer(name, os.time() + 120)
 								return
@@ -61400,6 +61476,7 @@ end
 						timeText = string.match(text2, "%(([^)]+)%)")
 						if not timeText then
 							logger.warn(text2, toyColor)
+							toySelf:KcLocked(name, text2)
 							return
 						end
 						timeDigits = string.gsub(timeText, "s", "")
@@ -61541,6 +61618,7 @@ end
 						v155 = findMatch(toySelf.messages, text, true)
 
 						if v155 then
+							if toySelf:KcLocked(name, text) then return end
 							if isPlaybookToysManaged() then
 								setTimer(name, os.time() + 120)
 								return
@@ -61554,6 +61632,7 @@ end
 						v157 = string.match(v156, "%(([^)]+)%)")
 						if not v157 then
 							logger.warn(v156, color)
+							toySelf:KcLocked(name, v156)
 							return
 						end
 						v158 = string.gsub(v157, "s", "")
@@ -61841,6 +61920,7 @@ end
 							end
 							matchedKey = findMatch(toySelf.messages, text2, true)
 							if matchedKey then
+								if toySelf:KcLocked(name, text2) then return end
 								if isPlaybookToysManaged() then
 									setTimer(name, os.time() + 120)
 									return
@@ -61851,6 +61931,7 @@ end
 							timeText = string.match(text2, "%(([^)]+)%)")
 							if not timeText then
 								logger.warn(text2, toyColor)
+								toySelf:KcLocked(name, text2)
 								return
 							end
 							timeDigits = string.gsub(timeText, "s", "")
@@ -61985,6 +62066,7 @@ end
 							v155 = findMatch(toySelf.messages, text, true)
 
 							if v155 then
+								if toySelf:KcLocked(name, text) then return end
 								if isPlaybookToysManaged() then
 									setTimer(name, os.time() + 120)
 									return
@@ -61998,6 +62080,7 @@ end
 							v157 = string.match(v156, "%(([^)]+)%)")
 							if not v157 then
 								logger.warn(v156, color)
+								toySelf:KcLocked(name, v156)
 								return
 							end
 							v158 = string.gsub(v157, "s", "")
@@ -66869,6 +66952,8 @@ do
 				"Red Flowers",
 				"White Flowers",
 			},
+			xmasnpcs = { "Bee Bear", "Mother Bear", "Black Bear", "Brown Bear", "Panda Bear", "Polar Bear", "Science Bear", "Dapper Bear", "Riley Bee", "Bucko Bee", "Onett", "Spirit Bear", "Honey Bee" },
+			claimwait = {},
 			petaltypes = {
 				"Red Bloom",
 				"Blue Bloom",
@@ -67162,6 +67247,8 @@ do
 			local v134 = 0
 			local dialog = gameGui.Dialog
 			local OnettWithStickers, imageLabel
+			if questData.claimwait[label] and os.clock() < questData.claimwait[label] then return end
+			if label ~= "Onett" and not workspace.NPCs:FindFirstChild(label) then return end
 
 			if label ~= "Onett" then
 				OnettWithStickers = workspace.NPCs[label]
@@ -67213,6 +67300,10 @@ do
 				questData.data = nil
 				questData.data2 = nil
 				questData.time = nil
+				if v134 >= 3 and imageLabel.ImageTransparency == 0 then
+					questData.claimwait[label] = os.clock() + 90
+					logger.log("Auto Quest:", label, "vẫn còn dấu chấm than, 90 giây nữa thử lại")
+				end
 
 				if v134 > 1 and (not cfg.webhook.enabled or not cfg.webhook.questdone2 or cfg.webhook.url == "") then
 					local stats = discord.stats
@@ -67454,7 +67545,7 @@ do
 		local tasks = {}
 		local allDone = true
 		for k, p in pairs(progress) do
-			local td = def.Tasks and def.Tasks[k]
+			local td = type(def.Tasks) == "table" and def.Tasks[k]
 			if td then
 				local desc = td.Description
 				if type(desc) ~= "string" then
@@ -69364,8 +69455,15 @@ do
 				return
 			end
 
-			if not popStarAura and cfg.autoquest.claim2 and not (state.roboRepair and state.roboRepair:IsActive()) then
-				for k in pairs(cfg.autoquest.claim2) do
+			local kcClaims = cfg.autoquest.claim2
+			if state.beesmas and cfg.beesmas.kitcetquests then -- KIT_CET b130: đi nhận / trả nhiệm vụ Beesmas ở mọi NPC đủ ong
+				local all = {}
+				for k, v in pairs(type(kcClaims) == "table" and kcClaims or {}) do all[k] = v end
+				for _, k in ipairs(questData.xmasnpcs) do all[k] = true end
+				kcClaims = all
+			end
+			if not popStarAura and kcClaims and not (state.roboRepair and state.roboRepair:IsActive()) then
+				for k in pairs(kcClaims) do
 					if k ~= "Bee Bear" then
 						if k == "Brown Bear" or k == "Black Bear" or k == "Mother Bear" or not ((k ~= "Spirit Bear" or state.bees ~= 35) and (k ~= "Onett" or not (state.bees >= 30)) and not ((k == "Polar Bear" or k == "Honey Bee") and state.bees >= 15 or not ((k ~= "Dapper Bear" or not (not not (state.bees >= 10) and state.dapper)) and (k ~= "Riley Bee" or not (not not (state.bees >= 15) and state.redhq)) and (k ~= "Bucko Bee" or not state.bluehq) and (k ~= "Science Bear" or not (state.bees >= 10)) and (k ~= "Panda Bear" or not (state.bees >= 5))))) then
 							v132(k)
@@ -69381,7 +69479,7 @@ do
 						end
 
 						if not questData.beebear then
-							cfg.autoquest.claim2[k] = nil
+							if type(cfg.autoquest.claim2) == "table" then cfg.autoquest.claim2[k] = nil end
 						else
 							v132(questData.beebear)
 						end
@@ -69414,13 +69512,13 @@ do
 								continue
 							end
 
-							if not (not npc or (npc ~= "Black Bear" or not (not v136.Repeatable and autoquest.blackbear)) and (npc ~= "Mother Bear" or not autoquest.motherbear) and (npc ~= "Panda Bear" or not autoquest.pandabear) and (npc ~= "Science Bear" or not autoquest.sciencebear) and (npc ~= "Dapper Bear" or not autoquest.dapperbear) and (npc ~= "Onett" or not autoquest.onett) and (npc ~= "Spirit Bear" or not autoquest.spiritbear) and (npc ~= "Black Bear" or not v136.Repeatable or not autoquest.blackbear2) and (npc ~= "Brown Bear" or not autoquest.brownbear) and (npc ~= "Bucko Bee" or not autoquest.buckobee) and (npc ~= "Riley Bee" or not autoquest.rileybee) and (npc ~= "Honey Bee" or not autoquest.honeybee) and (npc ~= "Polar Bear" or not autoquest.polarbear) and (npc ~= "Stick Bug" or not autoquest.stickbug) and (not string.find(npc, "Gummy Bear") or not autoquest.gummybear) and (not string.find(npc, "Bee Bear") or not autoquest.beebear)) then
+							if npc and v136.Theme == "Xmas" and state.beesmas or not (not npc or (npc ~= "Black Bear" or not (not v136.Repeatable and autoquest.blackbear)) and (npc ~= "Mother Bear" or not autoquest.motherbear) and (npc ~= "Panda Bear" or not autoquest.pandabear) and (npc ~= "Science Bear" or not autoquest.sciencebear) and (npc ~= "Dapper Bear" or not autoquest.dapperbear) and (npc ~= "Onett" or not autoquest.onett) and (npc ~= "Spirit Bear" or not autoquest.spiritbear) and (npc ~= "Black Bear" or not v136.Repeatable or not autoquest.blackbear2) and (npc ~= "Brown Bear" or not autoquest.brownbear) and (npc ~= "Bucko Bee" or not autoquest.buckobee) and (npc ~= "Riley Bee" or not autoquest.rileybee) and (npc ~= "Honey Bee" or not autoquest.honeybee) and (npc ~= "Polar Bear" or not autoquest.polarbear) and (npc ~= "Stick Bug" or not autoquest.stickbug) and (not string.find(npc, "Gummy Bear") or not autoquest.gummybear) and (not string.find(npc, "Bee Bear") or not autoquest.beebear)) then
 								local v137 = secureCall(gameApi.Quests.Progress, nil, v136.Name, v134)
 
 								if not (not v137 or type(v137) ~= "table") then
 									for k, v138 in pairs(v137) do
 										if v138[1] < 1 then
-											local v139 = v136.Tasks[k]
+											local v139 = state.kcTask(v136, k, v134)
 											local v140 = {}
 
 											if not (v139.Type ~= "Collect Pollen" or not autoquest.pollen or (bluePreSSA and (npc == "Onett" or npc == "Spirit Bear" or npc == "Science Bear" or npc == "Dapper Bear"))) then
@@ -69457,6 +69555,14 @@ do
 												end
 											else
 												v140.Type = "Items"
+											end
+
+											-- KIT_CET b130: "Collect 25 tokens in Clover Field" -> ra đúng bãi đó farm
+											if not v140.Type and v136.Theme == "Xmas" and v139.Type == "Collect Tokens" and not string.find(string.lower(v139.Tag .. " " .. v139.Description), "planter") then
+												local kcField = type(v139.Zone) == "string" and availableFields[v139.Zone] and v139.Zone or findMatch(availableFields, v139.Description, true)
+												if kcField and kcField ~= "Ant Field" and kcField ~= "Hub Field" then
+													table.insert(data, { Type = "Farm", Type2 = "Field", Field = kcField, Theme = "Xmas", Description = v139.Description, Title = v136.Name })
+												end
 											end
 
 											if v140.Type then
@@ -69506,6 +69612,13 @@ do
 														end
 													elseif not v139.Tag[4] then
 														local match = findMatch(questData.petaltypes, v140.Description)
+														if not match and v136.Theme == "Xmas" then
+															local low = string.lower(v140.Description)
+															for _, bloom in ipairs(questData.petaltypes) do
+																if string.find(low, string.lower(bloom), 1, true) then match = bloom break end
+															end
+															match = match or "White Bloom" -- không ghi màu thì hoa nào cũng được
+														end
 
 														if match then
 															v140.Color = match
@@ -70110,7 +70223,7 @@ do
 
 																								if not (not v150 or type(v150) ~= "table") then
 																									for k2, v153 in pairs(v150) do
-																										if not (v149.Tasks[k2].Type ~= "Share Jelly Beans" or not v153[2] or not v153[3]) then
+																										if not (state.kcTask(v149, k2, v148).Type ~= "Share Jelly Beans" or not v153[2] or not v153[3]) then
 																											v151 = v153[3] - v153[2]
 
 																											if v140 ~= v151 then
@@ -70342,7 +70455,7 @@ do
 
 																						if not (not v150 or type(v150) ~= "table") then
 																							for k2, v153 in pairs(v150) do
-																								if not (v149.Tasks[k2].Type ~= "Share Jelly Beans" or not v153[2] or not v153[3]) then
+																								if not (state.kcTask(v149, k2, v148).Type ~= "Share Jelly Beans" or not v153[2] or not v153[3]) then
 																									v151 = v153[3] - v153[2]
 
 																									if v140 ~= v151 then
@@ -70564,7 +70677,7 @@ do
 
 																					if not (not v150 or type(v150) ~= "table") then
 																						for k2, taskProgress in pairs(v150) do
-																							if not (v149.Tasks[k2].Type ~= "Share Jelly Beans" or not taskProgress[2] or not taskProgress[3]) then
+																							if not (state.kcTask(v149, k2, v148).Type ~= "Share Jelly Beans" or not taskProgress[2] or not taskProgress[3]) then
 																								v151 = taskProgress[3] - taskProgress[2]
 
 																								if v140 ~= v151 then
@@ -70817,7 +70930,7 @@ do
 							end
 
 							if not fieldName then
-
+								continue
 							end
 							local v137 = "(" .. v134.Title .. ")"
 							questData:Status("Auto Quest: Collecting", string.lower(v134.Color) .. " petals in", fieldName, v137)
@@ -85532,9 +85645,86 @@ Are you sure you want to enable it?]])
 					controls["Beesmas Quests"] = state.kitcetBeesmasFolder("Nhiệm vụ Beesmas").AddSwitch("Auto Nhiệm vụ Beesmas", function(n)
 						applyBeesmasQuests(n)
 						if n then
-							pcall(ui.Notify, "Nhiệm vụ Beesmas", state.beesmas and "Đã bật: Honey Bee, Bee Bear, Gummy Bear, Xmas Quests.\nTự nhận + tự làm nhiệm vụ." or "Đã bật Honey Bee.\nBee Bear / Xmas sẽ có khi Beesmas mở.")
+							pcall(ui.Notify, "Nhiệm vụ Beesmas", state.beesmas and "Đã bật. Tự nhận, tự trả và tự làm phần farm của\nnhiệm vụ Beesmas ở mọi NPC đủ ong." or "Đã bật Honey Bee.\nBee Bear / Xmas sẽ có khi Beesmas mở.")
 						end
-					end, "beesmas", "kitcetquests", { Tooltip = "Tự nhận và làm nhiệm vụ Honey Bee (ưu tiên),\nBee Bear, Gummy Bear và Xmas Quests.\nTự bật Auto Quest + Autofarm.\nTắt sẽ tắt các nhiệm vụ trên (không tắt Autofarm)." })
+					end, "beesmas", "kitcetquests", { Tooltip = "Tự đi nhận, trả và làm nhiệm vụ Beesmas\ncủa Bee Bear và các NPC đủ số ong.\nTự bật Auto Quest + Autofarm.\nKhông tự đưa sticker, không tự ghép combo ong.\nTắt sẽ tắt các nhiệm vụ trên (không tắt Autofarm)." })
+
+					if state.beesmas then
+						-- ===== KIT_CET b130: bật / tắt hết máy =====
+						local machines = state.kitcetBeesmasFolder("Máy & Đồ Beesmas")
+						local names = { "Auto Beesmas Feast", "Auto Candles", "Auto Gingerbread House", "Auto Onett's Lid Art", "Auto Samovar", "Auto Stockings", "Auto Snow Machine" }
+						local function setAll(on)
+							for _, name in ipairs(names) do
+								if controls[name] then pcall(controls[name].Set, on) end
+							end
+							if on and controls["Auto Toys"] and not cfg.toys.enabled then pcall(controls["Auto Toys"].Set, true) end
+							table.clear(toyUse.time)
+							pcall(ui.Notify, "Máy Beesmas", on and "Đã bật hết. Máy nào chưa mở khóa thì 5 phút xem lại 1 lần,\nlàm xong nhiệm vụ mở máy là tự lấy đồ." or "Đã tắt hết máy Beesmas.")
+						end
+						machines.AddButton("Bật hết máy", function() setAll(true) end, 110)
+						machines.AddButton("Tắt hết máy", function() setAll(false) end, 110)
+
+						-- ===== KIT_CET b130: bảng tiến độ =====
+						local board = state.kitcetBeesmasFolder("Tiến độ Beesmas")
+						local boardLabel = board.AddLabel("Đang đọc nhiệm vụ...")
+						local MANUAL = { "combo", "sticker", "anomal", "sunflower beam", "bramble", "rosebud", "bamboo shoot", "beequip", "wax", "mutation", "give ", "upgrade", "star jelly", "deliver" }
+						state.kcXmasBoard = function()
+							local lines, quests, manual = {}, 0, 0
+							local data = gameApi:Cache()
+							for _, active in ipairs(data and data.Quests and data.Quests.Active or {}) do
+								local quest = secureCall(gameApi.Quests.Get, nil, active.Name)
+								if quest and quest.Theme == "Xmas" and not quest.Hidden then
+									local progress = secureCall(gameApi.Quests.Progress, nil, quest.Name, data)
+									if type(progress) == "table" then
+										quests += 1
+										local total, done, left = 0, 0, {}
+										for index, part in pairs(progress) do
+											local value = type(part) == "table" and tonumber(part[1]) or 0
+											total += 1
+											if value >= 1 then
+												done += 1
+											else
+												local text = state.kcTask(quest, index, data).Description
+												if text == "" then text = "Việc mới, chưa đọc được tên" end
+												local low, mine = string.lower(text), false
+												for _, word in ipairs(MANUAL) do
+													if string.find(low, word, 1, true) then mine = true break end
+												end
+												if mine then manual += 1 end
+												table.insert(left, { value, "   " .. math.floor(math.max(value, 0) * 100) .. "%  " .. text .. (mine and "  (bạn làm)" or "") })
+											end
+										end
+										table.sort(left, function(a, b) return a[1] > b[1] end)
+										table.insert(lines, (string.gsub(tostring(quest.NPC or "?"), "%s*%d+$", "")) .. ": xong " .. done .. "/" .. total .. " việc" .. (done == total and ", đi trả được rồi" or ""))
+										for i = 1, math.min(#left, 4) do table.insert(lines, left[i][2]) end
+										if #left > 4 then table.insert(lines, "   và " .. (#left - 4) .. " việc nữa") end
+									end
+								end
+							end
+							if quests == 0 then return "Chưa nhận nhiệm vụ Beesmas nào.\nBật Auto Nhiệm vụ Beesmas để script tự đi nhận." end
+							if manual > 0 then table.insert(lines, "Việc ghi (bạn làm) script chưa tự làm được: ghép combo ong, minigame ở bãi, đưa sticker.") end
+							return table.concat(lines, "\n")
+						end
+						task.spawn(function()
+							while cfg and state and boardLabel.Parent do
+								if boardLabel.Visible then
+									local ok, text = pcall(state.kcXmasBoard)
+									text = ok and text or "Chưa đọc được nhiệm vụ, sẽ thử lại."
+									if boardLabel.Text ~= text then
+										boardLabel.Text = text
+										task.wait(0.1)
+										pcall(function() -- khung đo theo Size, nên ghi chiều cao thật của chữ vào Size
+											local _, rows = string.gsub(text, "\n", "")
+											local height = math.max(math.ceil(boardLabel.TextBounds.Y), (rows + 1) * 15, 17)
+											boardLabel.Size = UDim2.new(1, -6, 0, height)
+											board.Refresh()
+										end)
+									end
+								end
+								task.wait(5)
+							end
+						end)
+					end
 				end local kcOk, kcErr = pcall(kitcetBeesmasInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetBeesmasInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 
 				do local function kitcetPresetInit()
