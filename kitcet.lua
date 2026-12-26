@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween) và chỉnh tốc độ đi; đổi thành false là có lại như cũ
-_G.KitcetBuild = "b130" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b131" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -918,7 +918,7 @@ local cfg = {
 		enabled = false,
 		circle = true,
 		totem = true,
-		loot = false,
+		loot = true,
 		spawn = false,
 		tickets = false,
 		maintain = false,
@@ -1608,7 +1608,7 @@ function configStore:Ground(c) -- KIT_CET b129: đưa mọi mục Tween / tốc 
 		detected={fastshowertween=false,fastcoconuttween=false,fastraretween=false,background=false},
 		misc={kcrobotween=false},ant={hover=false},
 		combat={crabmethod="Walk",commandomethod="Walk",demonmask=false,killcommando=false,commandohelp=false},
-		stickbug={enabled=false},autoquest={stickbug=false},toys={hiddenstickers=false},
+		autoquest={stickbug=false},toys={hiddenstickers=false},
 	}) do
 		if type(c[group])=="table" then
 			for key,value in pairs(keys) do
@@ -10135,6 +10135,7 @@ end))
 		local L = n.Name
 
 		if L == "WarningDisk" then
+			if cfg.stickbug.enabled and state.kcStickDisks then state.kcStickDisks[n] = os.clock() end
 			if cfg.autofarm.farmmeteorshowers and RunService.Heartbeat:Wait() and n.BrickColor.Name == "Royal purple" then
 				tracked.meteors[n] = true
 			end
@@ -64158,11 +64159,13 @@ local function destroyTotems()
 		if Part then
 			local field = getFieldAt(Part.Position)
 
-			if field then
+			if field and (not _G.KitcetNoFly or availableFields[field.Name]) then
 				setField(field.Name)
 				local now = os.clock()
+				if state.kcStickStatus then state.kcStickStatus("Phá totem ở " .. field.Name) end
 
 				while not (not Part.Parent or not Part.Parent.Parent or not (os.clock() - now < 180)) do
+					if _G.KitcetNoFly and state.kcStickActive and not state.kcStickActive() then break end
 					if not RunService.Heartbeat:Wait() then
 						break
 					end
@@ -64213,8 +64216,186 @@ local autofarmLoop
 do
 	local stickBugChallenge
 
+	-- ===== KIT_CET b131: đánh Stick Bug kiểu đi bộ (không bay, không kéo nhân vật) =====
+	state.kcStickDisks = {}
+	state.kcStickStatus = function(text)
+		if state.kcStickText ~= text then
+			state.kcStickText = text
+			logger.log("Stick Bug:", text)
+			if state.kcStickLabel then pcall(function() state.kcStickLabel.Text = text end) end
+		end
+	end
+	state.kcStickActive = function()
+		local info = localPlayer.PlayerGui.ScreenGui.ChallengeInfo.SBChallengeInfo
+		return info.Visible and info.Position.X.Scale < 0.9 and not state.stop
+			and (cfg.stickbug.enabled or (state.roboRepair and state.roboRepair.forceStickBug)) and true or false
+	end
+	-- Chọn chỗ đứng: xa Stick Bug vừa đủ cho ong đánh, tránh stick nymph, tránh vòng đỏ, không ra khỏi bãi
+	state.kcStickSpot = function(root, boss, nymphs, hazards, center, half, want)
+		local function flat(ax, az, b) local x, z = ax - b.X, az - b.Z return math.sqrt(x * x + z * z) end
+		local function cost(x, z)
+			local total = 0
+			if boss then
+				local d = flat(x, z, boss)
+				if d < want then total += (want - d) ^ 2 * 1.5 elseif d > want + 6 then total += (d - want - 6) * 4 end
+			end
+			for _, p in ipairs(nymphs) do
+				local d = flat(x, z, p)
+				if d < 16 then total += (16 - d) ^ 2 end
+			end
+			for _, h in ipairs(hazards) do
+				local d = flat(x, z, h[1])
+				if d < h[2] + 3 then total += 400 + (h[2] + 3 - d) * 20 end
+			end
+			return total
+		end
+		local bestX, bestZ, bestCost = nil, nil, math.huge
+		for _, reach in ipairs({ 0, 8, 16, 26 }) do
+			for i = 1, reach == 0 and 1 or 16 do
+				local angle = i / 16 * math.pi * 2
+				local x = math.clamp(root.X + math.cos(angle) * reach, center.X - half.X, center.X + half.X)
+				local z = math.clamp(root.Z + math.sin(angle) * reach, center.Z - half.Z, center.Z + half.Z)
+				local total = cost(x, z) + 0.5 * cost((x + root.X) / 2, (z + root.Z) / 2) + reach * 0.4
+				if total < bestCost then bestX, bestZ, bestCost = x, z, total end
+			end
+		end
+		return Vector3.new(bestX, root.Y, bestZ), bestCost
+	end
+
+	local function kcStickMobs(fieldName)
+		local boss, nymphs = nil, {}
+		for mob in pairs(tracked.stickbug) do
+			local part = mob.Parent and mob:FindFirstChild("HumanoidRootPart")
+			if part and part.Position.Y < 300 then
+				local field = getFieldAt(part.Position)
+				if field and field.Name == fieldName then
+					if string.find(mob.Name, "Stick Bug", 1, true) then boss = part else table.insert(nymphs, part.Position) end
+				end
+			end
+		end
+		return boss, nymphs
+	end
+
+	local function kcStickWalk(info)
+		local label, lastBoss = nil, nil
+		local startedAt, low = os.clock(), false
+		while state.kcStickActive() and os.clock() - startedAt < 660 do
+			RunService.Heartbeat:Wait()
+			local target = findMatch(availableFields, info.TargetValue.Text, true)
+			if label and target ~= label then
+				-- Stick Bug vừa thua và chạy sang bãi khác: nhặt đồ rơi rồi mới đi theo
+				if cfg.stickbug.loot then
+					state.kcStickStatus("Nhặt đồ ở " .. label)
+					local untilAt, loot = os.clock() + 10, { loot = true, loot2 = true }
+					task.wait(0.5)
+					while os.clock() < untilAt and state.kcStickActive() and getHumanoid().Health > 0 and pickTarget(loot) do
+						pcall(farmStep, loot)
+						RunService.Heartbeat:Wait()
+					end
+				end
+				lastBoss = nil
+			end
+			label = target
+			if not label then
+				state.kcStickStatus("Stick Bug ở bãi chưa mở hoặc đang chạy, chờ")
+				return
+			end
+
+			if cfg.stickbug.totem and next(tracked.totems) then
+				destroyTotems()
+			end
+
+			setField(label)
+			reportStatus(3)
+			if getFieldAt(getRootPart().Position) ~= currentField then
+				state.kcStickStatus("Đi bộ tới " .. label)
+				goToField()
+			end
+
+			local boss, nymphs = kcStickMobs(label)
+			if boss then lastBoss = boss.Position end
+			-- Lúc Stick Bug trốn: có thanh phấn trên hoa, phải farm đúng chỗ đó
+			local bar, barAt = nil, nil
+			for part in pairs(tracked.stickbugtext) do
+				if part.Parent then
+					local field = getFieldAt(part.Position)
+					local far = lastBoss and (part.Position - lastBoss).Magnitude or 0
+					if field and field.Name == label and (not barAt or far < barAt) then bar, barAt = part, far end
+				end
+			end
+
+			if boss and not (bar and (bar.Position - boss.Position).Magnitude < 15) or not bar and #nymphs > 0 then
+				local humanoid = getHumanoid()
+				local health = humanoid.Health / math.max(humanoid.MaxHealth, 1)
+				if health <= 0 then return end
+				if health < 0.35 then low = true elseif health > 0.7 then low = false end
+				state.kcStickStatus((low and "Máu thấp, đứng xa ở " or "Đang đánh ở ") .. label)
+
+				local hazards = {}
+				for disk, seenAt in pairs(state.kcStickDisks) do
+					if not disk.Parent or os.clock() - seenAt > 12 then
+						state.kcStickDisks[disk] = nil
+					elseif disk.Size.X >= 10 and disk.BrickColor.Name ~= "Royal purple" and not tracked.coconuts[disk] and not tracked.combococonuts[disk] then
+						table.insert(hazards, { disk.Position, disk.Size.X / 2 })
+					end
+				end
+				for part, radius in pairs(tracked.avoid) do
+					if part.Parent and radius <= 100 then table.insert(hazards, { part.Position, radius }) end
+				end
+				if label == "Mountain Top Field" and tracked.mondo then
+					local mondo = tracked.mondo:FindFirstChild("HumanoidRootPart")
+					if mondo then table.insert(hazards, { mondo.Position, 40 }) end
+				end
+
+				local root = getRootPart().Position
+				local half = Vector3.new(math.max(vector.X / 2 - 4, 4), 0, math.max(vector.Z / 2 - 4, 4))
+				local spot = state.kcStickSpot(root, boss and boss.Position, nymphs, hazards, position, half, low and 42 or 28)
+				if (spot - root).Magnitude > 2 then humanoid:MoveTo(spot) end
+
+				local stingers = cfg.combat.stingers and cfg.combat.wlstingers and cfg.combat.wlstingers["Stick Bug"]
+				local starsaw = cfg.combat.starsaw and cfg.combat.wlstarsaw and cfg.combat.wlstarsaw["Stick Bug"]
+				if stingers or starsaw then
+					useItems({ Skip = true, Stingers = stingers, Starsaw = starsaw })
+				end
+				task.wait(0.12)
+			else
+				state.kcStickStatus(bar and ("Stick Bug trốn, farm hoa ở " .. label) or ("Chờ Stick Bug ở " .. label))
+				if (cfg.convert.convertHoney or cfg.convert.convertHiveBalloon) and bar and shouldConvert() then
+					convertHoney()
+				else
+					if cfg.autofarm.autosprinkler and farmState.field ~= label then farmState:Handle() end
+					local avoid = {}
+					for part, radius in pairs(tracked.avoid) do avoid[part] = radius end
+					for _, at in ipairs(nymphs) do avoid[at] = 12 end
+					if label == "Mountain Top Field" and tracked.mondo then
+						local mondo = tracked.mondo:FindFirstChild("HumanoidRootPart")
+						if mondo then avoid[mondo.Position] = 40 end
+					end
+					farmStep({ skipoverlap = true, avoid = avoid, origin = bar and bar.Position or nil, range = bar and 20 or nil })
+				end
+			end
+		end
+		stopMovement()
+		state.kcStickStatus("Hết trận")
+	end
+
 	stickBugChallenge = function()
 		local sbChallengeInfo = localPlayer.PlayerGui.ScreenGui.ChallengeInfo.SBChallengeInfo
+		if _G.KitcetNoFly or cfg.vars.movement ~= "Tween" then
+			if state.kcStickActive() then
+				kcStickWalk(sbChallengeInfo)
+			elseif not state.kcStickCheck or os.clock() > state.kcStickCheck then
+				-- NPC Stick Bug ở trên nấm cao, đi bộ không lên được: chỉ nhắc khi có lượt miễn phí
+				state.kcStickCheck = os.clock() + 60
+				state.kcStickStatus("Chưa có trận, đang chờ")
+				local freeAt = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
+				if type(freeAt) == "number" and workspace:GetServerTimeNow() - freeAt >= 129600 and cfg.stickbug.enabled then
+					state.kcStickCheck = os.clock() + 1800
+					pcall(ui.Notify, "Stick Bug", "Bạn có lượt đánh miễn phí. Lên nấm cao nói chuyện\nvới Stick Bug để mở trận, script sẽ tự đánh.")
+				end
+			end
+			return
+		end
 
 		if not sbChallengeInfo.Visible or not (sbChallengeInfo.Position.X.Scale < 0.9) then
 			if cfg.stickbug.spawn or (state.roboRepair and state.roboRepair.forceStickBug) then
@@ -65626,7 +65807,7 @@ do
 			local combat = cfg.combat
 			local bees = state.bees
 
-			if not (not cfg.stickbug.enabled or cfg.vars.movement ~= "Tween") and not (state.roboRepair and state.roboRepair:IsActive()) then
+			if cfg.stickbug.enabled and not (state.roboRepair and state.roboRepair:IsActive()) then
 				stickBugChallenge()
 			end
 
@@ -68615,7 +68796,7 @@ do
 				self:Status("Cần Ant Pass hoặc 10 Ticket cho Ant Challenge")
 			end
 		end
-		if self.forceStickBug and self:StickBugReady() then
+		if self.forceStickBug and (_G.KitcetNoFly and state.kcStickActive() or not _G.KitcetNoFly and self:StickBugReady()) then
 			self:Status("Làm Stick Bug Challenge (Bronze Amulet)")
 			stickBugChallenge()
 			return true
@@ -77092,9 +77273,10 @@ do
    end
    local endgameCombat = hasSSA and beeCount >= 50 and allLv15
    syncSwitch("Train Stump Snail", endgameCombat, cfg.combat, "snail")
-   endgameCombat = endgameCombat and not _G.KitcetNoFly -- Stick Bug cần Tween
-   syncSwitch("Auto Stick Bug", endgameCombat, cfg.autoquest, "stickbug")
-   if cfg.stickbug.enabled ~= endgameCombat then cfg.stickbug.enabled = endgameCombat saveConfig() end
+   if not _G.KitcetNoFly then -- KIT_CET b131: bản đi bộ thì công tắc Stick Bug là của người dùng, Progression không đụng vào
+    syncSwitch("Auto Stick Bug", endgameCombat, cfg.autoquest, "stickbug")
+    if cfg.stickbug.enabled ~= endgameCombat then cfg.stickbug.enabled = endgameCombat saveConfig() end
+   end
   end
 
   -- 4. Toys & Boosters
@@ -79704,14 +79886,20 @@ which bees and get all 3 targets if
 				snailFolder.AddSwitch("Auto Keep Old", nil, "amulet", "snail2")
 				snailFolder.AddAmuletModal("Shell Amulet", "snail")
 				local stickBugFolder = combat.AddFolder("Stick Bug Challenge", true)
-				controls["Auto Stick Bug"] = stickBugFolder.AddSwitch("Auto Stick Bug", nil, "stickbug", "enabled", { Tween = true })
-				stickBugFolder.AddSwitch("Tween In Circle", nil, "stickbug", "circle", { Tooltip = "This is to avoid sticknymphs launching\nup and killing you" })
+				controls["Auto Stick Bug"] = stickBugFolder.AddSwitch("Auto Stick Bug", nil, "stickbug", "enabled", _G.KitcetNoFly and { Tooltip = "Đi bộ dưới đất, không bay.\nĐứng xa cho ong đánh, tự né vòng đỏ và stick nymph.\nBạn tự mở trận, script tự vào đánh." } or { Tween = true })
+				if _G.KitcetNoFly then
+					stickBugFolder.AddLabel("Bạn (hoặc người khác) mở trận, script tự đi bộ tới đánh. Cần bật Autofarm.")
+					state.kcStickLabel = stickBugFolder.AddLabel("Chưa có trận, đang chờ")
+				end
+				local circleSwitch = stickBugFolder.AddSwitch("Tween In Circle", nil, "stickbug", "circle", { Tooltip = "This is to avoid sticknymphs launching\nup and killing you" })
 				stickBugFolder.AddSwitch("Destroy Totems", nil, "stickbug", "totem")
 				stickBugFolder.AddSwitch("Collect Loot", nil, "stickbug", "loot")
-				if _G.KitcetNoFly then stickBugFolder.SetVisible(false) end
-				stickBugFolder.AddSwitch("Auto Spawn", nil, "stickbug", "spawn")
-				stickBugFolder.AddSwitch("Use Tickets", nil, "stickbug", "tickets")
-				stickBugFolder.AddSwitch("Maintain Nymph Blessing", nil, "stickbug", "maintain")
+				local spawnSwitch = stickBugFolder.AddSwitch("Auto Spawn", nil, "stickbug", "spawn")
+				local ticketSwitch = stickBugFolder.AddSwitch("Use Tickets", nil, "stickbug", "tickets")
+				local maintainSwitch = stickBugFolder.AddSwitch("Maintain Nymph Blessing", nil, "stickbug", "maintain")
+				if _G.KitcetNoFly then
+					for _, item in ipairs({ circleSwitch, spawnSwitch, ticketSwitch, maintainSwitch }) do item.SetVisible(false) end
+				end
 				stickBugFolder.AddSwitch("Auto Stick Bug Amulet", nil, "amulet", "sb")
 				stickBugFolder.AddSwitch("Auto Keep Old", nil, "amulet", "sb2")
 				stickBugFolder.AddAmuletModal("Stick Bug Amulet", "sb")
