@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
-_G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween) và chỉnh tốc độ đi; đổi thành false là có lại như cũ
-_G.KitcetBuild = "b133" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
+_G.KitcetBuild = "b134" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -591,6 +591,8 @@ local cfg = {
 	},
 	hive = {
 		bee = false,
+		kccombo = false,
+		kcmade = false,
 		mutas3 = false,
 		feedtype = "Bitterberry",
 		neonberry = false,
@@ -1602,10 +1604,12 @@ function configStore:Clone(value)
 	local result={};for key,item in pairs(value) do result[key]=self:Clone(item) end
 	return result
 end
-function configStore:Ground(c) -- KIT_CET b129: đưa mọi mục Tween / tốc độ đi trong config về tắt
-	if not _G.KitcetNoFly or type(c)~="table" then return end
+function configStore:Ground(c) -- KIT_CET b129: đưa mọi mục Tween trong config về tắt, tốc độ chạy tối đa 45
+	if type(c)~="table" then return end
+	if type(c.vars)=="table" and c.vars.walkspeed~=nil then c.vars.walkspeed=math.clamp(tonumber(c.vars.walkspeed) or 45,30,45) end
+	if not _G.KitcetNoFly then return end
 	for group,keys in pairs({
-		vars={movement="Walk",walkspeedenabled=false,walkdynamic=false},
+		vars={movement="Walk"},
 		detected={fastshowertween=false,fastcoconuttween=false,fastraretween=false,background=false},
 		misc={kcrobotween=false},ant={hover=false},
 		combat={crabmethod="Walk",commandomethod="Walk",demonmask=false,killcommando=false,commandohelp=false},
@@ -58673,6 +58677,26 @@ do
 	end
 end
 
+		-- b134: chỉ gắn 1 lần vào hàm gửi lệnh của game; webhook "Send Quest Done" và Hive Combo dùng chung
+		state.kcHookCalls = function()
+			local y = require(gameApi.Events).ClientCall
+			if isfunctionhooked(y) then return end
+			local O
+			O = hookfunction(y, function(...)
+				local H = table.pack(...)
+				local G = H[1]
+				if state and state.kcCombo and state.kcCombo.swap then pcall(state.kcCombo.swap.Hear, H) end
+				if (G == "CompleteQuest" or G == "CompleteQuestFromPool") and state and not state.disconnect and cfg.webhook.enabled and cfg.webhook.questdone2 and cfg.webhook.url ~= "" then
+					threadCount += 1
+					threads:Add(threadCount, function()
+						tokenFilter.ClientCall(G, H[2])
+					end)
+				end
+				return O(...)
+			end)
+			tokenFilter.list[y] = true
+		end
+
 		-- ===== b133: tự bắt lobs (token bị ném lên trời, phải chạm trước khi rơi xuống đất) =====
 		-- Game chưa công bố tên vật thể nên nhận ra bằng ĐƯỜNG BAY: bay lên rồi rơi theo hình vòng cung. Chỉ đi bộ tới chỗ rơi.
 		do local function kitcetLobInit()
@@ -77902,6 +77926,7 @@ end
 				farmSprouts()
 			end
 
+            if state.kcComboTick and not (state.roboRepair and state.roboRepair:IsActive()) then state.kcComboTick() end -- b134: xếp Hive Combo cho nhiệm vụ
             if state.kcEggTick then state.kcEggTick(true) end -- KIT_CET: dùng trứng nâng ong chung luồng với farm (hết giành nhau di chuyển)
             if toys.prog and not (state.roboRepair and state.roboRepair:IsActive()) and not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) then remoteData:Handle() end
 
@@ -83107,28 +83132,7 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 				webhookFolder.AddSwitch("Send Quest Done", function(n)
 					if n then
 						local n, z = pcall(function()
-							local y = require(gameApi.Events).ClientCall
-
-							if not isfunctionhooked(y) then
-								local O
-
-								O = hookfunction(y, function(...)
-									local H = { ... }
-									local G = H[1]
-
-									if (G == "CompleteQuest" or G == "CompleteQuestFromPool") and state and not state.disconnect and cfg.webhook.enabled and cfg.webhook.questdone2 and cfg.webhook.url ~= "" then
-										threadCount += 1
-
-										threads:Add(threadCount, function()
-											tokenFilter.ClientCall(G, H[2])
-										end)
-									end
-
-									return O(...)
-								end)
-
-								tokenFilter.list[y] = true
-							end
+							state.kcHookCalls()
 						end)
 
 						if not n then
@@ -83295,8 +83299,8 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 				local walkSpeedSlider = nil
 				local multiplierSlider = nil
 
-				if cfg.vars.walkspeed > 90 then
-					cfg.vars.walkspeed = 90
+				if cfg.vars.walkspeed > 45 then
+					cfg.vars.walkspeed = 45
 				end
 
 				if cfg.vars.tweenspeed > 40 then -- KIT_CET: như Atlas gốc, nhanh hơn 40 server hay kéo giật nhân vật về
@@ -83304,40 +83308,42 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 				end
 
 				local walkSpeedSwitch = Movement.AddSwitch("Enable Walk Speed", function(enabled)
-					if _G.KitcetNoFly then enabled = false end
+					-- b134: chỉ nâng khi game đang chậm hơn mức đặt, không bao giờ quá 45; tắt thì trả lại tốc độ của game
+					local speed = state.kcSpeed or {}
+					state.kcSpeed = speed
+					threads:Cancel("walkspeed")
 					if not enabled then
-						threads:Cancel("walkspeed")
-					else
-						threads:Add("walkspeed", function()
-							while task.wait(0.1) do
-								if not cfg.vars.walkdynamic then
-									local walkspeed = cfg.vars.walkspeed
-
-									if getHumanoid().WalkSpeed < walkspeed then
-										local walkspeed2 = cfg.vars.walkspeed
-										getHumanoid().WalkSpeed = walkspeed2
-										continue
-									end
-								end
-
-								if cfg.vars.walkdynamic then
-									local modifiers = gameApi:Cache({ "ModifierCaches", "Value" })
-
-									if not (not modifiers or not modifiers.PlayerMovespeed or not modifiers.PlayerMovespeed._) then
-										local walkSpeed = modifiers.PlayerMovespeed._ * cfg.vars.walkspeed2
-
-										if cfg.vars.walkspeed < walkSpeed then
-											walkSpeed = cfg.vars.walkspeed
-										end
-
-										if getHumanoid().WalkSpeed < walkSpeed then
-											getHumanoid().WalkSpeed = walkSpeed
-										end
-									end
-								end
-							end
+						pcall(function()
+							if speed.who and speed.set and speed.game and speed.who.WalkSpeed == speed.set then speed.who.WalkSpeed = speed.game end
 						end)
+						speed.set = nil
+						return
 					end
+					speed.Step = function()
+						local humanoid = getHumanoid()
+						if not humanoid or humanoid.Health <= 0 then return end
+						if speed.who ~= humanoid then speed.who, speed.game, speed.set = humanoid, nil, nil end
+						local now = humanoid.WalkSpeed
+						if now ~= speed.set then speed.game = now end -- game vừa đổi (buff, đồ mới...)
+						if speed.game <= 0 then return end -- game đang bắt đứng yên thì để yên
+						local want = tonumber(cfg.vars.walkspeed) or 45
+						if cfg.vars.walkdynamic then
+							if not speed.read or os.clock() - speed.read > 0.2 then
+								speed.read = os.clock()
+								local modifiers = gameApi:Cache({ "ModifierCaches", "Value" })
+								speed.base = modifiers and modifiers.PlayerMovespeed and modifiers.PlayerMovespeed._
+							end
+							local base = speed.base
+							if type(base) ~= "number" then return end
+							want = math.min(want, base * cfg.vars.walkspeed2)
+						end
+						want = math.max(math.min(want, 45), speed.game)
+						if now ~= want then humanoid.WalkSpeed = want end
+						speed.set = want > speed.game and want or nil
+					end
+					threads:Add("walkspeed", function()
+						while RunService.Heartbeat:Wait() do pcall(speed.Step) end
+					end)
 				end, "vars", "walkspeedenabled")
 
 				local dynamicSpeedSwitch = Movement.AddSwitch("Dynamic Walk Speed", function(n)
@@ -83348,7 +83354,7 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 					end
 				end, "vars", "walkdynamic")
 
-				walkSpeedSlider = Movement.AddSlider("Walk Speed", nil, 30, 90, "vars", "walkspeed", { Left = true })
+				walkSpeedSlider = Movement.AddSlider("Walk Speed", nil, 30, 45, "vars", "walkspeed", { Left = true })
 				multiplierSlider = Movement.AddSlider("Walk Speed Multiplier", nil, 1, 2, "vars", "walkspeed2", { Left = true, Decimal = true })
 
 				tweenSpeedSlider = Movement.AddSlider("Tween Speed", function()
@@ -83368,7 +83374,7 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 				dynamicSpeedSwitch.Set(cfg.vars.walkdynamic)
 				Movement2.Set(cfg.vars.movement)
 				if _G.KitcetNoFly then
-					for _, item in ipairs({ Movement2, walkSpeedSwitch, dynamicSpeedSwitch, walkSpeedSlider, multiplierSlider, tweenSpeedSlider }) do item.SetVisible(false) end
+					for _, item in ipairs({ Movement2, tweenSpeedSlider }) do item.SetVisible(false) end
 				end
 
 				Movement.AddButton("Copy Discord", function()
@@ -86184,7 +86190,7 @@ Are you sure you want to enable it?]])
 								end
 							end
 							if quests == 0 then return "Chưa nhận nhiệm vụ Beesmas nào.\nBật Auto Nhiệm vụ Beesmas để script tự đi nhận." end
-							if manual > 0 then table.insert(lines, "Việc ghi (bạn làm) script chưa tự làm được: ghép combo ong (xem chỗ xếp ở mục Hive Combo), minigame ở bãi, đưa sticker.") end
+							if manual > 0 then table.insert(lines, "Việc ghi (bạn làm) script chưa tự làm được: ghép combo ong (bật Auto xếp Hive Combo), minigame ở bãi, đưa sticker.") end
 							return table.concat(lines, "\n")
 						end
 						task.spawn(function()
@@ -86508,9 +86514,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						return found, used
 					end
 					-- Cách xếp ít việc nhất: ô đúng rồi thì để yên, ong có sẵn thì đổi chỗ, không có thì phải kiếm thêm
-					hc.Plan = function(grid, combo, used)
+					hc.Plan = function(grid, combo, used, guard)
 						local best
+						guard = guard or {}
 						each(grid, combo, function(spots)
+							for _, cell in ipairs(spots) do if guard[cell] then return end end
 							local taken, moves, need, score = {}, {}, 0, 0
 							local held = {} -- ong nằm ở ô nào sau từng lần đổi
 							local function at(cell) return held[cell] or cell.bee end
@@ -86523,7 +86531,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								else
 									local from
 									for _, other in ipairs(grid.list) do
-										if not taken[other] and other ~= cell and fits(want, at(other)) and (not from or (gifted(at(from)) and not gifted(at(other)) and not want.gifted) or (used[from] and not used[other])) then from = other end
+										if not taken[other] and not guard[other] and other ~= cell and fits(want, at(other)) and (not from or (gifted(at(from)) and not gifted(at(other)) and not want.gifted) or (used[from] and not used[other])) then from = other end
 									end
 									local before = at(cell)
 									taken[cell] = true
@@ -86602,8 +86610,331 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						return table.concat(lines, "\n")
 					end
 
+					-- ===== b134: tự xếp combo khi nhiệm vụ cần =====
+					-- Chưa biết lệnh đổi ô của game và không đoán: bạn tự đổi 1 cặp ong bằng Slot Swapper, script nghe lệnh đó, đối chiếu với tổ rồi mới dùng lại.
+					local SWAP_FILE = "kitcet_swap.json"
+					local swap = { calls = {}, hint = "" }
+					hc.swap = swap
+					local LAYOUTS = { { "x1", "y1", "x2", "y2" }, { "x1", "x2", "y1", "y2" }, { "y1", "x1", "y2", "x2" }, { "y1", "y2", "x1", "x2" } }
+					-- biến tham số của lệnh thành khuôn: số nào là toạ độ ô thì sẽ thay được
+					local function toNode(value, nums, depth)
+						local kind = typeof(value)
+						if kind == "number" then table.insert(nums, value) return { k = "n", v = value } end
+						if kind == "boolean" then return { k = "b", v = value } end
+						if kind == "string" then
+							local node, at = { k = "s", parts = {}, nums = {} }, 1
+							for a, digits, b in string.gmatch(value, "()(%d+)()") do
+								table.insert(node.parts, string.sub(value, at, a - 1))
+								table.insert(node.nums, tonumber(digits))
+								table.insert(nums, tonumber(digits))
+								at = b
+							end
+							table.insert(node.parts, string.sub(value, at))
+							return node
+						end
+						if kind == "Instance" then
+							local x, y = string.match(value.Name, "^C(%d+),(%d+)$")
+							if not x or not state.hive or value.Parent ~= state.hive:FindFirstChild("Cells") then error("vật thể lạ " .. value.Name) end
+							table.insert(nums, tonumber(x)) table.insert(nums, tonumber(y))
+							return { k = "i" }
+						end
+						if kind == "table" and depth < 4 then
+							local keys, node = {}, { k = "t", items = {} }
+							for key in pairs(value) do table.insert(keys, key) end
+							table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+							for _, key in ipairs(keys) do
+								if type(key) ~= "string" and type(key) ~= "number" then error("khoá lạ") end
+								table.insert(node.items, { key, toNode(value[key], nums, depth + 1) })
+							end
+							return node
+						end
+						error("kiểu lạ " .. kind)
+					end
+					local function fromNode(node, take)
+						if node.k == "n" then return take(node.v) end
+						if node.k == "b" then return node.v end
+						if node.k == "s" then
+							local out = node.parts[1]
+							for i, digits in ipairs(node.nums) do out ..= tostring(take(digits)) .. node.parts[i + 1] end
+							return out
+						end
+						if node.k == "i" then
+							local x = take(0) local y = take(0)
+							return state.hive.Cells["C" .. x .. "," .. y]
+						end
+						local out = {}
+						for _, item in ipairs(node.items) do out[item[1]] = fromNode(item[2], take) end
+						return out
+					end
+					-- mọi cách hiểu 4 số trong lệnh là (cột, hàng) của 2 ô vừa đổi
+					local function readings(nums, a, b)
+						local found = {}
+						if #nums > 10 then return found end
+						for id, layout in ipairs(LAYOUTS) do
+							for flip = 1, 2 do
+								local first, second = flip == 1 and a or b, flip == 1 and b or a
+								local want = { x1 = first.x, y1 = first.y, x2 = second.x, y2 = second.y }
+								local function walk(from, step, picks)
+									if step > 4 then found[id .. ":" .. table.concat(picks, ",")] = { layout = id, at = table.clone(picks) } return end
+									for i = from, #nums do
+										if nums[i] == want[layout[step]] then
+											picks[step] = i
+											walk(i + 1, step + 1, picks)
+											picks[step] = nil
+										end
+									end
+								end
+								walk(1, 1, {})
+							end
+						end
+						return found
+					end
+					local function sign(bee) return bee and table.concat({ tostring(bee.Type), tostring(gifted(bee))}, "/") or "" end
+					local function snapshot()
+						local out, honeycomb = {}, gameApi:Cache("Honeycomb") or {}
+						for x = 1, 5 do for y = 1, 10 do out[x * 100 + y] = sign(honeycomb["x" .. x] and honeycomb["x" .. x]["y" .. y]) end end
+						return out
+					end
+					local function changed(before, after)
+						local list = {}
+						for id, text in pairs(before) do if after[id] ~= text then table.insert(list, id) end end
+						if #list == 2 and before[list[1]] == after[list[2]] and before[list[2]] == after[list[1]] then
+							return { x = math.floor(list[1] / 100), y = list[1] % 100 }, { x = math.floor(list[2] / 100), y = list[2] % 100 }
+						end
+						return nil, nil, #list
+					end
+					swap.Load = function()
+						pcall(function()
+							if not (isfile and isfile(SWAP_FILE)) then return end
+							local data = HttpService:JSONDecode(readfile(SWAP_FILE))
+							if type(data) == "table" and type(data.event) == "string" and type(data.args) == "table" and type(data.at) == "table" and #data.at == 4 and LAYOUTS[data.layout] then swap.how = data end
+						end)
+					end
+					swap.Hear = function(call)
+						if swap.how or not cfg.hive.kccombo then return end
+						local name = call[1]
+						if type(name) ~= "string" then return end
+						local text = ""
+						for i = 2, call.n do
+							local value = call[i]
+							if type(value) == "string" then text ..= value elseif type(value) == "table" and type(value.Name) == "string" then text = value.Name end
+						end
+						if string.find(string.lower((string.gsub(text, "[%s%-]", ""))), "slotswapper", 1, true) then swap.usedItem, swap.usedName = os.clock(), text end
+						local usedNow = swap.usedItem == os.clock()
+						local nums, nodes = {}, {}
+						local ok = pcall(function() for i = 2, call.n do table.insert(nodes, toNode(call[i], nums, 0)) end end)
+						table.insert(swap.calls, { t = os.clock(), name = name, nums = nums, nodes = ok and nodes or nil, item = usedNow })
+						while #swap.calls > 25 do table.remove(swap.calls, 1) end
+					end
+					-- so tổ mỗi giây: thấy đúng 2 ong đổi chỗ thì tìm lệnh nào vừa gửi có toạ độ 2 ô đó
+					swap.Learn = function()
+						if swap.how or not cfg.hive.kccombo then swap.last = nil return end
+						local now = snapshot()
+						local last = swap.last
+						if not last then swap.last = now return end
+						local a, b, count = changed(last, now)
+						if not a then
+							if count ~= 1 then swap.last = now end -- 1 ô đổi: có thể đang cập nhật dở, chờ thêm
+							return
+						end
+						swap.last = now
+						local names, hits, hitCall = {}, nil, nil
+						for i = #swap.calls, 1, -1 do
+							local call = swap.calls[i]
+							if os.clock() - call.t < 8 then
+								table.insert(names, call.name)
+								local found = call.nodes and readings(call.nums, a, b) or {}
+								if next(found) and not hits then hits, hitCall = found, call end
+							end
+						end
+						if not hits then
+							swap.hint = "Thấy bạn đổi 2 ong nhưng chưa hiểu lệnh của game" .. (#names > 0 and " (" .. table.concat(names, ", ", 1, math.min(#names, 5)) .. ")" or "") .. ". Chụp dòng này gửi mình."
+							return
+						end
+						if swap.maybe and swap.maybe.name == hitCall.name then
+							for key in pairs(hits) do if not swap.maybe.hits[key] then hits[key] = nil end end
+						end
+						local n, one = 0, nil
+						for _, item in pairs(hits) do n += 1 one = item end
+						if n ~= 1 then
+							swap.maybe = n > 1 and { name = hitCall.name, hits = hits } or nil
+							swap.hint = "Đã nghe được lệnh nhưng còn lẫn cột với hàng. Đổi thêm 1 cặp ong khác cột, khác hàng."
+							return
+						end
+						swap.how = { event = hitCall.name, args = hitCall.nodes, at = one.at, layout = one.layout, item = not hitCall.item and swap.usedItem ~= nil and os.clock() - swap.usedItem < 120 and swap.usedName or nil }
+						swap.hint = ""
+						pcall(function() writefile(SWAP_FILE, HttpService:JSONEncode(swap.how)) end)
+						logger.log("Hive Combo: đã học cách đổi ong (" .. hitCall.name .. ")")
+						pcall(ui.Notify, "Hive Combo", "Đã học xong cách đổi ong.\nTừ giờ script tự xếp combo khi nhiệm vụ cần.")
+					end
+					swap.Build = function(a, b)
+						local how, roles, index = swap.how, {}, 0
+						local want = { x1 = a.x, y1 = a.y, x2 = b.x, y2 = b.y }
+						for step, at in ipairs(how.at) do roles[at] = want[LAYOUTS[how.layout][step]] end
+						local out = { n = #how.args }
+						for i, node in ipairs(how.args) do
+							out[i] = fromNode(node, function(value) index += 1 return roles[index] or value end)
+						end
+						return out
+					end
+					swap.Count = function()
+						for key, amount in pairs(gameApi:Cache("Eggs") or {}) do
+							if string.find(string.lower((string.gsub(tostring(key), "[%s%-_]", ""))), "slotswapper", 1, true) then return tonumber(amount) or 0 end
+						end
+						return 0
+					end
+					swap.Do = function(a, b)
+						local before = snapshot()
+						local ida, idb = a.x * 100 + a.y, b.x * 100 + b.y
+						if type(swap.how.item) == "string" then gameApi:Event("PlayerActivesCommand", { Name = swap.how.item }) task.wait(0.6) end
+						local args = swap.Build(a, b)
+						gameApi:Event(swap.how.event, table.unpack(args, 1, args.n))
+						local started = os.clock()
+						while os.clock() - started < 8 do
+							task.wait(0.25)
+							local after = snapshot()
+							if after[ida] == before[idb] and after[idb] == before[ida] then return true end
+						end
+						return false
+					end
+					-- combo nào nhiệm vụ đang nhận còn cần
+					hc.Needs = function()
+						local out, seen, any = {}, {}, nil
+						local data = gameApi:Cache()
+						for _, active in ipairs(data and data.Quests and data.Quests.Active or {}) do
+							local quest = secureCall(gameApi.Quests.Get, nil, active.Name)
+							local progress = quest and secureCall(gameApi.Quests.Progress, nil, quest.Name, data)
+							if type(progress) == "table" then
+								for index, part in pairs(progress) do
+									if type(part) == "table" and (tonumber(part[1]) or 0) < 1 then
+										local text = string.lower(state.kcTask(quest, index, data).Description)
+										if string.find(text, "combo", 1, true) then
+											local named = false
+											for _, combo in ipairs(hc.list) do
+												if string.find(text, string.lower(combo.name), 1, true) then
+													named = true
+													if not seen[combo.name] then seen[combo.name] = true table.insert(out, combo) end
+												end
+											end
+											if not named and string.find(text, "discover", 1, true) then any = true end
+										end
+									end
+								end
+							end
+						end
+						table.sort(out, function(a, b) return a.name < b.name end)
+						return out, any, seen
+					end
+					hc.Say = function(text)
+						hc.status = text
+					end
+					hc.Auto = function()
+						if not cfg.hive.kccombo or state.stop then return end
+						if not swap.how then
+							hc.Say(swap.hint ~= "" and swap.hint or not (hookfunction and isfunctionhooked) and "Executor này không cho script nghe lệnh đổi ong nên chưa tự xếp được." or "Cần dạy 1 lần: bạn tự đổi 2 ong KHÁC LOẠI, khác cột, khác hàng bằng Slot Swapper. Script nhìn theo rồi tự làm về sau.")
+							return
+						end
+						if hc.broken then return end
+						local needs, any, wanted = hc.Needs()
+						if #needs == 0 and not any then hc.Say("Đang canh. Chưa có nhiệm vụ nào cần xếp combo.") return end
+						local grid = hc.Grid()
+						if not grid then hc.Say("Chưa đọc được ô tổ, lại gần tổ một lần.") return end
+						local active = hc.Active(grid)
+						local made = type(cfg.hive.kcmade) == "table" and cfg.hive.kcmade or {}
+						local guard = {}
+						for name, spots in pairs(active) do
+							if not made[name] or wanted[name] then for _, cell in ipairs(spots) do guard[cell] = name end end
+						end
+						local pick, plan, notes = nil, nil, {}
+						for _, combo in ipairs(needs) do
+							if not active[combo.name] then
+								local try = hc.Plan(grid, combo, {}, guard)
+								if not try then
+									table.insert(notes, combo.name .. ": không còn chỗ xếp mà không phá combo khác")
+								elseif try.need > 0 then
+									local lack = {}
+									for _, move in ipairs(try.moves) do if not move.ok and not move.from then table.insert(lack, (move.want.gifted and "Gifted " or "") .. move.want.kind) end end
+									table.insert(notes, combo.name .. ": tổ thiếu ong " .. table.concat(lack, ", "))
+								elseif not plan or try.score < plan.score then
+									pick, plan = combo, try
+								end
+							end
+						end
+						if not pick and any and next(active) == nil then
+							for i, combo in ipairs(hc.list) do
+								if combo.muta == "" then
+									local try = hc.Plan(grid, combo, {}, guard)
+									if try and try.need == 0 and (not plan or try.score < plan.score) then pick, plan = combo, try end
+								end
+								if i % 25 == 0 then task.wait() end
+							end
+							if not pick then table.insert(notes, "Chưa có combo nào đủ ong sẵn trong tổ") end
+						end
+						if not pick then hc.Say(#notes > 0 and table.concat(notes, "\n") or "Combo nhiệm vụ cần đang có sẵn trong tổ.") return end
+						local moves = {}
+						for _, move in ipairs(plan.moves) do if move.from then table.insert(moves, move) end end
+						local have = swap.Count()
+						if have < #moves then
+							table.insert(notes, 1, pick.name .. ": cần " .. #moves .. " Slot Swapper, bạn đang có " .. have)
+							hc.Say(table.concat(notes, "\n"))
+							return
+						end
+						hc.Say("Đang về tổ để xếp " .. pick.name)
+						local home = localPlayer.SpawnPos.Value.Position
+						if distanceTo(home, true) > 9 then goTo(home, "Hive") task.wait(0.5) end
+						if distanceTo(home, true) > 15 then hc.Say("Chưa về được tổ, sẽ thử lại.") return end
+						for i, move in ipairs(moves) do
+							if state.stop or not cfg.hive.kccombo then hc.Say("Đã dừng giữa chừng.") return end
+							hc.Say("Đang xếp " .. pick.name .. " (" .. i .. "/" .. #moves .. ")")
+							if not swap.Do(move.cell, move.from) then
+								hc.broken = true
+								hc.Say("Đổi ong không thành công nên đã dừng, không thử lại. Gạt tắt rồi bật lại để thử, hoặc bấm Học lại.")
+								logger.warn("Hive Combo: đổi ong " .. place(move.cell) .. " với " .. place(move.from) .. " không thành công, đã dừng")
+								return
+							end
+							task.wait(0.5)
+						end
+						made[pick.name] = true
+						cfg.hive.kcmade = made
+						saveConfig()
+						hc.Say("Đã xếp xong " .. pick.name .. ", dùng " .. #moves .. " Slot Swapper")
+						logger.log("Hive Combo: đã xếp " .. pick.name .. ", dùng " .. #moves .. " Slot Swapper")
+						pcall(ui.Notify, "Hive Combo", "Đã xếp xong " .. pick.name)
+					end
+					state.kcComboTick = function(force)
+						if not cfg.hive.kccombo or state.stop or not force and os.clock() < (hc.due or 0) then return end
+						hc.due = os.clock() + 30
+						if hc.busy and os.clock() - hc.busy < 120 then return end
+						hc.busy = os.clock()
+						local ok, err = pcall(hc.Auto)
+						hc.busy = nil
+						if not ok and err ~= "return" then
+							hc.due = os.clock() + 120
+							hc.Say("Lỗi: " .. string.sub(tostring(err), 1, 120))
+							logger.warn("Hive Combo lỗi:", err)
+						end
+					end
+
 					local folder = state.kitcetBeesmasFolder("Hive Combo")
-					folder.AddLabel("Script chỉ chỗ xếp, bạn tự đổi ong bằng Slot Swapper. Cột đếm từ trái, hàng đếm từ dưới lên.")
+					local autoLabel
+					controls["Auto xếp Hive Combo"] = folder.AddSwitch("Auto xếp Hive Combo", function(on)
+						hc.broken, hc.due, swap.last = nil, 0, nil
+						if not on then hc.Say("Đang tắt") return end
+						swap.Load()
+						hc.Say("Đang canh nhiệm vụ cần combo")
+						if not swap.how and hookfunction and isfunctionhooked then
+							local ok, err = pcall(state.kcHookCalls)
+							if not ok then swap.hint = "Không nghe được lệnh của game: " .. string.sub(tostring(err), 1, 80) end
+						end
+					end, "hive", "kccombo", { Tooltip = "Nhiệm vụ cần combo nào thì script về tổ đổi chỗ ong\ncho ra combo đó. Tốn Slot Swapper (1 lần đổi 1 cái).\nChỉ đổi chỗ ong có sẵn, không roll ong,\nkhông phá combo khác đang có." })
+					autoLabel = folder.AddLabel("Đang tắt")
+					folder.AddButton("Học lại", function()
+						swap.how, swap.maybe, swap.last, swap.hint, hc.broken, hc.due = nil, nil, nil, "", nil, 0
+						pcall(function() if isfile and isfile(SWAP_FILE) and delfile then delfile(SWAP_FILE) end end)
+						if cfg.hive.kccombo and hookfunction and isfunctionhooked then pcall(state.kcHookCalls) end
+						pcall(ui.Notify, "Hive Combo", "Đã quên cách cũ. Bật Auto xếp Hive Combo rồi\ntự đổi 2 ong khác loại bằng Slot Swapper.")
+					end, 90)
+					folder.AddLabel("Bảng dưới chỉ chỗ xếp. Cột đếm từ trái, hàng đếm từ dưới lên.")
 					local again = true
 					local label
 					local views
@@ -86634,6 +86965,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local due = 0
 						while cfg and state and label.Parent do
 							if state.kcLob then write(lobLabel, lobs, state.kcLob.Text()) end
+							if cfg.hive.kccombo then
+								pcall(swap.Learn)
+								if not swap.how or not threads:Get("Autofarm") then task.spawn(state.kcComboTick, not swap.how) end -- đang farm thì vòng farm gọi, khỏi giành nhau di chuyển
+							end
+							write(autoLabel, folder, hc.status or "Đang tắt")
 							if label.Visible and (again or os.clock() > due) then
 								again, due = false, os.clock() + 15
 								local ok, text = pcall(hc.Text)
