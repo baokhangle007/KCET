@@ -1,0 +1,13 @@
+Đang qua 	Going to 
+ nhặt Snowflake	 for a Snowflake
+Đang canh Snowflake	Watching for Snowflakes
+\nĐã nhặt: 	\nCollected: 
+ | trong bãi: 	 | in this field: 
+ | chỗ khác: 	 | elsewhere: 
+[KIT_CET] lỗi khởi tạo kitcetSnowInit: 	[KIT_CET] failed to start kitcetSnowInit: 
+Nhặt Snowflake	Collect Snowflakes
+Auto nhặt Snowflake	Auto collect Snowflakes
+Thấy Snowflake trong bãi đang farm thì đi nhặt trước,\nhơn mọi token khác. Chỉ đi bộ.	Goes for Snowflakes in the field you farm\nbefore any other token. Walks only.
+Qua bãi khác nhặt Snowflake	Go to other fields for Snowflakes
+Thấy Snowflake ở bãi khác đã mở thì đi bộ qua nhặt rồi về.\nTốn thời gian farm mật. Cần bật Auto nhặt Snowflake.	Walks to other unlocked fields for Snowflakes and comes back.\nCosts farming time. Needs Auto collect Snowflakes.
+Nghỉ giữa 2 lần đi (giây)	Wait between trips (seconds)

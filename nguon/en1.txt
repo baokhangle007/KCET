@@ -1,0 +1,662 @@
+0	if f then f() else warn("KIT_CET: could not run again. Put atlas_kitcet.lua in the executor workspace folder") end
+1	[KIT_CET] could not run again, put atlas_kitcet.lua in the executor workspace folder
+2	Run script again
+3	Put atlas_kitcet.lua in the executor workspace folder and try again
+4	(old menu)
+5	[KIT_CET] the last run stopped halfway, loading again from the start
+6	[KIT_CET] the new menu failed to load, opening the old menu
+7	The new menu failed, opening the old menu
+8	[KIT_CET] could not load the old menu (weak network or GitHub is busy)
+9	[KIT_CET] Stuck on the Loading screen for over 2 minutes, joining another server
+10	Dashboard gumtune: API key was refused (
+11	), dashboard sending is paused. Fix the key in the Webhook tab or turn Dashboard off.
+12	[KIT_CET] CacheUpdate took over 4 seconds, using old data
+13	Stop Everything is on: blocked
+14	Could not verify the file
+15	Name is invalid or already exists
+16	Name is already in use
+17	The config is broken
+18	Could not verify the copy
+19	Could not verify the backup
+20	Could not update the startup config
+21	KIT_CET: could not encode the config
+22	Stop Everything is on: blocked automatic movement
+23	to
+24	Today at a glance, honey goal and the emergency stop
+25	Buys gear, upgrades bees and completes milestones
+26	Alt account farms and gears up by itself
+27	Pick fields, how to farm and token pickup
+28	Bosses, monsters and Ant Challenge
+29	Pick the quests you want done
+30	Plant, harvest and build up nectar
+31	Dispensers, boosters, memory match
+32	Beesmas quests and items
+33	Hop servers for Vicious Bee and Sprouts
+34	Less lag, low graphics, unlock FPS
+35	Discord reports and remote control
+36	Interface
+37	Colors, background, field scenery
+38	Save and load configs, movement
+39	Error log, updates and test tools
+40	Idle
+41	Everything is stopped, press Resume first
+42	[KIT_CET] the honeycomb Home page failed, using the plain one:
+43	Toys
+44	Gear up
+45	Puff
+46	Ants
+47	The script is starting, buttons are not ready. Wait a few seconds
+48	honey earned
+49	Quick settings
+50	Today + goal
+51	Modes
+52	Turned on
+53	Less RAM (phone)
+54	Alt auto farm + gear up
+55	Items to buy (Atlas Premium route)
+56	Quests to do
+57	Make your own item list
+58	Use Silver / Basic Eggs on the hive
+59	Menu colors (advanced)
+60	Main color
+61	Menu style
+62	Menu background image
+63	Home tab image
+64	Compare fields + HUD
+65	Find the best field
+66	Unstuck helper
+67	Hop report
+68	Blender queue
+69	Craft planner
+70	Beesmas quests
+71	Beesmas progress
+72	Catch Lobs
+73	Beesmas honey convert
+74	Beesmas machines & items
+75	Beesmas monsters
+76	RBC stats
+77	Bee priority by round
+78	Web control (whole menu)
+79	Daily report + alerts
+80	Language
+81	Schedule
+82	Change server on high ping
+83	Errors & Updates
+84	[KIT_CET] icon animation failed, icon removed:
+92	Nothing has that name. Try a shorter word.
+93	Stopped
+94	Farming
+95	Everything is stopped
+96	Your field:
+97	Farming is off
+98	Start farming
+99	Resume
+100	Stop all
+102	Turned on by itself:
+103	(line
+104	selected
+105	None selected
+106	Select
+107	Done
+108	Turned o
+109	best
+110	failed
+111	not
+112	No
+114	No path on the map, trying Pathfinding
+115	Stuck on the way, trying a detour (Pathfinding)
+116	Got stuck walking
+117	, trying another way
+118	, flying straight there
+119	Walking to
+120	got stuck, trying another way
+121	got stuck, flying straight into the field
+122	failed twice, next time
+123	without the Red Cannon
+124	flying (Tween) straight into the field
+125	Claiming the first amulet:
+126	🍯 Honey / hour
+127	📈 Honey this session
+128	⏱️ Run time
+129	💰 Total honey
+130	players
+131	🧪 Webhook test
+132	🐝 Farm report
+133	■ Stopped
+134	● Farming
+135	● Idle
+136	🎈 Balloon
+137	Pollen:
+138	🐌 Snail
+139	Restocks <t:
+140	📦 Items
+141	Field Boost (current field)
+142	Off
+143	Watching, no lobs seen yet.\nLobs mostly come from Hive Combos, see the Hive Combo section.
+144	Seen
+145	lobs, caught
+146	\nTypes:
+148	failed twice, one last try and then skipping it for 5 minutes
+149	someone else is playing, waiting for the next turn
+150	Ant Challenge: trying the E key
+151	tried to enter and pressed E but it did not start (buff:
+152	, distance to the platform
+153	it started but you are not in Ant Field
+154	Breaking a totem in
+155	Picking up loot in
+156	Stick Bug is in
+157	, this account has not unlocked that field
+158	The fight is on but Stick Bug is not in any field yet
+159	Low health, keeping away in
+160	Fighting in
+161	Stick Bug is hiding, farming flowers in
+162	Waiting for Stick Bug in
+163	Fight over
+164	Stop Everything is on, so not fighting
+165	No fight yet. Go up the tall mushroom and talk to Stick Bug to start one
+166	You have a free entry. Go up the tall mushroom and talk\nto Stick Bug to start, the script will fight for you.
+167	hive / amulet work
+168	Fight on in
+169	but busy with
+170	so not fighting
+171	, going there to fight
+172	Error:
+173	Could not reach
+174	to fight
+175	sec), trying again in 3 minutes
+176	Could not kill
+177	(attempt
+178	), farming for
+179	minutes and then trying again
+180	the exclamation mark is still there, trying again in 90 seconds
+181	Starting the Robo Bear repair chain (other quests are paused)
+182	Turned off, old tool is back
+183	Robo Bear is repaired!
+184	Robo Bear repair finished
+185	Robo Repair progress was reset
+186	Handing in the quest
+187	to get the Drive quest
+188	The Drive quest did not show up in the dialogue after many tries; finishing quest
+189	first to unlock the dialogue (the Robo repair chain does not need this quest)
+190	Robo Bear not found
+191	Talking to Robo Bear
+192	Need 30 bees to enter the 30 Bee Zone for the Broken Drive (you have
+193	Going to the Robo Pass Dispenser for the Broken Drive
+194	Picking up the Broken Drive
+195	Got the Broken Drive, going to Science Bear
+196	No Broken Drive on the map, assuming you already have it, going to Science Bear for the quest
+197	Not enough Honey to buy
+198	(need
+199	Getting the materials to buy
+200	Missing materials to buy
+201	Could not get into the shop to buy
+202	Buying
+203	Could not find the shop for
+204	Could not get into the shop to equip
+205	Equipping
+206	Putting the old tool back:
+207	Not enough Honey for Royal Jelly
+208	Not enough Royal Jelly to craft
+209	Farming materials:
+210	Donating a Cloud Vial at the Wind Shrine to call Windy Bee
+211	Using a Field Booster
+212	Could not buy the Beequip (not enough Tickets/Honey or the shop has not reset), farming on
+213	Harvesting
+214	in
+215	No Planter to plant (buy one at Dapper/Pro Shop)
+216	Planting
+217	Farming Micro-Converters: fighting
+218	Could not read the progress of
+219	Quest done, handing in
+220	Getting ready for
+221	Waiting for the next Ant Challenge (saves Tickets)
+222	Doing Ant Challenge (Diamond Amulet)
+223	Ant Challenge needs an Ant Pass or 10 Tickets
+224	Doing Stick Bug Challenge (Bronze Amulet)
+225	Farming Puffshrooms for damage
+226	Chasing Fireflies at night
+227	Waiting for Robo Bear Challenge to end
+228	Missing Drives for Robo Bear (they may have been used in RBC), get more Drives
+229	Talking to Robo Bear for the repair quest
+230	Science Bear has not given Repairing The White Drive, trying again in a few seconds
+231	Panda Bear has not given Ready For The Red Drive?, trying again in a few seconds
+232	Dapper Bear has not given Barter For The Blue Drive, trying again in a few seconds
+233	Getting Corrupting The Glitched Drive from Science Bear
+234	Sprout Hop: Teleport failed (
+235	Teleport failed, checking and moving on to the next server
+236	Teleport not finished after 45 seconds, trying again
+237	Changing server (
+238	players)
+239	Changing to a random server
+240	Sprout found, farming it and picking up loot
+241	Sprout finished, changing server
+242	No sprout in this server, changing server
+243	Started hunting sprouts across servers
+244	Sprout Hop turned off
+245	Vicious Hop: Teleport failed (
+246	Vicious Hop: teleport to the chosen server failed (
+247	), trying a random server
+248	No more good servers in the list, changing to a random one
+249	Could not get the server list, changing to a random one
+250	Vicious Hop: random teleport failed too (
+251	), trying again in 10 seconds
+252	Found
+253	) in
+254	, claiming a hive and fighting
+255	Could not claim a hive, changing server
+256	Vicious Bee killed, picking up loot
+257	Vicious Bee took over 240 seconds, changing server
+258	Paused: Stop Everything is on (Auto Mutations / Royal Jelly / ... or you pressed Stop). Turn it off to keep hopping
+259	Paused: doing the Robo Quest (Robo Repair), hopping continues after it
+260	No Vicious Bee in this server, changing server
+261	Started hunting Vicious Bee across servers
+262	Vicious Hop turned off
+263	all 50 slots are bought
+264	there are empty slots, buying eggs first
+265	needs 25 bees
+266	reached the target number of bees (
+267	saving honey for the last item
+268	trying again in
+269	short of
+270	honey
+271	buying
+272	Hive slot: updating data took too long, skipped
+273	Hive slot: checking the price
+274	Hive slot: going to the shop
+275	Hive slot: over 25 seconds to reach the shop, trying to buy from here
+276	Hive slot: could not reach the shop (
+277	), trying to buy from here anyway
+278	Hive slot: the game says this package cannot be bought yet
+279	Hive slot: error while buying:
+280	Hive slot: buying took too long, skipped this time
+281	Hive slot: result of attempt
+282	BOUGHT
+283	not yet
+284	waiting for
+285	honey to buy a Basic Egg
+286	Basic Eggs in one trip
+287	Progression: moving on to
+288	short of honey
+289	could not buy it (trying again in 2 minutes)
+290	requirements not met
+291	Progression: skipping
+292	- can buy the better one directly
+293	Progression: saving honey for
+294	- not bought yet
+295	Progression: could not reach
+296	- farming on, trying again in
+297	seconds
+299	My list (Auto Alt) in use
+300	, trying again in
+301	moved to
+302	, following now
+303	is not unlocked on this account, staying in the old field
+304	Alt Robo: waiting for
+305	to enter a field
+306	Alt Robo: main account \"
+307	\" is not in this server
+308	Run time
+309	Server uptime
+310	Honey earned
+311	Honey / hour
+312	Image link or Roblox image ID
+313	Image changed
+314	Back to the default image
+315	Empty = default Atlas Premium image. Or put kitcet_home.png in the executor workspace folder.
+316	Vietnamese (Tiếng Việt)
+317	[KIT_CET] Startup did not finish (something failed) - settings are still being saved
+318	Startup did not finish, settings are still being saved
+319	Vicious Hop / Scout: hive claim on hold, checking for Vicious Bee first
+320	Distance from field edge (studs)
+321	Keeps you away from the edge of the field.\n0 = like the original Atlas (goes right to the edge).
+322	Only takes smileys (duped smiley) while ALL buffs picked in \"Configure Boosts\" are active.\nOtherwise it farms as normal and comes back when the buffs are up.
+323	Take smileys only with enough other dupes
+324	On: does NOT pick up normal duped tokens (except duped Bear). Takes a smiley only when the field has at least N other duped tokens (set N below).\nOff: like before.
+325	Minimum other duped tokens
+326	Duped Bear: only just before it expires
+327	On: takes a duped Bear only when it is about to disappear AND there is no smiley.\nOff: like before (after 10 seconds).
+328	Duped Bear: take it with ≤ (seconds) left
+329	Duped token lifetime (seconds, estimate)
+330	Only used when the game does not say when a token expires. Change it if Bear is taken too early or too late.
+331	On: walks a fixed pattern (like a macro).\nOff: runs straight to tokens and bubbles (default).
+332	Rarity priority
+333	Picks puffshrooms by the scores below: higher first, 0 = skip that rarity.\nSame score: High Level Priority / nearest.
+334	Score:
+335	(0 = skip)
+336	Turn on for an ALT: skips everything else (quests, monsters, puffs, sprouts, toys, planters...) and only follows the main account to its field to buff it.\nChanges no settings, turn it off and everything runs as before. Keep the server Hop features off on the alt.
+337	Turn on Alt Robo
+338	Following
+339	. Everything else is on hold.
+340	Turned off, farming as normal.
+341	Stay near the main account
+342	On: farms around the main account. Off: farms the whole field.
+343	Distance to main (studs)
+344	Fly to the main's field (Tween)
+345	When main changes field the alt flies straight there (much faster than walking). Off: uses the way picked in Movement.
+346	Convert when the bag is full
+347	Off: never goes back to the hive, keeps buffing the field (bees still use abilities but collect no more pollen).
+348	Hover over ants (land and dig when none are left)
+349	With ants: hovers over the nearest ant so bees can attack and ants cannot bite.\nNo ants: lands, digs and picks up tokens as normal.
+350	Hover height (studs)
+351	Walks on the ground, never flies.\nStays back while bees attack, dodges red circles and stick nymphs.\nYou start the fight, the script joins in.
+352	You (or someone else) start the fight, the script walks there and fights.
+353	No fight yet, waiting
+354	On: Playbook sets fields, patterns, anti lag, masks... for the Blue build (overwrites your settings).
+355	Buy later items while an earlier one is short
+356	On: items you cannot afford yet are skipped and the next ones are bought.\nOff: strict order, waits for each item before the next.
+357	On: items you cannot afford yet are skipped and the next ones are bought.\nOff: strict order, waits for each item.
+358	Buy Basic Eggs for empty slots first
+359	On: with an empty slot and enough honey, buys and hatches a Basic Egg right away.\nOff: keeps honey for the next item in the route (old way).
+360	Skip to the better item when you can afford it
+361	On: if you can afford a higher item of the same kind, the lower ones are skipped to save honey.\nOff: buys each item in turn.
+362	Save honey for an item that is almost affordable
+363	On: when the first item is only a little short (under about 45 minutes of farming) honey is saved,\nand only cheap later items are bought.\nOff: buys anything you can afford.
+364	Route: Target Build in the Progression tab (Atlas Premium / Blue / Custom).
+365	Blending
+366	You have enough of everything, waiting for some to be used
+367	All done, starting the queue again
+368	The queue is finished
+369	Started blending
+370	Blending material
+371	(missing
+372	Missing materials:
+373	Blends the items in the queue one by one while farming.\nBlendable materials that are missing (Extract, Oil…) are made first.
+374	Auto Blender: keep stock
+375	On: each number is how many you ALWAYS want in the bag.\nWhen you use some (Glue, Oil...) it blends more, forever, no repeat needed.\nOff: normal queue (blend that many and finish).
+376	Starts over when everything is done.
+377	Use Tickets to speed up
+378	Item
+379	Amount (default 1)
+380	+ Add to queue
+381	Pick an item first
+382	Added
+383	Next: –
+384	QUEUE · ▲▼ change order
+385	(empty) – pick an item, type an amount and press Add
+386	Next:
+387	Reset progress
+388	Remove finished items
+389	Clear the queue
+390	🧪 Blender queue:
+391	ON
+392	OFF
+393	(skipped)
+394	(empty)
+396	Pick the missing item for me
+397	Do not change field
+398	buy with honey
+399	fight Vicious Bee
+400	quests, sprouts, ticket dispenser
+401	Coconut Crab, coconut dispenser
+402	Beesmas season
+403	The game has not returned the recipe for
+404	The game does not show the price of
+405	hr
+406	min
+407	Stop Everything is on
+408	Waiting for Autofarm
+409	Paused while Alt Robo is on
+410	Paused during RBC
+411	Paused while following another player
+412	You already have this item
+413	Enough: you have
+414	Blender is making
+415	Getting ready to blend
+416	Farming
+417	: still need
+418	, about
+419	Materials are ready, turn on \"Blend when ready\" to craft
+420	Materials are ready, only honey is missing
+421	You have everything, go buy it at the shop
+422	Staying in the old field (you picked \"
+423	The missing part cannot be farmed in a field, see the list
+424	Turn on \"Farm missing materials\" to start
+425	: materials and honey are ready, go buy it at the shop.
+426	You have enough
+427	Craft planner
+428	🧪 Materials ready
+429	Craft planner: buying x
+430	Craft planner:
+431	Craft planner: could not start blending
+432	Item to craft / buy
+433	How many you want in total (blender items)
+434	Farm missing materials
+435	Needs Autofarm. While this runs the script farms fields that drop the materials,\nahead of your chosen field and quests. It goes back when done.
+436	Which material first
+437	Blend when ready
+438	Goes to the Blender and makes the parts that are ready, in the right order.
+439	Use Tickets to blend faster
+440	Buy the missing Royal Jelly
+441	Costs honey. Buys only when you can afford all that is missing.
+442	(blending
+443	field not unlocked
+444	→ need
+445	Buying the missing Royal Jelly:
+446	Honey:
+447	✗ Also need:
+448	(sold at the shop)
+449	: you have
+450	, you want
+451	. Needs:
+452	… and
+453	more
+454	Craft planner:
+456	Shows the CURRENT RBC UPGRADES board at the top right.
+457	none yet
+458	no change
+459	🏆 new record!
+460	⏱️ Longest round
+461	📊 Total
+462	runs · avg
+463	rounds · best
+464	/run
+465	Atlas Premium • RBC stats
+466	(longest round:
+467	\n📊 Total:
+468	runs, average
+469	rounds, best
+470	▶️ On round
+471	, whole run
+472	⏮️ Last run:
+473	runs • avg
+474	/run • best
+475	Last run:
+476	Total: –
+477	Send RBC results to Discord
+478	After each run: rounds, time, longest round, Drives earned.\nNeeds Discord Control (Webhook tab).
+479	Report when stuck (minutes, 0 = off)
+480	End the run when stuck too long
+481	If one round lasts longer than the minutes above, the run is ended to claim the rounds you passed,\nthen Auto RBC starts a new one.
+482	Rejoin after this many rounds (0 = off)
+483	After this many rounds the run is ended (rewards claimed) and the game is rejoined.\nTurn on \"Run again after a hop\" in the Hop tab so the script comes back.
+484	Reset RBC stats
+485	🔁 RBC passed
+486	rounds, ending the run and rejoining
+487	⚠️ RBC has been on round
+488	for
+489	, ending the run to claim rewards
+490	• whole run
+491	Round: not in RBC
+492	Total: %d runs • avg %.1f rounds • best %d
+493	Total: no runs yet
+495	No rounds set (using the general priority)
+496	Pick a round
+497	Bees to prefer in this round
+498	When picking a bee after this round, bees in this list go first.\nRounds without a list use \"Priority Bees For RBC\" as before.
+499	Clear the priority of this round
+501	Smart Auto Upgrade
+502	Smart pathfinding
+503	Takes shortcuts when the way is clear; jumps, dodges or goes around when stuck. Does not depend on FPS. Off = walks like the old Atlas.
+504	Turn everything off (defaults)
+505	Default settings not found
+506	Everything is off, running the script again…
+507	Loading the config you imported (
+508	) for this account...
+509	Turned off Auto Playbook in the imported config (it turns everything on by itself).\nTurn it on again in the Progression tab if you want it.
+510	Atlas Premium theme (Eclipse)
+511	Dark grey with amber accents, outline on the main frame only. Turn on \"Outline Boxes and Tabs\" for outlines on every box. Turn the theme off to use your own colors below.
+512	Menu size (%)
+513	Makes the menu bigger and easier to read (100 = default).
+514	Midnight blue (new)
+515	Yellow
+516	Red
+517	Pink
+518	Purple
+519	Blue
+520	Teal
+521	Green
+522	Light grey
+523	Pick a ready color, or drag Hue / Saturation to mix your own. The menu then stops changing color with the field.
+524	Ready colors
+525	Hue (0-360)
+526	0 red, 30 orange, 60 yellow, 120 green, 180 teal, 220 blue, 280 purple, 330 pink.
+527	Saturation (%)
+528	0 = light grey, 100 = vivid.
+529	Menu brightness (%)
+530	Back to the default color
+531	Show the field scene on top of the menu
+532	Draws the field you are farming and a flying bee at the top of the menu. Turn off on slow devices.
+533	Menu color follows the field
+534	On: the menu takes the color of the field you farm.\nOff: uses the color picked in Main color.
+535	Honeycomb Home page
+536	On: Home is a meadow with cells to turn features on and off and a honey jar that fills with your bag.\nOff: Home is a plain list.
+537	Animations
+538	On: icons, tabs, switches, buttons and the honey jar move.\nTurn off on slow devices. Low graphics turns it off by itself.
+539	Rounded font (Nunito)
+540	Turn off if your device shows Vietnamese letters wrong or they are hard to read.
+541	honey per hour
+542	, running
+543	Paste a Roblox image ID, an image link (png/jpg) or the name of an image file in the executor workspace folder (example: cat.png).
+544	Background ID / link / file name
+545	Background
+546	Background changed.
+547	Could not read the image. Check the ID / link / file name.
+548	Background fade (%)
+549	Higher = fainter image and easier text. 80-90 is best.
+550	Remove background
+551	Image at the top of the Home tab. Empty = default Atlas Premium image.
+552	Home image ID / link / file name
+553	Image changed.
+554	Back to the default image.
+556	Rejoins after a kick or a lost connection.\nAtlas Premium runs again after joining (if \"Run again after a hop\" is on in the Hop tab),\nno autoexec needed.
+557	[KIT_CET] Hide Tokens: could not read a new token:
+558	Hides tokens to cut lag. After turning it off, rejoin to see new tokens again.
+559	Low graphics
+560	Lag and RAM savings are on.\nYou still see the game (low graphics, far objects hidden).\nWhen you leave the Roblox window the picture turns off and FPS drops.
+561	Turned off. Removed things come back after you rejoin.
+562	Turns on all Anti Lag, removes effects, shadows, textures and 3D signs,\nhides far objects and other hives, lowers FPS.\nYou still see the game; the picture turns off only when you leave the Roblox window.\nTokens and your hive are kept, so farming still works.
+563	Unlock FPS
+564	This executor has no setfpscap, so FPS cannot be unlocked.
+565	Removes Roblox's 60 FPS limit.\nWhile on, \"FPS limit\" below does nothing (FPS still drops when you leave the Roblox window).\nTurn off to go back to 60 FPS.
+566	FPS limit
+567	View distance limit
+568	Remove flowers (less RAM)
+569	Removing flowers saves a lot of RAM.\nSkipped when you use leaf farming, Flower Health Routing or ant quests.\nTurn off if you want to see flowers (rejoin to get them back).
+570	Ultra low graphics
+571	Turned off. Changed materials and decals come back after you rejoin.
+572	Needs Super Anti Lag. Also:\n- everything becomes smooth plastic, decals removed (tokens, flowers and your hive are kept)\n- no shadows, the lightest lighting\n- flat water without waves or reflections\nThe map looks like plain blocks but farming works as normal.
+573	Mute sounds
+574	Mutes every sound while Super is on (saves CPU).\nTurn Super off to get sound back.
+575	Remove all effects
+576	Turned off. Removed effects come back after you rejoin.
+577	Removes every visual effect: particles, trails, smoke, fire, lights, explosions, blur and color effects.\nTurns on Hide Particles. Farming works as normal (tokens, flowers and bubbles are kept).
+578	Hide pickup messages
+579	Hides messages in the corner such as \"+1 Blueberry (from Rhino Beetle)\", \"+175 Honey\"...\nThe script still reads them.
+580	Turn on all lag reduction
+581	FPS when you leave the Roblox window
+582	All lag reduction is on: FPS 20, view distance 100, lowest graphics.\nStill lagging? Turn on \"Disable 3D Rendering\" (no picture at all).
+583	Turn on when RAM is over (MB, 0 = off)
+584	Fall guard: you fell under the map, moving you back to a safe spot
+585	Run again after a hop
+586	Everything is stopped. Press \"Resume\" and Alt mode will turn its features on.
+587	Set up: Atlas Premium item route, Auto Rejoin. No quests are turned on.
+588	Turned on
+589	features for the alt: farming, converting, sprinklers, gearing up
+590	, quests.
+591	Status: ON | Field:
+592	⚠ TEST: this part is still being tested in the game. If something breaks, send a screenshot of the Console.
+593	Turn on for an alt: starts Autofarm (farm + convert), Auto Sprinkler, Auto Dig, Auto Progression (items, eggs, hive slots, codes) and Auto Quest.\nPick a Target Build in the Progression tab first.
+594	Status: OFF
+595	Turn on Alt mode
+596	Status: OFF (features already on stay on, turn them off yourself if you want)
+597	Field when none is picked
+598	Change field by number of bees
+599	On: Progression moves to a better field when you have enough bees.\nOff: keeps the field picked in the Farming tab.
+600	Turn the off features back on
+601	Turn on Alt mode first.
+602	Do quests
+603	Also turns on Auto Quest. Turn off if you only want farming and buying.
+604	Pick gear for me
+605	First time Alt mode is on: sets Target Build = Atlas Premium (item list below) and Auto Rejoin.\nNo quests are turned on. Done once, your own changes are kept.
+606	Use the default item route again
+607	The Atlas Premium item route is set again.
+608	(no route yet)
+609	Buys in the order above. Items you cannot afford are skipped. Basic Eggs and hive slots are bought in between.
+610	Default: no quests.
+611	To do an NPC's quests, turn it on in the Quests tab, then turn on \"Do quests\" above.
+612	Black Bear (main)
+613	Black Bear (repeatable)
+614	Pick items and their order. Turn on \"Use my list\" and Progression follows it\n(codes, fields and event bees still follow the Atlas Premium route).
+615	Use my list
+616	My list:
+617	items
+618	items)
+619	Make your own list
+620	Could not find the item \"
+621	\". Type the exact English name, for example: Porcelain Dipper
+622	is already in the list.
+623	Pick an item
+624	Add the picked item to the end
+625	Or type an item name and press Enter
+626	Move the picked item to the top
+627	is not in the list yet.
+628	Remove the picked item
+629	Remove the last item
+630	Remove all
+631	Copy the Atlas Premium list here
+632	Copied
+633	items. Add or remove as you like.
+634	Could not use the egg:
+635	No hive yet
+636	Hatched a Silver Egg in empty slot
+637	Hatched a Basic Egg in empty slot
+638	Upgraded the Basic Bee in slot
+639	with a Silver Egg
+640	Empty slots: hatches Silver Eggs first (Rare bees), then Basic Eggs.\nAuto Progression also uses Silver first. Option: replace Basic Bees with Silver Eggs.
+641	Status: off
+642	Use eggs on the hive
+643	Status: waiting
+644	Use Silver Eggs
+645	Use Basic Eggs (empty slots only)
+646	Replace Basic Bees with Silver Eggs
+647	Uses Silver Eggs on normal Basic Bees to get Rare bees.\nGifted Basic and other bees are not touched.
+648	Silver Eggs to keep
+649	Basic Eggs to keep
+650	Using eggs failed:
+651	Status: could not use an egg, trying again in
+652	seconds
+653	Status:
+654	Status: waiting (no slot or bee to upgrade, or no eggs left)
+655	Turn on all lag reduction with it
+656	Alt mode also presses \"Turn on all lag reduction\" in the Anti Lag tab. Good for many accounts on one computer.
+657	STOP (Stop Everything)
+658	/hr
+659	measuring...
+660	Alt Robo is on: only follows the main account, does NOT buy or hatch
+661	Next to buy: Auto Progression is off
+662	Next to buy:
+663	Waiting for:
+664	nothing yet
+665	Eggs:
+666	Hatching an egg
+667	Buying a Basic Egg
+668	Using Royal Jelly
+669	Going to
+670	failed, trying again in
+671	⚠ Turned off:
+673	| Super: ON
+674	MB is over
+675	MB, Super Anti Lag was turned on
+677	For long sessions on a phone or tablet that gets slow or crashes.
+678	Low RAM mode
+679	RAM was %d MB, now %d MB.\nRejoin once to save the most.

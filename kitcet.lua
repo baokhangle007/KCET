@@ -1,8 +1,11 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b135" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b136" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
+-- b136: câu ghép có sẵn 2 thứ tiếng, mặc định tiếng Anh
+_G.KcLangVi = false
+_G.KcT = function(en, vi) return _G.KcLangVi and vi or en end
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
 pcall(function() if delfile and isfile and isfile("kitcet_classic_v2.txt") then delfile("kitcet_classic_v2.txt") end end)
 pcall(function() if delfile and isfile and isfile("kitcet_classic.txt") then delfile("kitcet_classic.txt") end end) -- file cũ hay bị tạo nhầm
@@ -33,7 +36,7 @@ _G.KitcetReloadCode = function(url)
 		.. 'if not f then for i=1,5 do local ok,r=pcall(game.HttpGet,game,U) '
 		.. 'if ok and type(r)=="string" then f=loadstring(r) if f then pcall(writefile,C,r) pcall(writefile,C..".t",tostring(os.time())) break end end '
 		.. 'task.wait(5*i) end end '
-		.. 'if f then f() else warn("KIT_CET: không chạy lại được. Hãy để file atlas_kitcet.lua vào thư mục workspace của executor") end'
+		.. _G.KcT('if f then f() else warn("KIT_CET: could not run again. Put atlas_kitcet.lua in the executor workspace folder") end', 'if f then f() else warn("KIT_CET: không chạy lại được. Hãy để file atlas_kitcet.lua vào thư mục workspace của executor") end')
 end
 
 -- Xếp lịch chạy lại KIT_CET ở server mới (dùng cho Vicious/Sprout Server Hop 1 acc)
@@ -52,8 +55,8 @@ _G.KitcetRunAgain = function()
 		if run then run() return true end
 		task.wait(2 * try)
 	end
-	warn("[KIT_CET] không chạy lại được, hãy để file atlas_kitcet.lua vào thư mục workspace của executor")
-	pcall(function() if _G.KitcetSay then _G.KitcetSay("Chạy lại script", "Để file atlas_kitcet.lua vào thư mục workspace của executor rồi thử lại") end end)
+	warn(_G.KcT("[KIT_CET] could not run again, put atlas_kitcet.lua in the executor workspace folder", "[KIT_CET] không chạy lại được, hãy để file atlas_kitcet.lua vào thư mục workspace của executor"))
+	pcall(function() if _G.KitcetSay then _G.KitcetSay(_G.KcT("Run script again", "Chạy lại script"), "Put atlas_kitcet.lua in the executor workspace folder and try again") end end)
 	return false
 end
 
@@ -66,7 +69,7 @@ end
 
 -- Apply branding before the startup guard, including an already-running window.
 do
-	local titleText = "Atlas Premium" .. (_G.KitcetModernUI == false and " (giao diện cũ)" or "")
+	local titleText = "Atlas Premium" .. (_G.KitcetModernUI == false and _G.KcT(" (old menu)", " (giao diện cũ)") or "")
 	local connections = _G.AtlasTitleConnections
 	if type(connections) == "table" then
 		for _, connection in pairs(connections) do
@@ -114,7 +117,7 @@ if _G.AtlasByBlubFlush then pcall(_G.AtlasByBlubFlush) end
 if _G.loading then
 	local old = _G.KitcetLoadThread
 	if type(old) == "thread" and coroutine.status(old) ~= "dead" then return end
-	warn("[KIT_CET] lần chạy trước bị dừng giữa chừng, đang tải lại từ đầu")
+	warn(_G.KcT("[KIT_CET] the last run stopped halfway, loading again from the start", "[KIT_CET] lần chạy trước bị dừng giữa chừng, đang tải lại từ đầu"))
 end
 _G.loading = true
 _G.KitcetLoadThread = coroutine.running()
@@ -125,9 +128,9 @@ task.spawn(function()
 	repeat task.wait(0.5) until coroutine.status(main) == "dead" or _G.KitcetLoadThread ~= main
 	if _G.KitcetLoadThread ~= main or _G.KitcetBuilt or _G.KitcetChecking then return end -- dựng xong rồi, hoặc dừng vì bước kiểm tra acc / executor
 	if not _G.loading and not _G.atlas then return end -- người dùng tự đóng menu
-	warn("[KIT_CET] giao diện mới bị lỗi lúc tải, đang mở giao diện cũ")
+	warn(_G.KcT("[KIT_CET] the new menu failed to load, opening the old menu", "[KIT_CET] giao diện mới bị lỗi lúc tải, đang mở giao diện cũ"))
 	pcall(function()
-		game:GetService("StarterGui"):SetCore("SendNotification", { Title = "Atlas Premium", Text = "Giao diện mới bị lỗi, đang mở giao diện cũ", Duration = 8 })
+		game:GetService("StarterGui"):SetCore("SendNotification", { Title = "Atlas Premium", Text = "The new menu failed, opening the old menu", Duration = 8 })
 	end)
 	for try = 1, 4 do
 		local ok, src = pcall(function() return _G.KitcetGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_cu.lua") end)
@@ -135,7 +138,7 @@ task.spawn(function()
 		if run then run() return end
 		task.wait(2 * try)
 	end
-	warn("[KIT_CET] không tải được giao diện cũ (mạng yếu hoặc GitHub bận)")
+	warn(_G.KcT("[KIT_CET] could not load the old menu (weak network or GitHub is busy)", "[KIT_CET] không tải được giao diện cũ (mạng yếu hoặc GitHub bận)"))
 end)
 if not getthreadidentity or getthreadidentity()<8 then return(cloneref and cloneref(game:GetService("StarterGui")) or game:GetService("StarterGui")):SetCore("SendNotification",{Title="Warning",Text="Your executor is not supported.",Duration=10})end
 
@@ -171,7 +174,7 @@ do
 		if ok and loaded then break end
 		if not rejoinTried and os.clock() - loadStart > 120 then
 			rejoinTried = true
-			warn("[KIT_CET] Kẹt màn hình Loading quá 2 phút, vào server khác")
+			warn(_G.KcT("[KIT_CET] Stuck on the Loading screen for over 2 minutes, joining another server", "[KIT_CET] Kẹt màn hình Loading quá 2 phút, vào server khác"))
 			pcall(function() if _G.KitcetQueueSelf then _G.KitcetQueueSelf() end end)
 			pcall(function() TeleportService:Teleport(game.PlaceId, localPlayer) end)
 		end
@@ -342,6 +345,9 @@ local cfg = {
 		farmpetals = true,
 		farmbubbles = false,
 		kclobs = false,
+		kcsnow = false,
+		kcsnowfar = false,
+		kcsnowgap = 180,
 		farmcoconuts = true,
 		farmdupedtokens = true,
 		farmfireflies = false,
@@ -1386,7 +1392,7 @@ httprequest = function(requestOptions, v25)
 	local ok, result = pcall(http_request, requestOptions)
 	if kcGum and ok and type(result) == "table" and (result.StatusCode == 401 or result.StatusCode == 403) and state and cfg and cfg.webhook then
 		state.kcGumBadKey = cfg.webhook.key
-		logger.warn("Dashboard gumtune: API key bị từ chối (" .. tostring(result.StatusCode) .. "), tạm ngừng gửi dashboard. Đổi key đúng ở tab Webhook hoặc tắt Dashboard.")
+		logger.warn(_G.KcT("Dashboard gumtune: API key was refused (", "Dashboard gumtune: API key bị từ chối (") .. tostring(result.StatusCode) .. _G.KcT("), dashboard sending is paused. Fix the key in the Webhook tab or turn Dashboard off.", "), tạm ngừng gửi dashboard. Đổi key đúng ở tab Webhook hoặc tắt Dashboard."))
 		return nil
 	end
 
@@ -1539,7 +1545,7 @@ gameApi.CacheUpdate = function(api, ...)
 	while not done and os.clock() - t0 < 4 do task.wait() end
 	if not done then
 		api.kcSlowUpdates = (api.kcSlowUpdates or 0) + 1
-		if api.kcSlowUpdates <= 3 then warn("[KIT_CET] CacheUpdate quá 4 giây, dùng dữ liệu cũ") end
+		if api.kcSlowUpdates <= 3 then warn(_G.KcT("[KIT_CET] CacheUpdate took over 4 seconds, using old data", "[KIT_CET] CacheUpdate quá 4 giây, dùng dữ liệu cũ")) end
 	end
 	return result
 end
@@ -1551,7 +1557,7 @@ end
 gameApi.Event = function(api, eventName, ...)
 	-- KIT_CET: Stop Everything bật thì chặn mua đồ / ấp trứng / cho ăn ô ong (trừ khi chính chức năng tự bật Stop đang chạy)
 	if state and state.stop and (eventName == "ItemPackageEvent" or eventName == "ConstructHiveCellFromEgg") and not (threads.kcExclusive and threads.kcExclusive()) then
-		pcall(logger.warn, "Stop Everything đang bật: chặn lệnh " .. tostring(eventName))
+		pcall(logger.warn, _G.KcT("Stop Everything is on: blocked ", "Stop Everything đang bật: chặn lệnh ") .. tostring(eventName))
 		return nil
 	end
  if state.dev then state.dev:Record("Action",eventName) end
@@ -1615,6 +1621,10 @@ function configStore:Clone(value)
 end
 function configStore:Ground(c) -- KIT_CET b129: đưa mọi mục Tween trong config về tắt, tốc độ chạy tối đa 45
 	if type(c)~="table" then return end
+	if type(c.misc)=="table" and c.misc.kcenglish~=true then c.misc.kcenglish=true c.misc.vietnamese=false end
+	if not self.kcEn then self.kcEn={["Tự chọn món thiếu"]="Pick the missing item for me",["Không đổi field"]="Do not change field",["Xanh đen (mới)"]="Midnight blue (new)",["Vàng"]="Yellow",["Đỏ"]="Red",["Hồng"]="Pink",["Tím"]="Purple",["Xanh dương"]="Blue",["Xanh ngọc"]="Teal",["Xanh lá"]="Green",["Trắng xám"]="Light grey"} end
+	local function kcSwap(node,depth) for key,value in pairs(node) do if type(value)=="string" and self.kcEn[value] then node[key]=self.kcEn[value] elseif type(value)=="table" and depth<4 then kcSwap(value,depth+1) end end end
+	kcSwap(c,0)
 	if type(c.vars)=="table" and c.vars.walkspeed~=nil then c.vars.walkspeed=math.clamp(tonumber(c.vars.walkspeed) or 45,30,45) end
 	if not _G.KitcetNoFly then return end
 	for group,keys in pairs({
@@ -1661,7 +1671,7 @@ function configStore:Write(path,value,encoded)
 			if ok and data==encoded then return end
 		end
 		writefile(file,encoded)
-		assert(readfile(file)==encoded,"Không xác minh được tệp "..file)
+		assert(readfile(file)==encoded,_G.KcT("Could not verify the file ", "Không xác minh được tệp ")..file)
 	end
 	verifiedWrite(path..".bak")
 	verifiedWrite(path)
@@ -1695,22 +1705,22 @@ function configStore:NextFile(prefix)
 	end
 end
 function configStore:Rename(old,new,active)
-	assert(self:ValidName(old) and self:ValidName(new) and old:lower()~=new:lower(),"Tên không hợp lệ hoặc trùng tên")
+	assert(self:ValidName(old) and self:ValidName(new) and old:lower()~=new:lower(),"Name is invalid or already exists")
 	local src,dst="atlas/"..old..".json","atlas/"..new..".json"
-	assert(not isfile(dst) and not isfile(dst..".bak"),"Tên đã được sử dụng")
+	assert(not isfile(dst) and not isfile(dst..".bak"),"Name is already in use")
 	local raw=readfile(src)
-	assert(type(HttpService:JSONDecode(raw))=="table","Config bị lỗi")
+	assert(type(HttpService:JSONDecode(raw))=="table","The config is broken")
 	writefile(dst,raw)
-	assert(readfile(dst)==raw,"Không xác minh được bản sao")
+	assert(readfile(dst)==raw,"Could not verify the copy")
 	if isfile(src..".bak") then
 		local backup=readfile(src..".bak")
 		writefile(dst..".bak",backup)
-		assert(readfile(dst..".bak")==backup,"Không xác minh được bản sao lưu")
+		assert(readfile(dst..".bak")==backup,"Could not verify the backup")
 	end
 	if active then
 		local pointer="atlas-"..localPlayer.Name..".json"
 		writefile(pointer,new..".json")
-		assert(readfile(pointer)==new..".json","Không cập nhật được cấu hình khởi động")
+		assert(readfile(pointer)==new..".json","Could not update the startup config")
 	end
 	delfile(src)
 	if isfile(src..".bak") then pcall(delfile,src..".bak") end
@@ -1795,7 +1805,7 @@ function configStore:StartAutoSave()
 		if not ok then
 			if now-self.lastError>10 then
 				self.lastError=now
-				warn("KIT_CET: không thể mã hóa cấu hình")
+				warn(_G.KcT("KIT_CET: could not encode the config", "KIT_CET: không thể mã hóa cấu hình"))
 			end
 			return
 		end
@@ -2013,7 +2023,7 @@ threads.KcHold = function(label)
 	while state and state.stop and not exclusiveRunning() do
 		if not logged then
 			logged = true
-			pcall(logger.log, "Stop Everything đang bật: chặn tự di chuyển" .. (label and (" tới " .. tostring(label)) or ""))
+			pcall(logger.log, _G.KcT("Stop Everything is on: blocked automatic movement", "Stop Everything đang bật: chặn tự di chuyển") .. (label and (_G.KcT(" to ", " tới ") .. tostring(label)) or ""))
 		end
 		task.wait(0.5)
 	end
@@ -2061,6 +2071,965 @@ end
 local i18n
 do
 	local viDict = {
+		["[KIT_CET] could not run again, put atlas_kitcet.lua in the executor workspace folder"] = "[KIT_CET] không chạy lại được, hãy để file atlas_kitcet.lua vào thư mục workspace của executor",
+		["Run script again"] = "Chạy lại script",
+		["Put atlas_kitcet.lua in the executor workspace folder and try again"] = "Để file atlas_kitcet.lua vào thư mục workspace của executor rồi thử lại",
+		[" (old menu)"] = " (giao diện cũ)",
+		["[KIT_CET] the last run stopped halfway, loading again from the start"] = "[KIT_CET] lần chạy trước bị dừng giữa chừng, đang tải lại từ đầu",
+		["[KIT_CET] the new menu failed to load, opening the old menu"] = "[KIT_CET] giao diện mới bị lỗi lúc tải, đang mở giao diện cũ",
+		["The new menu failed, opening the old menu"] = "Giao diện mới bị lỗi, đang mở giao diện cũ",
+		["[KIT_CET] could not load the old menu (weak network or GitHub is busy)"] = "[KIT_CET] không tải được giao diện cũ (mạng yếu hoặc GitHub bận)",
+		["[KIT_CET] Stuck on the Loading screen for over 2 minutes, joining another server"] = "[KIT_CET] Kẹt màn hình Loading quá 2 phút, vào server khác",
+		["[KIT_CET] CacheUpdate took over 4 seconds, using old data"] = "[KIT_CET] CacheUpdate quá 4 giây, dùng dữ liệu cũ",
+		["Name is invalid or already exists"] = "Tên không hợp lệ hoặc trùng tên",
+		["Name is already in use"] = "Tên đã được sử dụng",
+		["The config is broken"] = "Config bị lỗi",
+		["Could not verify the copy"] = "Không xác minh được bản sao",
+		["Could not verify the backup"] = "Không xác minh được bản sao lưu",
+		["Could not update the startup config"] = "Không cập nhật được cấu hình khởi động",
+		["KIT_CET: could not encode the config"] = "KIT_CET: không thể mã hóa cấu hình",
+		["Today at a glance, honey goal and the emergency stop"] = "Tình hình hôm nay, mục tiêu và nút dừng khẩn cấp",
+		["Buys gear, upgrades bees and completes milestones"] = "Tự mua đồ, nâng ong và lên thành quả",
+		["Alt account farms and gears up by itself"] = "Acc phụ tự farm và tự lên đồ",
+		["Pick fields, how to farm and token pickup"] = "Chọn field, cách farm, nhặt token",
+		["Bosses, monsters and Ant Challenge"] = "Boss, quái và Ant Challenge",
+		["Pick the quests you want done"] = "Chọn nhiệm vụ muốn làm",
+		["Plant, harvest and build up nectar"] = "Trồng, thu hoạch và tích nectar",
+		["Dispensers, boosters, memory match"] = "Máy phát đồ, booster, memory match",
+		["Beesmas quests and items"] = "Nhiệm vụ và đồ mùa Beesmas",
+		["Hop servers for Vicious Bee and Sprouts"] = "Nhảy server tìm Vicious, Sprout",
+		["Less lag, low graphics, unlock FPS"] = "Giảm lag, đồ họa thấp, mở khoá FPS",
+		["Discord reports and remote control"] = "Báo cáo Discord và điều khiển từ xa",
+		["Interface"] = "Giao diện",
+		["Colors, background, field scenery"] = "Màu sắc, hình nền, cảnh field",
+		["Save and load configs, movement"] = "Lưu, nạp cấu hình và cách di chuyển",
+		["Error log, updates and test tools"] = "Báo lỗi, cập nhật và công cụ kiểm tra",
+		["Idle"] = "Đang nghỉ",
+		["Everything is stopped, press Resume first"] = "Đang dừng hết, bấm Chạy lại trước",
+		["Gear up"] = "Lên đồ",
+		["Puff"] = "Nấm",
+		["Ants"] = "Kiến",
+		["The script is starting, buttons are not ready. Wait a few seconds"] = "Script đang khởi động, chưa bấm được. Đợi vài giây",
+		["honey earned"] = "mật kiếm được",
+		["Quick settings"] = "Cài đặt nhanh",
+		["Today + goal"] = "Hôm nay + mục tiêu",
+		["Modes"] = "Chế độ",
+		["Turned on"] = "Đang bật",
+		["Less RAM (phone)"] = "Giảm RAM (điện thoại)",
+		["Alt auto farm + gear up"] = "Acc phụ tự farm + tự lên đồ",
+		["Items to buy (Atlas Premium route)"] = "Danh sách đồ sẽ mua (lộ trình Atlas Premium)",
+		["Quests to do"] = "Nhiệm vụ sẽ làm",
+		["Make your own item list"] = "Tự tạo danh sách đồ",
+		["Use Silver / Basic Eggs on the hive"] = "Dùng trứng Silver / Basic nâng ong",
+		["Menu colors (advanced)"] = "Màu giao diện (nâng cao)",
+		["Main color"] = "Màu chủ đạo",
+		["Menu style"] = "Kiểu giao diện",
+		["Menu background image"] = "Hình nền khung script",
+		["Home tab image"] = "Hình tab Home",
+		["Alt Robo (follow main)"] = "Alt Robo (theo acc main)",
+		["Compare fields + HUD"] = "So sánh field + HUD",
+		["Find the best field"] = "Tự tìm field tốt nhất",
+		["Unstuck helper"] = "Tự cứu khi kẹt",
+		["Hop report"] = "Báo cáo Hop",
+		["Blender queue"] = "Hàng chờ Blender",
+		["Craft planner"] = "Tính đồ & farm để chế",
+		["Beesmas quests"] = "Nhiệm vụ Beesmas",
+		["Beesmas progress"] = "Tiến độ Beesmas",
+		["Catch Lobs"] = "Tự bắt Lobs",
+		["Collect Snowflakes"] = "Nhặt Snowflake",
+		["Beesmas honey convert"] = "Đổi mật Beesmas",
+		["Beesmas machines & items"] = "Máy & Đồ Beesmas",
+		["Beesmas monsters"] = "Quái Beesmas",
+		["RBC stats"] = "Thống kê RBC",
+		["Bee priority by round"] = "Ưu tiên bee theo round",
+		["Web control (whole menu)"] = "Điều khiển từ web (cả menu)",
+		["Daily report + alerts"] = "Báo cáo cuối ngày + cảnh báo",
+		["Language"] = "Ngôn ngữ (Language)",
+		["Schedule"] = "Hẹn giờ",
+		["High ping"] = "Đổi server khi lag mạng",
+		["Errors & Updates"] = "Lỗi & Cập nhật",
+		["Nothing has that name. Try a shorter word."] = "Không có chức năng nào tên như vậy. Thử từ ngắn hơn.",
+		["Stopped"] = "Đang dừng",
+		["Everything is stopped"] = "Mọi thứ đang dừng",
+		["Farming is off"] = "Farm đang tắt",
+		["Start farming"] = "Bật farm",
+		["Resume"] = "Chạy lại",
+		["Stop all"] = "Dừng hết",
+		["None selected"] = "Chưa chọn",
+		["Select"] = "Chọn",
+		["No path on the map, trying Pathfinding"] = "Không thấy đường trong bản đồ, thử Pathfinding",
+		["Stuck on the way, trying a detour (Pathfinding)"] = "Kẹt trên đường, thử đường vòng (Pathfinding)",
+		["without the Red Cannon"] = "không dùng Red Cannon",
+		["flying (Tween) straight into the field"] = "bay thẳng (Tween) vào field",
+		["Claiming the first amulet:"] = "Nhận amulet đầu tiên:",
+		["🍯 Honey / hour"] = "🍯 Mật / giờ",
+		["📈 Honey this session"] = "📈 Mật phiên này",
+		["⏱️ Run time"] = "⏱️ Thời gian chạy",
+		["💰 Total honey"] = "💰 Tổng mật",
+		["🧪 Webhook test"] = "🧪 Thử webhook",
+		["🐝 Farm report"] = "🐝 Báo cáo farm",
+		["■ Stopped"] = "■ Đã dừng",
+		["● Farming"] = "● Đang farm",
+		["● Idle"] = "● Đang nghỉ",
+		["🎈 Balloon"] = "🎈 Bong bóng",
+		["🐌 Snail"] = "🐌 Ốc sên",
+		["📦 Items"] = "📦 Vật phẩm",
+		["Field Boost (current field)"] = "Field Boost (field đang farm)",
+		["Off"] = "Đang tắt",
+		["Watching, no lobs seen yet.\nLobs mostly come from Hive Combos, see the Hive Combo section."] = "Đang canh, chưa thấy lob nào.\nLob chủ yếu có từ Hive Combo, xem mục Hive Combo để xếp.",
+		["Watching for Snowflakes"] = "Đang canh Snowflake",
+		["someone else is playing, waiting for the next turn"] = "có người khác đang chơi, chờ lượt sau",
+		["Ant Challenge: trying the E key"] = "Ant Challenge: thử bấm E",
+		["it started but you are not in Ant Field"] = "đã bắt đầu nhưng không thấy mình ở Ant Field",
+		["The fight is on but Stick Bug is not in any field yet"] = "Có trận nhưng chưa thấy Stick Bug ở bãi nào",
+		["Low health, keeping away in "] = "Máu thấp, đứng xa ở ",
+		["Fighting in "] = "Đang đánh ở ",
+		["Fight over"] = "Hết trận",
+		["Stop Everything is on, so not fighting"] = "Đang bật Stop Everything nên không đánh",
+		["No fight yet. Go up the tall mushroom and talk to Stick Bug to start one"] = "Chưa có trận. Bạn lên nấm cao nói chuyện với Stick Bug để mở",
+		["You have a free entry. Go up the tall mushroom and talk\nto Stick Bug to start, the script will fight for you."] = "Bạn có lượt đánh miễn phí. Lên nấm cao nói chuyện\nvới Stick Bug để mở trận, script sẽ tự đánh.",
+		["hive / amulet work"] = "việc nâng tổ / amulet",
+		["the exclamation mark is still there, trying again in 90 seconds"] = "vẫn còn dấu chấm than, 90 giây nữa thử lại",
+		["Starting the Robo Bear repair chain (other quests are paused)"] = "Bắt đầu chuỗi sửa Robo Bear (quest khác tạm ngưng)",
+		["Turned off, old tool is back"] = "Đã tắt, khôi phục tool cũ",
+		["Robo Bear is repaired!"] = "Đã sửa xong Robo Bear!",
+		["Robo Bear repair finished"] = "Hoàn tất sửa Robo Bear",
+		["Robo Repair progress was reset"] = "Đã reset tiến độ Robo Repair",
+		["Handing in the quest"] = "Đang trả quest",
+		["to get the Drive quest"] = "để nhận quest Drive",
+		["The Drive quest did not show up in the dialogue after many tries; finishing quest"] = "Hội thoại chưa hiện quest Drive sau nhiều lần thử; hoàn thành nốt quest",
+		["first to unlock the dialogue (the Robo repair chain does not need this quest)"] = "đang dở để mở hội thoại (chuỗi sửa Robo không yêu cầu quest này)",
+		["Robo Bear not found"] = "Không tìm thấy Robo Bear",
+		["Talking to Robo Bear"] = "Đang nói chuyện với Robo Bear",
+		["Going to the Robo Pass Dispenser for the Broken Drive"] = "Đi tới Robo Pass Dispenser để nhặt Broken Drive",
+		["Picking up the Broken Drive"] = "Đang nhặt Broken Drive",
+		["Got the Broken Drive, going to Science Bear"] = "Đã nhặt Broken Drive, tới Science Bear",
+		["No Broken Drive on the map, assuming you already have it, going to Science Bear for the quest"] = "Không thấy Broken Drive trong map, coi như đã nhặt trước đó, tới Science Bear nhận nhiệm vụ",
+		["Not enough Honey for Royal Jelly"] = "Thiếu Honey mua Royal Jelly",
+		["Donating a Cloud Vial at the Wind Shrine to call Windy Bee"] = "Dâng Cloud Vial ở Wind Shrine để gọi Windy Bee",
+		["Using a Field Booster"] = "Dùng Field Booster",
+		["Could not buy the Beequip (not enough Tickets/Honey or the shop has not reset), farming on"] = "Chưa mua được Beequip (thiếu Ticket/Honey hoặc shop chờ reset), farm tiếp",
+		["No Planter to plant (buy one at Dapper/Pro Shop)"] = "Không có Planter để trồng (mua planter ở Dapper/Pro Shop)",
+		["Waiting for the next Ant Challenge (saves Tickets)"] = "Chờ lượt Ant Challenge tiếp theo (tránh tốn Ticket)",
+		["Doing Ant Challenge (Diamond Amulet)"] = "Làm Ant Challenge (Diamond Amulet)",
+		["Ant Challenge needs an Ant Pass or 10 Tickets"] = "Cần Ant Pass hoặc 10 Ticket cho Ant Challenge",
+		["Doing Stick Bug Challenge (Bronze Amulet)"] = "Làm Stick Bug Challenge (Bronze Amulet)",
+		["Farming Puffshrooms for damage"] = "Đánh Puffshroom lấy damage",
+		["Chasing Fireflies at night"] = "Đuổi Fireflies ban đêm",
+		["Waiting for Robo Bear Challenge to end"] = "Đang chờ Robo Bear Challenge kết thúc",
+		["Missing Drives for Robo Bear (they may have been used in RBC), get more Drives"] = "Thiếu Drive để trả Robo Bear (có thể đã dùng trong RBC), hãy kiếm lại Drive",
+		["Talking to Robo Bear for the repair quest"] = "Gặp Robo Bear để nhận nhiệm vụ sửa chữa",
+		["Science Bear has not given Repairing The White Drive, trying again in a few seconds"] = "Science Bear chưa đưa Repairing The White Drive, thử lại sau ít giây",
+		["Panda Bear has not given Ready For The Red Drive?, trying again in a few seconds"] = "Panda Bear chưa đưa Ready For The Red Drive?, thử lại sau ít giây",
+		["Dapper Bear has not given Barter For The Blue Drive, trying again in a few seconds"] = "Dapper Bear chưa đưa Barter For The Blue Drive, thử lại sau ít giây",
+		["Getting Corrupting The Glitched Drive from Science Bear"] = "Đang nhận Corrupting The Glitched Drive từ Science Bear",
+		["Teleport failed, checking and moving on to the next server"] = "Teleport thất bại, kiểm tra lại rồi chuyển server tiếp",
+		["Teleport not finished after 45 seconds, trying again"] = "Teleport chưa hoàn tất sau 45 giây, thử chuyển server lại",
+		["Changing to a random server"] = "Chuyển server ngẫu nhiên",
+		["Sprout found, farming it and picking up loot"] = "Có sprout, đang đánh và nhặt vật phẩm",
+		["Sprout finished, changing server"] = "Farm sprout xong, chuyển server",
+		["No sprout in this server, changing server"] = "Server không có sprout, chuyển server",
+		["Started hunting sprouts across servers"] = "Bắt đầu săn sprout theo server",
+		["Sprout Hop turned off"] = "Đã tắt Sprout Hop",
+		["No more good servers in the list, changing to a random one"] = "Không còn server phù hợp trong danh sách, chuyển server ngẫu nhiên",
+		["Could not get the server list, changing to a random one"] = "Không lấy được danh sách server, chuyển server ngẫu nhiên",
+		["Found"] = "Có",
+		["Could not claim a hive, changing server"] = "Không mở được tổ, chuyển server",
+		["Vicious Bee killed, picking up loot"] = "Đã kill Vicious Bee, nhặt vật phẩm",
+		["Vicious Bee took over 240 seconds, changing server"] = "Đánh Vicious Bee quá 240 giây chưa xong, chuyển server",
+		["Paused: Stop Everything is on (Auto Mutations / Royal Jelly / ... or you pressed Stop). Turn it off to keep hopping"] = "Tạm dừng: đang bật Stop Everything (Auto Mutations / Royal Jelly / ... hoặc bấm Stop). Tắt đi để Hop tiếp",
+		["Paused: doing the Robo Quest (Robo Repair), hopping continues after it"] = "Tạm dừng: đang làm Robo Quest (Robo Repair), xong sẽ Hop tiếp",
+		["No Vicious Bee in this server, changing server"] = "Server không có Vicious Bee, chuyển server",
+		["Started hunting Vicious Bee across servers"] = "Bắt đầu săn Vicious Bee theo server",
+		["Vicious Hop turned off"] = "Đã tắt Vicious Hop",
+		["all 50 slots are bought"] = "đã mua đủ 50 ô",
+		["there are empty slots, buying eggs first"] = "còn ô trống, mua trứng trước",
+		["needs 25 bees"] = "cần đủ 25 bee",
+		["saving honey for the last item"] = "đang giữ mật cho đồ cuối",
+		["buying"] = "đang mua",
+		["Hive slot: updating data took too long, skipped"] = "Hive slot: cập nhật dữ liệu quá lâu, bỏ qua",
+		["Hive slot: checking the price"] = "Hive slot: kiểm tra giá",
+		["Hive slot: going to the shop"] = "Hive slot: đi tới shop",
+		["Hive slot: over 25 seconds to reach the shop, trying to buy from here"] = "Hive slot: đi tới shop quá 25 giây, thử mua tại chỗ",
+		["Hive slot: the game says this package cannot be bought yet"] = "Hive slot: game báo chưa mua được kiểu gói này",
+		["Hive slot: buying took too long, skipped this time"] = "Hive slot: mua quá lâu, bỏ qua lần này",
+		["Hive slot: result of attempt"] = "Hive slot: kết quả lần",
+		["BOUGHT"] = "ĐÃ MUA",
+		["not yet"] = "chưa được",
+		["Progression: moving on to"] = "Progression: chuyển sang",
+		["could not buy it (trying again in 2 minutes)"] = "chưa mua được (chờ 2 phút thử lại)",
+		["requirements not met"] = "chưa đủ điều kiện",
+		["Progression: skipping"] = "Progression: bỏ qua",
+		["- can buy the better one directly"] = "- đủ sức mua thẳng",
+		["Progression: saving honey for"] = "Progression: để dành mật cho",
+		["- not bought yet"] = "- chưa mua",
+		["Progression: could not reach"] = "Progression: không tới được",
+		["- farming on, trying again in"] = "- farm tiếp, thử lại sau",
+		["seconds"] = "giây",
+		["My list (Auto Alt) in use"] = "Danh sách của tôi (Auto Alt) đang dùng",
+		["Run time"] = "Thời gian chạy",
+		["Server uptime"] = "Server đã mở",
+		["Honey earned"] = "Mật kiếm được",
+		["Honey / hour"] = "Mật / giờ",
+		["Image link or Roblox image ID"] = "Link ảnh hoặc ID ảnh Roblox",
+		["Image changed"] = "Đã đổi hình",
+		["Back to the default image"] = "Dùng lại hình mặc định",
+		["Empty = default Atlas Premium image. Or put kitcet_home.png in the executor workspace folder."] = "Để trống = hình mặc định Atlas Premium. Hoặc bỏ file kitcet_home.png vào thư mục workspace của executor.",
+		["Vietnamese (Tiếng Việt)"] = "Tiếng Việt (Vietnamese)",
+		["[KIT_CET] Startup did not finish (something failed) - settings are still being saved"] = "[KIT_CET] Khởi động chưa chạy hết (có lỗi giữa chừng) - vẫn bật lưu cài đặt",
+		["Startup did not finish, settings are still being saved"] = "Khởi động chưa chạy hết, vẫn bật lưu cài đặt",
+		["Vicious Hop / Scout: hive claim on hold, checking for Vicious Bee first"] = "Vicious Hop / Scout: hoãn mở tổ, kiểm tra Vicious Bee trước",
+		["Distance from field edge (studs)"] = "Cách mép field (stud)",
+		["Keeps you away from the edge of the field.\n0 = like the original Atlas (goes right to the edge)."] = "Nhân vật không chạy ra sát mép field.\n0 = như Atlas gốc (đi cả ra mép).",
+		["Only takes smileys (duped smiley) while ALL buffs picked in \"Configure Boosts\" are active.\nOtherwise it farms as normal and comes back when the buffs are up."] = "Chỉ ăn smiley (duped smiley) khi đang có ĐỦ các buff chọn ở \"Configure Boosts\".\nChưa đủ thì farm bình thường, đủ buff mới quay lại ăn.",
+		["Take smileys only with enough other dupes"] = "Chỉ ăn smiley khi có đủ duped khác",
+		["On: does NOT pick up normal duped tokens (except duped Bear). Takes a smiley only when the field has at least N other duped tokens (set N below).\nOff: like before."] = "Bật: KHÔNG nhặt duped token thường (trừ duped Bear), chỉ ăn smiley khi trong field đang có từ N duped token khác trở lên (N chỉnh ở thanh dưới).\nTắt: như cũ.",
+		["Minimum other duped tokens"] = "Số duped token khác tối thiểu",
+		["Duped Bear: only just before it expires"] = "Duped Bear: chỉ nhặt lúc sắp hết",
+		["On: takes a duped Bear only when it is about to disappear AND there is no smiley.\nOff: like before (after 10 seconds)."] = "Bật: chỉ nhặt duped Bear khi nó sắp biến mất VÀ lúc đó không có smiley nào.\nTắt: nhặt như cũ (sau 10 giây).",
+		["Duped Bear: take it with ≤ (seconds) left"] = "Duped Bear: nhặt khi còn ≤ (giây)",
+		["Duped token lifetime (seconds, estimate)"] = "Duped token tồn tại (giây, ước tính)",
+		["Only used when the game does not say when a token expires. Change it if Bear is taken too early or too late."] = "Chỉ dùng khi game không cho biết giờ hết của token. Nếu Bear bị nhặt quá sớm/quá muộn thì chỉnh số này.",
+		["On: walks a fixed pattern (like a macro).\nOff: runs straight to tokens and bubbles (default)."] = "Bật: đi theo hình định sẵn (giống macro).\nTắt: chạy thẳng tới token/bong bóng (mặc định).",
+		["Rarity priority"] = "Ưu tiên độ hiếm",
+		["Picks puffshrooms by the scores below: higher first, 0 = skip that rarity.\nSame score: High Level Priority / nearest."] = "Chọn puffshroom theo điểm ưu tiên bên dưới: điểm cao farm trước, 0 = bỏ qua độ hiếm đó.\nCùng điểm thì theo High Level Priority / gần hơn.",
+		["Turn on for an ALT: skips everything else (quests, monsters, puffs, sprouts, toys, planters...) and only follows the main account to its field to buff it.\nChanges no settings, turn it off and everything runs as before. Keep the server Hop features off on the alt."] = "Bật trên ACC PHỤ: bỏ qua mọi việc khác (quest, quái, puff, sprout, đồ chơi, planter...), chỉ theo acc main tới field của main và farm ở đó để buff field.\nKhông sửa cài đặt nào - tắt là chạy lại như cũ. Nên tắt các chức năng Hop server trên acc phụ.",
+		["Turn on Alt Robo"] = "Bật Alt Robo",
+		["Turned off, farming as normal."] = "Đã tắt, farm lại như bình thường.",
+		["Stay near the main account"] = "Đứng gần acc main",
+		["On: farms around the main account. Off: farms the whole field."] = "Bật: farm quanh chỗ main đang đứng. Tắt: farm khắp field của main.",
+		["Distance to main (studs)"] = "Khoảng cách tới main (stud)",
+		["Fly to the main's field (Tween)"] = "Bay tới field của main (Tween)",
+		["When main changes field the alt flies straight there (much faster than walking). Off: uses the way picked in Movement."] = "Main đổi field thì acc phụ bay thẳng tới (nhanh hơn đi bộ nhiều). Tắt: đi theo cách đã chọn ở Movement.",
+		["Convert when the bag is full"] = "Nộp mật khi đầy túi",
+		["Off: never goes back to the hive, keeps buffing the field (bees still use abilities but collect no more pollen)."] = "Tắt: không bao giờ về tổ, đứng buff field liên tục (ong vẫn dùng kỹ năng nhưng không thu thêm phấn).",
+		["Hover over ants (land and dig when none are left)"] = "Bay trên đầu kiến (hết kiến thì xuống đào hoa)",
+		["With ants: hovers over the nearest ant so bees can attack and ants cannot bite.\nNo ants: lands, digs and picks up tokens as normal."] = "Còn kiến: bay lơ lửng trên đầu con kiến gần nhất cho ong đánh, kiến không cắn tới.\nHết kiến: hạ xuống đất đào hoa, nhặt token như thường.",
+		["Hover height (studs)"] = "Độ cao bay (stud)",
+		["Walks on the ground, never flies.\nStays back while bees attack, dodges red circles and stick nymphs.\nYou start the fight, the script joins in."] = "Đi bộ dưới đất, không bay.\nĐứng xa cho ong đánh, tự né vòng đỏ và stick nymph.\nBạn tự mở trận, script tự vào đánh.",
+		["You (or someone else) start the fight, the script walks there and fights."] = "Bạn (hoặc người khác) mở trận, script tự đi bộ tới đánh.",
+		["No fight yet, waiting"] = "Chưa có trận, đang chờ",
+		["On: Playbook sets fields, patterns, anti lag, masks... for the Blue build (overwrites your settings)."] = "Bật: Playbook tự chỉnh field, mẫu đi, anti lag, mặt nạ... theo build Blue (ghi đè cài đặt của bạn).",
+		["Buy later items while an earlier one is short"] = "Mua món sau khi món trước chưa đủ",
+		["On: items you cannot afford yet are skipped and the next ones are bought.\nOff: strict order, waits for each item before the next."] = "Bật: món nào chưa đủ mật/nguyên liệu thì bỏ qua, mua tiếp các món sau.\nTắt: mua đúng thứ tự, chờ đủ cho món trước mới mua món sau.",
+		["On: items you cannot afford yet are skipped and the next ones are bought.\nOff: strict order, waits for each item."] = "Bật: món nào chưa đủ mật/nguyên liệu thì bỏ qua, mua tiếp các món sau.\nTắt: mua đúng thứ tự, chờ đủ cho món trước.",
+		["Buy Basic Eggs for empty slots first"] = "Ưu tiên mua trứng Basic cho ô trống",
+		["On: with an empty slot and enough honey, buys and hatches a Basic Egg right away.\nOff: keeps honey for the next item in the route (old way)."] = "Bật: tổ còn ô trống và đủ mật là mua trứng Basic ấp ngay.\nTắt: giữ mật để mua món đồ tiếp theo trong lộ trình trước (cách cũ).",
+		["Skip to the better item when you can afford it"] = "Đủ mật thì mua thẳng món xịn hơn",
+		["On: if you can afford a higher item of the same kind, the lower ones are skipped to save honey.\nOff: buys each item in turn."] = "Bật: nếu đủ mật và nguyên liệu mua món cao hơn cùng loại trong lộ trình thì bỏ qua món thấp, đỡ tốn mật.\nTắt: mua lần lượt từng món.",
+		["Save honey for an item that is almost affordable"] = "Để dành mật cho món sắp đủ",
+		["On: when the first item is only a little short (under about 45 minutes of farming) honey is saved,\nand only cheap later items are bought.\nOff: buys anything you can afford."] = "Bật: món đứng trước còn thiếu ít mật (khoảng dưới 45 phút farm) thì để dành,\nchỉ mua thêm các món rẻ phía sau.\nTắt: đủ mật món nào mua món đó.",
+		["Route: Target Build in the Progression tab (Atlas Premium / Blue / Custom)."] = "Lộ trình: Target Build ở tab Progression (Atlas Premium / Blue / Custom).",
+		["You have enough of everything, waiting for some to be used"] = "Đủ số lượng tất cả các món, chờ dùng bớt",
+		["All done, starting the queue again"] = "Xong hết, lặp lại hàng chờ",
+		["The queue is finished"] = "Đã xong hết hàng chờ",
+		["Blends the items in the queue one by one while farming.\nBlendable materials that are missing (Extract, Oil…) are made first."] = "Tự xay lần lượt các món trong hàng chờ khi đang farm.\nThiếu nguyên liệu xay được (Extract, Oil…) thì tự xay nguyên liệu trước.",
+		["Auto Blender: keep stock"] = "Auto Blender: giữ đủ số lượng",
+		["On: each number is how many you ALWAYS want in the bag.\nWhen you use some (Glue, Oil...) it blends more, forever, no repeat needed.\nOff: normal queue (blend that many and finish)."] = "Bật: số của mỗi món là số muốn LUÔN CÓ trong túi.\nDùng bớt (vd dùng Glue, Oil) thì tự xay bù cho đủ, chạy mãi không cần lặp.\nTắt: hàng chờ bình thường (xay đúng số đó rồi xong).",
+		["Starts over when everything is done."] = "Xong hết thì làm lại từ đầu.",
+		["Use Tickets to speed up"] = "Dùng Ticket tăng tốc",
+		["Item"] = "Món",
+		["Amount (default 1)"] = "Số lượng (mặc định 1)",
+		["+ Add to queue"] = "+ Thêm vào hàng chờ",
+		["Pick an item first"] = "Chọn món trước",
+		["Next: –"] = "Tiếp theo: –",
+		["QUEUE · ▲▼ change order"] = "HÀNG CHỜ · ▲▼ đổi thứ tự",
+		["(empty) – pick an item, type an amount and press Add"] = "(trống) – chọn món, nhập số lượng rồi bấm Thêm",
+		["Reset progress"] = "Reset tiến độ",
+		["Remove finished items"] = "Xoá món đã xong",
+		["Clear the queue"] = "Xoá hết hàng chờ",
+		["ON"] = "BẬT",
+		["OFF"] = "TẮT",
+		[" (skipped)"] = " (bỏ qua)",
+		["(empty)"] = "(trống)",
+		["Pick the missing item for me"] = "Tự chọn món thiếu",
+		["Do not change field"] = "Không đổi field",
+		["buy with honey"] = "mua bằng mật",
+		["fight Vicious Bee"] = "đánh Vicious Bee",
+		["quests, sprouts, ticket dispenser"] = "quest, sprout, máy phát vé",
+		["Coconut Crab, coconut dispenser"] = "Coconut Crab, máy phát dừa",
+		["Beesmas season"] = "mùa Beesmas",
+		["Stop Everything is on"] = "Đang Stop Everything",
+		["Waiting for Autofarm"] = "Chờ bật Autofarm",
+		["Paused while Alt Robo is on"] = "Tạm nghỉ khi bật Alt Robo",
+		["Paused during RBC"] = "Tạm nghỉ khi làm RBC",
+		["Paused while following another player"] = "Tạm nghỉ khi đi theo người chơi khác",
+		["You already have this item"] = "Bạn đã có món này rồi",
+		["Materials are ready, turn on \"Blend when ready\" to craft"] = "Đủ nguyên liệu, bật \"Đủ thì tự xay\" để chế",
+		["Materials are ready, only honey is missing"] = "Đủ nguyên liệu, chỉ còn thiếu mật",
+		["You have everything, go buy it at the shop"] = "Đủ hết, ra shop mua được rồi",
+		["The missing part cannot be farmed in a field, see the list"] = "Phần còn thiếu không farm ở field được, xem danh sách",
+		["Turn on \"Farm missing materials\" to start"] = "Bật \"Tự farm nguyên liệu còn thiếu\" để bắt đầu",
+		["🧪 Materials ready"] = "🧪 Đủ đồ rồi",
+		["Royal Jelly for"] = "Royal Jelly cho",
+		["Craft planner:"] = "Tính đồ:",
+		["Item to craft / buy"] = "Món muốn chế / mua",
+		["How many you want in total (blender items)"] = "Muốn có tất cả (đồ xay)",
+		["Farm missing materials"] = "Tự farm nguyên liệu còn thiếu",
+		["Needs Autofarm. While this runs the script farms fields that drop the materials,\nahead of your chosen field and quests. It goes back when done."] = "Cần bật Autofarm. Trong lúc này script farm field ra nguyên liệu,\nưu tiên hơn field đã chọn và quest. Đủ rồi tự về field cũ.",
+		["Which material first"] = "Farm món nào trước",
+		["Blend when ready"] = "Đủ thì tự xay",
+		["Goes to the Blender and makes the parts that are ready, in the right order."] = "Tự ra Blender xay các phần đã đủ nguyên liệu, theo đúng thứ tự.",
+		["Use Tickets to blend faster"] = "Dùng Ticket xay nhanh",
+		["Buy the missing Royal Jelly"] = "Tự mua Royal Jelly còn thiếu",
+		["Costs honey. Buys only when you can afford all that is missing."] = "Tốn mật. Chỉ mua khi đủ mật cho cả phần còn thiếu.",
+		["field not unlocked"] = "chưa mở field",
+		[" (sold at the shop)"] = " (mua ở shop)",
+		[". Needs:"] = ". Cần:",
+		["Shows the CURRENT RBC UPGRADES board at the top right."] = "Hiện bảng CURRENT RBC UPGRADES ở góc trên bên phải.",
+		["none yet"] = "chưa có",
+		["no change"] = "không đổi",
+		[" 🏆 new record!"] = " 🏆 kỷ lục mới!",
+		["⏱️ Longest round"] = "⏱️ Round lâu nhất",
+		["📊 Total"] = "📊 Tổng",
+		["Atlas Premium • RBC stats"] = "Atlas Premium • Thống kê RBC",
+		["Total: –"] = "Tổng: –",
+		["Send RBC results to Discord"] = "Báo kết quả RBC lên Discord",
+		["After each run: rounds, time, longest round, Drives earned.\nNeeds Discord Control (Webhook tab)."] = "Hết mỗi lượt: số round, thời gian, round lâu nhất, Drive nhận được.\nCần bật Discord Control (tab Webhook).",
+		["Report when stuck (minutes, 0 = off)"] = "Báo kẹt sau (phút, 0 = tắt)",
+		["End the run when stuck too long"] = "Kẹt quá lâu thì tự kết thúc lượt",
+		["If one round lasts longer than the minutes above, the run is ended to claim the rounds you passed,\nthen Auto RBC starts a new one."] = "Một round kéo dài quá số phút ở trên thì kết thúc lượt để nhận thưởng các round đã qua,\nrồi Auto RBC bắt đầu lượt mới.",
+		["Rejoin after this many rounds (0 = off)"] = "Rejoin sau số round (0 = tắt)",
+		["After this many rounds the run is ended (rewards claimed) and the game is rejoined.\nTurn on \"Run again after a hop\" in the Hop tab so the script comes back."] = "Qua đủ số round này thì kết thúc lượt (nhận thưởng) rồi vào lại game.\nNên bật \"Tự chạy lại sau khi nhảy\" ở tab Hop để script tự chạy lại.",
+		["Reset RBC stats"] = "Reset thống kê RBC",
+		[", ending the run to claim rewards"] = ", đang kết thúc lượt để nhận thưởng",
+		["Round: not in RBC"] = "Round: không trong RBC",
+		["Total: %d runs • avg %.1f rounds • best %d"] = "Tổng: %d lượt • TB %.1f round • kỷ lục %d",
+		["Total: no runs yet"] = "Tổng: chưa có lượt nào",
+		["No rounds set (using the general priority)"] = "Chưa đặt round nào (dùng ưu tiên chung)",
+		["Pick a round"] = "Chọn round",
+		["Bees to prefer in this round"] = "Bee ưu tiên ở round này",
+		["When picking a bee after this round, bees in this list go first.\nRounds without a list use \"Priority Bees For RBC\" as before."] = "Khi chọn bee sau round này, bee nằm trong danh sách được chọn trước.\nRound không đặt thì dùng \"Priority Bees For RBC\" như cũ.",
+		["Clear the priority of this round"] = "Xoá ưu tiên round này",
+		["Smart Auto Upgrade"] = "Auto Upgrade Thông Minh",
+		["Smart pathfinding"] = "Tìm đường thông minh",
+		["Takes shortcuts when the way is clear; jumps, dodges or goes around when stuck. Does not depend on FPS. Off = walks like the old Atlas."] = "Đi đường tắt khi đường thẳng trống, kẹt thì nhảy / né / tìm đường vòng. Không phụ thuộc FPS. Tắt = đi như Atlas cũ.",
+		["Turn everything off (defaults)"] = "Tắt hết (về mặc định)",
+		["Default settings not found"] = "Không tìm thấy cài đặt gốc",
+		["Everything is off, running the script again…"] = "Đã tắt hết, đang chạy lại script…",
+		["Turned off Auto Playbook in the imported config (it turns everything on by itself).\nTurn it on again in the Progression tab if you want it."] = "Đã tắt Auto Playbook trong config vừa nhập (nó tự bật hết mọi thứ).\nMuốn dùng thì bật lại ở tab Progression.",
+		["Atlas Premium theme (Eclipse)"] = "Theme Atlas Premium (Nhật thực)",
+		["Dark grey with amber accents, outline on the main frame only. Turn on \"Outline Boxes and Tabs\" for outlines on every box. Turn the theme off to use your own colors below."] = "Nền xám đen, điểm nhấn vàng cam, chỉ viền khung ngoài. Bật \"Outline Boxes and Tabs\" nếu muốn viền từng ô. Tắt theme để dùng màu tự chỉnh bên dưới.",
+		["Menu size (%)"] = "Cỡ giao diện (%)",
+		["Makes the menu bigger and easier to read (100 = default)."] = "Phóng to cho dễ đọc chữ (100 = mặc định).",
+		["Midnight blue (new)"] = "Xanh đen (mới)",
+		["Yellow"] = "Vàng",
+		["Pink"] = "Hồng",
+		["Purple"] = "Tím",
+		["Teal"] = "Xanh ngọc",
+		["Green"] = "Xanh lá",
+		["Light grey"] = "Trắng xám",
+		["Pick a ready color, or drag Hue / Saturation to mix your own. The menu then stops changing color with the field."] = "Chọn màu có sẵn, hoặc kéo Tông màu / Độ đậm để tự pha. Chọn xong menu sẽ thôi đổi màu theo field.",
+		["Ready colors"] = "Màu có sẵn",
+		["Hue (0-360)"] = "Tông màu (0-360)",
+		["0 red, 30 orange, 60 yellow, 120 green, 180 teal, 220 blue, 280 purple, 330 pink."] = "0 đỏ, 30 cam, 60 vàng, 120 xanh lá, 180 xanh ngọc, 220 xanh dương, 280 tím, 330 hồng.",
+		["Saturation (%)"] = "Độ đậm màu (%)",
+		["0 = light grey, 100 = vivid."] = "0 = trắng xám, 100 = màu rực.",
+		["Menu brightness (%)"] = "Độ sáng giao diện (%)",
+		["Back to the default color"] = "Về màu mặc định",
+		["Show the field scene on top of the menu"] = "Hiện cảnh field ở trên menu",
+		["Draws the field you are farming and a flying bee at the top of the menu. Turn off on slow devices."] = "Vẽ cảnh field đang farm và con ong bay ở đầu menu. Máy yếu có thể tắt.",
+		["Menu color follows the field"] = "Menu đổi màu theo field",
+		["On: the menu takes the color of the field you farm.\nOff: uses the color picked in Main color."] = "Bật: cả menu mang màu của field đang farm.\nTắt: dùng màu bạn chọn ở mục Màu chủ đạo.",
+		["Honeycomb Home page"] = "Trang Home dạng tổ ong",
+		["On: Home is a meadow with cells to turn features on and off and a honey jar that fills with your bag.\nOff: Home is a plain list."] = "Bật: Home là cánh đồng với các ô bấm để bật tắt chức năng và hũ mật đầy theo balo.\nTắt: Home hiện dạng danh sách như cũ.",
+		["Animations"] = "Chuyển động",
+		["On: icons, tabs, switches, buttons and the honey jar move.\nTurn off on slow devices. Low graphics turns it off by itself."] = "Bật: hình trong tổ ong, hình ở các mục, tab, công tắc, nút và hũ mật cử động.\nTắt nếu máy yếu. Khi bật đồ họa thấp thì tự tắt.",
+		["Rounded font (Nunito)"] = "Chữ tròn (Nunito)",
+		["Turn off if your device shows Vietnamese letters wrong or they are hard to read."] = "Tắt nếu máy bạn hiện chữ tiếng Việt bị lỗi hoặc khó đọc.",
+		["Paste a Roblox image ID, an image link (png/jpg) or the name of an image file in the executor workspace folder (example: cat.png)."] = "Dán ID ảnh Roblox, link ảnh (png/jpg), hoặc tên file ảnh trong thư mục workspace của executor (vd: meo.png).",
+		["Background ID / link / file name"] = "ID / link / tên file hình nền",
+		["Background"] = "Hình nền",
+		["Background changed."] = "Đã đổi hình nền.",
+		["Could not read the image. Check the ID / link / file name."] = "Không đọc được hình. Kiểm tra lại ID / link / tên file.",
+		["Background fade (%)"] = "Độ mờ hình nền (%)",
+		["Higher = fainter image and easier text. 80-90 is best."] = "Càng cao càng mờ, chữ càng dễ đọc. Nên để 80-90.",
+		["Remove background"] = "Xoá hình nền",
+		["Image at the top of the Home tab. Empty = default Atlas Premium image."] = "Hình hiện ở đầu tab Home. Để trống = hình mặc định Atlas Premium.",
+		["Home image ID / link / file name"] = "ID / link / tên file hình Home",
+		["Image changed."] = "Đã đổi hình.",
+		["Back to the default image."] = "Dùng lại hình mặc định.",
+		["Rejoins after a kick or a lost connection.\nAtlas Premium runs again after joining (if \"Run again after a hop\" is on in the Hop tab),\nno autoexec needed."] = "Bị kick / mất kết nối thì tự vào lại.\nAtlas Premium tự chạy lại sau khi vào (nếu bật \"Tự chạy lại sau khi nhảy\" ở tab Hop),\nkhông cần autoexec.",
+		["Hides tokens to cut lag. After turning it off, rejoin to see new tokens again."] = "Ẩn token cho đỡ lag. Tắt rồi phải vào lại game token mới hiện lại.",
+		["Low graphics"] = "Đồ họa thấp",
+		["Lag and RAM savings are on.\nYou still see the game (low graphics, far objects hidden).\nWhen you leave the Roblox window the picture turns off and FPS drops."] = "Đã bật giảm lag + RAM tối đa.\nVẫn thấy game (đồ hoạ thấp, vật ở xa bị ẩn).\nRời cửa sổ Roblox thì tự tắt hình + hạ FPS.",
+		["Turned off. Removed things come back after you rejoin."] = "Đã tắt. Những thứ đã xoá sẽ quay lại khi rejoin.",
+		["Turns on all Anti Lag, removes effects, shadows, textures and 3D signs,\nhides far objects and other hives, lowers FPS.\nYou still see the game; the picture turns off only when you leave the Roblox window.\nTokens and your hive are kept, so farming still works."] = "Bật tất cả Anti Lag + xoá hiệu ứng, bóng, texture, bảng chữ 3D,\nẩn vật ở xa + tổ người khác, hạ FPS.\nVẫn thấy game; chỉ tắt hình khi bạn rời cửa sổ Roblox.\nKhông đụng token, tổ mình nên farm vẫn chạy.",
+		["Unlock FPS"] = "Mở khoá FPS",
+		["This executor has no setfpscap, so FPS cannot be unlocked."] = "Executor không có setfpscap nên không mở khoá được.",
+		["Removes Roblox's 60 FPS limit.\nWhile on, \"FPS limit\" below does nothing (FPS still drops when you leave the Roblox window).\nTurn off to go back to 60 FPS."] = "Bỏ giới hạn 60 FPS của Roblox, chạy hết sức màn hình/máy.\nKhi bật, \"Giới hạn FPS\" bên dưới không còn tác dụng (trừ lúc rời cửa sổ Roblox vẫn hạ FPS để đỡ tốn máy).\nTắt để quay về 60 FPS.",
+		["FPS limit"] = "Giới hạn FPS",
+		["View distance limit"] = "Giới hạn tầm nhìn",
+		["Remove flowers (less RAM)"] = "Xoá hoa (giảm RAM)",
+		["Removing flowers saves a lot of RAM.\nSkipped when you use leaf farming, Flower Health Routing or ant quests.\nTurn off if you want to see flowers (rejoin to get them back)."] = "Xoá hoa để giảm RAM rất nhiều.\nTự bỏ qua nếu bạn bật farm lá, Flower Health Routing hoặc quest kiến.\nTắt cái này nếu muốn nhìn thấy hoa (cần rejoin để hoa hiện lại).",
+		["Ultra low graphics"] = "Đồ họa siêu thấp",
+		["Turned off. Changed materials and decals come back after you rejoin."] = "Đã tắt. Vật liệu/hình dán đã đổi sẽ trở lại khi rejoin.",
+		["Needs Super Anti Lag. Also:\n- everything becomes smooth plastic, decals removed (tokens, flowers and your hive are kept)\n- no shadows, the lightest lighting\n- flat water without waves or reflections\nThe map looks like plain blocks but farming works as normal."] = "Cần bật Super Anti Lag. Thêm:\n- mọi vật thành nhựa trơn, xoá hình dán (giữ token, hoa, tổ mình)\n- tắt bóng toàn cảnh, ánh sáng kiểu cũ nhẹ nhất\n- nước phẳng, không sóng không phản chiếu\nMap trông đơn giản như khối màu nhưng farm vẫn chạy bình thường.",
+		["Mute sounds"] = "Tắt âm thanh",
+		["Mutes every sound while Super is on (saves CPU).\nTurn Super off to get sound back."] = "Tắt tiếng mọi âm thanh trong game khi bật Super (đỡ tốn CPU).\nTắt Super là âm thanh trở lại.",
+		["Remove all effects"] = "Xoá hết hiệu ứng",
+		["Turned off. Removed effects come back after you rejoin."] = "Đã tắt. Hiệu ứng đã xoá sẽ trở lại khi vào lại game.",
+		["Removes every visual effect: particles, trails, smoke, fire, lights, explosions, blur and color effects.\nTurns on Hide Particles. Farming works as normal (tokens, flowers and bubbles are kept)."] = "Xoá mọi hiệu ứng hình ảnh: hạt, vệt sáng, khói, lửa, đèn, nổ, làm mờ/đổi màu màn hình.\nTự bật Hide Particles. Farm vẫn chạy bình thường (token, hoa, bong bóng giữ nguyên).",
+		["Hide pickup messages"] = "Ẩn thông báo nhặt đồ",
+		["Hides messages in the corner such as \"+1 Blueberry (from Rhino Beetle)\", \"+175 Honey\"...\nThe script still reads them."] = "Ẩn các dòng thông báo ở góc màn hình như \"+1 Blueberry (from Rhino Beetle)\", \"+175 Honey\"...\nScript vẫn đọc được thông báo để làm việc bình thường.",
+		["Turn on all lag reduction"] = "Bật tất cả giảm lag",
+		["FPS when you leave the Roblox window"] = "FPS khi rời cửa sổ Roblox",
+		["All lag reduction is on: FPS 20, view distance 100, lowest graphics.\nStill lagging? Turn on \"Disable 3D Rendering\" (no picture at all)."] = "Đã bật mọi chế độ giảm lag, FPS 20, tầm nhìn 100, đồ hoạ mức thấp nhất.\nVẫn còn lag thì bật thêm \"Disable 3D Rendering\" (tắt hình hoàn toàn).",
+		["Turn on when RAM is over (MB, 0 = off)"] = "Tự bật khi RAM quá (MB, 0 = tắt)",
+		["Fall guard: you fell under the map, moving you back to a safe spot"] = "Chống rơi: nhân vật rơi xuống dưới map, kéo về chỗ an toàn",
+		["Run again after a hop"] = "Tự chạy lại sau khi nhảy",
+		["Everything is stopped. Press \"Resume\" and Alt mode will turn its features on."] = "Đang Dừng tất cả. Bấm \"Chạy lại\" thì chế độ Acc phụ sẽ tự bật các chức năng.",
+		["Set up: Atlas Premium item route, Auto Rejoin. No quests are turned on."] = "Đã chọn sẵn: lộ trình đồ Atlas Premium, Auto Rejoin. Không bật nhiệm vụ nào.",
+		[", quests."] = ", làm quest.",
+		["⚠ TEST: this part is still being tested in the game. If something breaks, send a screenshot of the Console."] = "⚠ TEST: phần này đang thử nghiệm, chưa kiểm tra kỹ trong game. Gặp lỗi thì chụp Console gửi lại.",
+		["Turn on for an alt: starts Autofarm (farm + convert), Auto Sprinkler, Auto Dig, Auto Progression (items, eggs, hive slots, codes) and Auto Quest.\nPick a Target Build in the Progression tab first."] = "Bật trên acc phụ: script tự bật Autofarm (farm + nộp mật), Auto Sprinkler, Auto Dig, Auto Progression (mua đồ, trứng, ô tổ, nhập code) và Auto Quest.\nNên chọn Target Build ở tab Progression trước.",
+		["Status: OFF"] = "Trạng thái: TẮT",
+		["Turn on Alt mode"] = "Bật chế độ Acc phụ",
+		["Status: OFF (features already on stay on, turn them off yourself if you want)"] = "Trạng thái: TẮT (các chức năng đã bật vẫn giữ, tắt tay nếu muốn)",
+		["Field when none is picked"] = "Field khi chưa chọn field",
+		["Change field by number of bees"] = "Tự đổi field theo số ong",
+		["On: Progression moves to a better field when you have enough bees.\nOff: keeps the field picked in the Farming tab."] = "Bật: Progression tự chuyển sang field tốt hơn khi đủ ong.\nTắt: giữ nguyên field bạn chọn ở tab Farming.",
+		["Turn the off features back on"] = "Bật lại các chức năng đang tắt",
+		["Turn on Alt mode first."] = "Bật chế độ Acc phụ trước đã.",
+		["Do quests"] = "Làm quest",
+		["Also turns on Auto Quest. Turn off if you only want farming and buying."] = "Bật Auto Quest cùng lúc. Tắt nếu chỉ muốn farm và mua đồ.",
+		["Pick gear for me"] = "Tự chọn sẵn đồ",
+		["First time Alt mode is on: sets Target Build = Atlas Premium (item list below) and Auto Rejoin.\nNo quests are turned on. Done once, your own changes are kept."] = "Lần đầu bật chế độ Acc phụ: chọn Target Build = Atlas Premium (danh sách đồ bên dưới), bật Auto Rejoin.\nKhông bật nhiệm vụ nào. Chỉ chọn 1 lần, bạn sửa lại vẫn được giữ.",
+		["Use the default item route again"] = "Chọn lại lộ trình đồ mặc định",
+		["The Atlas Premium item route is set again."] = "Đã chọn lại lộ trình đồ Atlas Premium.",
+		["(no route yet)"] = "(chưa có lộ trình)",
+		["Buys in the order above. Items you cannot afford are skipped. Basic Eggs and hive slots are bought in between."] = "Mua theo thứ tự trên. Món chưa đủ mật/nguyên liệu thì bỏ qua, mua món sau. Trứng Basic và ô tổ được mua xen giữa.",
+		["Default: no quests."] = "Mặc định: không làm nhiệm vụ nào.",
+		["To do an NPC's quests, turn it on in the Quests tab, then turn on \"Do quests\" above."] = "Muốn làm nhiệm vụ của NPC nào thì bật ở tab Quests, rồi bật \"Làm quest\" ở trên.",
+		["Black Bear (main)"] = "Black Bear (chính)",
+		["Black Bear (repeatable)"] = "Black Bear (lặp lại)",
+		["Pick items and their order. Turn on \"Use my list\" and Progression follows it\n(codes, fields and event bees still follow the Atlas Premium route)."] = "Tự chọn món + thứ tự mua. Bật \"Dùng danh sách của tôi\" để Progression mua theo danh sách này\n(code, field, bee sự kiện vẫn theo lộ trình Atlas Premium).",
+		["Use my list"] = "Dùng danh sách của tôi",
+		["Make your own list"] = "Tự tạo danh sách",
+		["Pick an item"] = "Chọn món",
+		["Add the picked item to the end"] = "Thêm món đang chọn vào cuối",
+		["Or type an item name and press Enter"] = "Hoặc gõ tên món rồi Enter",
+		["Move the picked item to the top"] = "Đưa món đang chọn lên đầu",
+		["Remove the picked item"] = "Xoá món đang chọn",
+		["Remove the last item"] = "Xoá món cuối",
+		["Remove all"] = "Xoá hết",
+		["Copy the Atlas Premium list here"] = "Chép danh sách Atlas Premium vào đây",
+		["Could not use the egg:"] = "Dùng trứng thất bại:",
+		["No hive yet"] = "Chưa có tổ",
+		["Empty slots: hatches Silver Eggs first (Rare bees), then Basic Eggs.\nAuto Progression also uses Silver first. Option: replace Basic Bees with Silver Eggs."] = "Ô trống: ấp trứng Silver trước (ra ong Rare), hết Silver thì ấp Basic.\nAuto Progression cũng ấp Silver vào ô trống trước. Tuỳ chọn: thay ong Basic bằng Silver.",
+		["Status: off"] = "Trạng thái: tắt",
+		["Use eggs on the hive"] = "Tự dùng trứng nâng ong",
+		["Status: waiting"] = "Trạng thái: đang chờ",
+		["Use Silver Eggs"] = "Dùng trứng Silver",
+		["Use Basic Eggs (empty slots only)"] = "Dùng trứng Basic (chỉ ô trống)",
+		["Replace Basic Bees with Silver Eggs"] = "Thay ong Basic bằng trứng Silver",
+		["Uses Silver Eggs on normal Basic Bees to get Rare bees.\nGifted Basic and other bees are not touched."] = "Dùng trứng Silver lên ong Basic thường để ra ong Rare.\nKhông đụng Gifted Basic và các ong khác.",
+		["Silver Eggs to keep"] = "Giữ lại số trứng Silver",
+		["Basic Eggs to keep"] = "Giữ lại số trứng Basic",
+		["Using eggs failed:"] = "Dùng trứng nâng ong lỗi:",
+		["Status: waiting (no slot or bee to upgrade, or no eggs left)"] = "Trạng thái: đang chờ (không còn ô/ong cần nâng hoặc hết trứng)",
+		["Turn on all lag reduction with it"] = "Bật tất cả giảm lag khi bật",
+		["Alt mode also presses \"Turn on all lag reduction\" in the Anti Lag tab. Good for many accounts on one computer."] = "Khi bật chế độ Acc phụ thì bấm luôn nút \"Bật tất cả giảm lag\" ở tab Anti Lag. Hợp khi chạy nhiều acc một máy.",
+		["STOP (Stop Everything)"] = "DỪNG (Stop Everything)",
+		["measuring..."] = "đang đo tốc độ...",
+		["Alt Robo is on: only follows the main account, does NOT buy or hatch"] = "Alt Robo đang bật: chỉ theo acc chính, KHÔNG mua đồ / ấp trứng",
+		["Next to buy: Auto Progression is off"] = "Sắp mua: Auto Progression đang tắt",
+		["nothing yet"] = "chưa có món nào",
+		["Hatching an egg"] = "Ấp trứng",
+		["Buying a Basic Egg"] = "Mua trứng Basic",
+		["Using Royal Jelly"] = "Dùng Royal Jelly",
+		[" | Super: ON"] = " | Super: BẬT",
+		["For long sessions on a phone or tablet that gets slow or crashes."] = "Dùng khi treo trên điện thoại, tablet mà máy chậm dần hoặc bị văng.",
+		["Low RAM mode"] = "Chế độ ít RAM",
+		["RAM was %d MB, now %d MB.\nRejoin once to save the most."] = "RAM trước %d MB, bây giờ %d MB.\nVào lại game một lần thì giảm được nhiều nhất.",
+		["Unloads sounds and removes other players' clothes (you still see them).\nAlso turns on: Low graphics, Ultra low graphics, Remove flowers, and removes decals and decorations.\nTokens and your hive are kept, so farming still works."] = "Gỡ âm thanh khỏi RAM, bỏ quần áo người chơi khác (vẫn thấy họ).\nBật kèm: Đồ họa thấp, Đồ họa siêu thấp, Xoá hoa, xoá hình dán và vật trang trí.\nKhông đụng token, tổ mình nên farm vẫn chạy.",
+		["Game scripts"] = "Script của game",
+		["Sounds"] = "Âm thanh",
+		["Images"] = "Hình ảnh",
+		["Character images"] = "Hình ảnh nhân vật",
+		["3D meshes"] = "Khối 3D",
+		["Parts"] = "Khối vuông",
+		["Unions"] = "Khối ghép",
+		["Scene layout"] = "Sắp xếp cảnh",
+		["Particles"] = "Hạt hiệu ứng",
+		["Terrain"] = "Địa hình",
+		["Terrain (data)"] = "Địa hình (dữ liệu)",
+		["Menus, text"] = "Menu, chữ",
+		["Number of objects"] = "Số lượng vật thể",
+		["Event connections"] = "Liên kết sự kiện",
+		["Collisions"] = "Va chạm",
+		["Physics"] = "Vật lý",
+		["Download buffer"] = "Bộ nhớ tạm khi tải",
+		["Roblox core"] = "Lõi Roblox",
+		["Pathfinding"] = "Tìm đường",
+		["Music"] = "Nhạc",
+		["See what is using RAM"] = "Xem cái gì đang ăn RAM",
+		["Total: %d MB"] = "Tổng: %d MB",
+		["This device does not show the details."] = "Máy này không cho xem chi tiết.",
+		["Press the button above to see."] = "Bấm nút trên để xem.",
+		["Rejoin when RAM is over (MB, 0 = off)"] = "Vào lại game khi RAM quá (MB, 0 = tắt)",
+		["Rejoining brings RAM down to a fresh start.\nAt least 30 minutes apart, waits until the bag is almost empty,\nnever leaves during RBC, Ant Challenge or Stop all."] = "Vào lại game thì RAM về mức thấp như lúc mới mở.\nMỗi lần cách nhau ít nhất 30 phút, đợi balo gần trống,\nkhông thoát giữa RBC, Ant Challenge hoặc khi đang Dừng hết.",
+		["This executor cannot run the script again by itself, so this does not work."] = "Executor không tự chạy lại script được nên mục này không hoạt động.",
+		["Running the script again after a hop is turned off, so this does not work."] = "Bạn đang tắt tự chạy lại script khi đổi server nên mục này không hoạt động.",
+		["You are in a private server: no automatic rejoin, it would move you to a public one."] = "Đang ở server riêng: không tự vào lại, vì sẽ bị đưa ra server chung.",
+		["Automatic rejoin: off"] = "Tự vào lại: đang tắt",
+		["Too low: the game already uses %d MB at the start. Set %d MB or more."] = "Mức này thấp quá: vào game là đã %d MB. Hãy đặt từ %d MB trở lên.",
+		["RAM is high, waiting for an almost empty bag to rejoin"] = "RAM cao, đợi balo gần trống rồi vào lại",
+		["🧹 RAM %d MB is over %d MB, rejoining"] = "🧹 RAM %d MB vượt %d MB, đang vào lại game",
+		["Less RAM"] = "Giảm RAM",
+		["RAM is high, rejoining..."] = "RAM cao, đang vào lại game...",
+		["Wider camera"] = "Mở rộng camera",
+		["Zoom out further and see more of the map.\nTurn off to go back."] = "Cho zoom ra xa hơn và góc nhìn rộng hơn để thấy nhiều map hơn.\nTắt là trả về như cũ.",
+		["Maximum zoom"] = "Zoom xa tối đa",
+		["Field of view (FOV)"] = "Góc nhìn (FOV)",
+		["Auto Beesmas quests"] = "Auto Nhiệm vụ Beesmas",
+		["Turned on. Takes, hands in and farms Beesmas quests\nat every NPC you have enough bees for."] = "Đã bật. Tự nhận, tự trả và tự làm phần farm của\nnhiệm vụ Beesmas ở mọi NPC đủ ong.",
+		["Turned on Honey Bee.\nBee Bear / Xmas quests start when Beesmas opens."] = "Đã bật Honey Bee.\nBee Bear / Xmas sẽ có khi Beesmas mở.",
+		["Takes, hands in and does the Beesmas quests\nof Bee Bear and every NPC you have enough bees for.\nTurns on Auto Quest + Autofarm.\nNever gives stickers, does not arrange hive combos.\nTurning it off stops these quests (not Autofarm)."] = "Tự đi nhận, trả và làm nhiệm vụ Beesmas\ncủa Bee Bear và các NPC đủ số ong.\nTự bật Auto Quest + Autofarm.\nKhông tự đưa sticker, không tự ghép combo ong.\nTắt sẽ tắt các nhiệm vụ trên (không tắt Autofarm).",
+		["Beesmas machines"] = "Máy Beesmas",
+		["All on. Locked machines are checked every 5 minutes\nand used as soon as their quest is done."] = "Đã bật hết. Máy nào chưa mở khóa thì 5 phút xem lại 1 lần,\nlàm xong nhiệm vụ mở máy là tự lấy đồ.",
+		["All Beesmas machines are turned off."] = "Đã tắt hết máy Beesmas.",
+		["All machines on"] = "Bật hết máy",
+		["All machines off"] = "Tắt hết máy",
+		["Reading quests..."] = "Đang đọc nhiệm vụ...",
+		["New task, name not readable yet"] = "Việc mới, chưa đọc được tên",
+		["  (you do this)"] = "  (bạn làm)",
+		[", ready to hand in"] = ", đi trả được rồi",
+		["No Beesmas quests taken yet.\nTurn on Auto Beesmas quests and the script gets them."] = "Chưa nhận nhiệm vụ Beesmas nào.\nBật Auto Nhiệm vụ Beesmas để script tự đi nhận.",
+		["Tasks marked (you do this) are not automated yet: hive combos (turn on Auto Hive Combo), field minigames, giving stickers."] = "Việc ghi (bạn làm) script chưa tự làm được: ghép combo ong (bật Auto xếp Hive Combo), minigame ở bãi, đưa sticker.",
+		["Could not read the quests, trying again."] = "Chưa đọc được nhiệm vụ, sẽ thử lại.",
+		["   Your hive does not have enough slots for this shape"] = "   Tổ chưa đủ ô để xếp hình này",
+		[" (correct)"] = " (đúng rồi)",
+		["Combos for Beesmas quests"] = "Combo cho nhiệm vụ Beesmas",
+		["Easiest with this hive"] = "Dễ xếp nhất với tổ này",
+		["Search by name"] = "Tìm theo tên",
+		["Could not read the hive slots. Go near your hive and wait a few seconds."] = "Chưa đọc được ô tổ. Lại gần tổ của bạn rồi chờ vài giây.",
+		["Your hive has no combo yet."] = "Tổ đang chưa có combo nào.",
+		["No combo can be made with the bees you have."] = "Chưa có combo nào đủ ong sẵn trong tổ.",
+		["Type a combo or bee name in the search box, for example: goo, rascal, lob"] = "Gõ tên combo hoặc tên ong vào ô tìm, ví dụ: goo, rascal, lob",
+		["unknown key"] = "khoá lạ",
+		["Heard the command but columns and rows are mixed up. Swap one more pair in a different column and row."] = "Đã nghe được lệnh nhưng còn lẫn cột với hàng. Đổi thêm 1 cặp ong khác cột, khác hàng.",
+		["Learned how to swap bees.\nFrom now on combos are arranged when a quest needs them."] = "Đã học xong cách đổi ong.\nTừ giờ script tự xếp combo khi nhiệm vụ cần.",
+		["This executor does not let the script hear the swap command, so combos cannot be arranged automatically."] = "Executor này không cho script nghe lệnh đổi ong nên chưa tự xếp được.",
+		["Teach it once: swap 2 bees of DIFFERENT types, in different columns and rows, with a Slot Swapper. The script watches and does it by itself later."] = "Cần dạy 1 lần: bạn tự đổi 2 ong KHÁC LOẠI, khác cột, khác hàng bằng Slot Swapper. Script nhìn theo rồi tự làm về sau.",
+		["Watching. No quest needs a combo right now."] = "Đang canh. Chưa có nhiệm vụ nào cần xếp combo.",
+		["Could not read the hive slots, go near your hive once."] = "Chưa đọc được ô tổ, lại gần tổ một lần.",
+		["No combo can be made with the bees you have"] = "Chưa có combo nào đủ ong sẵn trong tổ",
+		["The combo your quest needs is already in the hive."] = "Combo nhiệm vụ cần đang có sẵn trong tổ.",
+		["Could not reach the hive, trying again."] = "Chưa về được tổ, sẽ thử lại.",
+		["Stopped halfway."] = "Đã dừng giữa chừng.",
+		["The swap did not work, so it stopped and will not retry. Turn it off and on to try again, or press Learn again."] = "Đổi ong không thành công nên đã dừng, không thử lại. Gạt tắt rồi bật lại để thử, hoặc bấm Học lại.",
+		["Hive Combo failed:"] = "Hive Combo lỗi:",
+		["Auto Hive Combo"] = "Auto xếp Hive Combo",
+		["Watching for quests that need a combo"] = "Đang canh nhiệm vụ cần combo",
+		["When a quest needs a combo, goes to the hive and swaps bees\nto make it. Costs Slot Swappers (1 per swap).\nOnly swaps bees you have, never rolls,\nnever breaks your other combos."] = "Nhiệm vụ cần combo nào thì script về tổ đổi chỗ ong\ncho ra combo đó. Tốn Slot Swapper (1 lần đổi 1 cái).\nChỉ đổi chỗ ong có sẵn, không roll ong,\nkhông phá combo khác đang có.",
+		["Learn again"] = "Học lại",
+		["The old way is forgotten. Turn on Auto Hive Combo and\nswap 2 bees of different types with a Slot Swapper."] = "Đã quên cách cũ. Bật Auto xếp Hive Combo rồi\ntự đổi 2 ong khác loại bằng Slot Swapper.",
+		["The list below shows where bees go. Columns count from the left, rows from the bottom."] = "Bảng dưới chỉ chỗ xếp. Cột đếm từ trái, hàng đếm từ dưới lên.",
+		["Search combos"] = "Tìm combo",
+		["Reading your hive..."] = "Đang đọc tổ ong...",
+		["Auto catch Lobs"] = "Auto bắt Lobs",
+		["Lobs are tokens thrown into the air. Touch them\nbefore they land to get them.\nThe script works out where they land and walks there.\nOnly in the field you are farming."] = "Lob là token bị ném lên trời, chạm trước\nkhi nó rơi xuống đất mới ăn được.\nScript tính chỗ rơi rồi đi bộ tới.\nChỉ bắt trong bãi đang farm.",
+		["Auto collect Snowflakes"] = "Auto nhặt Snowflake",
+		["Goes for Snowflakes in the field you farm\nbefore any other token. Walks only."] = "Thấy Snowflake trong bãi đang farm thì đi nhặt trước,\nhơn mọi token khác. Chỉ đi bộ.",
+		["Go to other fields for Snowflakes"] = "Qua bãi khác nhặt Snowflake",
+		["Walks to other unlocked fields for Snowflakes and comes back.\nCosts farming time. Needs Auto collect Snowflakes."] = "Thấy Snowflake ở bãi khác đã mở thì đi bộ qua nhặt rồi về.\nTốn thời gian farm mật. Cần bật Auto nhặt Snowflake.",
+		["Wait between trips (seconds)"] = "Nghỉ giữa 2 lần đi (giây)",
+		["Could not read the hive, trying again."] = "Chưa đọc được tổ, sẽ thử lại.",
+		["🌙 Night preset: Super Anti Lag, 15 FPS, view distance 150"] = "🌙 Preset Treo đêm: Super Giảm Lag, 15 FPS, tầm nhìn 150",
+		["☀️ Normal preset: Super Anti Lag off"] = "☀️ Preset Chơi bình thường: tắt Super Giảm Lag",
+		["Preset: Night"] = "Preset: Treo đêm",
+		["Preset: Normal play"] = "Preset: Chơi bình thường",
+		["no bot token yet"] = "chưa có token bot",
+		["this executor does not support http requests"] = "executor không hỗ trợ http request",
+		["rate limited, trying again"] = "bị giới hạn tốc độ, thử lại",
+		["The bot cannot read or send in this channel\nor Message Content Intent is off."] = "Bot không có quyền đọc/gửi ở kênh này\nhoặc chưa bật Message Content Intent.",
+		["✅ Turned ON "] = "✅ Đã BẬT ",
+		["⛔ Turned OFF "] = "⛔ Đã TẮT ",
+		["⏱️ Running: %dh %02dm"] = "⏱️ Đã chạy: %dh %02dm",
+		["**Atlas Premium commands** (put `!acc <Roblox name>` first to command one account; separate several names with commas)"] = "**Lệnh Atlas Premium** (thêm `!acc <tên Roblox>` phía trước để chỉ ra lệnh cho 1 acc, nhiều acc thì cách nhau bằng dấu phẩy)",
+		["`!ping` – online accounts answer"] = "`!ping` – acc nào đang online thì trả lời",
+		["`!status` – honey, pollen, field, run time"] = "`!status` – mật, phấn hoa, field, thời gian chạy",
+		["`!farm on|off` – Autofarm on/off"] = "`!farm on|off` – bật/tắt Autofarm",
+		["`!field <field name>` – change the farm field (example `!field pine tree forest`)"] = "`!field <tên field>` – đổi field farm (vd `!field pine tree forest`)",
+		["`!antilag on|off` – Anti Lag on/off"] = "`!antilag on|off` – bật/tắt Anti Lag",
+		["`!super on|off` – Super Anti Lag on/off"] = "`!super on|off` – bật/tắt Super Giảm Lag",
+		["`!quests on|off` – Beesmas quests on/off (Honey Bee, Bee Bear…)"] = "`!quests on|off` – bật/tắt nhiệm vụ Beesmas (Honey Bee, Bee Bear…)",
+		["`!prog on|off` – Auto Progression on/off"] = "`!prog on|off` – bật/tắt Tự động Tiến trình",
+		["`!rbc [on|off]` – RBC round and stats, or Auto RBC on/off"] = "`!rbc [on|off]` – xem round/thống kê RBC hoặc bật/tắt Auto RBC",
+		["`!sprout scout|main|off` – Sprout Scout: alt looks for Sprouts, main farms them"] = "`!sprout scout|main|off` – Sprout Scout: alt dò Sprout, main vào farm",
+		["`!baocao` – send the Hop report now | `!vichop on|off` / `!sprouthop on|off` – Hop with 1 account"] = "`!baocao` – gửi báo cáo Hop ngay | `!vichop on|off` / `!sprouthop on|off` – Hop 1 acc",
+		["`!server` – server info + join link | `!join <JobId>` – join that server"] = "`!server` – xem server + link vào | `!join <JobId>` – vào đúng server đó",
+		["`!blender [list|add <item> <amount>|clear|on|off]` – Blender queue"] = "`!blender [list|add <món> <số>|clear|on|off]` – hàng chờ Blender",
+		["`!update` – update to the newest version now"] = "`!update` – cập nhật lên bản mới nhất ngay",
+		["`!amulet yes|no` – answer the open amulet window (yes = replace, no = keep)"] = "`!amulet yes|no` – trả lời bảng amulet đang mở (yes = thay mới, no = giữ cũ)",
+		["`!errors` – the last 10 script errors"] = "`!errors` – xem 10 lỗi gần nhất của script",
+		["`!list [word]` – find switches, sliders and dropdowns (example `!list vicious`)"] = "`!list [từ khoá]` – tìm tên công tắc/thanh trượt/dropdown (vd `!list vicious`)",
+		["`!value <name> <value>` – change a slider, dropdown or switch; separate several choices with commas, `none` to clear"] = "`!value <tên> <giá trị>` – chỉnh thanh trượt/dropdown/công tắc; chọn nhiều thì cách bằng dấu phẩy, `none` để bỏ hết",
+		["`!press <button name>` – press a menu button | `!type <box name> <text>` – type into a text box"] = "`!press <tên nút>` – bấm nút trong menu | `!type <tên ô> <nội dung>` – gõ vào ô nhập",
+		["`!preset night|normal` – use the Night / Normal preset"] = "`!preset dem|thuong` – áp preset Treo đêm / Chơi bình thường",
+		["`!route blue|alt|reset` – change the Progression route (or paste JSON after `!route`)"] = "`!route blue|alt|reset` – đổi route Tiến trình (hoặc dán JSON sau `!route`)",
+		["`!inv` – bees, Royal Jelly, Tickets, Treats, Stingers…"] = "`!inv` – số bee, Royal Jelly, Ticket, Treat, Stinger…",
+		["`!stop` / `!stop off` – stop everything / resume"] = "`!stop` / `!stop off` – dừng hết mọi thứ / chạy lại",
+		["`!stopall` – Autofarm + Progression off"] = "`!stopall` – tắt Autofarm + Tiến trình",
+		["`!mode` – list saved modes | `!mode <name>` – switch to it | `!mode save <name>` – save the current settings | `!mode undo` – go back"] = "`!mode` – xem chế độ đã lưu | `!mode <tên>` – đổi sang chế độ đó | `!mode luu <tên>` – lưu cài đặt hiện tại | `!mode undo` – về như trước",
+		["`!scout on|off` (alt) / `!main on|off` (main account) – Vic Scout: alt looks for Vicious, main joins to fight"] = "`!scout on|off` (alt) / `!main on|off` (acc chính) – Vic Scout: alt dò Vicious, main nhảy vào đánh",
+		["`!reload` – load the script again"] = "`!reload` – tải lại script mới nhất từ GitHub",
+		["`!configs` / `!config <name>` – list / change config"] = "`!configs` / `!config <tên>` – xem / chuyển config",
+		["`!switch <switch name> on|off` – any switch in the menu (example `!switch Auto Kill Vicious Bee on`)"] = "`!switch <tên công tắc> on|off` – bật/tắt bất kỳ công tắc nào trong menu (tên tiếng Anh, vd `!switch Auto Kill Vicious Bee on`)",
+		["`!set <section.key> <value>` / `!get <section.key>` – change/read the config (example `!set autofarm.fieldinterval 10`)"] = "`!set <mục.khoá> <giá trị>` / `!get <mục.khoá>` – sửa/xem config (vd `!set autofarm.fieldinterval 10`)",
+		["`!rejoin` – rejoin the server | `!hop` – another server | `!leave` – leave the game"] = "`!rejoin` – vào lại server | `!hop` – đổi server khác | `!leave` – thoát game",
+		["Use: `!farm on` or `!farm off`"] = "Dùng: `!farm on` hoặc `!farm off`",
+		["Use: `!antilag on` or `!antilag off`"] = "Dùng: `!antilag on` hoặc `!antilag off`",
+		["Use: `!super on` or `!super off`"] = "Dùng: `!super on` hoặc `!super off`",
+		["Use: `!quests on` or `!quests off`"] = "Dùng: `!quests on` hoặc `!quests off`",
+		["Use: `!prog on` or `!prog off`"] = "Dùng: `!prog on` hoặc `!prog off`",
+		["✅ No errors logged"] = "✅ Chưa ghi nhận lỗi nào",
+		["Use: `!switch <switch name> on|off`"] = "Dùng: `!switch <tên công tắc> on|off`",
+		["Use: `!field <field name>`"] = "Dùng: `!field <tên field>`",
+		["The script is starting, try again later"] = "Script đang khởi động, thử lại sau",
+		["Use: `!set section.key value` (example `!set autofarm.fieldinterval 10`)"] = "Dùng: `!set mục.khoá giá_trị` (vd `!set autofarm.fieldinterval 10`)",
+		["Use: `!get section.key` (example `!get autofarm.field1`)"] = "Dùng: `!get mục.khoá` (vd `!get autofarm.field1`)",
+		["🔄 Rejoining the server…"] = "🔄 Đang vào lại server…",
+		["🔀 Changing server…"] = "🔀 Đang đổi server…",
+		["👋 Leaving the game"] = "👋 Thoát game",
+		["Atlas Premium: left by Discord command"] = "Atlas Premium: thoát theo lệnh Discord",
+		["on/off"] = "bật/tắt",
+		["number"] = "số",
+		["button → !press"] = "nút → !press",
+		["text box → !type"] = "ô nhập → !type",
+		["pick several"] = "chọn nhiều",
+		["pick one"] = "chọn",
+		["Use: `!value <name> <value>` (example `!value Walk Speed 45`, `!value Target Build Blue`)"] = "Dùng: `!value <tên> <giá trị>` (vd `!value Tween Speed 60`, `!value Target Build Blue`)",
+		["Could not find that, type `!list <word>` to search"] = "Không tìm thấy mục đó, gõ `!list <từ khoá>` để tìm",
+		["Use: `!press <button name>` (type `!list <word>` to find a button)"] = "Dùng: `!press <tên nút>` (gõ `!list <từ khoá>` để tìm nút)",
+		["Use: `!type <box name> <text>` (type `!list <word>` to find a box)"] = "Dùng: `!type <tên ô> <nội dung>` (gõ `!list <từ khoá>` để tìm ô)",
+		["Could not find that text box, type `!list <word>` to search"] = "Không tìm thấy ô nhập đó, gõ `!list <từ khoá>` để tìm",
+		["There is no Blender queue yet"] = "Chưa có Hàng chờ Blender",
+		["🗑️ Queue cleared"] = "🗑️ Đã xoá hết hàng chờ",
+		["Not ready yet"] = "Chưa sẵn sàng",
+		["Use: `!amulet yes` (replace) or `!amulet no` (keep)"] = "Dùng: `!amulet yes` (thay mới) hoặc `!amulet no` (giữ cũ)",
+		["🔄 Updating to the newest version (waits until it is free, then rejoins this server)"] = "🔄 Sẽ cập nhật lên bản mới nhất (đợi lúc rảnh rồi vào lại đúng server)",
+		["Could not get the new version from GitHub, try again later"] = "Không lấy được bản mới từ GitHub, thử lại sau",
+		["Use: `!join <JobId>` (get the JobId with `!server`)"] = "Dùng: `!join <JobId>` (lấy JobId bằng `!server`)",
+		["Already in that server"] = "Đang ở server đó rồi",
+		["No Hop report yet"] = "Chưa có báo cáo Hop",
+		["Could not send the Hop report"] = "Chưa gửi được báo cáo Hop",
+		["Use: `!vichop on` or `!vichop off`"] = "Dùng: `!vichop on` hoặc `!vichop off`",
+		["Use: `!sprouthop on` or `!sprouthop off`"] = "Dùng: `!sprouthop on` hoặc `!sprouthop off`",
+		["Use: `!sprout scout` | `!sprout main` | `!sprout off`"] = "Dùng: `!sprout scout` | `!sprout main` | `!sprout off`",
+		["No RBC stats yet"] = "Chưa có thống kê RBC",
+		["Use: `!preset night` or `!preset normal`"] = "Dùng: `!preset dem` hoặc `!preset thuong`",
+		["↩️ Back to the default route"] = "↩️ Đã về route mặc định",
+		["Use: `!route blue` | `!route alt` | `!route reset` | `!route [json...]`"] = "Dùng: `!route blue` | `!route alt` | `!route reset` | `!route [json...]`",
+		["The route JSON is not valid"] = "Route JSON không hợp lệ",
+		["Use: `!acc <alt> !scout on|off`"] = "Dùng: `!acc <alt> !scout on|off`",
+		["🔎 Scout is on: hopping servers for Vicious"] = "🔎 Đã bật Scout: nhảy server dò Vicious",
+		["⛔ Scout is off"] = "⛔ Đã tắt Scout",
+		["Use: `!acc <main> !main on|off`"] = "Dùng: `!acc <main> !main on|off`",
+		["⚔️ Main is on: waiting for the Scout to find Vicious"] = "⚔️ Đã bật Main: chờ Scout báo Vicious",
+		["⛔ Main is off"] = "⛔ Đã tắt Main",
+		["⏹️ Autofarm and Auto Progression are off"] = "⏹️ Đã tắt Autofarm và Tự động Tiến trình",
+		["♻️ Loading the script again…"] = "♻️ Đang tải lại script từ GitHub…",
+		["Could not load the script, the running one is kept"] = "Không tải được script từ GitHub, bản đang chạy vẫn giữ nguyên",
+		["Use: `!config <name>` (type `!configs` for the list)"] = "Dùng: `!config <tên>` (gõ `!configs` để xem danh sách)",
+		["Use: `!stop` to stop everything, `!stop off` to resume"] = "Dùng: `!stop` để dừng hết, `!stop off` để chạy lại",
+		["Could not change it, another feature is running on its own"] = "Chưa đổi được, có chức năng khác đang chạy riêng",
+		["⏹️ Everything is stopped. Type `!stop off` to resume"] = "⏹️ Đã dừng mọi thứ. Gõ `!stop off` để chạy lại",
+		["▶️ Running again"] = "▶️ Đã cho chạy lại",
+		["No modes saved yet. Save one with `!mode save <name>` or in the Home tab"] = "Chưa lưu chế độ nào. Lưu bằng `!mode luu <tên>` hoặc trong tab Home",
+		["token / Channel ID / your ID is missing"] = "thiếu token / Channel ID / ID của bạn",
+		["connected, listening for commands"] = "đã kết nối, đang nghe lệnh",
+		["🟢 Online. Type `!help` for commands."] = "🟢 Online. Gõ `!help` để xem lệnh.",
+		["listening for commands"] = "đang nghe lệnh",
+		["turned off"] = "đã tắt",
+		["Control from Discord"] = "Điều khiển qua Discord",
+		["Type commands in a Discord channel to control the script while you are away.\nType !help in the channel for the list."] = "Gõ lệnh trong kênh Discord để điều khiển script khi không ngồi máy.\nGõ !help trong kênh để xem lệnh.",
+		["Paste the Bot Token here (stored separately)"] = "Dán Bot Token vào đây (lưu riêng)",
+		["Could not save the token (no writefile in this executor?)"] = "Không lưu được token (executor không có writefile?)",
+		["Your Discord ID"] = "ID Discord của bạn",
+		["Check for commands every (seconds)"] = "Kiểm tra lệnh mỗi (giây)",
+		["Regular report (minutes, 0 = off)"] = "Báo cáo định kỳ (phút, 0 = tắt)",
+		["Send a test"] = "Gửi thử",
+		["Enter the token and the Channel ID first"] = "Cần nhập token và Channel ID trước",
+		["Sent, check the Discord channel"] = "Gửi thành công, xem kênh Discord",
+		["Discord: not on"] = "Discord: chưa bật",
+		["connection"] = "kết nối",
+		["Could not send the data"] = "Chưa gửi được dữ liệu",
+		["Confirmation is missing"] = "Thiếu xác nhận",
+		["Could not find the beequip (it may be on a bee or already changed)"] = "Không tìm thấy beequip (có thể đang gắn trên ong hoặc đã đổi)",
+		["Not ready (Progression has not started)"] = "Chưa sẵn sàng (Progression chưa khởi tạo)",
+		["This slot has a gifted / mythic / event bee, so it will not be rolled over (protects good bees)"] = "Ô này đang là ong gifted / mythic / sự kiện nên script không roll đè (tránh mất ong quý)",
+		["This slot already has the right bee, pick a mutation to keep rolling"] = "Ô này đã đúng loại ong rồi, chọn mutation nếu muốn roll tiếp",
+		["no Royal Jelly left / got a rare bee"] = "hết Royal Jelly / ra ong quý",
+		["Rolling stopped"] = "Đã dừng roll",
+		["(hidden)"] = "(ẩn)",
+		["bot token"] = "token vào",
+		["passcode"] = "mật khẩu",
+		["secret code"] = "mã bí mật",
+		["Turned ON "] = "Đã BẬT ",
+		["Turned OFF "] = "Đã TẮT ",
+		["Needs a number"] = "Cần một con số",
+		[" (picked)"] = " (chọn)",
+		[" (removed)"] = " (bỏ)",
+		["This box needs a number"] = "Ô này cần một con số",
+		["Wrong hive slot"] = "Ô ong không đúng",
+		["The window changed, please open it again"] = "Bảng đã đổi, mở lại giúp mình",
+		["This is not supported yet"] = "Mục này chưa hỗ trợ",
+		["Menu sent"] = "Đã gửi menu",
+		["Could not send the menu"] = "Chưa gửi được menu",
+		["The menu just changed, the page was reloaded"] = "Menu vừa đổi, trang đã tải lại",
+		["The menu in the game just changed, the page was reloaded. Please press again."] = "Menu trong game vừa đổi, trang đã tải lại. Bấm lại giúp mình.",
+		["This can only be changed in the game (for safety)"] = "Mục này chỉ sửa được trong game (để an toàn)",
+		["Could not load the script to run it again, nothing was changed. Try again later."] = "Không tải được script để chạy lại, chưa đổi gì. Thử lại sau.",
+		["could not save the old settings"] = "không lưu được bản cũ",
+		["Copy settings"] = "Chép cài đặt",
+		["This tab has no settings to copy"] = "Tab này không có cài đặt nào để chép",
+		["Settings sent"] = "Đã gửi cài đặt",
+		["Could not send the settings"] = "Chưa gửi được cài đặt",
+		["The copied data is not valid"] = "Dữ liệu chép không đúng",
+		["The script is starting, try again in 1 minute"] = "Script đang khởi động, thử lại sau 1 phút",
+		["A copy is in progress, wait for the script to run again"] = "Đang chép dở, đợi chạy lại xong đã",
+		["The settings are already the same"] = "Cài đặt đã giống sẵn, không cần đổi",
+		["another account"] = "acc khác",
+		["There are no old settings to restore"] = "Không có bản cũ để trả lại",
+		["The settings from before the copy are back, running the script again"] = "Đã trả lại cài đặt trước khi chép, đang chạy lại script",
+		["Web control:"] = "Điều khiển web:",
+		["failed"] = "lỗi",
+		["Open the page on a phone or another computer: it shows this whole menu so you can change everything while away.\nThe script must be running in the game. Anyone with the link (secret code) can control it, so do not share it."] = "Mở trang trên điện thoại/máy khác: hiện nguyên menu này, bật/tắt và chỉnh được mọi thứ khi không ngồi máy.\nScript phải đang chạy trong game. Ai có link (mã bí mật) là điều khiển được, đừng gửi link cho người khác.",
+		["Turn on web control"] = "Bật điều khiển từ web",
+		["Web control"] = "Điều khiển web",
+		["This executor cannot send web requests (request)"] = "Executor không hỗ trợ gửi web (request)",
+		["Copy the control link"] = "Copy link điều khiển",
+		["Link copied. Open it in a browser."] = "Đã copy link. Mở trên trình duyệt.",
+		["Change the secret code (the old link stops working)"] = "Đổi mã bí mật (link cũ hết dùng)",
+		["Code changed. Press Copy the control link for the new one."] = "Đã đổi mã. Bấm Copy link để lấy link mới.",
+		["Errors logged: 0"] = "Lỗi đã ghi: 0",
+		["Copy errors"] = "Copy lỗi",
+		["No errors yet"] = "Chưa có lỗi nào",
+		["Clear errors"] = "Xoá lỗi",
+		["Script error"] = "Lỗi script",
+		["Could not reach"] = "Không tới được",
+		["No path found"] = "Không thấy đường",
+		["Error"] = "Lỗi",
+		["Stuck / could not reach"] = "Kẹt / không tới được",
+		["outside a field"] = "ngoài field",
+		["Version"] = "Bản",
+		["Location"] = "Đang ở",
+		["Status"] = "Trạng thái",
+		["Latest log"] = "Log gần nhất",
+		["Atlas Premium • turn off in Debug → Errors & Updates"] = "Atlas Premium • tắt ở Debug → Lỗi & Cập nhật",
+		["Flying back and forth"] = "Bay qua bay lại",
+		["Send errors / stuck reports to Discord"] = "Tự gửi lỗi / kẹt về Discord",
+		["On a script error, a field that cannot be reached or flying back and forth, sends a short message to the Webhook (or the Discord bot).\nIncludes the version, location and last log lines. At most 15 per hour, the same error again only after 30 minutes."] = "Gặp lỗi script, kẹt không tới được field, hoặc bay qua bay lại thì tự gửi 1 tin ngắn về Webhook (hoặc bot Discord).\nKèm số bản, đang ở đâu và vài dòng log gần nhất. Tối đa 15 tin / giờ, cùng 1 lỗi chỉ gửi lại sau 30 phút.",
+		["Stop going back and forth between 2 fields"] = "Chống bay qua bay lại giữa 2 field",
+		["If you go A → B → A → B within about 2.5 minutes, stays in the current field for 2 minutes, logs it and reports to Discord."] = "Nếu bay A → B → A → B trong khoảng 2 phút rưỡi, đứng lại ở field đang đứng 2 phút rồi mới đi tiếp, ghi log và báo về Discord.",
+		["Send a test error report"] = "Gửi thử báo lỗi",
+		["Test"] = "Thử",
+		["This is a test message from the error reporter."] = "Đây là tin thử của phần tự gửi lỗi.",
+		["Test message sent to Discord"] = "Đã gửi tin thử về Discord",
+		["Could not send: enter a Webhook URL in the Webhook tab (or turn on Discord Control)"] = "Chưa gửi được: nhập Webhook URL ở tab Webhook (hoặc bật Discord Control)",
+		["Update when there is a new version"] = "Tự cập nhật khi có bản mới",
+		["When GitHub has a new version, waits for a free moment (no Vicious, RBC or Robo Repair)\nand rejoins this server to run it."] = "Có bản mới trên GitHub thì đợi lúc rảnh (không đánh Vicious, không RBC, không Robo Repair)\nrồi tự vào lại đúng server này để chạy bản mới.",
+		["🔄 Updating Atlas Premium (rejoining the server)"] = "🔄 Đang tự cập nhật Atlas Premium (vào lại server)",
+		["There is a new version on GitHub, run the script again to update"] = "Có bản mới trên GitHub, chạy lại script để cập nhật",
+		[", it updates at a free moment"] = ", sẽ tự cập nhật lúc rảnh",
+		[", run the script again to update"] = ", chạy lại script để cập nhật",
+		["This field is not unlocked yet"] = "Chưa mở được field này",
+		["Paused while farming materials"] = "Tạm nghỉ khi farm nguyên liệu",
+		["Pick at least 2 fields"] = "Hãy chọn ít nhất 2 field",
+		["Testing %d/%d: %s (%d%%)"] = "Đang thử %d/%d: %s (%d%%)",
+		["Field finder"] = "Tự tìm field",
+		["No honey goal set"] = "Chưa đặt mục tiêu mật",
+		["Honey goal"] = "Mục tiêu mật",
+		["🎯 Honey goal reached"] = "🎯 Đã đạt mục tiêu mật",
+		["\nFarming was turned off as set."] = "\nĐã tắt farm theo cài đặt.",
+		["⚠️ Farming earns nothing"] = "⚠️ Farm không kiếm được gì",
+		["Today: measuring..."] = "Hôm nay: đang đo...",
+		["Honey goal (example: 500M, 5B, 0 = off)"] = "Mục tiêu mật (vd: 500M, 5B, 0 = tắt)",
+		["Could not read the number. Example: 500M, 1.5B, 2T"] = "Không đọc được số. Ví dụ: 500M, 1.5B, 2T",
+		["Goal turned off"] = "Đã tắt mục tiêu",
+		["Stop farming when the goal is reached"] = "Đạt mục tiêu thì tắt farm",
+		["No data from earlier days"] = "Chưa có số liệu ngày trước",
+		["Measure which field farms best"] = "Đo field nào farm tốt nhất",
+		["Adds up pollen and honey earned in each field and shows it per hour.\nA field needs 3 minutes of farming to be ranked."] = "Cộng phấn + mật thu được khi đang đứng trong từng field rồi chia theo giờ.\nField phải farm từ 3 phút mới được xếp hạng.",
+		["Not enough data (farm each field for 3 minutes)"] = "Chưa đủ dữ liệu (cần farm mỗi field từ 3 phút)",
+		["Go to the best field"] = "Chuyển sang field tốt nhất",
+		["Compare fields"] = "So sánh field",
+		["Measure at least 2 fields, 3 minutes each."] = "Cần đo ít nhất 2 field, mỗi field từ 3 phút.",
+		["Clear field data"] = "Xoá số liệu field",
+		["Test fields and pick the best"] = "Tự thử và chọn field tốt nhất",
+		["Farms each chosen field in turn, then stays in the one that earns most.\nTurns off \"Change field by number of bees\". Changing the field yourself stops the test."] = "Farm thử lần lượt các field đã chọn, rồi ở lại field kiếm nhiều nhất.\nSẽ tắt \"Tự đổi field theo số ong\". Bạn tự đổi field thì script dừng thử.",
+		["Fields to test"] = "Field muốn thử",
+		["Time per field (minutes)"] = "Thử mỗi field (phút)",
+		["Test again after (hours)"] = "Thử lại sau (giờ)",
+		["Test again now"] = "Thử lại ngay",
+		["Measuring"] = "Đang đo",
+		["Outside a field"] = "Ngoài field",
+		["Show a small HUD on screen"] = "Hiện HUD nhỏ trên màn hình",
+		["A small box: honey/hour, location, bag, next item, Farm and Stop buttons. Drag to move it."] = "Khung nhỏ: mật/giờ, đang ở đâu, balo, món sắp mua, nút Farm và Stop. Kéo để đổi chỗ.",
+		["Move the HUD to the left corner"] = "Đưa HUD về góc trái",
+		["🍯 Honey earned"] = "🍯 Mật kiếm được",
+		["📈 Average / hour"] = "📈 Trung bình / giờ",
+		["not enough data"] = "chưa đủ dữ liệu",
+		["⏱️ Script ran for"] = "⏱️ Script chạy",
+		["%d hr %d min"] = "%d giờ %d phút",
+		["🌼 Time in fields"] = "🌼 Ở trong field",
+		["↔️ Last run"] = "↔️ Lần chạy trước",
+		["⚠️ Errors"] = "⚠️ Số lỗi",
+		["🏆 Best field"] = "🏆 Field tốt nhất",
+		["Report when farming earns nothing"] = "Báo khi farm không kiếm được gì",
+		["With Autofarm on and no new pollen or honey for too long, sends a message to Discord.\nAt most one every 30 minutes."] = "Đang bật Autofarm mà phấn và mật đứng yên quá lâu thì gửi 1 tin về Discord.\nTối đa 1 tin mỗi 30 phút.",
+		["Report after standing still for (minutes)"] = "Đứng yên bao lâu thì báo (phút)",
+		["Send a daily report"] = "Gửi báo cáo mỗi ngày",
+		["One message a day to the Webhook (or the Discord bot): honey earned, run time, best field, errors."] = "Mỗi ngày gửi 1 tin về Webhook (hoặc bot Discord): mật kiếm được, thời gian chạy, field tốt nhất, số lỗi.",
+		["Hour to send (your device's clock)"] = "Giờ gửi (giờ trên máy)",
+		["Send today's report as a test"] = "Gửi thử báo cáo hôm nay",
+		["Daily report"] = "Báo cáo cuối ngày",
+		["Sent"] = "Đã gửi",
+		["Could not send: enter a Webhook URL in the Webhook tab or turn on Discord Control"] = "Chưa gửi được: nhập Webhook URL ở tab Webhook hoặc bật Discord Control",
+		["Updated"] = "Đã cập nhật",
+		["Stop Everything is on, turn it off first"] = "Stop Everything đang bật, tắt nó trước",
+		["Farming turned on"] = "Đã bật farm",
+		["Farming turned off"] = "Đã tắt farm",
+		["Could not change Stop Everything (another feature is running on its own)"] = "Chưa đổi được Stop Everything (có chức năng khác đang chạy riêng)",
+		["Running again"] = "Đã cho chạy lại",
+		["With Autofarm on and no new pollen or honey for too long, frees itself.\nIn order: reset the character, run the script again, rejoin the game."] = "Đang bật Autofarm mà phấn và mật đứng yên quá lâu thì tự gỡ.\nLần lượt: reset nhân vật, chạy lại script, vào lại game.",
+		["Free itself when honey stops rising"] = "Tự cứu khi mật không tăng",
+		["Does nothing during Stop, RBC, Ant Challenge, Scout or boss fights."] = "Không can thiệp khi đang Stop, RBC, Ant Challenge, làm Scout hoặc đánh boss.",
+		["Act after standing still for (minutes)"] = "Đứng yên bao lâu thì cứu (phút)",
+		["Allow rejoining"] = "Cho phép vào lại game",
+		["Off: only resets the character and runs the script again.\nOn: if those two fail, rejoins, at most 3 times in 2 hours."] = "Tắt: chỉ reset nhân vật và chạy lại script.\nBật: hai cách đó không được thì vào lại game, nhiều nhất 3 lần trong 2 giờ.",
+		["resetting the character"] = "reset nhân vật",
+		["running the script again"] = "chạy lại script",
+		["rejoining the game"] = "vào lại game",
+		["Unstuck helper:"] = "Tự cứu:",
+		["Stop is on"] = "đang Stop",
+		["Autofarm is off"] = "Autofarm đang tắt",
+		["settings are being copied"] = "đang chép cài đặt",
+		["busy with something else"] = "đang làm việc riêng",
+		["this account is a Scout"] = "acc này làm Scout",
+		["in RBC"] = "đang trong RBC",
+		["in Ant Challenge"] = "đang Ant Challenge",
+		["rejoining is not allowed by you"] = "bạn không cho vào lại game",
+		["this executor cannot run the script again after rejoining"] = "executor không tự chạy lại script được sau khi vào lại",
+		["running the script again after a hop is turned off"] = "bạn đang tắt tự chạy lại script khi đổi server",
+		["in a private server"] = "đang ở server riêng",
+		["rejoined 3 times in 2 hours and still stuck"] = "đã vào lại 3 lần trong 2 giờ mà vẫn kẹt",
+		["could not load the script"] = "không tải được script",
+		["⚠️ Could not free itself"] = "⚠️ Chưa tự cứu được",
+		["could not rejoin the game"] = "không vào lại được game",
+		["✅ Farming works again"] = "✅ Đã farm lại bình thường",
+		["Standing still %d / %d minutes"] = "Đứng yên %d / %d phút",
+		["Unstuck helper failed:"] = "Tự cứu lỗi:",
+		["This mode is broken"] = "Chế độ này bị hỏng",
+		["Settings are being copied, wait until it is done"] = "Đang chép cài đặt, đợi xong đã",
+		["A mode change is in progress, wait a moment"] = "Đang đổi chế độ dở, đợi chút",
+		["The mode has no name"] = "Chưa đặt tên chế độ",
+		["The name is too long, 24 letters at most"] = "Tên dài quá, tối đa 24 chữ",
+		["The menu is not ready, try again later"] = "Menu chưa sẵn sàng, thử lại sau",
+		["This executor cannot write files"] = "Executor không ghi được tệp",
+		["The mode has not been changed yet"] = "Chưa đổi chế độ lần nào",
+		["Set everything the way you like and give it a name, for example Night or Quests. Then press Use to switch to the whole set."] = "Chỉnh mọi thứ như bạn muốn rồi đặt tên để lưu lại, ví dụ Treo đêm hoặc Làm quest. Sau đó bấm Dùng là đổi cả bộ.",
+		["Name to save the current settings"] = "Đặt tên để lưu cài đặt hiện tại",
+		[", just used"] = ", vừa dùng",
+		["Use"] = "Dùng",
+		["Save again"] = "Lưu lại",
+		["Overwrite?"] = "Lưu đè?",
+		["Delete"] = "Xoá",
+		["Delete?"] = "Xoá?",
+		["Undo the last change"] = "Hoàn tác lần đổi gần nhất",
+		["Loading..."] = "Đang xem...",
+		["No features are on."] = "Chưa bật chức năng nào.",
+		["The list of active features failed:"] = "Danh sách đang bật lỗi:",
+		["This account has no saved modes. Save one in the game: Home tab, Modes."] = "Acc này chưa lưu chế độ nào. Vào game, tab Home, mục Chế độ để lưu.",
+		["Modes sent"] = "Đã gửi chế độ",
+		["Could not send the modes"] = "Chưa gửi được chế độ",
+		["The mode name is missing"] = "Thiếu tên chế độ",
+		["Scout (alt searches)"] = "Scout (alt đi dò)",
+		["Main (joins to fight)"] = "Main (vào đánh)",
+		["changing to a random server"] = "chuyển server ngẫu nhiên",
+		["No writefile in this executor: turn on Discord Control so the Scout can tell the Main"] = "Executor không có writefile: bật Discord Control để Scout báo được cho Main",
+		["searching servers…"] = "đang dò server…",
+		["🐝 Found %sVicious Bee lvl %s in %s | VICSCOUT|%s|%s|%d|%s|%s"] = "🐝 Thấy %sVicious Bee lvl %s ở %s | VICSCOUT|%s|%s|%d|%s|%s",
+		["Found Vicious Bee, the Main was told"] = "Thấy Vicious Bee, đã báo acc Main",
+		["Vicious is here, waiting for the Main (not fighting)"] = "có Vicious, đứng chờ Main (không đánh)",
+		["Vicious was killed, moving on"] = "Vicious đã bị hạ, đi tiếp",
+		["no Vicious, moving on"] = "không có Vicious, đi tiếp",
+		["joining the server with Vicious…"] = "đang nhảy vào server có Vicious…",
+		["could not join (full?), waiting for the next report"] = "vào server thất bại (đầy?), chờ báo tiếp",
+		["alive"] = "còn sống",
+		["gone"] = "đã hết",
+		["Main – waiting for a Vicious report"] = "Main – chờ Scout báo Vicious",
+		["off"] = "tắt",
+		["Role"] = "Vai trò",
+		["Alts pick Scout, the main account picks Main, same room name. Same computer: shared by file. Other computers: turn on \"Report over the network\"."] = "Alt chọn Scout, acc chính chọn Main, cùng tên room. Cùng máy: tự báo qua file. Khác máy: bật \"Báo qua mạng\".",
+		["Vic Scout: off"] = "Vic Scout: tắt",
+		["Room name (same on main and alts)"] = "Tên room (main và alt phải giống nhau)",
+		["No room (all accounts in one group)"] = "Không dùng room (mọi acc chung một nhóm)",
+		["Scouts turn on Low graphics"] = "Scout tự bật Đồ họa thấp",
+		["An alt set to Scout (Vic or Sprout) turns on Low graphics to save power when many accounts run."] = "Acc phụ chọn Scout (Vic hoặc Sprout) thì tự bật Đồ họa thấp cho đỡ tốn máy khi treo nhiều acc.",
+		["Report over the network (other computers, no Discord)"] = "Báo qua mạng (khác máy, không cần Discord)",
+		["Use a room name of at least 4 letters (long and hard to guess), then turn it on again."] = "Đặt tên room ít nhất 4 ký tự (nên dài, khó đoán) rồi bật lại.",
+		["Main and alts on different computers tell each other through ntfy.sh using the room name.\nThis channel is public: anyone who knows the room name can read the server ID, so make it long and hard to guess (example: atlas_8f3k2q)."] = "Main và alt ở khác máy vẫn báo cho nhau qua kênh ntfy.sh theo tên room.\nKênh này công khai: ai biết tên room cũng đọc được ID server, nên đặt tên room dài, khó đoán (vd: kitket_8f3k2q).",
+		["Lowest Vicious level"] = "Level Vicious thấp nhất",
+		["Highest Vicious level"] = "Level Vicious cao nhất",
+		["Gifted Vicious only"] = "Chỉ tìm Vicious gifted",
+		["Alt waits for the Main (seconds)"] = "Alt giữ server chờ Main (giây)",
+		["When a Scout finds Vicious it stays this many seconds so the Main can join."] = "Scout thấy Vicious thì đứng giữ server bấy nhiêu giây chờ acc Main vào đánh.",
+		["Wait before hopping (seconds)"] = "Chờ trước khi nhảy server (giây)",
+		["Main (joins to farm)"] = "Main (vào farm)",
+		["still there"] = "còn",
+		["🌱 Found Sprout **%s** in %s | SPROUTSCOUT|%s|%s|%s|%s"] = "🌱 Thấy Sprout **%s** ở %s | SPROUTSCOUT|%s|%s|%s|%s",
+		["Sprout is gone, moving on"] = "Sprout đã hết, đi tiếp",
+		["no wanted Sprout, moving on"] = "không có Sprout cần tìm, đi tiếp",
+		["Main – waiting for a Sprout report"] = "Main – chờ Scout báo Sprout",
+		["Sprout role"] = "Vai trò Sprout",
+		["Sprout types to report"] = "Loại Sprout cần báo",
+		["Sprout Scout: off"] = "Sprout Scout: tắt",
+		["Sprout room name (same on main and alts)"] = "Tên room Sprout (main và alt giống nhau)",
+		["Report Sprouts over the network (other computers)"] = "Báo Sprout qua mạng (khác máy)",
+		["Main and alts on different computers tell each other through ntfy.sh using the room name.\nView online: ntfy.sh/kitcet_sprout_<room>.\nPublic channel: use a long name that is hard to guess."] = "Main và alt ở khác máy vẫn báo cho nhau qua kênh ntfy.sh theo tên room.\nXem trên web: ntfy.sh/kitcet_sprout_<room>.\nKênh công khai: đặt tên room dài, khó đoán.",
+		["Nothing new yet"] = "Chưa có gì mới",
+		["📊 Hourly Hop report"] = "📊 Báo cáo Hop mỗi giờ",
+		["🌪️ Windy Bees met"] = "🌪️ Windy Bee gặp",
+		["🍯 Honey"] = "🍯 Mật",
+		["🌱 Sprouts farmed"] = "🌱 Sprout đã farm",
+		["Atlas Premium • Session total • (+) since the last report"] = "Atlas Premium • Tổng cả phiên • (+) tăng thêm từ lần báo trước",
+		["Hop report: webhook failed"] = "Báo cáo Hop: gửi webhook lỗi",
+		["Could not send: enter a Webhook URL (Webhook tab) or turn on Discord Control"] = "Chưa gửi được: nhập Webhook URL (tab Webhook) hoặc bật Discord Control",
+		["Atlas Premium: webhook failed"] = "Atlas Premium: gửi webhook lỗi",
+		["Rare item report: webhook failed"] = "Báo món hiếm: gửi webhook lỗi",
+		["Hourly Hop report"] = "Báo cáo Hop mỗi giờ",
+		["With Vicious Hop / Sprout Hop (or the Main role) on: sends an embed report\nVicious kills, Sprouts farmed by type, session loot (+ increase).\nUses the Webhook URL, or the Discord Control bot if there is none."] = "Khi bật Vicious Hop / Sprout Hop (hoặc vai trò Main): gửi báo cáo kiểu embed\nVicious kill, Sprout đã farm theo loại, loot cả phiên (+ tăng thêm).\nGửi qua Webhook URL; không có thì qua bot Discord Control.",
+		["Report every (minutes)"] = "Báo cáo mỗi (phút)",
+		["Report rare pickups at once"] = "Báo ngay khi nhặt món hiếm",
+		["Mythic, Diamond Egg, Star Jelly, Star Treat, Gifted, Legendary, Supreme, Neonberry, Spirit Petal…\nUses the Webhook URL or the Discord Control bot."] = "Mythic, Diamond Egg, Star Jelly, Star Treat, Gifted, Legendary, Supreme, Neonberry, Spirit Petal…\nGửi qua Webhook URL hoặc bot Discord Control.",
+		["Send the report now"] = "Gửi báo cáo ngay",
+		["Start a new session"] = "Bắt đầu phiên mới",
+		["New session started"] = "Đã bắt đầu phiên mới",
+		["Main (main account)"] = "Main (acc chính)",
+		["Vicious Server Hop (1 account)"] = "Vicious Server Hop (1 acc tự dò)",
+		["Vicious Hop: off"] = "Vicious Hop: tắt",
+		["Sprout Server Hop (1 account)"] = "Sprout Server Hop (1 acc tự dò)",
+		["Sprout Hop: off"] = "Sprout Hop: tắt",
+		["After every server hop (Vicious/Sprout Hop, Scout, Main) Atlas Premium runs again by itself.\nAutoexec is fine too: only one copy runs per server."] = "Mỗi lần nhảy server (Vicious/Sprout Hop, Scout, Main), tự xếp lịch chạy lại Atlas Premium.\nCó autoexec rồi cũng không sao: script chỉ chạy 1 bản mỗi server.",
+		["Vicious Hop: running"] = "Vicious Hop: đang chạy",
+		["Sprout Hop: running"] = "Sprout Hop: đang chạy",
+		["Change server on high ping"] = "Đổi server khi ping cao",
+		["When ping stays above the limit for the chosen minutes, moves to another server.\nNever during Vicious fights, RBC or Robo Repair."] = "Ping vượt mức dưới đây liên tục quá số phút đã chọn thì tự sang server khác.\nKhông đổi khi đang đánh Vicious, đang trong RBC hoặc đang Robo Repair.",
+		["Highest ping (ms)"] = "Ping tối đa (ms)",
+		["For how long (minutes)"] = "Kéo dài (phút)",
+		["Turns ON inside the hours and OFF outside them.\nUses your device's clock. From = To means all day."] = "Trong khung giờ thì tự BẬT, ngoài khung thì tự TẮT.\nGiờ theo đồng hồ máy bạn. Từ = Đến nghĩa là bật cả ngày.",
+		["Leave the game after (hours, 0 = off)"] = "Tự thoát game sau (giờ, 0 = tắt)",
+		["Schedule: –"] = "Hẹn giờ: –",
+		["ON "] = "BẬT ",
+		["OFF "] = "TẮT ",
+		["Nothing scheduled"] = "Chưa hẹn giờ gì",
+		[" · leaving in %dh%02dm"] = " · thoát sau %dh%02dm",
+		["the new amulet"] = "thay amulet mới",
+		["the old amulet"] = "giữ amulet cũ",
+		["No amulet window is open"] = "Không có bảng amulet nào đang mở",
 		[" Mod(s)"] = " Chỉ số",
 		[" after pollen"] = " sau khi lấy phấn",
 		[" already exists"] = " đã tồn tại",
@@ -3399,6 +4368,7 @@ end
 
 ui.SetLanguage = function(lang)
 	state.language = (lang == "vi") and "vi" or "en"
+	_G.KcLangVi = lang == "vi"
 	for _, entry in ipairs(i18nRefreshers) do
 		pcall(entry)
 	end
@@ -4801,22 +5771,22 @@ end))
 	-- ===== KIT_CET b113: khung menu mới: cảnh field ở trên, cột tab, cột mục, và một mục đang mở =====
 	uiParts.kcTabs = {}
 	uiParts.kcTabInfo = {
-		["Home"] = "Tình hình hôm nay, mục tiêu và nút dừng khẩn cấp",
-		["Progression"] = "Tự mua đồ, nâng ong và lên thành quả",
-		["Auto Alt (Test)"] = "Acc phụ tự farm và tự lên đồ",
-		["Farming"] = "Chọn field, cách farm, nhặt token",
-		["Combat"] = "Boss, quái và Ant Challenge",
-		["Quests"] = "Chọn nhiệm vụ muốn làm",
-		["Planters"] = "Trồng, thu hoạch và tích nectar",
-		["Toys"] = "Máy phát đồ, booster, memory match",
-		["Beesmas"] = "Nhiệm vụ và đồ mùa Beesmas",
+		["Home"] = "Today at a glance, honey goal and the emergency stop",
+		["Progression"] = "Buys gear, upgrades bees and completes milestones",
+		["Auto Alt (Test)"] = "Alt account farms and gears up by itself",
+		["Farming"] = "Pick fields, how to farm and token pickup",
+		["Combat"] = "Bosses, monsters and Ant Challenge",
+		["Quests"] = "Pick the quests you want done",
+		["Planters"] = "Plant, harvest and build up nectar",
+		["Toys"] = "Dispensers, boosters, memory match",
+		["Beesmas"] = "Beesmas quests and items",
 		["RBC"] = "Robo Bear Challenge",
-		["Hop"] = "Nhảy server tìm Vicious, Sprout",
-		["Anti Lag"] = "Giảm lag, đồ họa thấp, mở khoá FPS",
-		["Webhook"] = "Báo cáo Discord và điều khiển từ xa",
-		["Giao diện"] = "Màu sắc, hình nền, cảnh field",
-		["Config"] = "Lưu, nạp cấu hình và cách di chuyển",
-		["Debug"] = "Báo lỗi, cập nhật và công cụ kiểm tra",
+		["Hop"] = "Hop servers for Vicious Bee and Sprouts",
+		["Anti Lag"] = "Less lag, low graphics, unlock FPS",
+		["Webhook"] = "Discord reports and remote control",
+		["Interface"] = "Colors, background, field scenery",
+		["Config"] = "Save and load configs, movement",
+		["Debug"] = "Error log, updates and test tools",
 	}	do local function kitcetShellInit()
 		local S = { sliders = {}, mini = false, tabW = 168, secW = 196, headH = 124, mainW = 480 }
 		uiParts.kcShell = S
@@ -5135,7 +6105,7 @@ end))
 		for _, o in ipairs({ logo, brand }) do if o then o.Parent = nil o.Parent = bar end end -- vẽ sau phần cảnh thì mới không bị che
 		S.font(keep(brand), "ExtraBold")
 		brand.TextColor3, brand.TextSize, brand.TextXAlignment = HONEY, 14, Enum.TextXAlignment.Left
-		local status = text({ Name = "KcStatus", TextSize = 13, TextColor3 = Color3.fromRGB(214, 216, 210), Text = "Đang nghỉ" }, "Bold", bar)
+		local status = text({ Name = "KcStatus", TextSize = 13, TextColor3 = Color3.fromRGB(214, 216, 210), Text = "Idle" }, "Bold", bar)
 		uiParts.kcStatusPill = status
 		local nameRow = new("Frame", { Name = "KcField", BackgroundTransparency = 1 }, bar)
 		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 10) }, nameRow)
@@ -5164,7 +6134,7 @@ end))
 		local farmBtn, farmEdge = big("Farm", HONEY, Color3.fromRGB(192, 138, 19), COCOA, function()
 			local c = controls and controls["Autofarm"]
 			if not c then return end
-			if state.stop then ui.Notify("Farm", "Đang dừng hết, bấm Chạy lại trước") return end
+			if state.stop then ui.Notify("Farm", "Everything is stopped, press Resume first") return end
 			c.Set(not cfg.autofarm.enabled)
 		end)
 		local stopBtn, stopEdge = big("Stop", Color3.fromRGB(213, 72, 63), Color3.fromRGB(142, 38, 31), Color3.new(1, 1, 1), function()
@@ -5184,7 +6154,7 @@ end))
 		local function hiveFail(err)
 			if S.hiveBad then return end
 			S.hiveBad, S.stage = true, nil
-			warn("[KIT_CET] trang Home tổ ong lỗi, dùng kiểu thường: " .. tostring(err))
+			warn(_G.KcT("[KIT_CET] the honeycomb Home page failed, using the plain one: ", "[KIT_CET] trang Home tổ ong lỗi, dùng kiểu thường: ") .. tostring(err))
 			local hive = ImageLabel:FindFirstChild("KcHive")
 			if hive then hive.Visible = false end
 			for _, tab in ipairs(uiParts.kcTabs) do
@@ -5251,9 +6221,9 @@ end))
 			S.motion()
 		end
 		for i, c in ipairs({
-			{ "farm", "Farm", "autofarm", "enabled" }, { "quest", "Quest", "autoquest", "enabled" }, { "planter", "Planter", "planters", "enabled" }, { "toys", "Đồ chơi", "toys", "enabled" },
-			{ "up", "Lên đồ", "toys", "prog" }, { "sprout", "Sprout", "sprouts", "enabled" }, { "puff", "Nấm", "puffshrooms", "enabled" },
-			{ "vicious", "Vicious", "combat", "killvicious" }, { "windy", "Windy", "combat", "killwindy" }, { "ant", "Kiến", "ant", "enabled" }, { "robot", "RBC", "rbc", "enabled" },
+			{ "farm", "Farm", "autofarm", "enabled" }, { "quest", "Quest", "autoquest", "enabled" }, { "planter", "Planter", "planters", "enabled" }, { "toys", "Toys", "toys", "enabled" },
+			{ "up", "Gear up", "toys", "prog" }, { "sprout", "Sprout", "sprouts", "enabled" }, { "puff", "Puff", "puffshrooms", "enabled" },
+			{ "vicious", "Vicious", "combat", "killvicious" }, { "windy", "Windy", "combat", "killwindy" }, { "ant", "Ants", "ant", "enabled" }, { "robot", "RBC", "rbc", "enabled" },
 		}) do
 			local cell = { name = c[1], art = art[c[1]], bits = {}, src = c[3], key = c[4], ink = {}, cut = {}, row = i <= 4 and 0 or i <= 7 and 1 or 2, col = i <= 4 and i - 1 or i <= 7 and i - 4.5 or i - 8 }
 			cell.box = new("Frame", { Name = "KcCell", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5) }, hive)
@@ -5281,8 +6251,8 @@ end))
 			cell.btn.MouseLeave:Connect(function() press(false) end)
 			cell.btn.MouseButton1Click:Connect(function()
 				local item = cellItem(cell)
-				if not item or not item.api or not item.api.Set then ui.Notify(c[2], "Script đang khởi động, chưa bấm được. Đợi vài giây") return end
-				if state.stop then ui.Notify(c[2], "Đang dừng hết, bấm Chạy lại trước") return end
+				if not item or not item.api or not item.api.Set then ui.Notify(c[2], _G.KcT("The script is starting, buttons are not ready. Wait a few seconds", "Script đang khởi động, chưa bấm được. Đợi vài giây")) return end
+				if state.stop then ui.Notify(c[2], "Everything is stopped, press Resume first") return end
 				local want = not cell.on
 				task.spawn(function()
 					pcall(item.api.Set, want)
@@ -5295,7 +6265,7 @@ end))
 		-- hũ mật
 		local jar = new("Frame", { Name = "KcJar", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0) }, hive)
 		local jarBig = text({ Name = "Rate", TextXAlignment = Enum.TextXAlignment.Center, Text = "0" }, "ExtraBold", jar)
-		local jarSub = text({ Name = "RateSub", TextXAlignment = Enum.TextXAlignment.Center, Text = "mật kiếm được" }, "Bold", jar)
+		local jarSub = text({ Name = "RateSub", TextXAlignment = Enum.TextXAlignment.Center, Text = "honey earned" }, "Bold", jar)
 		local pot = new("Frame", { Name = "Pot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0) }, jar)
 		local jarScale = new("UIScale", { Scale = 1 }, nil)
 		jarScale.Parent = pot
@@ -5416,7 +6386,7 @@ end))
 			for _, o in ipairs(dock:GetChildren()) do if o:IsA("GuiObject") then o:Destroy() end end
 			for i, sec in ipairs(tab.list) do
 				if sec.btn.Visible then
-					local name = i == 1 and "Cài đặt nhanh" or sec.label.Text
+					local name = i == 1 and _G.KcT("Quick settings", "Cài đặt nhanh") or sec.label.Text
 					local size = S.pillH >= 36 and 13 or 12
 					local b = keep(new("TextButton", { Name = "KcPillBtn", AutoButtonColor = false, BackgroundColor3 = hex(0x0b1614), BackgroundTransparency = 0.3, Text = name, TextColor3 = INK, TextSize = size, LayoutOrder = i, Size = UDim2.new(0, math.floor((utf8.len(name) or #name) * size * 0.56) + 28, 0, S.pillH) }, dock))
 					round(b)
@@ -5571,27 +6541,27 @@ end))
 		}
 		for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 		local pick = { -- tên mục -> hình
-			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye",
-			["Anti Lag"] = "bolt", ["Giảm RAM (điện thoại)"] = "phone",
-			["Acc phụ tự farm + tự lên đồ"] = "follow", ["Danh sách đồ sẽ mua (lộ trình Atlas Premium)"] = "shop", ["Nhiệm vụ sẽ làm"] = "quest", ["Tự tạo danh sách đồ"] = "wrench", ["Dùng trứng Silver / Basic nâng ong"] = "egg",
-			["Màu giao diện (nâng cao)"] = "paint", ["Màu chủ đạo"] = "drop", ["Kiểu giao diện"] = "screen", ["Hình nền khung script"] = "photo", ["Hình tab Home"] = "camera",
+			["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye",
+			["Anti Lag"] = "bolt", ["Less RAM (phone)"] = "phone",
+			["Alt auto farm + gear up"] = "follow", ["Items to buy (Atlas Premium route)"] = "shop", ["Quests to do"] = "quest", ["Make your own item list"] = "wrench", ["Use Silver / Basic Eggs on the hive"] = "egg",
+			["Menu colors (advanced)"] = "paint", ["Main color"] = "drop", ["Menu style"] = "screen", ["Menu background image"] = "photo", ["Home tab image"] = "camera",
 			Farming = "farm", ["Farm Settings"] = "gear", ["Convert Settings"] = "jar", ["Guiding Star Settings"] = "star", ["Sprout Settings"] = "sprout", ["Natro Patterns"] = "route", ["Face Settings"] = "face", Puffshrooms = "puff",
-			["Follow Player"] = "follow", Badges = "medal", ["Alt Robo (theo acc main)"] = "robot", ["So sánh field + HUD"] = "up", ["Tự tìm field tốt nhất"] = "find", ["Tự cứu khi kẹt"] = "buoy",
+			["Follow Player"] = "follow", Badges = "medal", ["Alt Robo (follow main)"] = "robot", ["Compare fields + HUD"] = "up", ["Find the best field"] = "find", ["Unstuck helper"] = "buoy",
 			Combat = "sword", ["Boss Timers"] = "clock", Bosses = "crown", Monsters = "skull", ["Vicious Bee"] = "vicious", ["Windy Bee"] = "windy", ["Coconut Crab"] = "crab", ["Mondo Chick"] = "chick", ["Ant Challenge"] = "ant",
-			["Stump Snail"] = "snail", ["Commando Chick"] = "chick", ["Stick Bug Challenge"] = "stick", ["Vicious Hop"] = "vicious", ["Sprout Hop"] = "sprout", ["Báo cáo Hop"] = "chat",
+			["Stump Snail"] = "snail", ["Commando Chick"] = "chick", ["Stick Bug Challenge"] = "stick", ["Vicious Hop"] = "vicious", ["Sprout Hop"] = "sprout", ["Hop report"] = "chat",
 			Quests = "quest", ["Quest Settings"] = "gear", ["Main Quest Toggles"] = "medal", ["Repeatable Quest Toggles"] = "cycle", ["Feed Settings"] = "cookie", ["Robo Bear Repair"] = "wrench",
 			Planters = "planter", ["Planter Timers"] = "clock", Nectar = "drop", ["Monthly Rewards"] = "month",
-			Toys = "toys", Miscellaneous = "star", Boosters = "bolt", Dispensers = "vend", ["Memory Match"] = "cards", ["Wind Shrine"] = "windy", Materials = "gem", Stickers = "sticker", Progression = "up", ["Hàng chờ Blender"] = "blender",
-			["Tính đồ & farm để chế"] = "find", ["Dapper Bear Shop"] = "shop", ["Nectar Condenser"] = "flask", ["Auto Moon Amulet"] = "moon", ["Auto Star Amulet"] = "star", Hive = "hive",
-			["Nhiệm vụ Beesmas"] = "tree", ["Tiến độ Beesmas"] = "month", ["Hive Combo"] = "hive", ["Tự bắt Lobs"] = "star", ["Đổi mật Beesmas"] = "coin", ["Máy & Đồ Beesmas"] = "snow", ["Gummy Beacon"] = "beacon", ["Quái Beesmas"] = "skull",
+			Toys = "toys", Miscellaneous = "star", Boosters = "bolt", Dispensers = "vend", ["Memory Match"] = "cards", ["Wind Shrine"] = "windy", Materials = "gem", Stickers = "sticker", Progression = "up", ["Blender queue"] = "blender",
+			["Craft planner"] = "find", ["Dapper Bear Shop"] = "shop", ["Nectar Condenser"] = "flask", ["Auto Moon Amulet"] = "moon", ["Auto Star Amulet"] = "star", Hive = "hive",
+			["Beesmas quests"] = "tree", ["Beesmas progress"] = "month", ["Hive Combo"] = "hive", ["Catch Lobs"] = "star", ["Collect Snowflakes"] = "snow", ["Beesmas honey convert"] = "coin", ["Beesmas machines & items"] = "snow", ["Gummy Beacon"] = "beacon", ["Beesmas monsters"] = "skull",
 			["Robo Bear Challenge"] = "robot", ["RBC Optimization"] = "bolt", ["Upgrade Settings"] = "up", ["Equipment Settings"] = "wrench", ["Amulet Settings"] = "medal", ["Smart Farming and RBC"] = "farm", ["Combat Tracking"] = "sword",
-			["Thống kê RBC"] = "screen", ["Ưu tiên bee theo round"] = "cycle", ["Cloud Vial Materials"] = "flask", ["Quest Preferences By Round"] = "quest",
-			Webhook = "chat", ["Webhook Settings"] = "gear", ["Graph Settings"] = "up", ["Dashboard Settings"] = "screen", ["Discord Control"] = "robot", ["Điều khiển từ web (cả menu)"] = "globe", ["Báo cáo cuối ngày + cảnh báo"] = "month",
-			["Ngôn ngữ (Language)"] = "globe", Movement = "run", Settings = "gear", Preset = "folder",
+			["RBC stats"] = "screen", ["Bee priority by round"] = "cycle", ["Cloud Vial Materials"] = "flask", ["Quest Preferences By Round"] = "quest",
+			Webhook = "chat", ["Webhook Settings"] = "gear", ["Graph Settings"] = "up", ["Dashboard Settings"] = "screen", ["Discord Control"] = "robot", ["Web control (whole menu)"] = "globe", ["Daily report + alerts"] = "month",
+			["Language"] = "globe", Movement = "run", Settings = "gear", Preset = "folder",
 			["Build Profile & Playbook"] = "folder", ["Route Builder"] = "route", ["Amulet Progression"] = "medal", ["SSA and Hive Color"] = "paint", ["Gifted Bee Types Allowed"] = "star", ["Ungifted Bee Types Allowed"] = "heart", ["View Hive"] = "eye",
 			["Auto Level Up"] = "up", ["Treat and Royal Jelly Purchases"] = "cookie", ["Hidden Items and Field Buffs"] = "gem", ["Field Buffs"] = "gem", ["Auto Vicious Bee"] = "vicious", ["Off-Color Quest Glitter"] = "gem",
-			["Hẹn giờ"] = "clock", ["Đổi server khi lag mạng"] = "globe",
-			["Control Panel"] = "chip", Debug = "bug", ["Detected Features"] = "find", Camera = "camera", ["Lỗi & Cập nhật"] = "bug",
+			["Schedule"] = "clock", ["High ping"] = "globe",
+			["Control Panel"] = "chip", Debug = "bug", ["Detected Features"] = "find", Camera = "camera", ["Errors & Updates"] = "bug",
 		}
 		S.signs, S.signPick = signs, pick
 		local function signFor(sec)
@@ -5700,7 +6670,7 @@ end))
 			local ok, err = pcall(drawSigns)
 			if ok then return end
 			S.signBad = true
-			warn("[KIT_CET] hình động của mục lỗi, bỏ hình: " .. tostring(err))
+			warn(_G.KcT("[KIT_CET] icon animation failed, icon removed: ", "[KIT_CET] hình động của mục lỗi, bỏ hình: ") .. tostring(err))
 			for _, tab in ipairs(uiParts.kcTabs) do
 				for _, sec in ipairs(tab.list) do
 					for _, t in ipairs(sec.tweens or {}) do pcall(function() t:Cancel() end) end
@@ -5719,7 +6689,7 @@ end))
 		end)
 		if not signOk then
 			S.signBad, S.drawSigns, S.signPop = true, function() end, function() end
-			warn("[KIT_CET] hình động của mục lỗi, bỏ hình: " .. tostring(signErr))
+			warn(_G.KcT("[KIT_CET] icon animation failed, icon removed: ", "[KIT_CET] hình động của mục lỗi, bỏ hình: ") .. tostring(signErr))
 		end
 
 		-- ===== chọn field ngay trên phần cảnh =====
@@ -5787,7 +6757,7 @@ end))
 		UIListLayout3.VerticalAlignment = Enum.VerticalAlignment.Top
 		UIListLayout3.Padding = UDim.new(0, 0)
 		uiParts.kcTabRank = {}
-		for i, name in ipairs({ "Home", "Progression", "Auto Alt (Test)", "Farming", "Combat", "Quests", "Planters", "Toys", "Beesmas", "RBC", "RBC Boosts", "Hop", "QOL", "Anti Lag", "Webhook", "Giao diện", "Config", "Dev", "Debug" }) do uiParts.kcTabRank[name] = i end
+		for i, name in ipairs({ "Home", "Progression", "Auto Alt (Test)", "Farming", "Combat", "Quests", "Planters", "Toys", "Beesmas", "RBC", "RBC Boosts", "Hop", "QOL", "Anti Lag", "Webhook", "Interface", "Config", "Dev", "Debug" }) do uiParts.kcTabRank[name] = i end
 		local comb = new("Frame", { Name = "KcHex", BackgroundTransparency = 1, Size = UDim2.new(0, 26, 0, 30), AnchorPoint = Vector2.new(0, 0.5) }, nil)
 		for _, r in ipairs({ 0, 60, 120 }) do
 			keep(new("Frame", { Name = "Side", BackgroundColor3 = HONEY, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(1, 0, 0.5, 0), Rotation = r }, comb))
@@ -5840,7 +6810,7 @@ end))
 		local hops = { -- dời x, dời y, xoay lúc bắt đầu
 			Home = { 0, -9, 0 }, Progression = { -8, 8, 0 }, ["Auto Alt (Test)"] = { -11, 0, 0 }, Farming = { 0, 0, -360 }, Combat = { 0, 0, -80 }, Quests = { 0, -10, -25 },
 			Planters = { 0, 11, 0 }, Toys = { 0, -8, 40 }, Beesmas = { 0, -10, 90 }, RBC = { 0, 0, 35 }, Hop = { 12, 0, 0 }, ["Anti Lag"] = { 0, 0, -200 },
-			Webhook = { -12, 10, -20 }, ["Giao diện"] = { 0, 0, 180 }, Config = { 0, -12, 0 }, Debug = { 0, 0, -50 },
+			Webhook = { -12, 10, -20 }, ["Interface"] = { 0, 0, 180 }, Config = { 0, -12, 0 }, Debug = { 0, 0, -50 },
 		}
 		local function hop(tab, icon)
 			if not icon or not S.moves() then return end
@@ -6087,7 +7057,7 @@ end))
 				end
 			end
 			if n == 0 then
-				text({ Name = "KcNone", Text = "Không có chức năng nào tên như vậy. Thử từ ngắn hơn.", TextColor3 = DIM, TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Size = UDim2.new(1, -10, 0, 60) }, "SemiBold", found)
+				text({ Name = "KcNone", Text = "Nothing has that name. Try a shorter word.", TextColor3 = DIM, TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Size = UDim2.new(1, -10, 0, 60) }, "SemiBold", found)
 			end
 		end
 		S.find = runFind
@@ -6216,10 +7186,10 @@ end))
 			local chosen = cfg and cfg.autofarm and cfg.autofarm.field1
 			local at = farm and not stopped and currentFieldName or chosen or currentFieldName or "Pine Tree Forest"
 			if rateText then S.rateText = rateText end
-			status.Text = stopped and "Đang dừng" or farm and "Đang farm" or "Đang nghỉ"
+			status.Text = stopped and _G.KcT("Stopped", "Đang dừng") or farm and _G.KcT("Farming", "Đang farm") or "Idle"
 			status.TextColor3 = stopped and Color3.fromRGB(255, 160, 150) or Color3.fromRGB(214, 216, 210)
 			fieldName.Text = ui.Tr(tostring(at))
-			rate.Text = stopped and "Mọi thứ đang dừng" or (chosen and at ~= chosen and not cfg.misc.farmmultiplefields and "Field bạn chọn: " .. ui.Tr(tostring(chosen)) .. ".  " or "") .. (farm and (S.rateText or "") or "Farm đang tắt")
+			rate.Text = stopped and _G.KcT("Everything is stopped", "Mọi thứ đang dừng") or (chosen and at ~= chosen and not cfg.misc.farmmultiplefields and _G.KcT("Your field: ", "Field bạn chọn: ") .. ui.Tr(tostring(chosen)) .. ".  " or "") .. (farm and (S.rateText or "") or _G.KcT("Farming is off", "Farm đang tắt"))
 			local okBag, part = pcall(function() return localPlayer.CoreStats.Pollen.Value / math.max(1, localPlayer.CoreStats.Capacity.Value) end)
 			S.bag = okBag and type(part) == "number" and part == part and math.clamp(part, 0, 1) or nil
 			bag.Visible = S.bag ~= nil and not S.mini and not S.stage and S.headH >= 88
@@ -6233,11 +7203,11 @@ end))
 				S.fillJar()
 				S.paintCells()
 			end
-			farmBtn.Text = farm and "Đang farm" or "Bật farm"
+			farmBtn.Text = farm and _G.KcT("Farming", "Đang farm") or _G.KcT("Start farming", "Bật farm")
 			farmBtn.BackgroundColor3 = farm and HONEY or Color3.fromRGB(44, 50, 48)
 			farmBtn.TextColor3 = farm and COCOA or INK
 			farmEdge.BackgroundColor3 = farm and Color3.fromRGB(192, 138, 19) or Color3.fromRGB(20, 24, 23)
-			stopBtn.Text = stopped and "Chạy lại" or "Dừng hết"
+			stopBtn.Text = stopped and _G.KcT("Resume", "Chạy lại") or _G.KcT("Stop all", "Dừng hết")
 			S.farming = farm and not stopped
 			local now = os.clock()
 			local okClock, clock = pcall(uiParts.kcClock or function() return game:GetService("Lighting").ClockTime end)
@@ -6256,7 +7226,7 @@ end))
 		end
 		uiParts.kcDragging = function() return dragState ~= nil end
 		reflow()
-	end local kcOk, kcErr = pcall(kitcetShellInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetShellInit: " .. tostring(kcErr)) end end
+	end local kcOk, kcErr = pcall(kitcetShellInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetShellInit: ", "[KIT_CET] lỗi khởi tạo kitcetShellInit: ") .. tostring(kcErr)) end end
 
 	ui.AddTab = function(tabName, image, twoColumn, v71)
 		local clone = uiParts.tabbutton:Clone()
@@ -6700,7 +7670,7 @@ end))
 								local ln = debug.info(lvl, "l")
 								if ln and ln > 0 then table.insert(where, tostring(ln)) end
 							end
-							local msg = "Tự bật: " .. tostring(rawTitle) .. " (dòng " .. table.concat(where, "<") .. ")"
+							local msg = _G.KcT("Turned on by itself: ", "Tự bật: ") .. tostring(rawTitle) .. _G.KcT(" (line ", " (dòng ") .. table.concat(where, "<") .. ")"
 							warn("[KIT_CET] " .. msg)
 							if logger and logger.log then logger.log(msg) end
 						end)
@@ -6858,10 +7828,10 @@ end))
 							for _, child in ipairs(objects:GetChildren()) do
 								if child:IsA("TextButton") and string.find(child.Text, utf8.char(10003), 1, true) then n += 1 end
 							end
-							shown = n > 0 and (n .. " mục đang chọn") or "Chưa chọn"
+							shown = n > 0 and (n .. _G.KcT(" selected", " mục đang chọn")) or _G.KcT("None selected", "Chưa chọn")
 						end
 						name.Text = label
-						value.Text = shown ~= "" and shown or "Chọn"
+						value.Text = shown ~= "" and shown or _G.KcT("Select", "Chọn")
 						local need = (utf8.len(value.Text) or #value.Text) * 7.8 + 50
 						chip.Size = need < shell.mainW * 0.55 and UDim2.new(0, need, 0, 34) or UDim2.new(0.55, 0, 0, 34)
 					end
@@ -9235,8 +10205,8 @@ end))
 			if titleLabel then
 				local low = string.lower(dispTitle .. " " .. dispBody)
 				local function has(word) return string.find(low, word, 1, true) ~= nil end
-				local good = has("đã ") or has("Đã ") or has("xong") or has("tốt nhất")
-				local badNews = has("lỗi") or has("error") or has("must ") or (not good and (has("không ") or has("chưa ")))
+				local good = has("đã ") or has("Đã ") or has("xong") or has("tốt nhất") or has("turned o") or has("saved") or has("sent") or has("copied") or has("added") or has("done") or has("changed") or has("reached") or has("arranged") or has("learned") or has("finished") or has("is the best")
+				local badNews = has("lỗi") or has("error") or has("failed") or has("could not") or has("cannot") or has("must ") or (not good and (has("không ") or has("chưa ") or has("there is no ")))
 				local dot = Instance.new("Frame")
 				dot.Name = "Dot"
 				dot.BorderSizePixel = 0
@@ -9312,7 +10282,7 @@ end))
 		home = ui.AddTab("Home", "rbxassetid://10723407389", nil, true),
 		antilag = ui.AddTab("Anti Lag", "rbxassetid://10723395708", true), -- KIT_CET: tab riêng cho giảm lag
 		kcalt = ui.AddTab("Auto Alt (Test)", "rbxassetid://10747373426", true), -- KIT_CET: acc phụ tự farm + tự lên đồ
-		kctheme = ui.AddTab("Giao diện", "rbxassetid://10734910430", true), -- KIT_CET: màu + hình theo ý người dùng
+		kctheme = ui.AddTab("Interface", "rbxassetid://10734910430", true), -- KIT_CET: màu + hình theo ý người dùng
 		farming = ui.AddTab("Farming", "rbxassetid://10747830374", true),
 		combat = ui.AddTab("Combat", "rbxassetid://10734975692", true),
 		hop = ui.AddTab("Hop", "rbxassetid://10734949856", true), -- KIT_CET: gom mọi chức năng nhảy server
@@ -9347,24 +10317,25 @@ end))
 		end
 		-- Tạo sẵn theo thứ tự hiển thị
 		for _, entry in ipairs({
-			{ "Nhiệm vụ Beesmas", false },
-			{ "Tiến độ Beesmas", false },
+			{ "Beesmas quests", false },
+			{ "Beesmas progress", false },
 			{ "Hive Combo", false },
-			{ "Đổi mật Beesmas", false },
-			{ "Máy & Đồ Beesmas", true },
-			{ "Tự bắt Lobs", true },
+			{ "Beesmas honey convert", false },
+			{ "Beesmas machines & items", true },
+			{ "Catch Lobs", true },
+			{ "Collect Snowflakes", true },
 			{ "Gummy Beacon", true },
-			{ "Quái Beesmas", true },
+			{ "Beesmas monsters", true },
 		}) do
 			state.kitcetBeesmasFolder(entry[1], entry[2])
 		end
 		-- Ngoài mùa Beesmas: ẩn các mục chỉ có trong event
 		if not state.beesmas then
-			for _, name in ipairs({ "Máy & Đồ Beesmas", "Gummy Beacon", "Quái Beesmas", "Tiến độ Beesmas" }) do
+			for _, name in ipairs({ "Beesmas machines & items", "Gummy Beacon", "Beesmas monsters", "Beesmas progress" }) do
 				pcall(function() state.kitcetBeesmasFolder(name).SetVisible(false) end)
 			end
 		end
-	end local kcOk, kcErr = pcall(kitcetBeesmasTabInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetBeesmasTabInit: " .. tostring(kcErr)) end end
+	end local kcOk, kcErr = pcall(kitcetBeesmasTabInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetBeesmasTabInit: ", "[KIT_CET] lỗi khởi tạo kitcetBeesmasTabInit: ") .. tostring(kcErr)) end end
 
 	currentField = nil
 	position = nil
@@ -12100,7 +13071,7 @@ do
 		end
 
 		if not path and cfg.vars.kcpath ~= false and state.kcDetour then
-			logger.log("Không thấy đường trong bản đồ, thử Pathfinding", stepLabel and "(" .. stepLabel .. ")" or nil)
+			logger.log(_G.KcT("No path on the map, trying Pathfinding", "Không thấy đường trong bản đồ, thử Pathfinding"), stepLabel and "(" .. stepLabel .. ")" or nil)
 			if state.kcDetour(to, 20) then
 				return
 			end
@@ -12214,7 +13185,7 @@ do
 							kcPT, kcBest = os.clock(), distanceTo(waypoint.Position, true) -- né xong tính lại từ chỗ mới
 						elseif not kcDet then
 							kcDet = true
-							logger.log("Kẹt trên đường, thử đường vòng (Pathfinding)", stepLabel and "(" .. stepLabel .. ")" or nil)
+							logger.log(_G.KcT("Stuck on the way, trying a detour (Pathfinding)", "Kẹt trên đường, thử đường vòng (Pathfinding)"), stepLabel and "(" .. stepLabel .. ")" or nil)
 							if state.kcDetour and state.kcDetour(waypoint.Position, 12) then
 								kcTry = 0
 							end
@@ -12275,10 +13246,10 @@ do
 				travelTo(target, label)
 				if distanceTo(target) > 10 and getHumanoid().Health > 0 and not state.stop then -- KIT_CET: đi bộ kẹt -> bay thẳng
 					if _G.KitcetNoFly then
-						logger.log("Đi bộ bị kẹt" .. (label and (" (" .. tostring(label) .. ")") or "") .. ", thử đường khác")
+						logger.log(_G.KcT("Got stuck walking", "Đi bộ bị kẹt") .. (label and (" (" .. tostring(label) .. ")") or "") .. _G.KcT(", trying another way", ", thử đường khác"))
 						kcWalkAgain(target, label, function() return distanceTo(target) <= 10 end)
 					else
-						logger.log("Đi bộ bị kẹt" .. (label and (" (" .. tostring(label) .. ")") or "") .. ", bay thẳng tới nơi")
+						logger.log(_G.KcT("Got stuck walking", "Đi bộ bị kẹt") .. (label and (" (" .. tostring(label) .. ")") or "") .. _G.KcT(", flying straight there", ", bay thẳng tới nơi"))
 						stopMovement(); state.break1 = nil
 						tweenTo(target + Vector3.new(0, 7, 0), gentleTween)
 					end
@@ -12320,10 +13291,10 @@ do
 				travelTo(kcSpot, currentFieldName, _G.KitcetNoFly and kcFails >= 2) -- hỏng 2 lần liền thì thôi đi đường Red Cannon
 				if getFieldAt(getRootPart().Position) ~= currentField and getHumanoid().Health > 0 and not state.stop then -- KIT_CET
 					if _G.KitcetNoFly then
-						logger.log("Đi bộ tới " .. tostring(currentFieldName) .. " bị kẹt, thử đường khác")
+						logger.log(_G.KcT("Walking to ", "Đi bộ tới ") .. tostring(currentFieldName) .. _G.KcT(" got stuck, trying another way", " bị kẹt, thử đường khác"))
 						kcWalkAgain(kcSpot, currentFieldName, function() return getFieldAt(getRootPart().Position) == currentField end)
 					else
-						logger.log("Đi bộ tới " .. tostring(currentFieldName) .. " bị kẹt, bay thẳng vào field")
+						logger.log(_G.KcT("Walking to ", "Đi bộ tới ") .. tostring(currentFieldName) .. _G.KcT(" got stuck, flying straight into the field", " bị kẹt, bay thẳng vào field"))
 						stopMovement(); state.break1 = nil
 						tweenTo(position + Vector3.new(0, (currentFieldName == "Coconut Field" or currentFieldName == "Stump Field") and 16 or 9, currentFieldName == "Coconut Field" and -10 or 0))
 					end
@@ -12339,7 +13310,7 @@ do
 				state.kcFieldFails = state.kcFieldFails or {}
 				state.kcFieldFails[currentFieldName] = (state.kcFieldFails[currentFieldName] or 0) + 1
 				if state.kcFieldFails[currentFieldName] == 2 and cfg.vars.movement ~= "Tween" then
-					logger.warn("Đi bộ tới " .. tostring(currentFieldName) .. " hỏng 2 lần, lần sau " .. (_G.KitcetNoFly and "không dùng Red Cannon" or "bay thẳng (Tween) vào field"))
+					logger.warn(_G.KcT("Walking to ", "Đi bộ tới ") .. tostring(currentFieldName) .. _G.KcT(" failed twice, next time ", " hỏng 2 lần, lần sau ") .. (_G.KitcetNoFly and _G.KcT("without the Red Cannon", "không dùng Red Cannon") or _G.KcT("flying (Tween) straight into the field", "bay thẳng (Tween) vào field")))
 				end
 				error("return", 0)
 			else
@@ -47494,7 +48465,7 @@ do
 				if first then
 					local qb = localPlayer.PlayerGui.ScreenGui.QuestionBox
 					local t0 = os.clock()
-					logger.log("Nhận amulet đầu tiên:", tl.Text)
+					logger.log(_G.KcT("Claiming the first amulet:", "Nhận amulet đầu tiên:"), tl.Text)
 					while rp.Visible and not qb.Visible and os.clock() - t0 < 3 do
 						input:pressButton(rp.YesButton, true, true)
 						input:pressButton(rp.YesButton, true, true, true)
@@ -48567,15 +49538,15 @@ do
 		local capacity = math.max(1, statsPayload.backpack)
 		local bagPct = math.floor(statsPayload.pollen / capacity * 100 + 0.5)
 		local players = #game:GetService("Players"):GetPlayers()
-		fields[1] = { name = "🍯 Mật / giờ", value = "**" .. formatNumber(number3) .. "**", inline = true }
-		fields[2] = { name = "📈 Mật phiên này", value = formatNumber(number2), inline = true }
-		fields[3] = { name = "⏱️ Thời gian chạy", value = formatTime(uptime), inline = true }
-		fields[4] = { name = "💰 Tổng mật", value = formatNumber(statsPayload.honey), inline = true }
+		fields[1] = { name = "🍯 Honey / hour", value = "**" .. formatNumber(number3) .. "**", inline = true }
+		fields[2] = { name = "📈 Honey this session", value = formatNumber(number2), inline = true }
+		fields[3] = { name = "⏱️ Run time", value = formatTime(uptime), inline = true }
+		fields[4] = { name = "💰 Total honey", value = formatNumber(statsPayload.honey), inline = true }
 		fields[5] = { name = "🎒 Balo", value = formatNumber(statsPayload.pollen) .. " / " .. formatNumber(capacity) .. " (" .. bagPct .. "%)", inline = true }
-		fields[6] = { name = "👥 Server", value = players .. " người", inline = true }
+		fields[6] = { name = "👥 Server", value = players .. _G.KcT(" players", " người"), inline = true }
 		embed.fields = fields
-		embed.title = (isTest and "🧪 Thử webhook" or "🐝 Báo cáo farm") .. " • " .. localPlayer.Name
-		embed.description = (state.stop and "■ Đã dừng" or (cfg.autofarm.enabled and "● Đang farm" or "● Đang nghỉ")) .. (statsPayload.honeypersec ~= "" and ("  •  " .. tostring(statsPayload.honeypersec)) or "")
+		embed.title = (isTest and _G.KcT("🧪 Webhook test", "🧪 Thử webhook") or _G.KcT("🐝 Farm report", "🐝 Báo cáo farm")) .. " • " .. localPlayer.Name
+		embed.description = (state.stop and _G.KcT("■ Stopped", "■ Đã dừng") or (cfg.autofarm.enabled and _G.KcT("● Farming", "● Đang farm") or _G.KcT("● Idle", "● Đang nghỉ"))) .. (statsPayload.honeypersec ~= "" and ("  •  " .. tostring(statsPayload.honeypersec)) or "")
 		embed.color = state.stop and 0xE05561 or (cfg.autofarm.enabled and 0x3FC07A or 0x5B8CFF)
 		embed.thumbnail = { url = "https://raw.githubusercontent.com/baokhangle007/KCET/main/bee.png" }
 		embed.timestamp = DateTime.now():ToIsoDate()
@@ -48654,8 +49625,8 @@ do
 			end)
 
 			table.insert(fields2, {
-				name = "🎈 Bong bóng",
-				value = "Phấn: " .. (number and formatNumber(number) or "0") .. "\nBlessing: " .. (buffs.Balloon and buffs.Balloon.Text.Text or "x0"),
+				name = "🎈 Balloon",
+				value = _G.KcT("Pollen: ", "Phấn: ") .. (number and formatNumber(number) or "0") .. "\nBlessing: " .. (buffs.Balloon and buffs.Balloon.Text.Text or "x0"),
 				inline = true,
 			})
 		end
@@ -48695,7 +49666,7 @@ do
 			end)
 
 			if not (not ok or not result) then
-				table.insert(fields2, { name = "🐌 Ốc sên", value = result, inline = true })
+				table.insert(fields2, { name = "🐌 Snail", value = result, inline = true })
 			end
 		end
 
@@ -48720,7 +49691,7 @@ do
 			if #shopLines > 0 then
 				table.insert(fields2, {
 					name = "🛍️ Shop Dapper",
-					value = nextUpdate and "Đổi hàng <t:" .. nextUpdate .. ":R>\n" .. table.concat(shopLines, "\n") or table.concat(shopLines, "\n"),
+					value = nextUpdate and _G.KcT("Restocks <t:", "Đổi hàng <t:") .. nextUpdate .. ":R>\n" .. table.concat(shopLines, "\n") or table.concat(shopLines, "\n"),
 					inline = true,
 				})
 			end
@@ -48736,7 +49707,7 @@ do
 
 				if not itemsText or not (#itemsText > 1000) then
 					if itemsText then
-						table.insert(fields2, { name = "📦 Vật phẩm", value = "```" .. itemsText .. "```", inline = false })
+						table.insert(fields2, { name = "📦 Items", value = "```" .. itemsText .. "```", inline = false })
 					end
 				else
 					discord.Split(message, extraEmbeds, itemsText, "Items")
@@ -56876,6 +57847,34 @@ if targetObject and targetObject.Position then for _tb in pairs(tracked.tunnelbe
             local crossed = combat:SegmentDistance(point, tokenWalk.previous, root.Position) < 4
                 and math.abs(delta.Y) < 6
             tokenWalk.previous = root.Position
+            -- b136: bật Walk Speed thì phải chạy qua đúng giữa token rồi mới tính là nhặt; trước đây còn cách 4 stud đã quay đi nên lướt qua mà không nhặt
+            if state.kcSpeed and state.kcSpeed.set then
+                if combat:SegmentDistance(point, tokenWalk.from or root.Position, root.Position) < 1.5 and math.abs(delta.Y) < 6 then
+                    tokenWalk.hit = true
+                end
+                tokenWalk.from = root.Position
+                crossed = tokenWalk.hit == true
+                if crossed then
+                    distance = 0
+                    -- 0.6 giây sau token vẫn còn nằm đó thì quay lại nhặt, lần này chạy chậm như lúc chưa bật
+                    if token.Name ~= true then
+                        state.kcMissed = state.kcMissed or setmetatable({}, { __mode = "k" })
+                        local tries = state.kcMissed[token] or 0
+                        if tries < 2 then
+                            local link = tracked.tokenlink[token]
+                            state.kcMissed[token] = tries + 1
+                            task.delay(0.6, function()
+                                if tracked and token.Parent then
+                                    if link then tracked.tokenlink[token] = true else tracked.tokens[token] = true end
+                                end
+                            end)
+                        end
+                    end
+                elseif distance < 4 and distance > 0.01 and math.abs(delta.Y) < 6 then
+                    distance = 4 -- chưa chạm, đi tiếp vào giữa
+                end
+                if state.kcMissed and state.kcMissed[token] and distance < 12 then state.kcSpeed.slow = now + 0.15 end
+            end
             if distance < 4 or crossed or now >= tokenWalk.deadline or delta.Magnitude > 200 then
                 tracked.tokenlink[token], tracked.tokens[token] = nil, nil
                 tokenWalk = nil
@@ -58492,10 +59491,10 @@ do
 		["Guiding Star"] = function() return buffs.Graph and buffs.Graph.guiding end,
 		["Tide Blessing"] = function() return buffs.Graph and buffs.Graph.tideblessing end,
 		["Jelly Bean Sharing"] = function() return buffs.Graph and buffs.Graph.jbshare end,
-		["Field Boost (field đang farm)"] = function() return buffs.Fields and currentFieldName and buffs.Fields[currentFieldName] end,
+		["Field Boost (current field)"] = function() return buffs.Fields and currentFieldName and buffs.Fields[currentFieldName] end,
 	}
 	smiley.KcBoostNames = {
-		"Field Boost (field đang farm)", "Inspire", "Bear Morph", "Haste", "Focus", "Melody", "Bomb Combo",
+		"Field Boost (current field)", "Inspire", "Bear Morph", "Haste", "Focus", "Melody", "Bomb Combo",
 		"Blue Boost", "Red Boost", "Precision", "Baby Love", "Balloon Aura", "Pop Star Aura",
 		"Scorching Star Aura", "Gummy Star Aura", "Guiding Star", "Tide Blessing", "Jelly Bean Sharing",
 	}
@@ -58845,13 +59844,13 @@ end
 				return true
 			end
 			lob.Text = function()
-				if not cfg.autofarm.kclobs then return "Đang tắt" end
-				if lob.seen == 0 then return "Đang canh, chưa thấy lob nào.\nLob chủ yếu có từ Hive Combo, xem mục Hive Combo để xếp." end
+				if not cfg.autofarm.kclobs then return "Off" end
+				if lob.seen == 0 then return _G.KcT("Watching, no lobs seen yet.\nLobs mostly come from Hive Combos, see the Hive Combo section.", "Đang canh, chưa thấy lob nào.\nLob chủ yếu có từ Hive Combo, xem mục Hive Combo để xếp.") end
 				local names = {}
 				for name, n in pairs(lob.names) do table.insert(names, { name, n }) end
 				table.sort(names, function(a, b) return a[2] > b[2] end)
 				for i, item in ipairs(names) do names[i] = item[1] .. " x" .. item[2] end
-				return "Thấy " .. lob.seen .. " lob, chạm được " .. lob.touched .. "\nLoại: " .. table.concat(names, ", ", 1, math.min(#names, 4))
+				return _G.KcT("Seen ", "Thấy ") .. lob.seen .. _G.KcT(" lobs, caught ", " lob, chạm được ") .. lob.touched .. _G.KcT("\nTypes: ", "\nLoại: ") .. table.concat(names, ", ", 1, math.min(#names, 4))
 			end
 			lob.Watch = function(on)
 				for i = 1, 4 do connections:Cancel("kclob" .. i) end
@@ -58873,7 +59872,94 @@ end
 				end))
 				if hookfunction and newcclosure and isfunctionhooked then pcall(function() state.rbcCombat:EnsureFX() end) end
 			end
-		end local kcOk, kcErr = pcall(kitcetLobInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetLobInit: " .. tostring(kcErr)) end end
+		end local kcOk, kcErr = pcall(kitcetLobInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetLobInit: ", "[KIT_CET] lỗi khởi tạo kitcetLobInit: ") .. tostring(kcErr)) end end
+
+		-- ===== b136: nhặt Snowflake (bông tuyết rơi thành token trên các bãi mùa Beesmas) =====
+		do local function kitcetSnowInit()
+			local snow = { got = 0, bad = setmetatable({}, { __mode = "k" }), text = nil }
+			state.kcSnow = snow
+			local ICON = "6087969886"
+			local function flat(a, b) return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude end
+			local function alive(token) return tracked.tokens[token] and (token.Name == true or token.Parent ~= nil) end
+			snow.Is = function(token)
+				local icon = token.Name == true and token.Icon
+				if not icon and token.Name ~= true then
+					local decal = token:FindFirstChild("FrontDecal")
+					icon = decal and decal.Texture
+				end
+				return type(icon) == "string" and string.find(icon, ICON, 1, true) ~= nil
+			end
+			-- other = false: chỉ bãi đang đứng; other = true: bãi khác đã mở
+			snow.Find = function(other)
+				local root = getRootPart()
+				if not root or not currentField then return end
+				local best, bestAt, bestField
+				for token in pairs(tracked.tokens) do
+					if alive(token) and (snow.bad[token] or 0) < os.clock() and snow.Is(token) then
+						local field = getFieldAt(token.Position)
+						local fits = field and (other and field ~= currentField and availableFields[field.Name] and field.Name ~= "Coconut Field" and field.Name ~= "Stump Field" or not other and field == currentField)
+						if fits then
+							local far = flat(token.Position, root.Position)
+							if not best or far < bestAt then best, bestAt, bestField = token, far, field end
+						end
+					end
+				end
+				return best, bestField
+			end
+			snow.Step = function(options)
+				options = options or {}
+				if not cfg.autofarm.kcsnow or options.rbc or options.avoid or options.nowait or options.combo then return false end
+				local root = getRootPart()
+				if not root or not currentField or getFieldAt(root.Position) ~= currentField then return false end
+				local token = snow.Find(false)
+				if not token then return false end
+				local humanoid, started, near = getHumanoid(), os.clock(), nil
+				while alive(token) and not state.stop and cfg.autofarm.kcsnow and humanoid.Health > 0 do
+					local now = os.clock()
+					local far = flat(token.Position, getRootPart().Position)
+					if far < 4 then
+						near = near or now
+						if state.kcSpeed then state.kcSpeed.slow = now + 0.15 end
+					end
+					if near and now - near > (token.Name == true and 0.35 or 1.2) or now - started > 6 then break end
+					humanoid:MoveTo(Vector3.new(token.Position.X, getRootPart().Position.Y, token.Position.Z))
+					if not RunService.Heartbeat:Wait() then break end
+				end
+				if near and (token.Name == true or not alive(token)) then
+					snow.got += 1
+					tracked.tokens[token] = nil
+				else
+					snow.bad[token] = os.clock() + 60 -- không nhặt được (kẹt, rơi chỗ cao...), tạm bỏ qua
+				end
+				return true
+			end
+			-- đi bộ qua bãi khác nhặt rồi về; nghỉ giữa 2 lần để không chạy qua chạy lại
+			snow.Trip = function()
+				if not cfg.autofarm.kcsnow or not cfg.autofarm.kcsnowfar or state.stop or os.clock() < (snow.due or 0) then return end
+				if state.roboRepair and state.roboRepair:IsActive() or state.viciousHop and state.viciousHop:IsActive() or state.sproutHop and state.sproutHop:IsActive() then return end
+				local token, field = snow.Find(true)
+				if not token then return end
+				snow.due = os.clock() + math.max(60, tonumber(cfg.autofarm.kcsnowgap) or 180)
+				snow.bad[token] = os.clock() + 120 -- tới nơi mới bỏ dấu này
+				snow.text = _G.KcT("Going to ", "Đang qua ") .. field.Name .. _G.KcT(" for a Snowflake", " nhặt Snowflake")
+				setField(field.Name)
+				goToField()
+				snow.bad[token] = nil
+				local started = os.clock()
+				while os.clock() - started < 25 and snow.Step({}) do end
+				snow.text = nil
+			end
+			snow.Text = function()
+				if not cfg.autofarm.kcsnow then return "Off" end
+				local here, far = 0, 0
+				for token in pairs(tracked.tokens) do
+					if alive(token) and snow.Is(token) then
+						if getFieldAt(token.Position) == currentField then here += 1 else far += 1 end
+					end
+				end
+				return (snow.text or _G.KcT("Watching for Snowflakes", "Đang canh Snowflake")) .. _G.KcT("\nCollected: ", "\nĐã nhặt: ") .. snow.got .. _G.KcT(" | in this field: ", " | trong bãi: ") .. here .. _G.KcT(" | elsewhere: ", " | chỗ khác: ") .. far
+			end
+		end local kcOk, kcErr = pcall(kitcetSnowInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetSnowInit: ", "[KIT_CET] lỗi khởi tạo kitcetSnowInit: ") .. tostring(kcErr)) end end
 
 		farmStep = function(options)
 			if state.tunnelFighting then return end
@@ -58887,6 +59973,7 @@ end
 			if state.hiveProgression then state.hiveProgression:Materials() end
 			if state.rbcCombat:Retreat(options) then return end
 			if state.kcLob and state.kcLob.Step(options) then return end -- b133
+			if state.kcSnow and state.kcSnow.Step(options) then return end -- b136
 			if state.rbcCombat:CollectPetal(options) then return end
 			if state.rbcCombat:RecoverMovement(options) then return end
 			options.smileyprep = state.smiley:Find(options)
@@ -59435,7 +60522,7 @@ end
 			tries = tries or { n = 0 }
 			tries.n, tries.at = tries.n + 1, os.clock()
 			state.kcPlantFail[planterData.name] = tries
-			if tries.n == 3 then logger.warn("Thu " .. planterData.name .. " hỏng 2 lần, thử lần cuối rồi bỏ qua 5 phút") end
+			if tries.n == 3 then logger.warn("Thu " .. planterData.name .. _G.KcT(" failed twice, one last try and then skipping it for 5 minutes", " hỏng 2 lần, thử lần cuối rồi bỏ qua 5 phút")) end
 			reportStatus(3)
 			logger.log("Harvesting", planterData.name, "in", planterData.field, (function() -- KIT_CET: ghi % lớn + nectar hiện có để dò lỗi nectar không lên
 				local ok, txt = pcall(function()
@@ -60902,7 +61989,7 @@ end
 				kcInside = f0 ~= nil and f0.Name == "Ant Field" and (buffs.AntChallenge or antChallenge.Busy.Value) and true or false
 			end)
 			if antChallenge.Busy.Value and not kcInside then
-				antWhy("có người khác đang chơi, chờ lượt sau")
+				antWhy(_G.KcT("someone else is playing, waiting for the next turn", "có người khác đang chơi, chờ lượt sau"))
 				return
 			end
 
@@ -60984,7 +62071,7 @@ end
 				goTo(antChallenge.Platform.Position, "Ant Challenge")
 				task.wait(not _G.KitcetNoFly and cfg.vars.tweenspeed > 20 and 6 or not _G.KitcetNoFly and cfg.vars.tweenspeed > 10 and 4 or 2)
 				if antChallenge.Busy.Value then
-					antWhy("có người khác đang chơi, chờ lượt sau")
+					antWhy(_G.KcT("someone else is playing, waiting for the next turn", "có người khác đang chơi, chờ lượt sau"))
 					return
 				end
 				secureCall(gameApi.Toys, localPlayer, antChallenge)
@@ -61013,7 +62100,7 @@ end
 
 				if not antStarted() then
 					-- KIT_CET: gọi thẳng không ăn -> bấm E như người chơi rồi trả lời "Yes" nếu game hỏi
-					logger.log("Ant Challenge: thử bấm E")
+					logger.log(_G.KcT("Ant Challenge: trying the E key", "Ant Challenge: thử bấm E"))
 					pcall(function()
 						local rootNow = getRootPart()
 						if rootNow and (rootNow.Position - antChallenge.Platform.Position).Magnitude > 12 then
@@ -61030,7 +62117,7 @@ end
 				end
 
 				if not antStarted() then
-					antWhy("đã gọi vào + bấm E nhưng không bắt đầu (buff: " .. tostring(buffs.AntChallenge) .. ", cách bục " .. math.floor(distanceTo(antChallenge.Platform.Position, true)) .. ")")
+					antWhy(_G.KcT("tried to enter and pressed E but it did not start (buff: ", "đã gọi vào + bấm E nhưng không bắt đầu (buff: ") .. tostring(buffs.AntChallenge) .. _G.KcT(", distance to the platform ", ", cách bục ") .. math.floor(distanceTo(antChallenge.Platform.Position, true)) .. ")")
 					logger.warn("Failed to activate Ant Challenge")
 					inventory.time["Ant Pass"] = os.clock()
 					return
@@ -61047,7 +62134,7 @@ end
 				end
 
 				if not field or field.Name ~= "Ant Field" then
-					antWhy("đã bắt đầu nhưng không thấy mình ở Ant Field")
+					antWhy(_G.KcT("it started but you are not in Ant Field", "đã bắt đầu nhưng không thấy mình ở Ant Field"))
 					logger.warn("Failed to activate Ant Challenge")
 					inventory.time["Ant Pass"] = os.clock()
 					return
@@ -64370,7 +65457,7 @@ local function destroyTotems()
 			if field and (not _G.KitcetNoFly or availableFields[field.Name]) then
 				setField(field.Name)
 				local now = os.clock()
-				if state.kcStickStatus then state.kcStickStatus("Phá totem ở " .. field.Name) end
+				if state.kcStickStatus then state.kcStickStatus(_G.KcT("Breaking a totem in ", "Phá totem ở ") .. field.Name) end
 
 				while not (not Part.Parent or not Part.Parent.Parent or not (os.clock() - now < 180)) do
 					if _G.KitcetNoFly and state.kcStickActive and not state.kcStickActive() then break end
@@ -64540,7 +65627,7 @@ do
 			if label and target ~= label then
 				-- Stick Bug vừa thua và chạy sang bãi khác: nhặt đồ rơi rồi mới đi theo
 				if cfg.stickbug.loot then
-					state.kcStickStatus("Nhặt đồ ở " .. label)
+					state.kcStickStatus(_G.KcT("Picking up loot in ", "Nhặt đồ ở ") .. label)
 					local untilAt, loot = os.clock() + 10, { loot = true, loot2 = true }
 					task.wait(0.5)
 					while os.clock() < untilAt and state.kcStickActive() and getHumanoid().Health > 0 and pickTarget(loot) do
@@ -64552,7 +65639,7 @@ do
 			end
 			label = target
 			if not label then
-				state.kcStickStatus(seenField and ("Stick Bug ở " .. seenField .. ", acc này chưa mở bãi đó") or "Có trận nhưng chưa thấy Stick Bug ở bãi nào")
+				state.kcStickStatus(seenField and (_G.KcT("Stick Bug is in ", "Stick Bug ở ") .. seenField .. _G.KcT(", this account has not unlocked that field", ", acc này chưa mở bãi đó")) or _G.KcT("The fight is on but Stick Bug is not in any field yet", "Có trận nhưng chưa thấy Stick Bug ở bãi nào"))
 				return
 			end
 
@@ -64563,7 +65650,7 @@ do
 			setField(label)
 			reportStatus(3)
 			if getFieldAt(getRootPart().Position) ~= currentField then
-				state.kcStickStatus("Đi bộ tới " .. label)
+				state.kcStickStatus(_G.KcT("Walking to ", "Đi bộ tới ") .. label)
 				goToField()
 			end
 
@@ -64584,7 +65671,7 @@ do
 				local health = humanoid.Health / math.max(humanoid.MaxHealth, 1)
 				if health <= 0 then return end
 				if health < 0.35 then low = true elseif health > 0.7 then low = false end
-				state.kcStickStatus((low and "Máu thấp, đứng xa ở " or "Đang đánh ở ") .. label)
+				state.kcStickStatus((low and _G.KcT("Low health, keeping away in ", "Máu thấp, đứng xa ở ") or _G.KcT("Fighting in ", "Đang đánh ở ")) .. label)
 
 				local hazards = {}
 				for disk, seenAt in pairs(state.kcStickDisks) do
@@ -64614,7 +65701,7 @@ do
 				end
 				task.wait(0.12)
 			else
-				state.kcStickStatus(bar and ("Stick Bug trốn, farm hoa ở " .. label) or ("Chờ Stick Bug ở " .. label))
+				state.kcStickStatus(bar and (_G.KcT("Stick Bug is hiding, farming flowers in ", "Stick Bug trốn, farm hoa ở ") .. label) or (_G.KcT("Waiting for Stick Bug in ", "Chờ Stick Bug ở ") .. label))
 				if (cfg.convert.convertHoney or cfg.convert.convertHiveBalloon) and bar and shouldConvert() then
 					convertHoney()
 				else
@@ -64631,28 +65718,28 @@ do
 			end
 		end
 		stopMovement()
-		state.kcStickStatus("Hết trận")
+		state.kcStickStatus(_G.KcT("Fight over", "Hết trận"))
 	end
 
 	-- b132: canh trận riêng, không chờ Autofarm rảnh. Autofarm bận thì ngắt để đi đánh ngay, Autofarm tắt thì tự đánh.
 	state.kcStickWatch = function()
 		if not cfg.stickbug.enabled then
-			state.kcStickStatus("Đang tắt")
+			state.kcStickStatus("Off")
 			return
 		end
 		if state.stop then
-			state.kcStickStatus("Đang bật Stop Everything nên không đánh")
+			state.kcStickStatus(_G.KcT("Stop Everything is on, so not fighting", "Đang bật Stop Everything nên không đánh"))
 			return
 		end
 		if not state.kcStickBattle() then
 			state.kcStickFrom = nil
-			state.kcStickStatus("Chưa có trận. Bạn lên nấm cao nói chuyện với Stick Bug để mở")
+			state.kcStickStatus(_G.KcT("No fight yet. Go up the tall mushroom and talk to Stick Bug to start one", "Chưa có trận. Bạn lên nấm cao nói chuyện với Stick Bug để mở"))
 			if not state.kcStickCheck or os.clock() > state.kcStickCheck then
 				state.kcStickCheck = os.clock() + 60
 				local freeAt = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
 				if type(freeAt) == "number" and workspace:GetServerTimeNow() - freeAt >= 129600 then
 					state.kcStickCheck = os.clock() + 1800
-					pcall(ui.Notify, "Stick Bug", "Bạn có lượt đánh miễn phí. Lên nấm cao nói chuyện\nvới Stick Bug để mở trận, script sẽ tự đánh.")
+					pcall(ui.Notify, "Stick Bug", "You have a free entry. Go up the tall mushroom and talk\nto Stick Bug to start, the script will fight for you.")
 				end
 			end
 			return
@@ -64661,19 +65748,19 @@ do
 		state.kcStickFrom = state.kcStickFrom or os.clock()
 		local target, seenField = state.kcStickField()
 		if not target then
-			state.kcStickStatus(seenField and ("Stick Bug ở " .. seenField .. ", acc này chưa mở bãi đó") or "Có trận nhưng chưa thấy Stick Bug ở bãi nào")
+			state.kcStickStatus(seenField and (_G.KcT("Stick Bug is in ", "Stick Bug ở ") .. seenField .. _G.KcT(", this account has not unlocked that field", ", acc này chưa mở bãi đó")) or _G.KcT("The fight is on but Stick Bug is not in any field yet", "Có trận nhưng chưa thấy Stick Bug ở bãi nào"))
 			return
 		end
 		local busy = cfg.misc.kcrobo and "Alt Robo" or state.viciousHop and state.viciousHop:IsActive() and "Vicious Hop" or state.sproutHop and state.sproutHop:IsActive() and "Sprout Hop"
 			or state.roboRepair and state.roboRepair:IsActive() and not state.roboRepair.forceStickBug and "Robo Bear Repair" or gameGui.RBChallenge.Visible and gameGui.RBChallenge.Position.X.Scale < 0.9 and "Robo Bear Challenge"
-			or (state.hiveProgression and state.hiveProgression.busy or state.amuletProgression and state.amuletProgression.busy) and "việc nâng tổ / amulet"
+			or (state.hiveProgression and state.hiveProgression.busy or state.amuletProgression and state.amuletProgression.busy) and _G.KcT("hive / amulet work", "việc nâng tổ / amulet")
 		if busy then
-			state.kcStickStatus("Có trận ở " .. target .. " nhưng đang chạy " .. busy .. " nên không đánh")
+			state.kcStickStatus(_G.KcT("Fight on in ", "Có trận ở ") .. target .. _G.KcT(" but busy with ", " nhưng đang chạy ") .. busy .. _G.KcT(" so not fighting", " nên không đánh"))
 			return
 		end
 		if getHumanoid().Health <= 0 then return end
 		if cfg.autofarm.enabled then
-			state.kcStickStatus("Có trận ở " .. target .. ", đang qua đánh")
+			state.kcStickStatus(_G.KcT("Fight on in ", "Có trận ở ") .. target .. _G.KcT(", going there to fight", ", đang qua đánh"))
 			local nearHive = distanceTo(localPlayer.SpawnPos.Value.Position, true) < 30
 			if os.clock() - state.kcStickFrom > (nearHive and 45 or 3) and (not state.kcStickCut or os.clock() - state.kcStickCut > 30) then
 				state.kcStickCut = os.clock()
@@ -64686,7 +65773,7 @@ do
 			local ok, err = pcall(kcStickWalk, true)
 			if not ok and err ~= "return" then
 				logger.warn("Stick Bug:", err)
-				state.kcStickStatus("Lỗi: " .. string.sub(tostring(err), 1, 120))
+				state.kcStickStatus(_G.KcT("Error: ", "Lỗi: ") .. string.sub(tostring(err), 1, 120))
 			end
 		end
 	end
@@ -64694,7 +65781,7 @@ do
 		task.spawn(function()
 			while cfg and state do
 				local ok, err = pcall(state.kcStickWatch)
-				if not ok and cfg and state and err ~= "return" then state.kcStickStatus("Lỗi: " .. string.sub(tostring(err), 1, 120)) end
+				if not ok and cfg and state and err ~= "return" then state.kcStickStatus(_G.KcT("Error: ", "Lỗi: ") .. string.sub(tostring(err), 1, 120)) end
 				task.wait(1)
 			end
 		end)
@@ -64707,7 +65794,7 @@ do
 				local ok, err = pcall(kcStickWalk)
 				state.kcStickThread = nil
 				if not ok then
-					if err ~= "return" then state.kcStickStatus("Lỗi: " .. string.sub(tostring(err), 1, 120)) end
+					if err ~= "return" then state.kcStickStatus(_G.KcT("Error: ", "Lỗi: ") .. string.sub(tostring(err), 1, 120)) end
 					error(err, 0)
 				end
 			end
@@ -67254,7 +68341,7 @@ do
 				for _, v143 in pairs({ spawner, v135 }) do
 					threads:Cancel(v143.Name)
 				end
-				logger.warn("Không tới được " .. cactusField.Name .. " để đánh " .. table.concat(v142, ", ") .. " (" .. math.floor(os.clock() - now) .. " giây), 3 phút nữa thử lại")
+				logger.warn(_G.KcT("Could not reach ", "Không tới được ") .. cactusField.Name .. _G.KcT(" to fight ", " để đánh ") .. table.concat(v142, ", ") .. " (" .. math.floor(os.clock() - now) .. _G.KcT(" sec), trying again in 3 minutes", " giây), 3 phút nữa thử lại"))
 				return
 			end
 
@@ -67310,7 +68397,7 @@ do
 				if v135 then
 					setTimer(v135.Name, os.time() + restSec)
 				end
-				logger.warn("Chưa giết được " .. table.concat(v142, ", ") .. " (lần " .. failCount .. "), đi farm " .. math.floor(restSec / 60) .. " phút rồi thử lại")
+				logger.warn(_G.KcT("Could not kill ", "Chưa giết được ") .. table.concat(v142, ", ") .. _G.KcT(" (attempt ", " (lần ") .. failCount .. _G.KcT("), farming for ", "), đi farm ") .. math.floor(restSec / 60) .. _G.KcT(" minutes and then trying again", " phút rồi thử lại"))
 			elseif state.kcMobFail then
 				state.kcMobFail[spawner.Name] = nil
 			end
@@ -67801,7 +68888,7 @@ do
 				questData.time = nil
 				if v134 >= 3 and imageLabel.ImageTransparency == 0 then
 					questData.claimwait[label] = os.clock() + 90
-					logger.log("Auto Quest:", label, "vẫn còn dấu chấm than, 90 giây nữa thử lại")
+					logger.log("Auto Quest:", label, "the exclamation mark is still there, trying again in 90 seconds")
 				end
 
 				if v134 > 1 and (not cfg.webhook.enabled or not cfg.webhook.questdone2 or cfg.webhook.url == "") then
@@ -67915,7 +69002,7 @@ do
 		if autofarmLoop and not threads:Get("Autofarm") then
 			threads:Add("Autofarm", autofarmLoop)
 		end
-		self:Status("Bắt đầu chuỗi sửa Robo Bear (quest khác tạm ngưng)")
+		self:Status(_G.KcT("Starting the Robo Bear repair chain (other quests are paused)", "Bắt đầu chuỗi sửa Robo Bear (quest khác tạm ngưng)"))
 	end
 
 	function roboRepair:RestoreFarmmarks()
@@ -67938,7 +69025,7 @@ do
 		self:ClearFlags()
 		self:RestoreFarmmarks()
 		self:RestoreTool()
-		self:Status("Đã tắt, khôi phục tool cũ")
+		self:Status(_G.KcT("Turned off, old tool is back", "Đã tắt, khôi phục tool cũ"))
 	end
 
 	function roboRepair:Finish()
@@ -67954,8 +69041,8 @@ do
 				controls["Auto Robo Bear Repair"].Set(false)
 			end)
 		end
-		ui.Notify("Robo Bear Repair", "Đã sửa xong Robo Bear!")
-		self:Status("Hoàn tất sửa Robo Bear")
+		ui.Notify("Robo Bear Repair", "Robo Bear is repaired!")
+		self:Status(_G.KcT("Robo Bear repair finished", "Hoàn tất sửa Robo Bear"))
 	end
 
 	function roboRepair:Reset()
@@ -67966,7 +69053,7 @@ do
 		self:ClearFlags()
 		cache.RoboRepairTool = nil
 		saveConfig(true)
-		self:Status("Đã reset tiến độ Robo Repair")
+		self:Status(_G.KcT("Robo Repair progress was reset", "Đã reset tiến độ Robo Repair"))
 	end
 
 	-- ---------- inventory / quest state helpers ----------
@@ -68181,12 +69268,12 @@ do
 			if def and def.NPC == npc and active.Name ~= questName then
 				local tasks, allDone = self:QuestTasks(active.Name)
 				if tasks and allDone then
-					self:Status("Đang trả quest", active.Name, "để nhận quest Drive")
+					self:Status(_G.KcT("Handing in the quest", "Đang trả quest"), active.Name, "to get the Drive quest")
 					self:Claim(npc)
 					return true
 				end
 				self.genericNpc = npc
-				self:Status("Hội thoại chưa hiện quest Drive sau nhiều lần thử; hoàn thành nốt quest", active.Name, "đang dở để mở hội thoại (chuỗi sửa Robo không yêu cầu quest này)")
+				self:Status(_G.KcT("The Drive quest did not show up in the dialogue after many tries; finishing quest", "Hội thoại chưa hiện quest Drive sau nhiều lần thử; hoàn thành nốt quest"), active.Name, "first to unlock the dialogue (the Robo repair chain does not need this quest)")
 				return true
 			end
 		end
@@ -68197,11 +69284,11 @@ do
 	function roboRepair:TalkRoboBear()
 		local roboBear = workspace.NPCs:FindFirstChild("Robo Bear")
 		if not roboBear or not roboBear:FindFirstChild("Platform") then
-			self:Status("Không tìm thấy Robo Bear")
+			self:Status(_G.KcT("Robo Bear not found", "Không tìm thấy Robo Bear"))
 			return false
 		end
 		reportStatus(3)
-		self:Status("Đang nói chuyện với Robo Bear")
+		self:Status(_G.KcT("Talking to Robo Bear", "Đang nói chuyện với Robo Bear"))
 		goTo(roboBear.Platform.Position, "Robo Bear")
 		secureCall(gameApi.NPCs, localPlayer, roboBear)
 		local dialog = gameGui.Dialog
@@ -68289,7 +69376,7 @@ do
 
 	function roboRepair:PickupBrokenDrive()
 		if state.bees < 30 then
-			self:Status("Cần 30 ong để vào khu 30 Bee Zone nhặt Broken Drive (hiện có " .. state.bees .. ")")
+			self:Status(_G.KcT("Need 30 bees to enter the 30 Bee Zone for the Broken Drive (you have ", "Cần 30 ong để vào khu 30 Bee Zone nhặt Broken Drive (hiện có ") .. state.bees .. ")")
 			return true
 		end
 		reportStatus(3)
@@ -68297,7 +69384,7 @@ do
 		if not pos then
 			local dispenser = workspace.Toys:FindFirstChild("Robo Pass Dispenser") or workspace.Toys:FindFirstChild("Free Robo Pass Dispenser")
 			if dispenser and dispenser:FindFirstChild("Platform") then
-				self:Status("Đi tới Robo Pass Dispenser để nhặt Broken Drive")
+				self:Status(_G.KcT("Going to the Robo Pass Dispenser for the Broken Drive", "Đi tới Robo Pass Dispenser để nhặt Broken Drive"))
 				goTo(dispenser.Platform.Position, "Robo Pass Dispenser")
 				pos = self:FindBrokenDrive()
 				if not pos then
@@ -68318,17 +69405,17 @@ do
 			end
 		end
 		if pos then
-			self:Status("Đang nhặt Broken Drive")
+			self:Status(_G.KcT("Picking up the Broken Drive", "Đang nhặt Broken Drive"))
 			goTo(pos, "Broken Drive")
 			walkTo(pos, true, 3)
 			task.wait(0.5)
 			gameApi:CacheUpdate()
 		end
 		if self:DriveCount("Broken") >= 1 then
-			self:Status("Đã nhặt Broken Drive, tới Science Bear")
+			self:Status(_G.KcT("Got the Broken Drive, going to Science Bear", "Đã nhặt Broken Drive, tới Science Bear"))
 		else
 			self.brokenDriveAssumed = true
-			self:Status("Không thấy Broken Drive trong map, coi như đã nhặt trước đó, tới Science Bear nhận nhiệm vụ")
+			self:Status(_G.KcT("No Broken Drive on the map, assuming you already have it, going to Science Bear for the quest", "Không thấy Broken Drive trong map, coi như đã nhặt trước đó, tới Science Bear nhận nhiệm vụ"))
 		end
 		return true
 	end
@@ -68387,7 +69474,7 @@ do
 			for _, cost in ipairs(costs[1] and costs or { costs }) do
 				if cost.Category == "Honey" then
 					if localPlayer.CoreStats.Honey.Value < cost.Amount then
-						self:Status("Thiếu Honey mua " .. label .. " (cần " .. cost.Amount .. ")")
+						self:Status(_G.KcT("Not enough Honey to buy ", "Thiếu Honey mua ") .. label .. _G.KcT(" (need ", " (cần ") .. cost.Amount .. ")")
 						return false
 					end
 				elseif cost.Category == "Eggs" then
@@ -68402,22 +69489,22 @@ do
 					if self:ItemCount(display) < cost.Amount then
 						self:EnsureItem(display, cost.Amount)
 						if self:ItemCount(display) < cost.Amount then
-							self:Status("Đang chuẩn bị nguyên liệu mua " .. label .. ": " .. display)
+							self:Status(_G.KcT("Getting the materials to buy ", "Đang chuẩn bị nguyên liệu mua ") .. label .. ": " .. display)
 							return false
 						end
 					end
 				elseif not secureCall(gameApi.ItemPackages.PlayerHas, cost, data) then
-					self:Status("Thiếu nguyên liệu mua " .. label)
+					self:Status(_G.KcT("Missing materials to buy ", "Thiếu nguyên liệu mua ") .. label)
 					return false
 				end
 			end
 		end
 		if not self:ShopAccessible(shopName) then
-			self:Status("Chưa vào được shop mua " .. label)
+			self:Status(_G.KcT("Could not get into the shop to buy ", "Chưa vào được shop mua ") .. label)
 			return false
 		end
 		reportStatus(3)
-		self:Status("Đang mua " .. label)
+		self:Status(_G.KcT("Buying ", "Đang mua ") .. label)
 		local traveled = nil
 		for _ = 1, 4 do
 			traveled = traveled or pcall(goTo, locations[shopName], shopName)
@@ -68438,11 +69525,11 @@ do
 		self.equipAt[label] = os.clock()
 		local shopName = self:ShopForCollector(label)
 		if not shopName then
-			self:Status("Không tìm thấy shop của " .. label)
+			self:Status(_G.KcT("Could not find the shop for ", "Không tìm thấy shop của ") .. label)
 			return false
 		end
 		if not self:ShopAccessible(shopName) then
-			self:Status("Chưa vào được shop để trang bị " .. label)
+			self:Status(_G.KcT("Could not get into the shop to equip ", "Chưa vào được shop để trang bị ") .. label)
 			return false
 		end
 		reportStatus(3)
@@ -68477,7 +69564,7 @@ do
 				return false
 			end
 		end
-		self:Status("Đang trang bị " .. label)
+		self:Status(_G.KcT("Equipping ", "Đang trang bị ") .. label)
 		return self:EquipCollectorRaw(label)
 	end
 
@@ -68490,7 +69577,7 @@ do
 			return
 		end
 		if self:CollectorOwned(saved) then
-			self:Status("Khôi phục tool cũ: " .. saved)
+			self:Status(_G.KcT("Putting the old tool back: ", "Khôi phục tool cũ: ") .. saved)
 			self:EquipCollectorRaw(saved)
 		end
 	end
@@ -68523,7 +69610,7 @@ do
 			price = quote(amount)
 		end
 		if not price or price > honey or amount < 1 then
-			self:Status("Thiếu Honey mua Royal Jelly")
+			self:Status(_G.KcT("Not enough Honey for Royal Jelly", "Thiếu Honey mua Royal Jelly"))
 			return false
 		end
 		local before = self:ItemCount("Royal Jelly")
@@ -68570,7 +69657,7 @@ do
 					end
 					if ((gameApi:Cache("Eggs") or {}).RoyalJelly or 0) < need then
 						farmField = farmField or self:FarmFieldFor("White")
-						self:Status("Thiếu Royal Jelly để craft " .. recipeKey)
+						self:Status(_G.KcT("Not enough Royal Jelly to craft ", "Thiếu Royal Jelly để craft ") .. recipeKey)
 					end
 				elseif locations.blender[ing.Type] then
 					local mode, field = self:Craft(ing.Type, need - have, depth + 1)
@@ -68581,7 +69668,7 @@ do
 					end
 				else
 					farmField = farmField or self:IngredientFarmField(ing.Type)
-					self:Status("Đang farm nguyên liệu: " .. ing.Type)
+					self:Status(_G.KcT("Farming materials: ", "Đang farm nguyên liệu: ") .. ing.Type)
 				end
 			end
 		end
@@ -68770,7 +69857,7 @@ do
 		if timer and timer > os.time() then
 			return
 		end
-		self:Status("Dâng Cloud Vial ở Wind Shrine để gọi Windy Bee")
+		self:Status(_G.KcT("Donating a Cloud Vial at the Wind Shrine to call Windy Bee", "Dâng Cloud Vial ở Wind Shrine để gọi Windy Bee"))
 		windShrine("Cloud Vial", 1)
 	end
 
@@ -68786,7 +69873,7 @@ do
 		if not ok or not text or status == "Red" then
 			return false
 		end
-		self:Status("Dùng Field Booster")
+		self:Status(_G.KcT("Using a Field Booster", "Dùng Field Booster"))
 		toyUse:Do("Field Booster")
 		return true
 	end
@@ -68834,7 +69921,7 @@ do
 			end
 		end
 		if not best then
-			self:Status("Chưa mua được Beequip (thiếu Ticket/Honey hoặc shop chờ reset), farm tiếp")
+			self:Status(_G.KcT("Could not buy the Beequip (not enough Tickets/Honey or the shop has not reset), farming on", "Chưa mua được Beequip (thiếu Ticket/Honey hoặc shop chờ reset), farm tiếp"))
 			return 0, true
 		end
 		reportStatus(3)
@@ -68868,7 +69955,7 @@ do
 		for _, planter in ipairs(tracked.planters) do
 			if planter.percent and planter.percent.Value >= 1 then
 				reportStatus(3)
-				self:Status("Thu hoạch " .. planter.name .. " ở " .. planter.field)
+				self:Status(_G.KcT("Harvesting ", "Thu hoạch ") .. planter.name .. _G.KcT(" in ", " ở ") .. planter.field)
 				setField(planter.field)
 				goToField()
 				walkTo(planter.position, true, 5)
@@ -68917,11 +70004,11 @@ do
 			end
 		end
 		if not bestPlanter then
-			self:Status("Không có Planter để trồng (mua planter ở Dapper/Pro Shop)")
+			self:Status(_G.KcT("No Planter to plant (buy one at Dapper/Pro Shop)", "Không có Planter để trồng (mua planter ở Dapper/Pro Shop)"))
 			return fieldName
 		end
 		reportStatus(3)
-		self:Status("Trồng " .. bestPlanter .. " ở " .. fieldName)
+		self:Status(_G.KcT("Planting ", "Trồng ") .. bestPlanter .. _G.KcT(" in ", " ở ") .. fieldName)
 		setField(fieldName)
 		goToField()
 		walkTo(position, true)
@@ -68938,7 +70025,7 @@ do
 		for _, spawnerName in ipairs({ "WerewolfCave", "ForestMantis1", "RoseBush", "MushroomBush", "Spider Cave", "Rhino Cave 1", "TunnelBear" }) do
 			local spawner = monsterSpawners[spawnerName]
 			if spawner and not mobCooldown(spawner) then
-				self:Status("Farm Micro-Converter: đánh " .. spawnerName)
+				self:Status(_G.KcT("Farming Micro-Converters: fighting ", "Farm Micro-Converter: đánh ") .. spawnerName)
 				if v131(spawnerName) then
 					return true
 				end
@@ -68987,11 +70074,11 @@ do
 	function roboRepair:WorkDriveQuest(questName, npc, options)
 		local tasks, allDone = self:QuestTasks(questName)
 		if not tasks then
-			self:Status("Không đọc được tiến độ " .. questName)
+			self:Status(_G.KcT("Could not read the progress of ", "Không đọc được tiến độ ") .. questName)
 			return true
 		end
 		if allDone then
-			self:Status("Quest xong, đang trả " .. npc)
+			self:Status(_G.KcT("Quest done, handing in ", "Quest xong, đang trả ") .. npc)
 			self:Claim(npc)
 			return true
 		end
@@ -69091,7 +70178,7 @@ do
 					if mode == "farm" then
 						self:SetFarm(field, options)
 						self:UseBoosts(self:FieldColor(field), false)
-						self:Status("Chuẩn bị " .. item .. ": " .. self:ItemCount(item) .. "/" .. t.goal)
+						self:Status(_G.KcT("Getting ready for ", "Chuẩn bị ") .. item .. ": " .. self:ItemCount(item) .. "/" .. t.goal)
 						return true
 					elseif mode == "trip" then
 						return true
@@ -69104,18 +70191,18 @@ do
 		-- 5) Ant Challenge / Stick Bug Challenge
 		if self.forceAnt then
 			if os.clock() < self.nextAnt then
-				self:Status("Chờ lượt Ant Challenge tiếp theo (tránh tốn Ticket)")
+				self:Status(_G.KcT("Waiting for the next Ant Challenge (saves Tickets)", "Chờ lượt Ant Challenge tiếp theo (tránh tốn Ticket)"))
 			elseif self:ItemCount("Ant Pass") >= 1 or (state.bees >= 20 and self:ItemCount("Ticket") >= 10) then
 				self.nextAnt = os.clock() + 300
-				self:Status("Làm Ant Challenge (Diamond Amulet)")
+				self:Status(_G.KcT("Doing Ant Challenge (Diamond Amulet)", "Làm Ant Challenge (Diamond Amulet)"))
 				doAntChallenge()
 				return true
 			else
-				self:Status("Cần Ant Pass hoặc 10 Ticket cho Ant Challenge")
+				self:Status(_G.KcT("Ant Challenge needs an Ant Pass or 10 Tickets", "Cần Ant Pass hoặc 10 Ticket cho Ant Challenge"))
 			end
 		end
 		if self.forceStickBug and (_G.KitcetNoFly and state.kcStickActive() or not _G.KitcetNoFly and self:StickBugReady()) then
-			self:Status("Làm Stick Bug Challenge (Bronze Amulet)")
+			self:Status(_G.KcT("Doing Stick Bug Challenge (Bronze Amulet)", "Làm Stick Bug Challenge (Bronze Amulet)"))
 			stickBugChallenge()
 			return true
 		end
@@ -69151,7 +70238,7 @@ do
 			field = self:EnsurePlanter(self:FarmFieldFor("Blue"))
 		elseif self.puffNeeded and next(tracked.puffshrooms) ~= nil then
 			self:UseBoosts("Blue", true)
-			self:Status("Đánh Puffshroom lấy damage")
+			self:Status(_G.KcT("Farming Puffshrooms for damage", "Đánh Puffshroom lấy damage"))
 			farmPuffshroom()
 			return true
 		elseif self.fireflyNeeded and self:IsNight() then
@@ -69174,7 +70261,7 @@ do
 					setField(fireflyField.Name)
 					goToField()
 				end
-				self:Status("Đuổi Fireflies ban đêm")
+				self:Status(_G.KcT("Chasing Fireflies at night", "Đuổi Fireflies ban đêm"))
 				walkTo(closest.Position, true, 5)
 				return true
 			end
@@ -69241,7 +70328,7 @@ do
 			return false
 		end
 		if gameGui.RBChallenge.Visible and gameGui.RBChallenge.Position.X.Scale < 0.9 then
-			self:Status("Đang chờ Robo Bear Challenge kết thúc")
+			self:Status(_G.KcT("Waiting for Robo Bear Challenge to end", "Đang chờ Robo Bear Challenge kết thúc"))
 			return false
 		end
 		if not self.started then
@@ -69267,7 +70354,7 @@ do
 					self:Finish()
 				end
 			else
-				self:Status("Thiếu Drive để trả Robo Bear (có thể đã dùng trong RBC), hãy kiếm lại Drive")
+				self:Status(_G.KcT("Missing Drives for Robo Bear (they may have been used in RBC), get more Drives", "Thiếu Drive để trả Robo Bear (có thể đã dùng trong RBC), hãy kiếm lại Drive"))
 				return false
 			end
 			return true
@@ -69290,7 +70377,7 @@ do
 			end
 			if not self.roboIntroDone then
 				self.roboIntroDone = true
-				self:Status("Gặp Robo Bear để nhận nhiệm vụ sửa chữa")
+				self:Status(_G.KcT("Talking to Robo Bear for the repair quest", "Gặp Robo Bear để nhận nhiệm vụ sửa chữa"))
 				self:TalkRoboBear()
 				return true
 			end
@@ -69303,7 +70390,7 @@ do
 			if self.driveFail["Science Bear"] >= 3 and self:GenericStep("Science Bear", self.Q.white) then
 				return false
 			end
-			self:Status("Science Bear chưa đưa Repairing The White Drive, thử lại sau ít giây")
+			self:Status(_G.KcT("Science Bear has not given Repairing The White Drive, trying again in a few seconds", "Science Bear chưa đưa Repairing The White Drive, thử lại sau ít giây"))
 			return true
 		end
 
@@ -69328,7 +70415,7 @@ do
 				if (self.driveFail and self.driveFail["Panda Bear"] or 0) >= 3 and self:GenericStep("Panda Bear", self.Q.red) then
 					return false
 				end
-				self:Status("Panda Bear chưa đưa Ready For The Red Drive?, thử lại sau ít giây")
+				self:Status(_G.KcT("Panda Bear has not given Ready For The Red Drive?, trying again in a few seconds", "Panda Bear chưa đưa Ready For The Red Drive?, thử lại sau ít giây"))
 				return true
 			end
 			self.phase = "blue"
@@ -69338,7 +70425,7 @@ do
 			if (self.driveFail and self.driveFail["Dapper Bear"] or 0) >= 3 and self:GenericStep("Dapper Bear", self.Q.blue) then
 				return false
 			end
-			self:Status("Dapper Bear chưa đưa Barter For The Blue Drive, thử lại sau ít giây")
+			self:Status(_G.KcT("Dapper Bear has not given Barter For The Blue Drive, trying again in a few seconds", "Dapper Bear chưa đưa Barter For The Blue Drive, thử lại sau ít giây"))
 			return true
 		end
 
@@ -69355,7 +70442,7 @@ do
 		if self.driveFail["Science Bear"] >= 3 and self:GenericStep("Science Bear", self.Q.glitched) then
 			return false
 		end
-		self:Status("Đang nhận Corrupting The Glitched Drive từ Science Bear")
+		self:Status(_G.KcT("Getting Corrupting The Glitched Drive from Science Bear", "Đang nhận Corrupting The Glitched Drive từ Science Bear"))
 		return true
 	end
 
@@ -69471,7 +70558,7 @@ do
 			if player == localPlayer and self.hopping then
 				self.teleportFailed = true
 				self.hopping = false
-				logger.warn("Sprout Hop: Teleport thất bại (" .. tostring(teleportResult) .. ") " .. tostring(errorMessage or ""))
+				logger.warn(_G.KcT("Sprout Hop: Teleport failed (", "Sprout Hop: Teleport thất bại (") .. tostring(teleportResult) .. ") " .. tostring(errorMessage or ""))
 			end
 		end))
 	end
@@ -69486,9 +70573,9 @@ do
 		if game.JobId == self.hopFrom then
 			self.hopping = false
 			if self.teleportFailed then
-				self:Status("Teleport thất bại, kiểm tra lại rồi chuyển server tiếp")
+				self:Status(_G.KcT("Teleport failed, checking and moving on to the next server", "Teleport thất bại, kiểm tra lại rồi chuyển server tiếp"))
 			else
-				self:Status("Teleport chưa hoàn tất sau 45 giây, thử chuyển server lại")
+				self:Status(_G.KcT("Teleport not finished after 45 seconds, trying again", "Teleport chưa hoàn tất sau 45 giây, thử chuyển server lại"))
 			end
 			task.wait(3)
 		end
@@ -69523,10 +70610,10 @@ do
 			local pick = candidates[math.random(1, #candidates)]
 			self:MarkVisited(pick.id)
 			saveConfig(true)
-			self:Status("Chuyển server (" .. tostring(pick.playing or "?") .. " người chơi)")
+			self:Status(_G.KcT("Changing server (", "Chuyển server (") .. tostring(pick.playing or "?") .. _G.KcT(" players)", " người chơi)"))
 			TeleportService:TeleportToPlaceInstance(game.PlaceId, pick.id, localPlayer)
 		else
-			self:Status("Chuyển server ngẫu nhiên")
+			self:Status(_G.KcT("Changing to a random server", "Chuyển server ngẫu nhiên"))
 			TeleportService:Teleport(game.PlaceId, localPlayer)
 		end
 		task.delay(45, function()
@@ -69568,7 +70655,7 @@ do
 					return
 				end
 				if sprout then
-					self:Status("Có sprout, đang đánh và nhặt vật phẩm")
+					self:Status(_G.KcT("Sprout found, farming it and picking up loot", "Có sprout, đang đánh và nhặt vật phẩm"))
 					local guard = 0
 					while self:IsActive() and findSprout() and guard < 10 do
 						guard += 1
@@ -69581,9 +70668,9 @@ do
 					if shouldConvert() then
 						convertHoney()
 					end
-					self:Status("Farm sprout xong, chuyển server")
+					self:Status(_G.KcT("Sprout finished, changing server", "Farm sprout xong, chuyển server"))
 				else
-					self:Status("Server không có sprout, chuyển server")
+					self:Status(_G.KcT("No sprout in this server, changing server", "Server không có sprout, chuyển server"))
 				end
 				self:Hop()
 				self:WaitHop()
@@ -69608,11 +70695,11 @@ do
 				self:Loop()
 			end)
 		end
-		self:Status("Bắt đầu săn sprout theo server")
+		self:Status(_G.KcT("Started hunting sprouts across servers", "Bắt đầu săn sprout theo server"))
 	end
 
 	function sproutHop:Stop()
-		self:Status("Đã tắt Sprout Hop")
+		self:Status(_G.KcT("Sprout Hop turned off", "Đã tắt Sprout Hop"))
 	end
 
 	if cfg.sprouts.hop then
@@ -69722,7 +70809,7 @@ do
 			if player == localPlayer and self.hopping then
 				self.teleportFailed = true
 				self.hopping = false
-				logger.warn("Vicious Hop: Teleport thất bại (" .. tostring(teleportResult) .. ") " .. tostring(errorMessage or ""))
+				logger.warn(_G.KcT("Vicious Hop: Teleport failed (", "Vicious Hop: Teleport thất bại (") .. tostring(teleportResult) .. ") " .. tostring(errorMessage or ""))
 			end
 		end))
 	end
@@ -69737,9 +70824,9 @@ do
 		if game.JobId == self.hopFrom then
 			self.hopping = false
 			if self.teleportFailed then
-				self:Status("Teleport thất bại, kiểm tra lại rồi chuyển server tiếp")
+				self:Status(_G.KcT("Teleport failed, checking and moving on to the next server", "Teleport thất bại, kiểm tra lại rồi chuyển server tiếp"))
 			else
-				self:Status("Teleport chưa hoàn tất sau 45 giây, thử chuyển server lại")
+				self:Status(_G.KcT("Teleport not finished after 45 seconds, trying again", "Teleport chưa hoàn tất sau 45 giây, thử chuyển server lại"))
 			end
 			task.wait(3)
 		end
@@ -69776,15 +70863,15 @@ do
 			local pick = candidates[math.random(1, #candidates)]
 			self:MarkVisited(pick.id)
 			saveConfig(true)
-			self:Status("Chuyển server (" .. tostring(pick.playing or "?") .. " người chơi)")
+			self:Status(_G.KcT("Changing server (", "Chuyển server (") .. tostring(pick.playing or "?") .. _G.KcT(" players)", " người chơi)"))
 			tpOk, tpErr = pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, pick.id, localPlayer) end)
 		end
 		if #candidates == 0 or not tpOk then
-			if not tpOk then logger.warn("Vicious Hop: teleport tới server đã chọn lỗi (" .. tostring(tpErr) .. "), thử server ngẫu nhiên") end
-			if #candidates == 0 then self:Status(servers and "Không còn server phù hợp trong danh sách, chuyển server ngẫu nhiên" or "Không lấy được danh sách server, chuyển server ngẫu nhiên") end
+			if not tpOk then logger.warn(_G.KcT("Vicious Hop: teleport to the chosen server failed (", "Vicious Hop: teleport tới server đã chọn lỗi (") .. tostring(tpErr) .. _G.KcT("), trying a random server", "), thử server ngẫu nhiên")) end
+			if #candidates == 0 then self:Status(servers and _G.KcT("No more good servers in the list, changing to a random one", "Không còn server phù hợp trong danh sách, chuyển server ngẫu nhiên") or _G.KcT("Could not get the server list, changing to a random one", "Không lấy được danh sách server, chuyển server ngẫu nhiên")) end
 			local ok2, err2 = pcall(function() TeleportService:Teleport(game.PlaceId, localPlayer) end)
 			if not ok2 then
-				logger.warn("Vicious Hop: teleport ngẫu nhiên cũng lỗi (" .. tostring(err2) .. "), 10 giây nữa thử lại")
+				logger.warn(_G.KcT("Vicious Hop: random teleport failed too (", "Vicious Hop: teleport ngẫu nhiên cũng lỗi (") .. tostring(err2) .. _G.KcT("), trying again in 10 seconds", "), 10 giây nữa thử lại"))
 				self.hopping = false
 				task.wait(10)
 				return
@@ -69810,13 +70897,13 @@ do
 	end
 
 	function viciousHop:Fight(model, level, gifted, fieldName)
-		self:Status("Có", gifted and "Gifted" or "", "Vicious Bee (lvl", tostring(level or "?") .. ") ở", fieldName .. ", mở tổ và đánh")
+		self:Status(_G.KcT("Found", "Có"), gifted and "Gifted" or "", "Vicious Bee (lvl", tostring(level or "?") .. _G.KcT(") in", ") ở"), fieldName .. _G.KcT(", claiming a hive and fighting", ", mở tổ và đánh"))
 		if not state.hive then
 			claimHive()
 			updateAvailableFields()
 		end
 		if not state.hive then
-			self:Status("Không mở được tổ, chuyển server")
+			self:Status(_G.KcT("Could not claim a hive, changing server", "Không mở được tổ, chuyển server"))
 			return
 		end
 		task.wait(2)
@@ -69845,13 +70932,13 @@ do
 			task.wait(1)
 		end
 		if killed then
-			self:Status("Đã kill Vicious Bee, nhặt vật phẩm")
+			self:Status(_G.KcT("Vicious Bee killed, picking up loot", "Đã kill Vicious Bee, nhặt vật phẩm"))
 			local lootDeadline = os.clock() + 8
 			while self:IsActive() and os.clock() < lootDeadline do
 				task.wait(1)
 			end
 		else
-			self:Status("Đánh Vicious Bee quá 240 giây chưa xong, chuyển server")
+			self:Status(_G.KcT("Vicious Bee took over 240 seconds, changing server", "Đánh Vicious Bee quá 240 giây chưa xong, chuyển server"))
 		end
 		self.fighting = false
 		cfg.combat.killvicious = saved.killvicious
@@ -69868,9 +70955,9 @@ do
 		while cfg.combat.vicioushop do
 		while cfg.combat.vicioushop and not self:IsActive() do
 			if state.stop then
-				self:Status("Tạm dừng: đang bật Stop Everything (Auto Mutations / Royal Jelly / ... hoặc bấm Stop). Tắt đi để Hop tiếp")
+				self:Status(_G.KcT("Paused: Stop Everything is on (Auto Mutations / Royal Jelly / ... or you pressed Stop). Turn it off to keep hopping", "Tạm dừng: đang bật Stop Everything (Auto Mutations / Royal Jelly / ... hoặc bấm Stop). Tắt đi để Hop tiếp"))
 			elseif state.roboRepair and state.roboRepair:IsActive() then
-				self:Status("Tạm dừng: đang làm Robo Quest (Robo Repair), xong sẽ Hop tiếp")
+				self:Status(_G.KcT("Paused: doing the Robo Quest (Robo Repair), hopping continues after it", "Tạm dừng: đang làm Robo Quest (Robo Repair), xong sẽ Hop tiếp"))
 			end
 			task.wait(5)
 		end
@@ -69895,7 +70982,7 @@ do
 				if model then
 					self:Fight(model, level, gifted, fieldName)
 				else
-					self:Status("Server không có Vicious Bee, chuyển server")
+					self:Status(_G.KcT("No Vicious Bee in this server, changing server", "Server không có Vicious Bee, chuyển server"))
 				end
 				self:Hop()
 				self:WaitHop()
@@ -69922,12 +71009,12 @@ do
 				self:Loop()
 			end)
 		end
-		self:Status("Bắt đầu săn Vicious Bee theo server")
+		self:Status(_G.KcT("Started hunting Vicious Bee across servers", "Bắt đầu săn Vicious Bee theo server"))
 	end
 
 	function viciousHop:Stop()
 		self.fighting = false
-		self:Status("Đã tắt Vicious Hop")
+		self:Status(_G.KcT("Vicious Hop turned off", "Đã tắt Vicious Hop"))
 	end
 
 	if cfg.combat.vicioushop then
@@ -73927,18 +75014,18 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
                     if not controls["Hive Slot"] then return end
                     local bought = playerData.Totals.Purchases.HiveSlots or 0
                     if bought >= 25 then
-                        state.legacyHiveSlotAmt = "đã mua đủ 50 ô"
+                        state.legacyHiveSlotAmt = "all 50 slots are bought"
                     else
                         local c = secureCall(gameApi.ItemPackages.GetCost, { Category = "HiveSlot", Amount = 1 }, playerData)
                         local price = type(c) == "table" and (c.Amount or (c[1] and c[1].Amount)) or nil
                         local why
-                        if hasEmptyCell then why = "còn ô trống, mua trứng trước"
-                        elseif cellCount < 25 then why = "cần đủ 25 bee"
-                        elseif cellCount >= (data or 50) then why = "đã đủ số bee mục tiêu (" .. tostring(data) .. ")"
-                        elseif honeyLocked and cellCount >= 45 then why = "đang giữ mật cho đồ cuối"
-                        elseif progression.nextSlotTry and os.clock() < progression.nextSlotTry then why = "thử lại sau " .. math.ceil(progression.nextSlotTry - os.clock()) .. "s"
-                        elseif price and price > localPlayer.CoreStats.Honey.Value then why = "thiếu " .. formatNumber(price - localPlayer.CoreStats.Honey.Value) .. " mật"
-                        else why = "đang mua" end
+                        if hasEmptyCell then why = _G.KcT("there are empty slots, buying eggs first", "còn ô trống, mua trứng trước")
+                        elseif cellCount < 25 then why = _G.KcT("needs 25 bees", "cần đủ 25 bee")
+                        elseif cellCount >= (data or 50) then why = _G.KcT("reached the target number of bees (", "đã đủ số bee mục tiêu (") .. tostring(data) .. ")"
+                        elseif honeyLocked and cellCount >= 45 then why = _G.KcT("saving honey for the last item", "đang giữ mật cho đồ cuối")
+                        elseif progression.nextSlotTry and os.clock() < progression.nextSlotTry then why = _G.KcT("trying again in ", "thử lại sau ") .. math.ceil(progression.nextSlotTry - os.clock()) .. "s"
+                        elseif price and price > localPlayer.CoreStats.Honey.Value then why = _G.KcT("short of ", "thiếu ") .. formatNumber(price - localPlayer.CoreStats.Honey.Value) .. _G.KcT(" honey", " mật")
+                        else why = _G.KcT("buying", "đang mua") end
                         state.legacyHiveSlotAmt = (price and formatNumber(price) or "?") .. " (" .. why .. ")"
                     end
                     controls["Hive Slot"].Text = ui.Tr("Next hive slot: ") .. state.legacyHiveSlotAmt
@@ -73961,9 +75048,9 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 							task.spawn(function() pcall(function() gameApi:CacheUpdate() end) doneU = true end)
 							local tU = os.clock()
 							while not doneU and os.clock() - tU < 8 do task.wait(0.1) end
-							if not doneU then logger.warn("Hive slot: cập nhật dữ liệu quá lâu, bỏ qua") end
+							if not doneU then logger.warn(_G.KcT("Hive slot: updating data took too long, skipped", "Hive slot: cập nhật dữ liệu quá lâu, bỏ qua")) end
 						end
-						logger.log("Hive slot: kiểm tra giá")
+						logger.log(_G.KcT("Hive slot: checking the price", "Hive slot: kiểm tra giá"))
 
 						local fc = secureCall(gameApi.ItemPackages.GetCost, slotPackage, gameApi:Cache())
 						local freshAmount = (type(fc) == "table" and (fc.Amount or (fc[1] and fc[1].Amount))) or amount
@@ -74000,7 +75087,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 								end
 
 								-- KIT_CET: đi tới shop tối đa 25 giây, quá thì dừng lại và thử mua tại chỗ
-								logger.log("Hive slot: đi tới shop", attempt)
+								logger.log(_G.KcT("Hive slot: going to the shop", "Hive slot: đi tới shop"), attempt)
 								local goDone, goErr = false, nil
 								local goThread = task.spawn(function()
 									local okGo, errGo = pcall(goTo, destination, "Mountaintop Shop")
@@ -74012,9 +75099,9 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 								if not goDone then
 									pcall(task.cancel, goThread)
 									pcall(stopMovement)
-									logger.warn("Hive slot: đi tới shop quá 25 giây, thử mua tại chỗ")
+									logger.warn(_G.KcT("Hive slot: over 25 seconds to reach the shop, trying to buy from here", "Hive slot: đi tới shop quá 25 giây, thử mua tại chỗ"))
 								elseif goErr then
-									logger.warn("Hive slot: không tới được shop (" .. tostring(goErr) .. "), vẫn thử mua tại chỗ")
+									logger.warn(_G.KcT("Hive slot: could not reach the shop (", "Hive slot: không tới được shop (") .. tostring(goErr) .. _G.KcT("), trying to buy from here anyway", "), vẫn thử mua tại chỗ"))
 								end
 
 								local arriveDeadline = os.clock() + 6
@@ -74041,7 +75128,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 								progression.slotShape = progression.slotShape or 0
 								local shape = shapes[((progression.slotShape + attempt - 1) % #shapes) + 1]
 								local cpOk, cp = pcall(secureCall, gameApi.ItemPackages.CanPurchase, shape, gameApi:Cache())
-								if cpOk and cp == false then logger.log("Hive slot: game báo chưa mua được kiểu gói này") end
+								if cpOk and cp == false then logger.log(_G.KcT("Hive slot: the game says this package cannot be bought yet", "Hive slot: game báo chưa mua được kiểu gói này")) end
 
 								logger.log("Hive slot try", attempt, "Type", tostring(shape.Type), "CanPurchase", cpOk and tostring(cp) or "error", "distance", math.floor(distanceTo(destination)))
 								do -- KIT_CET: gọi mua có giới hạn 15 giây
@@ -74049,14 +75136,14 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 									local pThread = task.spawn(function()
 										local okP, res = pcall(function() return progression:Purchase(shape) end)
 										pRes = okP and res or false
-										if not okP then logger.warn("Hive slot: lỗi khi mua: " .. tostring(res)) end
+										if not okP then logger.warn(_G.KcT("Hive slot: error while buying: ", "Hive slot: lỗi khi mua: ") .. tostring(res)) end
 										pDone = true
 									end)
 									local tP = os.clock()
 									while not pDone and os.clock() - tP < 15 do task.wait(0.1) end
-									if not pDone then pcall(task.cancel, pThread) logger.warn("Hive slot: mua quá lâu, bỏ qua lần này") end
+									if not pDone then pcall(task.cancel, pThread) logger.warn(_G.KcT("Hive slot: buying took too long, skipped this time", "Hive slot: mua quá lâu, bỏ qua lần này")) end
 									bought = pRes
-									logger.log("Hive slot: kết quả lần", attempt, bought and "ĐÃ MUA" or "chưa được")
+									logger.log(_G.KcT("Hive slot: result of attempt", "Hive slot: kết quả lần"), attempt, bought and _G.KcT("BOUGHT", "ĐÃ MUA") or _G.KcT("not yet", "chưa được"))
 								end
 
 								if not bought and progression.pendingPurchase then
@@ -74119,7 +75206,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 						-- KIT_CET: ưu tiên lấp ô trống trong tổ: đủ mật mua trứng là mua, không giữ mật cho đồ
 						if cfg.toys.eggfirst ~= false then gearReserve = 0 end
 						if eggPrice > localPlayer.CoreStats.Honey.Value then
-							state.kcEggWhy = "chờ đủ " .. tostring(eggPrice) .. " mật để mua trứng Basic"
+							state.kcEggWhy = _G.KcT("waiting for ", "chờ đủ ") .. tostring(eggPrice) .. _G.KcT(" honey to buy a Basic Egg", " mật để mua trứng Basic")
 						end
 						if gearReserve > 0 and localPlayer.CoreStats.Honey.Value - eggPrice < gearReserve then (state.kcLogOnce or logger.log)("Progression: saving honey for gear before buying more eggs:", gearReserveItem, gearReserve) elseif gameApi:CanBuy(playerData, nil, eggPackage) and not progression:KcWaiting("egg") then
 							logger.log("Buying basic eggs")
@@ -74139,7 +75226,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 							while kcGot < math.clamp(kcWant, 1, 10) and not state.stop and cfg.toys.prog and progression:Purchase(eggPackage) do kcGot += 1 end
 							if kcGot > 0 then
 								progression:KcDone("egg")
-								if kcGot > 1 then logger.log("Progression: mua " .. kcGot .. " trứng Basic trong 1 chuyến") end
+								if kcGot > 1 then logger.log("Progression: mua " .. kcGot .. _G.KcT(" Basic Eggs in one trip", " trứng Basic trong 1 chuyến")) end
 								progression.time = nil
 								inventory.time["Basic Egg"] = nil
                                 gameApi:CacheUpdate()
@@ -74417,7 +75504,7 @@ local _bagSet = ownedSet("Backpacks") for _bn in pairs(ownedSet("Accessories")) 
 						end
 						cfg.toys.kcprogfield = bestField
 						state.progfield = bestField
-						logger.log("Progression: chuyển sang", bestField)
+						logger.log(_G.KcT("Progression: moving on to", "Progression: chuyển sang"), bestField)
 						cfg.autofarm.field1 = bestField
 						if controls.Field then controls.Field.SetValue(bestField) end
 						saveConfig()
@@ -74618,13 +75705,13 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 									local why = nil
 									for _, costPart in ipairs(costList) do
 										if costPart.Category == "Honey" and value < costPart.Amount then
-											why = "thiếu mật " .. tostring(costPart.Amount - value)
+											why = _G.KcT("short of honey ", "thiếu mật ") .. tostring(costPart.Amount - value)
 										elseif costPart.Category ~= "Honey" and not secureCall(gameApi.ItemPackages.PlayerHas, costPart, playerData) then
-											why = "thiếu " .. tostring(costPart.Amount or 1) .. " " .. tostring(costPart.Type)
+											why = _G.KcT("short of ", "thiếu ") .. tostring(costPart.Amount or 1) .. " " .. tostring(costPart.Type)
 										end
 										if why then break end
 									end
-									why = why or (canAfford and "chưa mua được (chờ 2 phút thử lại)" or "chưa đủ điều kiện")
+									why = why or (canAfford and _G.KcT("could not buy it (trying again in 2 minutes)", "chưa mua được (chờ 2 phút thử lại)") or _G.KcT("requirements not met", "chưa đủ điều kiện"))
 									if not state.kcProgWaitFirst then state.kcProgWaitFirst = nextItem .. " (" .. why .. ")" end
 									do -- KIT_CET: ghi lại món chỉ còn thiếu mật và thiếu ít nhất, để hiện "Sắp mua"
 										local kcMiss, kcOther = 0, false
@@ -74662,7 +75749,7 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 											end
 										end
 										if kcBetter then
-											(state.kcLogOnce or logger.log)("Progression: bỏ qua", nextItem, "- đủ sức mua thẳng", kcBetter)
+											(state.kcLogOnce or logger.log)("Progression: skipping", nextItem, "- can buy the better one directly", kcBetter)
 											continue
 										end
 									end
@@ -74670,7 +75757,7 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 										local kcPrice = 0
 										for _, costPart in ipairs(costList) do if costPart.Category == "Honey" then kcPrice += costPart.Amount end end
 										if progression:KcShouldSave(kcHold, kcPrice, value, state.kcHoneyRate and state.kcHoneyRate() or 0) then
-											(state.kcLogOnce or logger.log)("Progression: để dành mật cho", kcHold.item, "- chưa mua", nextItem)
+											(state.kcLogOnce or logger.log)("Progression: saving honey for", kcHold.item, "- not bought yet", nextItem)
 											continue
 										end
 									end
@@ -74694,7 +75781,7 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 										if not state.stop then
 											progression:KcTry("go " .. tostring(name))
 											local _, kcSec = progression:KcWaiting("go " .. tostring(name))
-											logger.warn("Progression: không tới được", tostring(name), "- farm tiếp, thử lại sau", kcSec, "giây")
+											logger.warn(_G.KcT("Progression: could not reach", "Progression: không tới được"), tostring(name), "- farming on, trying again in", kcSec, "seconds")
 										end
 										progression.time = os.clock()
 										return
@@ -74935,7 +76022,7 @@ table.sort(blenderQueue, function(x, y) local xb = table.find(progression.items.
 			end
 			if fired > 0 then pcall(gameApi.CacheUpdate, gameApi, "Codes") end
 		end
-	end local kcOk, kcErr = pcall(kitcetCodesInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetCodesInit: " .. tostring(kcErr)) end end
+	end local kcOk, kcErr = pcall(kitcetCodesInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetCodesInit: ", "[KIT_CET] lỗi khởi tạo kitcetCodesInit: ") .. tostring(kcErr)) end end
 	remoteData.atlasDefault = remoteData.default
 	remoteData.kitcetRoute = {
 		{ Type = "Codes", Data = { "38217", "BeesBuzz123", "BopMaster", "Connoisseur", "Crawlers", "777", "Nectar", "Roof", "Wax" } },
@@ -75114,7 +76201,7 @@ do
             local ok, myRoute = pcall(state.kcAltRoute, progression)
             if ok and type(myRoute) == "table" then
                 self.farmField = nil
-                self:Status("Danh sách của tôi (Auto Alt) đang dùng")
+                self:Status(_G.KcT("My list (Auto Alt) in use", "Danh sách của tôi (Auto Alt) đang dùng"))
                 return myRoute
             end
         end
@@ -75535,7 +76622,7 @@ do
                 pcall(function() walkTo(action.toy.Platform.Position, true, 4) end)
                 task.wait(0.5)
                 if distanceTo(action.toy.Platform.Position, true) > 20 then
-                    self:Status("Không tới được " .. action.name .. ", thử lại sau")
+                    self:Status(_G.KcT("Could not reach ", "Không tới được ") .. action.name .. _G.KcT(", trying again in", ", thử lại sau"))
                     self.nextCheck = os.clock() + 30
                     return
                 end
@@ -77935,6 +79022,7 @@ end
 				farmSprouts()
 			end
 
+            if state.kcSnow then state.kcSnow.Trip() end -- b136: qua bãi khác nhặt Snowflake
             if state.kcComboTick and not (state.roboRepair and state.roboRepair:IsActive()) then state.kcComboTick() end -- b134: xếp Hive Combo cho nhiệm vụ
             if state.kcEggTick then state.kcEggTick(true) end -- KIT_CET: dùng trứng nâng ong chung luồng với farm (hết giành nhau di chuyển)
             if toys.prog and not (state.roboRepair and state.roboRepair:IsActive()) and not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) then remoteData:Handle() end
@@ -78454,7 +79542,7 @@ end
 				end)
 				-- đang nộp mật ở tổ thì để nộp xong, còn lại ngắt ngay
 				if not nearHive and not state.stop and cfg.autofarm.enabled and threads:Get("Autofarm") then
-					logger.log("Alt Robo: " .. mainName .. " đã qua " .. mainField.Name .. ", đi theo ngay")
+					logger.log("Alt Robo: " .. mainName .. _G.KcT(" moved to ", " đã qua ") .. mainField.Name .. _G.KcT(", following now", ", đi theo ngay"))
 					state.kcRoboField = mainField.Name
 					threads:Cancel("Autofarm")
 					stopMovement()
@@ -78489,19 +79577,19 @@ end
 		if mainField and (not state.kcRoboField or state.kcRoboSettled(mainField.Name)) then
 			if availableFields[mainField.Name] then
 				if state.kcRoboField ~= mainField.Name then
-					logger.log("Alt Robo: theo " .. mainName .. " tới " .. mainField.Name)
+					logger.log(_G.KcT("Alt Robo: following ", "Alt Robo: theo ") .. mainName .. _G.KcT(" to ", " tới ") .. mainField.Name)
 				end
 				state.kcRoboField = mainField.Name
 			elseif os.clock() - (state.kcRoboLockLog or 0) > 30 then
 				state.kcRoboLockLog = os.clock()
-				logger.warn("Alt Robo: " .. mainField.Name .. " chưa mở khoá cho acc này, ở lại field cũ")
+				logger.warn("Alt Robo: " .. mainField.Name .. _G.KcT(" is not unlocked on this account, staying in the old field", " chưa mở khoá cho acc này, ở lại field cũ"))
 			end
 		end
 
 		if not state.kcRoboField then
 			if os.clock() - (state.kcRoboWaitLog or 0) > 15 then
 				state.kcRoboWaitLog = os.clock()
-				logger.log(mainPlr and ("Alt Robo: chờ " .. mainName .. " vào một field") or ("Alt Robo: không thấy acc main \"" .. mainName .. "\" trong server này"))
+				logger.log(mainPlr and (_G.KcT("Alt Robo: waiting for ", "Alt Robo: chờ ") .. mainName .. _G.KcT(" to enter a field", " vào một field")) or (_G.KcT("Alt Robo: main account \"", "Alt Robo: không thấy acc main \"") .. mainName .. _G.KcT("\" is not in this server", "\" trong server này")))
 			end
 			task.wait(1)
 			return
@@ -78907,10 +79995,10 @@ end
 				source:GetPropertyChangedSignal("Text"):Connect(sync)
 				source.Visible = false
 			end
-			card(1, "Thời gian chạy", uptimeLabel, 10709805144)
-			card(2, "Server đã mở", serverUptimeLabel, 10734949856)
-			card(3, "Mật kiếm được", sessionHoneyLabel, 10734966248)
-			card(4, "Mật / giờ", honeyPerHourLabel, 10747363465)
+			card(1, "Run time", uptimeLabel, 10709805144)
+			card(2, "Server uptime", serverUptimeLabel, 10734949856)
+			card(3, "Honey earned", sessionHoneyLabel, 10734966248)
+			card(4, "Honey / hour", honeyPerHourLabel, 10747363465)
 		end)
 	end
  state.dev.driveLabels={}
@@ -79005,17 +80093,17 @@ end
 
 	-- KIT_CET: tab Home chỉ để thời gian + thông số farm + Stop Everything; ngôn ngữ chuyển sang tab Config
 	do -- KIT_CET: đổi hình ở tab Home
-		local imgFolder = controls.config.AddFolder("Hình tab Home")
+		local imgFolder = controls.config.AddFolder("Home tab image")
 		pcall(function() imgFolder.SetVisible(false) end)
-		imgFolder.AddTextBox("Link ảnh hoặc ID ảnh Roblox", function(text)
+		imgFolder.AddTextBox("Image link or Roblox image ID", function(text)
 			cfg.misc.kchomeimg = text or ""
 			saveConfig()
 			if state.kcHomeImageApply then state.kcHomeImageApply() end
-			ui.Notify("Hình tab Home", (text and text ~= "") and "Đã đổi hình" or "Dùng lại hình mặc định")
+			ui.Notify("Home tab image", (text and text ~= "") and _G.KcT("Image changed", "Đã đổi hình") or "Back to the default image")
 		end, nil, nil, { Clear = true, Size = 200 })
-		imgFolder.AddLabel("Để trống = hình mặc định Atlas Premium. Hoặc bỏ file kitcet_home.png vào thư mục workspace của executor.")
+		imgFolder.AddLabel("Empty = default Atlas Premium image. Or put kitcet_home.png in the executor workspace folder.")
 	end
-	controls["Vietnamese"] = controls.config.AddFolder("Ngôn ngữ (Language)").AddSwitch("Tiếng Việt (Vietnamese)", function(isVi)
+	controls["Vietnamese"] = controls.config.AddFolder("Language").AddSwitch("Vietnamese (Tiếng Việt)", function(isVi)
 		ui.SetLanguage(isVi and "vi" or "en")
 	end, "misc", "vietnamese")
 
@@ -79083,8 +80171,8 @@ do
 	-- KIT_CET: dự phòng - nếu phần khởi động bị lỗi giữa chừng thì cài đặt vẫn được lưu (trước đây mất hết khi mở lại)
 	task.delay(25, function()
 		if cfg and state and not configStore.ready then
-			warn("[KIT_CET] Khởi động chưa chạy hết (có lỗi giữa chừng) - vẫn bật lưu cài đặt")
-			pcall(function() if logger and logger.warn then logger.warn("Khởi động chưa chạy hết, vẫn bật lưu cài đặt") end end)
+			warn(_G.KcT("[KIT_CET] Startup did not finish (something failed) - settings are still being saved", "[KIT_CET] Khởi động chưa chạy hết (có lỗi giữa chừng) - vẫn bật lưu cài đặt"))
+			pcall(function() if logger and logger.warn then logger.warn(_G.KcT("Startup did not finish, settings are still being saved", "Khởi động chưa chạy hết, vẫn bật lưu cài đặt")) end end)
 			configStore.ready = true
 			saveConfig()
 			configStore:StartAutoSave()
@@ -79335,7 +80423,7 @@ do
 			_G.loading = nil
 			_G.KitcetChecking = false
 			if (cfg.combat.vicioushop or (cfg.vicscout and cfg.vicscout.role == "Scout") or (cfg.sproutscout and cfg.sproutscout.role == "Scout")) and not localPlayer:FindFirstChild("Honeycomb") then
-				logger.log("Vicious Hop / Scout: hoãn mở tổ, kiểm tra Vicious Bee trước")
+				logger.log(_G.KcT("Vicious Hop / Scout: hive claim on hold, checking for Vicious Bee first", "Vicious Hop / Scout: hoãn mở tổ, kiểm tra Vicious Bee trước"))
 				-- Chưa mở tổ thì state.bees còn nil: đọc số ong từ các cổng (không cần tổ) để khỏi lỗi so sánh nil
 				pcall(refreshProgressionGates)
 				if state.bees == nil then
@@ -79394,7 +80482,7 @@ do
 				controls["Field 3"] = field3Dropdown
 				local fieldIntervalSlider = Farming.AddSlider("Field Interval (minutes)", nil, 1, 60, "autofarm", "fieldinterval", { Left = true })
 				if cfg.autofarm.edgemargin == nil then cfg.autofarm.edgemargin = 8 end -- KIT_CET
-				Farming.AddSlider("Cách mép field (stud)", nil, 0, 30, "autofarm", "edgemargin", { Left = true, Tooltip = "Nhân vật không chạy ra sát mép field.\n0 = như Atlas gốc (đi cả ra mép)." })
+				Farming.AddSlider("Distance from field edge (studs)", nil, 0, 30, "autofarm", "edgemargin", { Left = true, Tooltip = "Keeps you away from the edge of the field.\n0 = like the original Atlas (goes right to the edge)." })
 				controls["Field Interval"] = fieldIntervalSlider
 				fieldIntervalSlider.SetVisible(false)
 
@@ -79481,17 +80569,17 @@ do
 				farmFolder.AddDropdown("Lineup Buffs", { "Bear Morph", "Inspire", "Both" }, nil, nil, "autofarm", "lineupbuffs")
 				-- KIT_CET: giống Atlas 1.2 - chỉ ăn smiley khi đang có đủ buff đã chọn
 				if cfg.autofarm.smileyboosts == nil then cfg.autofarm.smileyboosts = false end
-				farmFolder.AddSwitch("Require Boosts For Smiley", nil, "autofarm", "smileyreqboosts", { Tooltip = "Chỉ ăn smiley (duped smiley) khi đang có ĐỦ các buff chọn ở \"Configure Boosts\".\nChưa đủ thì farm bình thường, đủ buff mới quay lại ăn." })
+				farmFolder.AddSwitch("Require Boosts For Smiley", nil, "autofarm", "smileyreqboosts", { Tooltip = "Only takes smileys (duped smiley) while ALL buffs picked in \"Configure Boosts\" are active.\nOtherwise it farms as normal and comes back when the buffs are up." })
 				if cfg.autofarm.kcsmileygate == nil then cfg.autofarm.kcsmileygate = true end
 				if cfg.autofarm.kcsmileymin == nil then cfg.autofarm.kcsmileymin = 3 end
-				farmFolder.AddSwitch("Chỉ ăn smiley khi có đủ duped khác", function(on) if on then pcall(watchDupedTokens, true) end end, "autofarm", "kcsmileygate", { Tooltip = "Bật: KHÔNG nhặt duped token thường (trừ duped Bear), chỉ ăn smiley khi trong field đang có từ N duped token khác trở lên (N chỉnh ở thanh dưới).\nTắt: như cũ." })
-				farmFolder.AddSlider("Số duped token khác tối thiểu", nil, 1, 10, "autofarm", "kcsmileymin", { Left = true })
+				farmFolder.AddSwitch("Take smileys only with enough other dupes", function(on) if on then pcall(watchDupedTokens, true) end end, "autofarm", "kcsmileygate", { Tooltip = "On: does NOT pick up normal duped tokens (except duped Bear). Takes a smiley only when the field has at least N other duped tokens (set N below).\nOff: like before." })
+				farmFolder.AddSlider("Minimum other duped tokens", nil, 1, 10, "autofarm", "kcsmileymin", { Left = true })
 				if cfg.autofarm.kcbearlast == nil then cfg.autofarm.kcbearlast = true end
 				if cfg.autofarm.kcbearwindow == nil then cfg.autofarm.kcbearwindow = 5 end
 				if cfg.autofarm.kcbearlife == nil then cfg.autofarm.kcbearlife = 30 end
-				farmFolder.AddSwitch("Duped Bear: chỉ nhặt lúc sắp hết", nil, "autofarm", "kcbearlast", { Tooltip = "Bật: chỉ nhặt duped Bear khi nó sắp biến mất VÀ lúc đó không có smiley nào.\nTắt: nhặt như cũ (sau 10 giây)." })
-				farmFolder.AddSlider("Duped Bear: nhặt khi còn ≤ (giây)", nil, 2, 15, "autofarm", "kcbearwindow", { Left = true })
-				farmFolder.AddSlider("Duped token tồn tại (giây, ước tính)", nil, 10, 60, "autofarm", "kcbearlife", { Left = true, Tooltip = "Chỉ dùng khi game không cho biết giờ hết của token. Nếu Bear bị nhặt quá sớm/quá muộn thì chỉnh số này." })
+				farmFolder.AddSwitch("Duped Bear: only just before it expires", nil, "autofarm", "kcbearlast", { Tooltip = "On: takes a duped Bear only when it is about to disappear AND there is no smiley.\nOff: like before (after 10 seconds)." })
+				farmFolder.AddSlider("Duped Bear: take it with ≤ (seconds) left", nil, 2, 15, "autofarm", "kcbearwindow", { Left = true })
+				farmFolder.AddSlider("Duped token lifetime (seconds, estimate)", nil, 10, 60, "autofarm", "kcbearlife", { Left = true, Tooltip = "Only used when the game does not say when a token expires. Change it if Bear is taken too early or too late." })
 				farmFolder.AddDropdown("Configure Boosts", state.smiley and state.smiley.KcBoostNames or { "Inspire", "Bear Morph" }, nil, nil, "autofarm", "smileyboosts", { Multiple = true })
 
 				controls["Farm Fires"] = farmFolder.AddSwitch("Farm Fires", function(n)
@@ -79677,7 +80765,7 @@ which bees and get all 3 targets if
 				convertFolder.AddSlider("Use Coconut At Percentage", nil, 1, 100, "convert", "coconutAt")
 
 				if state.beesmas then
-					state.kitcetBeesmasFolder("Đổi mật Beesmas").AddSwitch("Use Snowflake To Convert", nil, "beesmas", "snowflake")
+					state.kitcetBeesmasFolder("Beesmas honey convert").AddSwitch("Use Snowflake To Convert", nil, "beesmas", "snowflake")
 					convertFolder.AddSlider("Use Snowflake At Percentage", nil, 1, 100, "beesmas", "snowflakeAt")
 				end
 
@@ -79697,7 +80785,7 @@ which bees and get all 3 targets if
 				controls["Default Mask"] = convertFolder.AddDropdown("Default Mask", { "Demon Mask", "Diamond Mask", "Gummy Mask", "Bubble Mask", "Fire Mask" }, nil, nil, "convert", "defaultMask", { Width = 250 })
 
 				if state.beesmas then
-					state.kitcetBeesmasFolder("Đổi mật Beesmas").AddSwitch("Auto Honey Mask For Honey Wreath", nil, "beesmas", "honeymaskforwreath")
+					state.kitcetBeesmasFolder("Beesmas honey convert").AddSwitch("Auto Honey Mask For Honey Wreath", nil, "beesmas", "honeymaskforwreath")
 				end
 
 				convertFolder.AddSwitch("Collect Festive Blessing", nil, "convert", "festivegift")
@@ -79706,7 +80794,7 @@ which bees and get all 3 targets if
 				controls["Convert Balloon 6x Bloat"] = convertFolder.AddSwitch("Convert Balloon When Bag Full + 6x Bubble Bloat", nil, "convert", "convert6xBubbleBloat")
 
 				if state.beesmas then
-					state.kitcetBeesmasFolder("Đổi mật Beesmas").AddSwitch("Maintain Cool Breeze When Converting", nil, "beesmas", "coolbreeze")
+					state.kitcetBeesmasFolder("Beesmas honey convert").AddSwitch("Maintain Cool Breeze When Converting", nil, "beesmas", "coolbreeze")
 				end
 
 				controls["Use Enzymes Balloon"] = convertFolder.AddSwitch("Use Enzymes For Converting Balloon", nil, "convert", "useEnzymesBalloon")
@@ -79790,7 +80878,7 @@ which bees and get all 3 targets if
 			end
 
 			if not cfg.autofarm.patternoffv1 then cfg.autofarm.patternenabled = false; cfg.autofarm.patternoffv1 = true; pcall(saveConfig) end -- KIT_CET: tắt mẫu đi 1 lần
-			controls["Use Pattern"] = patternFolder.AddSwitch("Use Pattern", nil, "autofarm", "patternenabled", { Tooltip = "Bật: đi theo hình định sẵn (giống macro).\nTắt: chạy thẳng tới token/bong bóng (mặc định)." })
+			controls["Use Pattern"] = patternFolder.AddSwitch("Use Pattern", nil, "autofarm", "patternenabled", { Tooltip = "On: walks a fixed pattern (like a macro).\nOff: runs straight to tokens and bubbles (default)." })
 			local Pattern = patternFolder.AddDropdown("Pattern", { "CornerXSnake", "Tideshift", "Diamond", "Square", "E_lol" }, nil, nil, "autofarm", "pattern")
 			controls["Pattern"] = Pattern
 
@@ -79935,9 +81023,9 @@ which bees and get all 3 targets if
 				for k, v in pairs({ enabled = false, mythic = 5, legendary = 4, epic = 3, rare = 2, common = 1 }) do
 					if cfg.kcpuff[k] == nil then cfg.kcpuff[k] = v end
 				end
-				Puffshrooms.AddSwitch("Ưu tiên độ hiếm", nil, "kcpuff", "enabled", { Tooltip = "Chọn puffshroom theo điểm ưu tiên bên dưới: điểm cao farm trước, 0 = bỏ qua độ hiếm đó.\nCùng điểm thì theo High Level Priority / gần hơn." })
+				Puffshrooms.AddSwitch("Rarity priority", nil, "kcpuff", "enabled", { Tooltip = "Picks puffshrooms by the scores below: higher first, 0 = skip that rarity.\nSame score: High Level Priority / nearest." })
 				for _, rar in ipairs({ "Mythic", "Legendary", "Epic", "Rare", "Common" }) do
-					Puffshrooms.AddSlider("Điểm " .. rar .. " (0 = bỏ qua)", nil, 0, 5, "kcpuff", string.lower(rar), { Left = true })
+					Puffshrooms.AddSlider(_G.KcT("Score: ", "Điểm ") .. rar .. _G.KcT(" (0 = skip)", " (0 = bỏ qua)"), nil, 0, 5, "kcpuff", string.lower(rar), { Left = true })
 				end
 			end
 			controls["Puff Maintain Blessing"] = Puffshrooms.AddSwitch("Maintain 100x Blessing", nil, "puffshrooms", "maintain")
@@ -79995,8 +81083,8 @@ which bees and get all 3 targets if
 			followFolder.AddDropdown("Allowed Fields", availableFields, true, nil, "misc", "followfieldblacklist", { Field = true, Multiple = true, Blacklist = true })
 			do
 				-- KIT_CET: Alt Robo
-				local roboFolder = controls.farming.AddFolder("Alt Robo (theo acc main)", true)
-				roboFolder.AddLabel("Bật trên ACC PHỤ: bỏ qua mọi việc khác (quest, quái, puff, sprout, đồ chơi, planter...), chỉ theo acc main tới field của main và farm ở đó để buff field.\nKhông sửa cài đặt nào - tắt là chạy lại như cũ. Nên tắt các chức năng Hop server trên acc phụ.")
+				local roboFolder = controls.farming.AddFolder("Alt Robo (follow main)", true)
+				roboFolder.AddLabel("Turn on for an ALT: skips everything else (quests, monsters, puffs, sprouts, toys, planters...) and only follows the main account to its field to buff it.\nChanges no settings, turn it off and everything runs as before. Keep the server Hop features off on the alt.")
 				local roboReady = false
 				local function roboRestart()
 					if not roboReady then return end
@@ -80012,20 +81100,20 @@ which bees and get all 3 targets if
 						threads:Add("Autofarm", autofarmLoop)
 					end
 				end
-				roboFolder.AddSwitch("Bật Alt Robo", function(v)
+				roboFolder.AddSwitch("Turn on Alt Robo", function(v)
 					roboRestart()
 					if roboReady then
-						ui.Notify("Alt Robo", v and ("Đang theo " .. tostring(cfg.misc.kcrobomain) .. ". Các việc khác tạm bỏ qua.") or "Đã tắt, farm lại như bình thường.")
+						ui.Notify("Alt Robo", v and (_G.KcT("Following ", "Đang theo ") .. tostring(cfg.misc.kcrobomain) .. _G.KcT(". Everything else is on hold.", ". Các việc khác tạm bỏ qua.")) or _G.KcT("Turned off, farming as normal.", "Đã tắt, farm lại như bình thường."))
 					end
 				end, "misc", "kcrobo")
 				roboFolder.AddDropdown("Acc main", "Players", nil, function()
 					state.kcRoboField = nil
 				end, "misc", "kcrobomain", { Start = "None" })
-				roboFolder.AddSwitch("Đứng gần acc main", nil, "misc", "kcrobostick", { Tooltip = "Bật: farm quanh chỗ main đang đứng. Tắt: farm khắp field của main." })
-				roboFolder.AddSlider("Khoảng cách tới main (stud)", nil, 10, 60, "misc", "kcroborange", { Left = true })
-				local roboFly = roboFolder.AddSwitch("Bay tới field của main (Tween)", nil, "misc", "kcrobotween", { Tooltip = "Main đổi field thì acc phụ bay thẳng tới (nhanh hơn đi bộ nhiều). Tắt: đi theo cách đã chọn ở Movement." })
+				roboFolder.AddSwitch("Stay near the main account", nil, "misc", "kcrobostick", { Tooltip = "On: farms around the main account. Off: farms the whole field." })
+				roboFolder.AddSlider("Distance to main (studs)", nil, 10, 60, "misc", "kcroborange", { Left = true })
+				local roboFly = roboFolder.AddSwitch("Fly to the main's field (Tween)", nil, "misc", "kcrobotween", { Tooltip = "When main changes field the alt flies straight there (much faster than walking). Off: uses the way picked in Movement." })
 				if _G.KitcetNoFly then roboFly.SetVisible(false) end
-				roboFolder.AddSwitch("Nộp mật khi đầy túi", nil, "misc", "kcroboconvert", { Tooltip = "Tắt: không bao giờ về tổ, đứng buff field liên tục (ong vẫn dùng kỹ năng nhưng không thu thêm phấn)." })
+				roboFolder.AddSwitch("Convert when the bag is full", nil, "misc", "kcroboconvert", { Tooltip = "Off: never goes back to the hive, keeps buffing the field (bees still use abilities but collect no more pollen)." })
 				roboReady = true
 			end
 			controls["Farm Badges"] = Badges.AddSwitch("Farm Badges", nil, "autofarm", "farmbadges")
@@ -80189,8 +81277,8 @@ which bees and get all 3 targets if
 				antFolder.AddLabel("Fire cannot be dodged if hide flowers is enabled")
 				antFolder.AddSwitch("Auto Ant Challenge", nil, "ant", "enabled")
 				antFolder.AddSwitch("Auto Buy Ant Pass", nil, "ant", "antpass")
-				local hoverSwitch = antFolder.AddSwitch("Bay trên đầu kiến (hết kiến thì xuống đào hoa)", nil, "ant", "hover", { Tooltip = "Còn kiến: bay lơ lửng trên đầu con kiến gần nhất cho ong đánh, kiến không cắn tới.\nHết kiến: hạ xuống đất đào hoa, nhặt token như thường." })
-				local hoverSlider = antFolder.AddSlider("Độ cao bay (stud)", nil, 6, 40, "ant", "hoverheight", { Left = true })
+				local hoverSwitch = antFolder.AddSwitch("Hover over ants (land and dig when none are left)", nil, "ant", "hover", { Tooltip = "With ants: hovers over the nearest ant so bees can attack and ants cannot bite.\nNo ants: lands, digs and picks up tokens as normal." })
+				local hoverSlider = antFolder.AddSlider("Hover height (studs)", nil, 6, 40, "ant", "hoverheight", { Left = true })
 				if _G.KitcetNoFly then hoverSwitch.SetVisible(false) hoverSlider.SetVisible(false) end
 				antFolder.AddSwitch("Auto Ant Amulet", nil, "amulet", "ant")
 				antFolder.AddSwitch("Auto Keep Old", nil, "amulet", "ant2")
@@ -80214,10 +81302,10 @@ which bees and get all 3 targets if
 							elseif item.Name == "Spinner" and item:FindFirstChild("Part") then tracked.avoid[item.Part] = 20 end
 						end
 					end)
-				end, "stickbug", "enabled", _G.KitcetNoFly and { Tooltip = "Đi bộ dưới đất, không bay.\nĐứng xa cho ong đánh, tự né vòng đỏ và stick nymph.\nBạn tự mở trận, script tự vào đánh." } or { Tween = true })
+				end, "stickbug", "enabled", _G.KitcetNoFly and { Tooltip = "Walks on the ground, never flies.\nStays back while bees attack, dodges red circles and stick nymphs.\nYou start the fight, the script joins in." } or { Tween = true })
 				if _G.KitcetNoFly then
-					stickBugFolder.AddLabel("Bạn (hoặc người khác) mở trận, script tự đi bộ tới đánh.")
-					state.kcStickLabel = stickBugFolder.AddLabel("Chưa có trận, đang chờ")
+					stickBugFolder.AddLabel("You (or someone else) start the fight, the script walks there and fights.")
+					state.kcStickLabel = stickBugFolder.AddLabel("No fight yet, waiting")
 				end
 				local circleSwitch = stickBugFolder.AddSwitch("Tween In Circle", nil, "stickbug", "circle", { Tooltip = "This is to avoid sticknymphs launching\nup and killing you" })
 				stickBugFolder.AddSwitch("Destroy Totems", nil, "stickbug", "totem")
@@ -80233,7 +81321,7 @@ which bees and get all 3 targets if
 				stickBugFolder.AddAmuletModal("Stick Bug Amulet", "sb")
 
 				if state.beesmas then
-					local Beesmas = state.kitcetBeesmasFolder("Quái Beesmas")
+					local Beesmas = state.kitcetBeesmasFolder("Beesmas monsters")
 					controls["Auto Snowbear"] = Beesmas.AddSwitch("Auto Snowbear", nil, "beesmas", "snowbear")
 
 					controls["Auto Robo Party"] = Beesmas.AddSwitch("Auto Robo Party", function(n)
@@ -80318,7 +81406,7 @@ which bees and get all 3 targets if
 				questSettingsFolder.AddDropdown("Goo Method", { "Passive", "Gumdrops" }, nil, nil, "autoquest", "goomethod")
 
 				if state.beesmas then
-					state.kitcetBeesmasFolder("Nhiệm vụ Beesmas").AddSwitch("Do Xmas Quests", nil, "autoquest", "xmas")
+					state.kitcetBeesmasFolder("Beesmas quests").AddSwitch("Do Xmas Quests", nil, "autoquest", "xmas")
 				end
 
 				questSettingsFolder.AddSwitch("Farm Pollen", nil, "autoquest", "pollen")
@@ -80363,9 +81451,9 @@ which bees and get all 3 targets if
 				questSettingsFolder.Toggle(true, true)
 
 				if state.beesmas then
-					state.kitcetBeesmasFolder("Nhiệm vụ Beesmas").AddSwitch("Auto Bee Bear", nil, "autoquest", "beebear")
-					state.kitcetBeesmasFolder("Nhiệm vụ Beesmas").AddSwitch("Auto Gummy Bear", nil, "autoquest", "gummybear")
-					state.kitcetBeesmasFolder("Nhiệm vụ Beesmas").AddSwitch("Auto Stick Bug", nil, "autoquest", "stickbug", { Tween = true })
+					state.kitcetBeesmasFolder("Beesmas quests").AddSwitch("Auto Bee Bear", nil, "autoquest", "beebear")
+					state.kitcetBeesmasFolder("Beesmas quests").AddSwitch("Auto Gummy Bear", nil, "autoquest", "gummybear")
+					state.kitcetBeesmasFolder("Beesmas quests").AddSwitch("Auto Stick Bug", nil, "autoquest", "stickbug", { Tween = true })
 				end
 
 				for _, questEntry in ipairs({
@@ -80711,7 +81799,7 @@ which bees and get all 3 targets if
 
 			do
 				local Toys = toys.AddFolder("Toys")
-				local Beesmas = state.beesmas and state.kitcetBeesmasFolder("Máy & Đồ Beesmas")
+				local Beesmas = state.beesmas and state.kitcetBeesmasFolder("Beesmas machines & items")
 				local beesmas = state.beesmas and state.kitcetBeesmasFolder("Gummy Beacon")
 				local Miscellaneous = toys.AddFolder("Miscellaneous", true)
 				local Boosters = toys.AddFolder("Boosters")
@@ -80841,7 +81929,7 @@ which bees and get all 3 targets if
 				memoryMatchFolder.AddSwitch("Auto Extreme Memory Match", nil, "memorymatch", "extreme")
 
 				if state.beesmas then
-					controls["Auto Winter Memory Match"] = state.kitcetBeesmasFolder("Máy & Đồ Beesmas").AddSwitch("Auto Winter Memory Match", nil, "beesmas", "wintermm")
+					controls["Auto Winter Memory Match"] = state.kitcetBeesmasFolder("Beesmas machines & items").AddSwitch("Auto Winter Memory Match", nil, "beesmas", "wintermm")
 				end
 
 				controls["Auto Wind Shrine"] = windShrineFolder.AddSwitch("Auto Wind Shrine", nil, "toys", "windshrine")
@@ -81095,7 +82183,7 @@ do
     end, "progression", "pbhive")
     pbFolder.AddSwitch("Auto Blue Planters", function() pb:EvaluateAsync(true) end, "progression", "pbplanters")
     if not cfg.progression.pbfarmoffv1 then cfg.progression.pbfarming = false; cfg.progression.pbfarmoffv1 = true; pcall(saveConfig) end -- KIT_CET: tắt 1 lần
-    pbFolder.AddSwitch("Auto Blue Farming & Convert", function() pb:EvaluateAsync(true) end, "progression", "pbfarming", { Tooltip = "Bật: Playbook tự chỉnh field, mẫu đi, anti lag, mặt nạ... theo build Blue (ghi đè cài đặt của bạn)." })
+    pbFolder.AddSwitch("Auto Blue Farming & Convert", function() pb:EvaluateAsync(true) end, "progression", "pbfarming", { Tooltip = "On: Playbook sets fields, patterns, anti lag, masks... for the Blue build (overwrites your settings)." })
     ui.OnLanguageChange(function()
         pb:RenderStatus()
     end)
@@ -81119,10 +82207,10 @@ do
         end
     end, "toys", "prog")
     if cfg.toys.progskip == nil then cfg.toys.progskip = true end
-    state.kcProgSkipMain = folder.AddSwitch("Mua món sau khi món trước chưa đủ", function(v)
+    state.kcProgSkipMain = folder.AddSwitch("Buy later items while an earlier one is short", function(v)
         remoteData.time = nil
         if state.kcProgSkipToys and not state.kcProgSkipSync then state.kcProgSkipSync = true; pcall(state.kcProgSkipToys.Set, v); state.kcProgSkipSync = false end
-    end, "toys", "progskip", { Tooltip = "Bật: món nào chưa đủ mật/nguyên liệu thì bỏ qua, mua tiếp các món sau.\nTắt: mua đúng thứ tự, chờ đủ cho món trước mới mua món sau." })
+    end, "toys", "progskip", { Tooltip = "On: items you cannot afford yet are skipped and the next ones are bought.\nOff: strict order, waits for each item before the next." })
     folder.AddButton("Auto-detect route", function()
         threads:Cancel("Route Detect")
         threads:Add("Route Detect", function()
@@ -81391,17 +82479,17 @@ end
 				end
 			end, "toys", "prog")
 			if cfg.toys.progskip == nil then cfg.toys.progskip = true end
-			state.kcProgSkipToys = Progression.AddSwitch("Mua món sau khi món trước chưa đủ", function(v)
+			state.kcProgSkipToys = Progression.AddSwitch("Buy later items while an earlier one is short", function(v)
 				remoteData.time = nil
 				if state.kcProgSkipMain and not state.kcProgSkipSync then state.kcProgSkipSync = true; pcall(state.kcProgSkipMain.Set, v); state.kcProgSkipSync = false end
-			end, "toys", "progskip", { Tooltip = "Bật: món nào chưa đủ mật/nguyên liệu thì bỏ qua, mua tiếp các món sau.\nTắt: mua đúng thứ tự, chờ đủ cho món trước." })
+			end, "toys", "progskip", { Tooltip = "On: items you cannot afford yet are skipped and the next ones are bought.\nOff: strict order, waits for each item." })
 			if cfg.toys.eggfirst == nil then cfg.toys.eggfirst = true end
-			Progression.AddSwitch("Ưu tiên mua trứng Basic cho ô trống", function() remoteData.time = nil end, "toys", "eggfirst", { Tooltip = "Bật: tổ còn ô trống và đủ mật là mua trứng Basic ấp ngay.\nTắt: giữ mật để mua món đồ tiếp theo trong lộ trình trước (cách cũ)." })
+			Progression.AddSwitch("Buy Basic Eggs for empty slots first", function() remoteData.time = nil end, "toys", "eggfirst", { Tooltip = "On: with an empty slot and enough honey, buys and hatches a Basic Egg right away.\nOff: keeps honey for the next item in the route (old way)." })
 			if cfg.toys.kcskiptier == nil then cfg.toys.kcskiptier = true end
-			Progression.AddSwitch("Đủ mật thì mua thẳng món xịn hơn", function() remoteData.time = nil end, "toys", "kcskiptier", { Tooltip = "Bật: nếu đủ mật và nguyên liệu mua món cao hơn cùng loại trong lộ trình thì bỏ qua món thấp, đỡ tốn mật.\nTắt: mua lần lượt từng món." })
+			Progression.AddSwitch("Skip to the better item when you can afford it", function() remoteData.time = nil end, "toys", "kcskiptier", { Tooltip = "On: if you can afford a higher item of the same kind, the lower ones are skipped to save honey.\nOff: buys each item in turn." })
 			if cfg.toys.kcsave == nil then cfg.toys.kcsave = true end
-			Progression.AddSwitch("Để dành mật cho món sắp đủ", function() remoteData.time = nil end, "toys", "kcsave", { Tooltip = "Bật: món đứng trước còn thiếu ít mật (khoảng dưới 45 phút farm) thì để dành,\nchỉ mua thêm các món rẻ phía sau.\nTắt: đủ mật món nào mua món đó." })
-			Progression.AddLabel("Lộ trình: Target Build ở tab Progression (Atlas Premium / Blue / Custom).")
+			Progression.AddSwitch("Save honey for an item that is almost affordable", function() remoteData.time = nil end, "toys", "kcsave", { Tooltip = "On: when the first item is only a little short (under about 45 minutes of farming) honey is saved,\nand only cheap later items are bought.\nOff: buys anything you can afford." })
+			Progression.AddLabel("Route: Target Build in the Progression tab (Atlas Premium / Blue / Custom).")
 			controls["Next Item"] = Progression.AddLabel("Next item: ?")
 			controls["Hive Slot"] = Progression.AddLabel("Next hive slot: 0?")
 			ui.OnLanguageChange(function()
@@ -81539,23 +82627,23 @@ end
 					local timer = getTimer("Blender")
 					if timer and timer > os.time() then return end
 					if bs then
-						self.status = "Đang xay " .. pretty(tostring(bs.Recipe)) .. " x" .. tostring(bs.Count)
+						self.status = _G.KcT("Blending ", "Đang xay ") .. pretty(tostring(bs.Recipe)) .. " x" .. tostring(bs.Count)
 						useBlender(nil, nil, nil, nil, true) -- xong thì tự tới nhận
 						return
 					end
 
 					if not self:Next() then
 						if q.keepstock then
-							self.status = "Đủ số lượng tất cả các món, chờ dùng bớt"
+							self.status = _G.KcT("You have enough of everything, waiting for some to be used", "Đủ số lượng tất cả các món, chờ dùng bớt")
 							setTimer("Blender", os.time() + 60)
 							return
 						end
 						if q.loop then
 							for _, e in ipairs(q.list) do e.done = 0 end
 							saveConfig()
-							self.status = "Xong hết, lặp lại hàng chờ"
+							self.status = _G.KcT("All done, starting the queue again", "Xong hết, lặp lại hàng chờ")
 						else
-							self.status = "Đã xong hết hàng chờ"
+							self.status = _G.KcT("The queue is finished", "Đã xong hết hàng chờ")
 						end
 						return
 					end
@@ -81566,47 +82654,47 @@ end
 							local remaining = math.min(need(e), MAX_PER_ORDER)
 							local n, missing = affordable(e.item, remaining, cache)
 							if n > 0 then
-								self.status = "Đặt xay " .. pretty(e.item) .. " x" .. n
+								self.status = _G.KcT("Started blending ", "Đặt xay ") .. pretty(e.item) .. " x" .. n
 								useBlender(e.item, n, q.tickets, "Blender Queue:")
 								return
 							elseif missing and locations.blender[missing.Type] then
 								-- thiếu nguyên liệu nhưng xay được (vd Oil cần Extract): để useBlender xay nguyên liệu trước
-								self.status = "Xay nguyên liệu " .. pretty(missing.Type) .. " cho " .. pretty(e.item)
+								self.status = _G.KcT("Blending material ", "Xay nguyên liệu ") .. pretty(missing.Type) .. _G.KcT(" for ", " cho ") .. pretty(e.item)
 								useBlender(e.item, remaining, q.tickets, "Blender Queue:")
 								return
 							else
-								table.insert(missingNames, pretty(e.item) .. (missing and (" (thiếu " .. tostring(missing.Type) .. ")") or ""))
+								table.insert(missingNames, pretty(e.item) .. (missing and (_G.KcT(" (missing ", " (thiếu ") .. tostring(missing.Type) .. ")") or ""))
 							end
 						end
 					end
-					self.status = "Thiếu nguyên liệu: " .. table.concat(missingNames, ", ")
+					self.status = _G.KcT("Missing materials: ", "Thiếu nguyên liệu: ") .. table.concat(missingNames, ", ")
 					setTimer("Blender", os.time() + 30)
 				end
 
 				-- ---------- Giao diện ----------
-				local folder = toys.AddFolder("Hàng chờ Blender")
-				folder.AddSwitch("Auto Blender Queue", nil, "blenderq", "enabled", { Tooltip = "Tự xay lần lượt các món trong hàng chờ khi đang farm.\nThiếu nguyên liệu xay được (Extract, Oil…) thì tự xay nguyên liệu trước." })
-				folder.AddSwitch("Auto Blender: giữ đủ số lượng", nil, "blenderq", "keepstock", { Tooltip = "Bật: số của mỗi món là số muốn LUÔN CÓ trong túi.\nDùng bớt (vd dùng Glue, Oil) thì tự xay bù cho đủ, chạy mãi không cần lặp.\nTắt: hàng chờ bình thường (xay đúng số đó rồi xong)." })
-				folder.AddSwitch("Loop Queue", nil, "blenderq", "loop", { Tooltip = "Xong hết thì làm lại từ đầu." })
-				folder.AddSwitch("Dùng Ticket tăng tốc", nil, "blenderq", "tickets")
+				local folder = toys.AddFolder("Blender queue")
+				folder.AddSwitch("Auto Blender Queue", nil, "blenderq", "enabled", { Tooltip = "Blends the items in the queue one by one while farming.\nBlendable materials that are missing (Extract, Oil…) are made first." })
+				folder.AddSwitch("Auto Blender: keep stock", nil, "blenderq", "keepstock", { Tooltip = "On: each number is how many you ALWAYS want in the bag.\nWhen you use some (Glue, Oil...) it blends more, forever, no repeat needed.\nOff: normal queue (blend that many and finish)." })
+				folder.AddSwitch("Loop Queue", nil, "blenderq", "loop", { Tooltip = "Starts over when everything is done." })
+				folder.AddSwitch("Use Tickets to speed up", nil, "blenderq", "tickets")
 
 				local pendingCount = 1
-				folder.AddDropdown("Món", displayList, nil, nil, "blenderq", "pick")
-				folder.AddTextBox("Số lượng (mặc định 1)", function(n)
+				folder.AddDropdown("Item", displayList, nil, nil, "blenderq", "pick")
+				folder.AddTextBox("Amount (default 1)", function(n)
 					pendingCount = math.max(1, math.floor(tonumber(n) or 1))
 				end, nil, true, { Number = true })
 
 				local rebuild
-				folder.AddButton("+ Thêm vào hàng chờ", function()
+				folder.AddButton("+ Add to queue", function()
 					local key = displayToKey[q.pick] or displayToKey[pretty(tostring(q.pick or ""))]
-					if not key then return ui.Notify("Hàng chờ Blender", "Chọn món trước") end
+					if not key then return ui.Notify("Blender queue", "Pick an item first") end
 					table.insert(q.list, { item = key, count = pendingCount, done = 0, skip = false })
 					saveConfig()
 					rebuild()
-					ui.Notify("Hàng chờ Blender", "Đã thêm " .. pretty(key) .. " x" .. pendingCount)
+					ui.Notify("Blender queue", _G.KcT("Added ", "Đã thêm ") .. pretty(key) .. " x" .. pendingCount)
 				end)
 
-				local nextLabel = folder.AddLabel("Tiếp theo: –")
+				local nextLabel = folder.AddLabel("Next: –")
 				local statusLabel = folder.AddLabel("")
 				pcall(function() statusLabel.TextWrapped = true; statusLabel.Size = UDim2.new(1, 0, 0, 30) end)
 
@@ -81638,7 +82726,7 @@ end
 					local header = mk("TextLabel", {
 						BackgroundTransparency = 1, Position = UDim2.new(0, 4, 0, 0), Size = UDim2.new(1, -8, 0, 16),
 						Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = Color3.fromRGB(190, 175, 150),
-						TextXAlignment = Enum.TextXAlignment.Left, Text = "HÀNG CHỜ · ▲▼ đổi thứ tự",
+						TextXAlignment = Enum.TextXAlignment.Left, Text = "QUEUE · ▲▼ change order",
 					}, holder)
 					mk("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(1, -150, 0, 0), Size = UDim2.new(0, 34, 0, 16), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = header.TextColor3, Text = "SL" }, holder)
 					mk("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(1, -112, 0, 0), Size = UDim2.new(0, 30, 0, 16), Font = Enum.Font.GothamBold, TextSize = 11, TextColor3 = header.TextColor3, Text = "SKIP" }, holder)
@@ -81678,26 +82766,26 @@ end
 						end)
 					end
 					if #q.list == 0 then
-						mk("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 6, 0, 18), Size = UDim2.new(1, -12, 0, 20), Font = Enum.Font.Gotham, TextSize = 12, TextColor3 = Color3.fromRGB(150, 140, 125), TextXAlignment = Enum.TextXAlignment.Left, Text = "(trống) – chọn món, nhập số lượng rồi bấm Thêm" }, holder)
+						mk("TextLabel", { BackgroundTransparency = 1, Position = UDim2.new(0, 6, 0, 18), Size = UDim2.new(1, -12, 0, 20), Font = Enum.Font.Gotham, TextSize = 12, TextColor3 = Color3.fromRGB(150, 140, 125), TextXAlignment = Enum.TextXAlignment.Left, Text = "(empty) – pick an item, type an amount and press Add" }, holder)
 					end
 					holder.Size = UDim2.new(1, 0, 0, 18 + math.max(1, #q.list) * 24)
 					local nxt = bq:Next()
-					nextLabel.Text = "Tiếp theo: " .. (nxt and (pretty(nxt.item) .. " (" .. (nxt.done or 0) .. "/" .. nxt.count .. ")") or "–")
+					nextLabel.Text = _G.KcT("Next: ", "Tiếp theo: ") .. (nxt and (pretty(nxt.item) .. " (" .. (nxt.done or 0) .. "/" .. nxt.count .. ")") or "–")
 					local sig = {}
 					for _, e in ipairs(q.list) do table.insert(sig, e.item .. (e.done or 0) .. "/" .. e.count .. tostring(e.skip)) end
 					bq.sig = table.concat(sig, ";")
 					pcall(folder.Refresh)
 				end
 
-				folder.AddButton("Reset tiến độ", function()
+				folder.AddButton("Reset progress", function()
 					for _, e in ipairs(q.list) do e.done = 0 end
 					saveConfig(); rebuild()
 				end)
-				folder.AddButton("Xoá món đã xong", function()
+				folder.AddButton("Remove finished items", function()
 					for i = #q.list, 1, -1 do if isDone(q.list[i]) then table.remove(q.list, i) end end
 					saveConfig(); rebuild()
 				end)
-				folder.AddButton("Xoá hết hàng chờ", function()
+				folder.AddButton("Clear the queue", function()
 					table.clear(q.list)
 					saveConfig(); rebuild()
 				end)
@@ -81717,11 +82805,11 @@ end
 					end,
 					clear = function() table.clear(q.list); saveConfig(); pcall(rebuild) end,
 					text = function()
-						local lines = { "🧪 Hàng chờ Blender: " .. (q.enabled and "BẬT" or "TẮT") .. (bq.status ~= "" and (" · " .. bq.status) or "") }
+						local lines = { _G.KcT("🧪 Blender queue: ", "🧪 Hàng chờ Blender: ") .. (q.enabled and _G.KcT("ON", "BẬT") or _G.KcT("OFF", "TẮT")) .. (bq.status ~= "" and (" · " .. bq.status) or "") }
 						for i, e in ipairs(q.list) do
-							table.insert(lines, i .. ". " .. pretty(e.item) .. " " .. (e.done or 0) .. "/" .. e.count .. (e.skip and " (bỏ qua)" or isDone(e) and " ✓" or ""))
+							table.insert(lines, i .. ". " .. pretty(e.item) .. " " .. (e.done or 0) .. "/" .. e.count .. (e.skip and _G.KcT(" (skipped)", " (bỏ qua)") or isDone(e) and " ✓" or ""))
 						end
-						if #q.list == 0 then table.insert(lines, "(trống)") end
+						if #q.list == 0 then table.insert(lines, "(empty)") end
 						return table.concat(lines, "\n")
 					end,
 					setEnabled = function(v)
@@ -81734,20 +82822,20 @@ end
 					while cfg and state do
 						task.wait(2)
 						pcall(function()
-							statusLabel.Text = q.enabled and bq.status or "Đang tắt"
+							statusLabel.Text = q.enabled and bq.status or "Off"
 							local sig = {}
 							for _, e in ipairs(q.list) do table.insert(sig, e.item .. (e.done or 0) .. "/" .. e.count .. tostring(e.skip)) end
 							if table.concat(sig, ";") ~= bq.sig then rebuild() end
 						end)
 					end
 				end)
-			end local kcOk, kcErr = pcall(kitcetBlenderQueueInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetBlenderQueueInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+			end local kcOk, kcErr = pcall(kitcetBlenderQueueInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetBlenderQueueInit: ", "[KIT_CET] lỗi khởi tạo kitcetBlenderQueueInit: ") .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 
 			do local function kitcetCraftInit()
 			-- ===== KIT_CET b112: tính nguyên liệu của món muốn chế / mua, trừ đồ đang có, rồi đi farm đúng thứ còn thiếu =====
 				if type(cfg.kccraft) ~= "table" then cfg.kccraft = {} end
 				local opt = cfg.kccraft
-				local AUTO, STAY = "Tự chọn món thiếu", "Không đổi field"
+				local AUTO, STAY = "Pick the missing item for me", "Do not change field"
 				for key, value in pairs({ pick = "Blue Extract", want = 1, farm = false, first = AUTO, craft = false, tickets = false, buyrj = false }) do
 					if opt[key] == nil then opt[key] = value end
 				end
@@ -81758,8 +82846,8 @@ end
 					Pineapple = { "Pineapple Patch" },
 				}
 				local SOURCE = {
-					RoyalJelly = "mua bằng mật", Stinger = "đánh Vicious Bee", Ticket = "quest, sprout, máy phát vé",
-					Coconut = "Coconut Crab, máy phát dừa", Snowflake = "mùa Beesmas",
+					RoyalJelly = "buy with honey", Stinger = "fight Vicious Bee", Ticket = "quests, sprouts, ticket dispenser",
+					Coconut = "Coconut Crab, coconut dispenser", Snowflake = "Beesmas season",
 				}
 				local function pretty(key) return (string.gsub(tostring(key), "(%l)(%u)", "%1 %2")) end
 				local function short(n)
@@ -81813,7 +82901,7 @@ end
 				local function plan(name, want, data)
 					local p = { rows = {}, crafts = {}, raw = {}, order = {}, ok = false }
 					local key = keyOf[name]
-					if not key then p.note = "Chọn món trước" return p end
+					if not key then p.note = "Pick an item first" return p end
 					local stock, seen = {}, {}
 					for k, v in pairs(eggs(data)) do stock[k] = tonumber(v) or 0 end
 					-- đồ đang nằm trong Blender cũng tính là sắp có, khỏi farm / mua dư
@@ -81856,7 +82944,7 @@ end
 						table.insert(p.crafts, { item = item, count = lack })
 					end
 					if craftable[name] then
-						if not recipe(key) then p.note = "Game chưa trả công thức của " .. name return p end
+						if not recipe(key) then p.note = _G.KcT("The game has not returned the recipe for ", "Game chưa trả công thức của ") .. name return p end
 						p.have = tonumber(eggs(data)[key]) or 0
 						p.done = p.have >= want
 						if not p.done then walk(key, want, 0, {}, true) end
@@ -81864,7 +82952,7 @@ end
 						if remoteData.IsOwnedExact and remoteData:IsOwnedExact(key, data) then p.done, p.owned = true, true return p end
 						local pkg = state.routeBuilder and state.routeBuilder:Package(key)
 						local ok, costs = pcall(secureCall, gameApi.ItemPackages.GetCost, pkg, data)
-						if not pkg or not ok or type(costs) ~= "table" then p.note = "Game không cho biết giá của " .. name return p end
+						if not pkg or not ok or type(costs) ~= "table" then p.note = _G.KcT("The game does not show the price of ", "Game không cho biết giá của ") .. name return p end
 						for _, c in ipairs(costs[1] and costs or { costs }) do
 							if c.Category == "Honey" then p.honey = (p.honey or 0) + (tonumber(c.Amount) or 0)
 							elseif c.Category == "Eggs" then walk(c.Type, tonumber(c.Amount) or 1, 1, {})
@@ -81912,7 +83000,7 @@ end
 				end
 				local function duration(sec)
 					local h, m = math.floor(sec / 3600), math.ceil(sec % 3600 / 60)
-					return h > 0 and (h .. " giờ " .. m .. " phút") or (m .. " phút")
+					return h > 0 and (h .. _G.KcT(" hr ", " giờ ") .. m .. _G.KcT(" min", " phút")) or (m .. _G.KcT(" min", " phút"))
 				end
 				local function eta(item, lack)
 					local r = cur.rates[item]
@@ -81929,9 +83017,9 @@ end
 					local now = os.clock()
 					local field, item = nil, nil
 					if p.ok and not p.done and opt.farm then item = chooseFruit(p) field = item and fieldFor(item) end
-					local block = state.stop and "Đang Stop Everything" or not cfg.autofarm.enabled and "Chờ bật Autofarm"
-						or cfg.misc.kcrobo and "Tạm nghỉ khi bật Alt Robo"
-						or cfg.rbc and cfg.rbc.enabled and "Tạm nghỉ khi làm RBC" or cfg.misc.follow and cfg.misc.follow ~= "None" and "Tạm nghỉ khi đi theo người chơi khác" or nil
+					local block = state.stop and _G.KcT("Stop Everything is on", "Đang Stop Everything") or not cfg.autofarm.enabled and "Waiting for Autofarm"
+						or cfg.misc.kcrobo and _G.KcT("Paused while Alt Robo is on", "Tạm nghỉ khi bật Alt Robo")
+						or cfg.rbc and cfg.rbc.enabled and "Paused during RBC" or cfg.misc.follow and cfg.misc.follow ~= "None" and _G.KcT("Paused while following another player", "Tạm nghỉ khi đi theo người chơi khác") or nil
 					if block then field = nil end
 					-- đo tốc độ nhặt: chỉ tính lúc thật sự farm món đó
 					local have = item and (tonumber(eggs(data)[item]) or 0)
@@ -81956,28 +83044,28 @@ end
 					local bs = data.BlenderState
 					if bs then self.bsAt = now end
 					if p.note then self.status = p.note
-					elseif p.owned then self.status = "Bạn đã có món này rồi"
-					elseif p.done then self.status = "Đủ rồi: đang có " .. short(p.have) .. " " .. opt.pick
+					elseif p.owned then self.status = _G.KcT("You already have this item", "Bạn đã có món này rồi")
+					elseif p.done then self.status = _G.KcT("Enough: you have ", "Đủ rồi: đang có ") .. short(p.have) .. " " .. opt.pick
 					elseif block and (opt.farm or opt.craft) then self.status = block
-					elseif bs and (opt.craft or p.cooking) then self.status = "Blender đang xay " .. pretty(bs.Recipe) .. " x" .. tostring(bs.Count)
-					elseif ready then self.status = "Chuẩn bị xay " .. pretty(ready.item) .. " x" .. ready.count
+					elseif bs and (opt.craft or p.cooking) then self.status = _G.KcT("Blender is making ", "Blender đang xay ") .. pretty(bs.Recipe) .. " x" .. tostring(bs.Count)
+					elseif ready then self.status = _G.KcT("Getting ready to blend ", "Chuẩn bị xay ") .. pretty(ready.item) .. " x" .. ready.count
 					elseif field then
 						local t = eta(item, p.raw[item])
-						self.status = "Đang farm " .. field .. ": còn thiếu " .. short(p.raw[item]) .. " " .. pretty(item) .. (t and (", khoảng " .. duration(t)) or "")
-					elseif allRaw and #p.crafts > 0 then self.status = "Đủ nguyên liệu, bật \"Đủ thì tự xay\" để chế"
+						self.status = _G.KcT("Farming ", "Đang farm ") .. field .. _G.KcT(": still need ", ": còn thiếu ") .. short(p.raw[item]) .. " " .. pretty(item) .. (t and (_G.KcT(", about ", ", khoảng ") .. duration(t)) or "")
+					elseif allRaw and #p.crafts > 0 then self.status = _G.KcT("Materials are ready, turn on \"Blend when ready\" to craft", "Đủ nguyên liệu, bật \"Đủ thì tự xay\" để chế")
 					elseif allRaw and p.gear then
-						self.status = (p.honey or 0) > honeyNow() and "Đủ nguyên liệu, chỉ còn thiếu mật" or "Đủ hết, ra shop mua được rồi"
-					elseif opt.farm and opt.first == STAY then self.status = "Đang giữ field cũ (bạn chọn \"" .. STAY .. "\")"
-					elseif opt.farm then self.status = "Phần còn thiếu không farm ở field được, xem danh sách"
-					else self.status = "Bật \"Tự farm nguyên liệu còn thiếu\" để bắt đầu" end
+						self.status = (p.honey or 0) > honeyNow() and _G.KcT("Materials are ready, only honey is missing", "Đủ nguyên liệu, chỉ còn thiếu mật") or _G.KcT("You have everything, go buy it at the shop", "Đủ hết, ra shop mua được rồi")
+					elseif opt.farm and opt.first == STAY then self.status = _G.KcT("Staying in the old field (you picked \"", "Đang giữ field cũ (bạn chọn \"") .. STAY .. "\")"
+					elseif opt.farm then self.status = _G.KcT("The missing part cannot be farmed in a field, see the list", "Phần còn thiếu không farm ở field được, xem danh sách")
+					else self.status = _G.KcT("Turn on \"Farm missing materials\" to start", "Bật \"Tự farm nguyên liệu còn thiếu\" để bắt đầu") end
 
 					-- báo 1 lần khi xong (chỉ khi trước đó còn thiếu)
 					local sig = opt.pick .. "|" .. tostring(opt.want)
 					local complete = p.ok and (p.done or (p.gear and allRaw and not p.cooking and #p.crafts == 0 and (p.honey or 0) <= honeyNow())) or false
 					if complete and self.openSig == sig and (opt.farm or opt.craft) then
-						local text = p.gear and (opt.pick .. ": đủ nguyên liệu và mật, ra shop mua được rồi.") or ("Đã có đủ " .. short(opt.want) .. " " .. opt.pick .. ".")
-						ui.Notify("Tính đồ để chế", text)
-						if state.kcSendEmbed then task.spawn(function() pcall(state.kcSendEmbed, { title = "🧪 Đủ đồ rồi", description = text, color = 0x34C38F, footer = { text = localPlayer.Name .. " • Atlas Premium " .. tostring(_G.KitcetBuild or "") } }) end) end
+						local text = p.gear and (opt.pick .. _G.KcT(": materials and honey are ready, go buy it at the shop.", ": đủ nguyên liệu và mật, ra shop mua được rồi.")) or (_G.KcT("You have enough ", "Đã có đủ ") .. short(opt.want) .. " " .. opt.pick .. ".")
+						ui.Notify(_G.KcT("Craft planner", "Tính đồ để chế"), text)
+						if state.kcSendEmbed then task.spawn(function() pcall(state.kcSendEmbed, { title = "🧪 Materials ready", description = text, color = 0x34C38F, footer = { text = localPlayer.Name .. " • Atlas Premium " .. tostring(_G.KitcetBuild or "") } }) end) end
 					end
 					self.openSig = p.ok and not complete and sig or nil
 				end
@@ -81996,7 +83084,7 @@ end
 						-- mua đủ 1 lần hoặc không mua, và chừa lại phần mật để mua chính món đó
 						local price = rjPrice(math.ceil(rj), data)
 						if price and price + (p.honey or 0) <= honeyNow() then
-							logger.log("Tính đồ: mua x" .. math.ceil(rj), "Royal Jelly cho", opt.pick)
+							logger.log(_G.KcT("Craft planner: buying x", "Tính đồ: mua x") .. math.ceil(rj), "Royal Jelly for", opt.pick)
 							self.buyAt = os.clock()
 							state.roboRepair:BuyRoyalJelly(math.ceil(rj))
 							return
@@ -82008,31 +83096,31 @@ end
 					if data.BlenderState then useBlender(nil, nil, nil, nil, true) return end
 					if not self.ready or os.clock() < self.retryAt then return end
 					local order = self.ready
-					useBlender(order.item, order.count, opt.tickets, "Tính đồ:")
+					useBlender(order.item, order.count, opt.tickets, "Craft planner:")
 					local after = gameApi:Cache()
 					if type(after) == "table" and after.BlenderState then self.retry = 0
 					else
 						-- đặt không được (chưa mở Blender...): nghỉ lâu dần 1, 2, 4... tối đa 20 phút
 						self.retry = math.min(self.retry + 1, 6)
 						self.retryAt = os.clock() + math.min(30 * 2 ^ self.retry, 1200)
-						logger.warn("Tính đồ: chưa đặt xay được " .. order.item .. ", thử lại sau")
+						logger.warn(_G.KcT("Craft planner: could not start blending ", "Tính đồ: chưa đặt xay được ") .. order.item .. _G.KcT(", trying again in", ", thử lại sau"))
 					end
 				end
 
 				-- ---------- Giao diện ----------
-				local folder = toys.AddFolder("Tính đồ & farm để chế")
+				local folder = toys.AddFolder("Craft planner")
 				local render
 				local function changed() cur.item, cur.at, cur.openSig = nil, nil, nil task.defer(function() pcall(render) end) end
-				folder.AddDropdown("Món muốn chế / mua", list, nil, changed, "kccraft", "pick")
-				folder.AddSlider("Muốn có tất cả (đồ xay)", changed, 1, 500, "kccraft", "want")
+				folder.AddDropdown("Item to craft / buy", list, nil, changed, "kccraft", "pick")
+				folder.AddSlider("How many you want in total (blender items)", changed, 1, 500, "kccraft", "want")
 				local head = folder.AddLabel("")
 				local rows = {}
 				for i = 1, 16 do rows[i] = folder.AddLabel("") rows[i].Visible = false end
-				folder.AddSwitch("Tự farm nguyên liệu còn thiếu", changed, "kccraft", "farm", { Tooltip = "Cần bật Autofarm. Trong lúc này script farm field ra nguyên liệu,\nưu tiên hơn field đã chọn và quest. Đủ rồi tự về field cũ." })
-				folder.AddDropdown("Farm món nào trước", { AUTO, "Blueberry", "Strawberry", "Sunflower Seed", "Pineapple", STAY }, nil, changed, "kccraft", "first")
-				folder.AddSwitch("Đủ thì tự xay", changed, "kccraft", "craft", { Tooltip = "Tự ra Blender xay các phần đã đủ nguyên liệu, theo đúng thứ tự." })
-				folder.AddSwitch("Dùng Ticket xay nhanh", nil, "kccraft", "tickets")
-				folder.AddSwitch("Tự mua Royal Jelly còn thiếu", nil, "kccraft", "buyrj", { Tooltip = "Tốn mật. Chỉ mua khi đủ mật cho cả phần còn thiếu." })
+				folder.AddSwitch("Farm missing materials", changed, "kccraft", "farm", { Tooltip = "Needs Autofarm. While this runs the script farms fields that drop the materials,\nahead of your chosen field and quests. It goes back when done." })
+				folder.AddDropdown("Which material first", { AUTO, "Blueberry", "Strawberry", "Sunflower Seed", "Pineapple", STAY }, nil, changed, "kccraft", "first")
+				folder.AddSwitch("Blend when ready", changed, "kccraft", "craft", { Tooltip = "Goes to the Blender and makes the parts that are ready, in the right order." })
+				folder.AddSwitch("Use Tickets to blend faster", nil, "kccraft", "tickets")
+				folder.AddSwitch("Buy the missing Royal Jelly", nil, "kccraft", "buyrj", { Tooltip = "Costs honey. Buys only when you can afford all that is missing." })
 				local statusLabel = folder.AddLabel("")
 				-- đổi chữ của dòng, chữ dài thì tự xuống dòng; trả về true nếu chiều cao đổi
 				local function put(label, text, visible)
@@ -82061,21 +83149,21 @@ end
 					if p.ok and not p.done then
 						for _, r in ipairs(p.rows) do
 							local text = (r.lack <= 0 and "✓ " or "✗ ") .. string.rep("   ", math.max(0, r.depth - 1)) .. pretty(r.item) .. ": " .. short(r.have) .. "/" .. short(r.need)
-							if p.cooking and gameApi:Cache().BlenderState and gameApi:Cache().BlenderState.Recipe == r.item then text = text .. " (đang xay " .. p.cooking .. ")" end
+							if p.cooking and gameApi:Cache().BlenderState and gameApi:Cache().BlenderState.Recipe == r.item then text = text .. _G.KcT(" (blending ", " (đang xay ") .. p.cooking .. ")" end
 							if r.lack > 0 then
-								local where = recipe(r.item) and "xay Blender" or FRUIT[r.item] and (fieldFor(r.item) and ("farm " .. fieldFor(r.item)) or "chưa mở field") or SOURCE[r.item] or "sprout, planter, quest"
-								text = text .. " → thiếu " .. short(r.lack) .. " (" .. where .. ")"
+								local where = recipe(r.item) and "xay Blender" or FRUIT[r.item] and (fieldFor(r.item) and ("farm " .. fieldFor(r.item)) or _G.KcT("field not unlocked", "chưa mở field")) or SOURCE[r.item] or "sprout, planter, quest"
+								text = text .. _G.KcT(" → need ", " → thiếu ") .. short(r.lack) .. " (" .. where .. ")"
 							end
 							table.insert(lines, text)
 						end
-						if p.raw.RoyalJelly then local price = rjPrice(math.ceil(p.raw.RoyalJelly), gameApi:Cache()) if price then table.insert(lines, "Mua Royal Jelly còn thiếu: " .. short(price) .. " mật") end end
-						if p.honey then table.insert(lines, (p.honey <= honeyNow() and "✓ " or "✗ ") .. "Mật: " .. short(honeyNow()) .. "/" .. short(p.honey)) end
-						if p.other then table.insert(lines, "✗ Cần thêm: " .. p.other) end
+						if p.raw.RoyalJelly then local price = rjPrice(math.ceil(p.raw.RoyalJelly), gameApi:Cache()) if price then table.insert(lines, _G.KcT("Buying the missing Royal Jelly: ", "Mua Royal Jelly còn thiếu: ") .. short(price) .. _G.KcT(" honey", " mật")) end end
+						if p.honey then table.insert(lines, (p.honey <= honeyNow() and "✓ " or "✗ ") .. _G.KcT("Honey: ", "Mật: ") .. short(honeyNow()) .. "/" .. short(p.honey)) end
+						if p.other then table.insert(lines, _G.KcT("✗ Also need: ", "✗ Cần thêm: ") .. p.other) end
 					end
-					local dirty = put(head, opt.pick .. (p.gear and " (mua ở shop)" or p.have and (": đang có " .. short(p.have) .. ", muốn có " .. short(opt.want)) or "") .. (#lines > 0 and ". Cần:" or ""), true)
+					local dirty = put(head, opt.pick .. (p.gear and _G.KcT(" (sold at the shop)", " (mua ở shop)") or p.have and (_G.KcT(": you have ", ": đang có ") .. short(p.have) .. _G.KcT(", you want ", ", muốn có ") .. short(opt.want)) or "") .. (#lines > 0 and _G.KcT(". Needs:", ". Cần:") or ""), true)
 					for i, label in ipairs(rows) do
 						local text = lines[i] or ""
-						if i == #rows and #lines > #rows then text = "… và " .. (#lines - #rows + 1) .. " thứ nữa" end
+						if i == #rows and #lines > #rows then text = _G.KcT("… and ", "… và ") .. (#lines - #rows + 1) .. _G.KcT(" more", " thứ nữa") end
 						dirty = put(label, text, lines[i] ~= nil) or dirty
 					end
 					dirty = put(statusLabel, cur.status, true) or dirty
@@ -82085,11 +83173,11 @@ end
 					task.wait(3)
 					while cfg and state do
 						local ok, err = pcall(render)
-						if not ok and not cur.errLogged then cur.errLogged = true logger.warn("Tính đồ: " .. tostring(err)) end
+						if not ok and not cur.errLogged then cur.errLogged = true logger.warn(_G.KcT("Craft planner: ", "Tính đồ: ") .. tostring(err)) end
 						task.wait(5)
 					end
 				end)
-			end local kcOk, kcErr = pcall(kitcetCraftInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetCraftInit: " .. tostring(kcErr)) end end
+			end local kcOk, kcErr = pcall(kitcetCraftInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetCraftInit: ", "[KIT_CET] lỗi khởi tạo kitcetCraftInit: ") .. tostring(kcErr)) end end
 
 			local dapperShopFolder = toys.AddFolder("Dapper Bear Shop", true)
 			controls["Auto Beequips"] = dapperShopFolder.AddSwitch("Auto Buy Beequips", nil, "misc", "bqbuy")
@@ -82545,7 +83633,7 @@ end
 				combatFolder.AddSlider("Enemy Distance (studs)", nil, 8, 25, "rbc", "combatdistance", { Left = true })
 				combatFolder.AddSwitch("Improved Dodging", nil, "rbc", "improveddodging", { Tooltip = "Check enemy clearance, projectile corridors, field edges, and obstacles before moving." })
 				combatFolder.AddSwitch("Show Movement Panel", nil, "rbc", "showmovementpanel", { Tooltip = "Show the bottom-right MOVING TO status panel during RBC." })
-				combatFolder.AddSwitch("Show RBC Upgrades Panel", function() pcall(function() state.rbcCombat:UpdatePanels() end) end, "rbc", "showupgradepanel", { Tooltip = "Hiện bảng CURRENT RBC UPGRADES ở góc trên bên phải." })
+				combatFolder.AddSwitch("Show RBC Upgrades Panel", function() pcall(function() state.rbcCombat:UpdatePanels() end) end, "rbc", "showupgradepanel", { Tooltip = "Shows the CURRENT RBC UPGRADES board at the top right." })
 				combatFolder.AddSwitch("Dodge Mechsquito Toxin",nil,"rbc","dodgetoxin",{Tooltip="Best-effort dodging of observed shots; yields to movement if no safe dodge exists."})
                 combatFolder.AddSwitch("Round 5 / 15 Mechsquito Priority",nil,"rbc","mechroundpriority",{Tooltip="After pollen is complete, move under the nearest required Mechsquito (5) or Mega Mechsquito (15), circling and dodging."})
                 combatFolder.AddSwitch("View Hitboxes", function()
@@ -82631,7 +83719,7 @@ more accurate dodging]],
 					if type(cfg.kcrbc) ~= "table" then cfg.kcrbc = {} end
 					local s = cfg.kcrbc
 					if not s.offv1 then s.report = false; s.offv1 = true end -- KIT_CET: mặc định tắt
-					for k, v in pairs({ runs = 0, best = 0, totalRounds = 0, totalTime = 0, stuckmin = 8, stuckquit = false, report = false, last = "chưa có", rejoinafter = 0 }) do
+					for k, v in pairs({ runs = 0, best = 0, totalRounds = 0, totalTime = 0, stuckmin = 8, stuckquit = false, report = false, last = "none yet", rejoinafter = 0 }) do
 						if s[k] == nil then s[k] = v end
 					end
 					local DRIVES = { "Blue", "Red", "White", "Glitched" }
@@ -82688,54 +83776,54 @@ more accurate dodging]],
 							s.totalTime += dur
 							local record = completed > s.best
 							if record then s.best = completed end
-							s.last = string.format("%d round • %s • Drive: %s", completed, fmt(dur), #changes > 0 and table.concat(changes, ", ") or "không đổi")
+							s.last = string.format("%d round • %s • Drive: %s", completed, fmt(dur), #changes > 0 and table.concat(changes, ", ") or _G.KcT("no change", "không đổi"))
 							saveConfig()
 							local sentEmbed = false
 							if s.report and state.kcSendEmbed then
 								sentEmbed = state.kcSendEmbed({
-									title = "🤖 RBC xong" .. (record and " 🏆 kỷ lục mới!" or ""),
-									description = "**" .. localPlayer.Name .. "** qua **" .. completed .. " round** trong " .. fmt(dur),
+									title = _G.KcT("🤖 RBC finished", "🤖 RBC xong") .. (record and _G.KcT(" 🏆 new record!", " 🏆 kỷ lục mới!") or ""),
+									description = "**" .. localPlayer.Name .. _G.KcT("** passed **", "** qua **") .. completed .. _G.KcT(" rounds** in ", " round** trong ") .. fmt(dur),
 									color = 0xCC7A1F,
 									fields = {
-										{ name = "⏱️ Round lâu nhất", value = slowR and ("Round " .. slowR .. " – " .. fmt(slowT)) or "–", inline = true },
-										{ name = "🎁 Drive", value = #changes > 0 and table.concat(changes, ", ") or "không đổi", inline = true },
-										{ name = "📊 Tổng", value = s.runs .. " lượt · TB " .. string.format("%.1f", s.totalRounds / s.runs) .. " round · kỷ lục " .. s.best .. " · TB " .. fmt(s.totalTime / s.runs) .. "/lượt" },
+										{ name = "⏱️ Longest round", value = slowR and ("Round " .. slowR .. " – " .. fmt(slowT)) or "–", inline = true },
+										{ name = "🎁 Drive", value = #changes > 0 and table.concat(changes, ", ") or _G.KcT("no change", "không đổi"), inline = true },
+										{ name = "📊 Total", value = s.runs .. _G.KcT(" runs · avg ", " lượt · TB ") .. string.format("%.1f", s.totalRounds / s.runs) .. _G.KcT(" rounds · best ", " round · kỷ lục ") .. s.best .. " · TB " .. fmt(s.totalTime / s.runs) .. _G.KcT("/run", "/lượt") },
 									},
-									footer = { text = "Atlas Premium • Thống kê RBC" },
+									footer = { text = "Atlas Premium • RBC stats" },
 									timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ"),
 								})
 							end
-							if not sentEmbed then post("🤖 **RBC xong**: qua **" .. completed .. " round** trong " .. fmt(dur)
-								.. (slowR and (" (round lâu nhất: " .. slowR .. " – " .. fmt(slowT) .. ")") or "")
-								.. (record and " 🏆 kỷ lục mới!" or "")
-								.. "\n🎁 Drive: " .. (#changes > 0 and table.concat(changes, ", ") or "không đổi")
-								.. "\n📊 Tổng: " .. s.runs .. " lượt, trung bình " .. string.format("%.1f", s.totalRounds / s.runs) .. " round, kỷ lục " .. s.best) end
+							if not sentEmbed then post(_G.KcT("🤖 **RBC finished**: passed **", "🤖 **RBC xong**: qua **") .. completed .. _G.KcT(" rounds** in ", " round** trong ") .. fmt(dur)
+								.. (slowR and (_G.KcT(" (longest round: ", " (round lâu nhất: ") .. slowR .. " – " .. fmt(slowT) .. ")") or "")
+								.. (record and _G.KcT(" 🏆 new record!", " 🏆 kỷ lục mới!") or "")
+								.. "\n🎁 Drive: " .. (#changes > 0 and table.concat(changes, ", ") or _G.KcT("no change", "không đổi"))
+								.. _G.KcT("\n📊 Total: ", "\n📊 Tổng: ") .. s.runs .. _G.KcT(" runs, average ", " lượt, trung bình ") .. string.format("%.1f", s.totalRounds / s.runs) .. _G.KcT(" rounds, best ", " round, kỷ lục ") .. s.best) end
 						end)
 					end
 
 					state.kcRbcText = function()
-						local lines = { "🤖 Auto RBC: " .. (cfg.rbc.enabled and "BẬT" or "TẮT") }
+						local lines = { "🤖 Auto RBC: " .. (cfg.rbc.enabled and _G.KcT("ON", "BẬT") or _G.KcT("OFF", "TẮT")) }
 						if live.inRun and live.round then
-							table.insert(lines, "▶️ Đang ở round " .. live.round .. " (" .. fmt(os.clock() - live.roundAt) .. ", cả lượt " .. fmt(os.clock() - live.runAt) .. ")")
+							table.insert(lines, _G.KcT("▶️ On round ", "▶️ Đang ở round ") .. live.round .. " (" .. fmt(os.clock() - live.roundAt) .. _G.KcT(", whole run ", ", cả lượt ") .. fmt(os.clock() - live.runAt) .. ")")
 						end
-						table.insert(lines, "⏮️ Lượt trước: " .. s.last)
+						table.insert(lines, _G.KcT("⏮️ Last run: ", "⏮️ Lượt trước: ") .. s.last)
 						if s.runs > 0 then
-							table.insert(lines, "📊 " .. s.runs .. " lượt • TB " .. string.format("%.1f", s.totalRounds / s.runs) .. " round • TB " .. fmt(s.totalTime / s.runs) .. "/lượt • kỷ lục " .. s.best)
+							table.insert(lines, "📊 " .. s.runs .. _G.KcT(" runs • avg ", " lượt • TB ") .. string.format("%.1f", s.totalRounds / s.runs) .. " round • TB " .. fmt(s.totalTime / s.runs) .. _G.KcT("/run • best ", "/lượt • kỷ lục ") .. s.best)
 						end
 						return table.concat(lines, "\n")
 					end
 
-					local folder = controls.rbc.AddFolder("Thống kê RBC", true)
+					local folder = controls.rbc.AddFolder("RBC stats", true)
 					local roundLabel = folder.AddLabel("Round: –")
-					local lastLabel = folder.AddLabel("Lượt trước: " .. s.last)
-					local totalLabel = folder.AddLabel("Tổng: –")
+					local lastLabel = folder.AddLabel(_G.KcT("Last run: ", "Lượt trước: ") .. s.last)
+					local totalLabel = folder.AddLabel("Total: –")
 					pcall(function() lastLabel.TextWrapped = true; lastLabel.Size = UDim2.new(1, 0, 0, 30) end)
-					folder.AddSwitch("Báo kết quả RBC lên Discord", nil, "kcrbc", "report", { Tooltip = "Hết mỗi lượt: số round, thời gian, round lâu nhất, Drive nhận được.\nCần bật Discord Control (tab Webhook)." })
-					folder.AddSlider("Báo kẹt sau (phút, 0 = tắt)", nil, 0, 30, "kcrbc", "stuckmin", { Left = true })
-					folder.AddSwitch("Kẹt quá lâu thì tự kết thúc lượt", nil, "kcrbc", "stuckquit", { Tooltip = "Một round kéo dài quá số phút ở trên thì kết thúc lượt để nhận thưởng các round đã qua,\nrồi Auto RBC bắt đầu lượt mới." })
-					folder.AddSlider("Rejoin sau số round (0 = tắt)", nil, 0, 30, "kcrbc", "rejoinafter", { Left = true, Tooltip = "Qua đủ số round này thì kết thúc lượt (nhận thưởng) rồi vào lại game.\nNên bật \"Tự chạy lại sau khi nhảy\" ở tab Hop để script tự chạy lại." })
-					folder.AddButton("Reset thống kê RBC", function()
-						s.runs, s.best, s.totalRounds, s.totalTime, s.last = 0, 0, 0, 0, "chưa có"
+					folder.AddSwitch("Send RBC results to Discord", nil, "kcrbc", "report", { Tooltip = "After each run: rounds, time, longest round, Drives earned.\nNeeds Discord Control (Webhook tab)." })
+					folder.AddSlider("Report when stuck (minutes, 0 = off)", nil, 0, 30, "kcrbc", "stuckmin", { Left = true })
+					folder.AddSwitch("End the run when stuck too long", nil, "kcrbc", "stuckquit", { Tooltip = "If one round lasts longer than the minutes above, the run is ended to claim the rounds you passed,\nthen Auto RBC starts a new one." })
+					folder.AddSlider("Rejoin after this many rounds (0 = off)", nil, 0, 30, "kcrbc", "rejoinafter", { Left = true, Tooltip = "After this many rounds the run is ended (rewards claimed) and the game is rejoined.\nTurn on \"Run again after a hop\" in the Hop tab so the script comes back." })
+					folder.AddButton("Reset RBC stats", function()
+						s.runs, s.best, s.totalRounds, s.totalTime, s.last = 0, 0, 0, 0, "none yet"
 						saveConfig()
 					end)
 
@@ -82757,7 +83845,7 @@ more accurate dodging]],
 									-- KIT_CET: đủ số round đã chọn -> kết thúc lượt nhận thưởng rồi vào lại game
 									if (tonumber(s.rejoinafter) or 0) > 0 and r > s.rejoinafter and not live.rejoining then
 										live.rejoining = true
-										post("🔁 RBC đã qua " .. s.rejoinafter .. " round, kết thúc lượt rồi vào lại game")
+										post(_G.KcT("🔁 RBC passed ", "🔁 RBC đã qua ") .. s.rejoinafter .. _G.KcT(" rounds, ending the run and rejoining", " round, kết thúc lượt rồi vào lại game"))
 										task.spawn(function()
 											pcall(function() gameApi:Event("RoboBearRoundEnd", true) end)
 											task.wait(15)
@@ -82771,7 +83859,7 @@ more accurate dodging]],
 									local inRound = os.clock() - live.roundAt
 									if (s.stuckmin or 0) > 0 and inRound > s.stuckmin * 60 and not live.warned then
 										live.warned = true
-										post("⚠️ RBC đứng ở round " .. r .. " đã " .. fmt(inRound) .. (s.stuckquit and cfg.rbc.enabled and ", đang kết thúc lượt để nhận thưởng" or ""))
+										post(_G.KcT("⚠️ RBC has been on round ", "⚠️ RBC đứng ở round ") .. r .. _G.KcT(" for ", " đã ") .. fmt(inRound) .. (s.stuckquit and cfg.rbc.enabled and _G.KcT(", ending the run to claim rewards", ", đang kết thúc lượt để nhận thưởng") or ""))
 										if s.stuckquit and cfg.rbc.enabled then
 											pcall(function() gameApi:Event("RoboBearRoundEnd", true) end)
 										end
@@ -82791,13 +83879,13 @@ more accurate dodging]],
 								-- không thấy round nào 10 phút: coi như lượt đã kết thúc (thoát game, chết…)
 								if live.inRun and not r and os.clock() - (live.seenAt or os.clock()) > 600 then endRun(nil) end
 
-								roundLabel.Text = live.inRun and live.round and ("Round " .. live.round .. " • " .. fmt(os.clock() - live.roundAt) .. " • cả lượt " .. fmt(os.clock() - live.runAt)) or "Round: không trong RBC"
-								lastLabel.Text = "Lượt trước: " .. s.last
-								totalLabel.Text = s.runs > 0 and string.format("Tổng: %d lượt • TB %.1f round • kỷ lục %d", s.runs, s.totalRounds / s.runs, s.best) or "Tổng: chưa có lượt nào"
+								roundLabel.Text = live.inRun and live.round and ("Round " .. live.round .. " • " .. fmt(os.clock() - live.roundAt) .. _G.KcT(" • whole run ", " • cả lượt ") .. fmt(os.clock() - live.runAt)) or _G.KcT("Round: not in RBC", "Round: không trong RBC")
+								lastLabel.Text = _G.KcT("Last run: ", "Lượt trước: ") .. s.last
+								totalLabel.Text = s.runs > 0 and string.format("Total: %d runs • avg %.1f rounds • best %d", s.runs, s.totalRounds / s.runs, s.best) or _G.KcT("Total: no runs yet", "Tổng: chưa có lượt nào")
 							end)
 						end
 					end)
-				end local kcOk, kcErr = pcall(kitcetRbcStatsInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetRbcStatsInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+				end local kcOk, kcErr = pcall(kitcetRbcStatsInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetRbcStatsInit: ", "[KIT_CET] lỗi khởi tạo kitcetRbcStatsInit: ") .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 
 				do local function kitcetRbcRoundBeesInit()
 				-- ===== KIT_CET: Ưu tiên chọn bee theo từng round RBC =====
@@ -82810,7 +83898,7 @@ more accurate dodging]],
 					local function selNum() return tonumber(string.match(s.roundsel or "", "%d+")) or 1 end
 					local rounds = {}
 					for i = 1, 30 do table.insert(rounds, "Round " .. i) end
-					local folder = controls.rbc.AddFolder("Ưu tiên bee theo round", true)
+					local folder = controls.rbc.AddFolder("Bee priority by round", true)
 					local summary
 					local function refresh()
 						local parts = {}
@@ -82823,18 +83911,18 @@ more accurate dodging]],
 								if #names > 0 then table.insert(parts, "R" .. i .. ": " .. table.concat(names, ", ")) end
 							end
 						end
-						if summary then summary.Text = #parts > 0 and table.concat(parts, "\n") or "Chưa đặt round nào (dùng ưu tiên chung)" end
+						if summary then summary.Text = #parts > 0 and table.concat(parts, "\n") or _G.KcT("No rounds set (using the general priority)", "Chưa đặt round nào (dùng ưu tiên chung)") end
 					end
 					local picker
-					folder.AddDropdown("Chọn round", rounds, nil, function()
+					folder.AddDropdown("Pick a round", rounds, nil, function()
 						if picker then pcall(picker.Set, copy(s.roundbees[tostring(selNum())])) end
 					end, "kcrbc", "roundsel")
-					picker = folder.AddDropdown("Bee ưu tiên ở round này", state.hiveProgression.types, nil, function()
+					picker = folder.AddDropdown("Bees to prefer in this round", state.hiveProgression.types, nil, function()
 						s.roundbees[tostring(selNum())] = copy(s.roundpick)
 						saveConfig()
 						refresh()
-					end, "kcrbc", "roundpick", { Multiple = true, Tooltip = "Khi chọn bee sau round này, bee nằm trong danh sách được chọn trước.\nRound không đặt thì dùng \"Priority Bees For RBC\" như cũ." })
-					folder.AddButton("Xoá ưu tiên round này", function()
+					end, "kcrbc", "roundpick", { Multiple = true, Tooltip = "When picking a bee after this round, bees in this list go first.\nRounds without a list use \"Priority Bees For RBC\" as before." })
+					folder.AddButton("Clear the priority of this round", function()
 						s.roundbees[tostring(selNum())] = nil
 						pcall(picker.Set, {})
 						saveConfig()
@@ -82844,7 +83932,7 @@ more accurate dodging]],
 					pcall(function() summary.TextWrapped = true; summary.Size = UDim2.new(1, 0, 0, 60) end)
 					pcall(picker.Set, copy(s.roundbees[tostring(selNum())]))
 					refresh()
-				end local kcOk, kcErr = pcall(kitcetRbcRoundBeesInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetRbcRoundBeesInit: " .. tostring(kcErr)) end end
+				end local kcOk, kcErr = pcall(kitcetRbcRoundBeesInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetRbcRoundBeesInit: ", "[KIT_CET] lỗi khởi tạo kitcetRbcRoundBeesInit: ") .. tostring(kcErr)) end end
 
 				local cloudFolder = controls.rbc.AddFolder("Cloud Vial Materials", true)
 				cloudFolder.AddSwitch("Use One Cloud Vial", nil, "rbc", "cloudvial", { Tooltip = "Requires Auto Use Materials. Uses at most one vial per round while in a field." })
@@ -82891,7 +83979,7 @@ more accurate dodging]],
                 rbcQuestFolder.AddSwitch("Reroll If Hive Color Not Met", nil, "rbc", "rerollquests")
 				rbcQuestFolder.AddSlider("Minimum Round For Reroll", nil, 4, 25, "rbc", "rerollmin", { Left = true })
 				rbcQuestFolder.Toggle(true, true)
-rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade", {Tooltip="Buy upgrades by Blue/Red preset priority; reroll when no good upgrade is offered and cogs >= 20."})
+rbcUpgradeFolder.AddSwitch("Smart Auto Upgrade", nil, "rbc", "smartupgrade", {Tooltip="Buy upgrades by Blue/Red preset priority; reroll when no good upgrade is offered and cogs >= 20."})
 				rbcUpgradeFolder.AddSwitch("Good Auto Buy Cog Upgrades", nil, "rbc", "goodcogupgrades", {Tooltip="Buy offered cog-income upgrades and lock unaffordable ones until they can be purchased. Prevents rerolls while saving a desired offer."})
 				rbcUpgradeFolder.AddSwitch("Buy Cog Upgrades", nil, "rbc", "cogupgrades")
 				controls["Auto Buy Upgrades"] = rbcUpgradeFolder.AddSwitch("Auto Buy Upgrades", nil, "rbc", "upgradesenabled")
@@ -83302,7 +84390,7 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 					setJumpPaths(n)
 				end, "vars", "jumpshortcuts")
 
-				Movement.AddSwitch("Tìm đường thông minh", nil, "vars", "kcpath", { Tooltip = "Đi đường tắt khi đường thẳng trống, kẹt thì nhảy / né / tìm đường vòng. Không phụ thuộc FPS. Tắt = đi như Atlas cũ." })
+				Movement.AddSwitch("Smart pathfinding", nil, "vars", "kcpath", { Tooltip = "Takes shortcuts when the way is clear; jumps, dodges or goes around when stuck. Does not depend on FPS. Off = walks like the old Atlas." })
 
 				controls["Use Red Cannon"] = cannonSwitch
 				local walkSpeedSlider = nil
@@ -83347,8 +84435,9 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 							want = math.min(want, base * cfg.vars.walkspeed2)
 						end
 						want = math.max(math.min(want, 45), speed.game)
+						if speed.slow and speed.slow > os.clock() then want = speed.game end -- đang quay lại nhặt token bị lướt qua
 						if now ~= want then humanoid.WalkSpeed = want end
-						speed.set = want > speed.game and want or nil
+						speed.set = (want > speed.game or speed.slow and speed.slow > os.clock()) and want or nil
 					end
 					threads:Add("walkspeed", function()
 						while RunService.Heartbeat:Wait() do pcall(speed.Step) end
@@ -83491,13 +84580,13 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 					end
 				end, 86)
 
-				Settings.AddButton("Tắt hết (về mặc định)", function()
+				Settings.AddButton("Turn everything off (defaults)", function()
 					-- KIT_CET: đưa config của acc này về cài đặt gốc (mọi chức năng tắt) rồi chạy lại script
-					if not isfile("atlas/default.json") then ui.Notify("Config", "Không tìm thấy cài đặt gốc") return end
+					if not isfile("atlas/default.json") then ui.Notify("Config", "Default settings not found") return end
 					configStore.ready = false
 					pcall(function() writefile("atlas/" .. state.config .. ".json", readfile("atlas/default.json")) end)
 					pcall(function() if isfile("atlas/" .. state.config .. ".json.bak") then delfile("atlas/" .. state.config .. ".json.bak") end end)
-					ui.Notify("Config", "Đã tắt hết, đang chạy lại script…")
+					ui.Notify("Config", "Everything is off, running the script again…")
 					_G.AtlasByBlubRequestedConfig = state.config .. ".json"
 					task.wait(0.5)
 					_G.KitcetRunAgain()
@@ -83561,14 +84650,14 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 						add(baseName)
 						configStore:Write("atlas/" .. fileName,result)
 						ui.Notify("Config", "Imported config as " .. string.gsub(fileName, ".json", ""))
-						ui.Notify("Config", "Đang tải config vừa nhập (" .. string.gsub(fileName, ".json", "") .. ") cho acc này...")
+						ui.Notify("Config", _G.KcT("Loading the config you imported (", "Đang tải config vừa nhập (") .. string.gsub(fileName, ".json", "") .. _G.KcT(") for this account...", ") cho acc này..."))
 						task.delay(1.5, function()
 							saveConfig()
 							_G.AtlasByBlubRequestedConfig = fileName
 							_G.KitcetRunAgain()
 						end)
 						if configStore.importedPlaybookOff then
-							ui.Notify("Config", "Đã tắt Auto Playbook trong config vừa nhập (nó tự bật hết mọi thứ).\nMuốn dùng thì bật lại ở tab Progression.")
+							ui.Notify("Config", "Turned off Auto Playbook in the imported config (it turns everything on by itself).\nTurn it on again in the Progression tab if you want it.")
 						end
 					end
 				end, nil, nil, { Clear = true, Size = 200 })
@@ -83696,9 +84785,9 @@ end
 				glitter.AddDropdown("Allowed Rounds", rounds, nil, nil, "rbc", "glitterrounds", {Multiple=true})
 				local debug_ = controls.debug
 				local Debug = debug_.AddFolder("Debug")
-				local appearance = (controls.kctheme or debug_).AddFolder("Màu giao diện (nâng cao)", true)
+				local appearance = (controls.kctheme or debug_).AddFolder("Menu colors (advanced)", true)
 				local function restyle() state.rbcCombat:ApplyTheme() end
-				appearance.AddSwitch("Theme Atlas Premium (Nhật thực)", restyle, "rbc", "kitcettheme", { Tooltip = "Nền xám đen, điểm nhấn vàng cam, chỉ viền khung ngoài. Bật \"Outline Boxes and Tabs\" nếu muốn viền từng ô. Tắt theme để dùng màu tự chỉnh bên dưới." })
+				appearance.AddSwitch("Atlas Premium theme (Eclipse)", restyle, "rbc", "kitcettheme", { Tooltip = "Dark grey with amber accents, outline on the main frame only. Turn on \"Outline Boxes and Tabs\" for outlines on every box. Turn the theme off to use your own colors below." })
 				do -- KIT_CET: phóng to/thu nhỏ cả giao diện
 					if tonumber(cfg.rbc.uiscale) == nil then cfg.rbc.uiscale = 100 end
 					local function applyScale()
@@ -83709,7 +84798,7 @@ end
 						sc.Scale = math.clamp((tonumber(cfg.rbc.uiscale) or 100) / 100, 0.6, 1.6)
 						sc.Parent = win
 					end
-					appearance.AddSlider("Cỡ giao diện (%)", applyScale, 60, 160, "rbc", "uiscale", { Left = true, Tooltip = "Phóng to cho dễ đọc chữ (100 = mặc định)." })
+					appearance.AddSlider("Menu size (%)", applyScale, 60, 160, "rbc", "uiscale", { Left = true, Tooltip = "Makes the menu bigger and easier to read (100 = default)." })
 					task.defer(applyScale)
 				end
 				do local function kitcetThemeInit()
@@ -83745,18 +84834,18 @@ end
 					if tonumber(cfg.rbc.kcsat) == nil then cfg.rbc.kcsat = 65 end
 					if type(cfg.misc.kcbgimg) ~= "string" then cfg.misc.kcbgimg = "" end
 					if tonumber(cfg.misc.kcbgalpha) == nil then cfg.misc.kcbgalpha = 85 end
-					if cfg.rbc.kcpreset == nil then cfg.rbc.kcpreset = "Xanh đen (mới)" end
+					if cfg.rbc.kcpreset == nil then cfg.rbc.kcpreset = "Midnight blue (new)" end
 					if _G.KitcetModernUI and not cfg.rbc.kcnavyv1 then
 						cfg.rbc.kcnavyv1 = true
-						cfg.rbc.kchue, cfg.rbc.kcsat, cfg.rbc.kcpreset = 222, 65, "Xanh đen (mới)"
+						cfg.rbc.kchue, cfg.rbc.kcsat, cfg.rbc.kcpreset = 222, 65, "Midnight blue (new)"
 						cfg.rbc.kitcettheme, cfg.rbc.rainbowui = true, false
 						task.defer(restyle)
 					end
 
 					local presets = {
-						{ "Xanh đen (mới)", 222, 65 }, { "Cam", 30, 85 }, { "Vàng", 48, 85 }, { "Đỏ", 0, 80 }, { "Hồng", 330, 60 },
-						{ "Tím", 275, 65 }, { "Xanh dương", 215, 75 }, { "Xanh ngọc", 180, 70 }, { "Xanh lá", 130, 70 },
-						{ "Trắng xám", 0, 0 },
+						{ "Midnight blue (new)", 222, 65 }, { "Cam", 30, 85 }, { "Yellow", 48, 85 }, { "Red", 0, 80 }, { "Pink", 330, 60 },
+						{ "Purple", 275, 65 }, { "Blue", 215, 75 }, { "Teal", 180, 70 }, { "Green", 130, 70 },
+						{ "Light grey", 0, 0 },
 					}
 					local presetNames = {}
 					for _, pr in ipairs(presets) do table.insert(presetNames, pr[1]) end
@@ -83764,9 +84853,9 @@ end
 					-- tự chọn màu (không tính lúc đang nạp config) thì tắt "Menu đổi màu theo field", không thì chọn xong không thấy đổi
 					local function ownColor() if configStore.ready and cfg.misc.kcfieldcolor ~= false and fieldColorSwitch then fieldColorSwitch.Set(false) end end
 					local function dragColor() if uiParts.kcDragging and uiParts.kcDragging() then ownColor() end restyle() end
-					local colorFolder = themeTab.AddFolder("Màu chủ đạo")
-					colorFolder.AddLabel("Chọn màu có sẵn, hoặc kéo Tông màu / Độ đậm để tự pha. Chọn xong menu sẽ thôi đổi màu theo field.")
-					colorFolder.AddDropdown("Màu có sẵn", presetNames, false, function(name, previous)
+					local colorFolder = themeTab.AddFolder("Main color")
+					colorFolder.AddLabel("Pick a ready color, or drag Hue / Saturation to mix your own. The menu then stops changing color with the field.")
+					colorFolder.AddDropdown("Ready colors", presetNames, false, function(name, previous)
 						if name == previous then return end -- lúc tải config: giữ màu tự pha
 						ownColor()
 						for _, pr in ipairs(presets) do
@@ -83782,13 +84871,13 @@ end
 						pcall(saveConfig)
 						restyle()
 					end, "rbc", "kcpreset")
-					hueSlider = colorFolder.AddSlider("Tông màu (0-360)", dragColor, 0, 360, "rbc", "kchue", { Left = true, Tooltip = "0 đỏ, 30 cam, 60 vàng, 120 xanh lá, 180 xanh ngọc, 220 xanh dương, 280 tím, 330 hồng." })
-					satSlider = colorFolder.AddSlider("Độ đậm màu (%)", dragColor, 0, 100, "rbc", "kcsat", { Left = true, Tooltip = "0 = trắng xám, 100 = màu rực." })
-					colorFolder.AddSlider("Độ sáng giao diện (%)", restyle, 10, 100, "rbc", "uibrightness", { Left = true })
-					colorFolder.AddButton("Về màu mặc định", function()
+					hueSlider = colorFolder.AddSlider("Hue (0-360)", dragColor, 0, 360, "rbc", "kchue", { Left = true, Tooltip = "0 red, 30 orange, 60 yellow, 120 green, 180 teal, 220 blue, 280 purple, 330 pink." })
+					satSlider = colorFolder.AddSlider("Saturation (%)", dragColor, 0, 100, "rbc", "kcsat", { Left = true, Tooltip = "0 = light grey, 100 = vivid." })
+					colorFolder.AddSlider("Menu brightness (%)", restyle, 10, 100, "rbc", "uibrightness", { Left = true })
+					colorFolder.AddButton("Back to the default color", function()
 						cfg.rbc.kchue, cfg.rbc.kcsat, cfg.rbc.uibrightness = 222, 65, 100
 						cfg.rbc.kitcettheme, cfg.rbc.rainbowui = true, false
-						cfg.rbc.kcpreset = "Xanh đen (mới)"
+						cfg.rbc.kcpreset = "Midnight blue (new)"
 						if fieldColorSwitch then fieldColorSwitch.Set(true) end
 						pcall(function() hueSlider.Set(222) end)
 						pcall(function() satSlider.Set(65) end)
@@ -83867,22 +84956,22 @@ end
 						end
 					end
 					state.kcApplyModern = applyModern
-					local modernFolder = themeTab.AddFolder("Kiểu giao diện")
+					local modernFolder = themeTab.AddFolder("Menu style")
 					-- dùng nút bấm (không dùng công tắc): công tắc có thể bị đổi khi nạp preset/config, làm mất giao diện mới
 					for _, key in ipairs({ "kcscene", "kcfieldcolor", "kcround", "kchive", "kcanim" }) do if cfg.misc[key] == nil then cfg.misc[key] = true end end
 					local function redraw() if uiParts.kcShell then uiParts.kcShell.force = true end pcall(uiParts.kcSyncPage) end
-					modernFolder.AddSwitch("Hiện cảnh field ở trên menu", redraw, "misc", "kcscene", { Tooltip = "Vẽ cảnh field đang farm và con ong bay ở đầu menu. Máy yếu có thể tắt." })
-					fieldColorSwitch = modernFolder.AddSwitch("Menu đổi màu theo field", function(on)
+					modernFolder.AddSwitch("Show the field scene on top of the menu", redraw, "misc", "kcscene", { Tooltip = "Draws the field you are farming and a flying bee at the top of the menu. Turn off on slow devices." })
+					fieldColorSwitch = modernFolder.AddSwitch("Menu color follows the field", function(on)
 						redraw()
 						restyle()
-					end, "misc", "kcfieldcolor", { Tooltip = "Bật: cả menu mang màu của field đang farm.\nTắt: dùng màu bạn chọn ở mục Màu chủ đạo." })
-					modernFolder.AddSwitch("Trang Home dạng tổ ong", function() if uiParts.kcShell then pcall(uiParts.kcShell.stageSync) end end, "misc", "kchive", { Tooltip = "Bật: Home là cánh đồng với các ô bấm để bật tắt chức năng và hũ mật đầy theo balo.\nTắt: Home hiện dạng danh sách như cũ." })
-					modernFolder.AddSwitch("Chuyển động", function()
+					end, "misc", "kcfieldcolor", { Tooltip = "On: the menu takes the color of the field you farm.\nOff: uses the color picked in Main color." })
+					modernFolder.AddSwitch("Honeycomb Home page", function() if uiParts.kcShell then pcall(uiParts.kcShell.stageSync) end end, "misc", "kchive", { Tooltip = "On: Home is a meadow with cells to turn features on and off and a honey jar that fills with your bag.\nOff: Home is a plain list." })
+					modernFolder.AddSwitch("Animations", function()
 						local shell = uiParts.kcShell
 						if shell then shell.beeOn = nil pcall(shell.motion) end
 						redraw()
-					end, "misc", "kcanim", { Tooltip = "Bật: hình trong tổ ong, hình ở các mục, tab, công tắc, nút và hũ mật cử động.\nTắt nếu máy yếu. Khi bật đồ họa thấp thì tự tắt." })
-					modernFolder.AddSwitch("Chữ tròn (Nunito)", function() if uiParts.kcShell then pcall(uiParts.kcShell.refont) end end, "misc", "kcround", { Tooltip = "Tắt nếu máy bạn hiện chữ tiếng Việt bị lỗi hoặc khó đọc." })
+					end, "misc", "kcanim", { Tooltip = "On: icons, tabs, switches, buttons and the honey jar move.\nTurn off on slow devices. Low graphics turns it off by itself." })
+					modernFolder.AddSwitch("Rounded font (Nunito)", function() if uiParts.kcShell then pcall(uiParts.kcShell.refont) end end, "misc", "kcround", { Tooltip = "Turn off if your device shows Vietnamese letters wrong or they are hard to read." })
 					if _G.KitcetModernUI then task.delay(1, function() pcall(applyModern) end) end
 					-- cập nhật màu nút gạt khi đổi màu chủ đạo
 					task.spawn(function()
@@ -83905,9 +84994,9 @@ end
 							pcall(function()
 								local elapsed = os.clock() - (state.start or os.clock())
 								local gained = localPlayer.CoreStats.Honey.Value - (state.honeyatstart or localPlayer.CoreStats.Honey.Value)
-								local info = formatNumber(gained / math.max(1, elapsed) * 3600) .. " mật mỗi giờ"
+								local info = formatNumber(gained / math.max(1, elapsed) * 3600) .. _G.KcT(" honey per hour", " mật mỗi giờ")
 								if uiParts.kcShell.tabW > 100 then
-									info ..= ", chạy " .. formatTime(elapsed)
+									info ..= _G.KcT(", running ", ", chạy ") .. formatTime(elapsed)
 									local perf = state.kcPerfText and string.gsub(state.kcPerfText(), " | RAM [^|]*|", " |") or ""
 									if perf ~= "" then info ..= "  (" .. perf .. ")" end
 								end
@@ -83942,19 +85031,19 @@ end
 						bg.ImageTransparency = math.clamp((tonumber(cfg.misc.kcbgalpha) or 85) / 100, 0, 0.97)
 					end
 					state.kcApplyBg = applyBg
-					local bgFolder = themeTab.AddFolder("Hình nền khung script", true)
-					bgFolder.AddLabel("Dán ID ảnh Roblox, link ảnh (png/jpg), hoặc tên file ảnh trong thư mục workspace của executor (vd: meo.png).")
-					bgFolder.AddTextBox("ID / link / tên file hình nền", function(text)
+					local bgFolder = themeTab.AddFolder("Menu background image", true)
+					bgFolder.AddLabel("Paste a Roblox image ID, an image link (png/jpg) or the name of an image file in the executor workspace folder (example: cat.png).")
+					bgFolder.AddTextBox("Background ID / link / file name", function(text)
 						cfg.misc.kcbgimg = text or ""
 						pcall(saveConfig)
 						task.spawn(function()
 							applyBg()
 							local win = _G.atlas and _G.atlas:FindFirstChild("Window")
-							ui.Notify("Hình nền", (win and win:FindFirstChild("KitcetBg")) and "Đã đổi hình nền." or "Không đọc được hình. Kiểm tra lại ID / link / tên file.")
+							ui.Notify(_G.KcT("Background", "Hình nền"), (win and win:FindFirstChild("KitcetBg")) and _G.KcT("Background changed.", "Đã đổi hình nền.") or _G.KcT("Could not read the image. Check the ID / link / file name.", "Không đọc được hình. Kiểm tra lại ID / link / tên file."))
 						end)
 					end, nil, true, { Clear = true, Size = 200 })
-					bgFolder.AddSlider("Độ mờ hình nền (%)", function() task.spawn(applyBg) end, 0, 97, "misc", "kcbgalpha", { Left = true, Tooltip = "Càng cao càng mờ, chữ càng dễ đọc. Nên để 80-90." })
-					bgFolder.AddButton("Xoá hình nền", function()
+					bgFolder.AddSlider("Background fade (%)", function() task.spawn(applyBg) end, 0, 97, "misc", "kcbgalpha", { Left = true, Tooltip = "Higher = fainter image and easier text. 80-90 is best." })
+					bgFolder.AddButton("Remove background", function()
 						cfg.misc.kcbgimg = ""
 						pcall(saveConfig)
 						applyBg()
@@ -83962,21 +85051,21 @@ end
 					task.delay(2, function() pcall(applyBg) end)
 
 					-- hình tab Home
-					local homeFolder = themeTab.AddFolder("Hình tab Home", true)
+					local homeFolder = themeTab.AddFolder("Home tab image", true)
 					pcall(function() homeFolder.SetVisible(false) end)
-					homeFolder.AddLabel("Hình hiện ở đầu tab Home. Để trống = hình mặc định Atlas Premium.")
-					homeFolder.AddTextBox("ID / link / tên file hình Home", function(text)
+					homeFolder.AddLabel("Image at the top of the Home tab. Empty = default Atlas Premium image.")
+					homeFolder.AddTextBox("Home image ID / link / file name", function(text)
 						cfg.misc.kchomeimg = text or ""
 						pcall(saveConfig)
 						if state.kcHomeImageApply then task.spawn(state.kcHomeImageApply) end
-						ui.Notify("Hình tab Home", (text and text ~= "") and "Đã đổi hình." or "Dùng lại hình mặc định.")
+						ui.Notify("Home tab image", (text and text ~= "") and _G.KcT("Image changed.", "Đã đổi hình.") or _G.KcT("Back to the default image.", "Dùng lại hình mặc định."))
 					end, nil, true, { Clear = true, Size = 200 })
-					homeFolder.AddButton("Dùng lại hình mặc định", function()
+					homeFolder.AddButton("Back to the default image", function()
 						cfg.misc.kchomeimg = ""
 						pcall(saveConfig)
 						if state.kcHomeImageApply then task.spawn(state.kcHomeImageApply) end
 					end)
-				end local kcOk, kcErr = pcall(kitcetThemeInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetThemeInit: " .. tostring(kcErr)) end end
+				end local kcOk, kcErr = pcall(kitcetThemeInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetThemeInit: ", "[KIT_CET] lỗi khởi tạo kitcetThemeInit: ") .. tostring(kcErr)) end end
 				appearance.AddSwitch("Rainbow GUI", restyle, "rbc", "rainbowui")
 				appearance.AddSlider("Rainbow Speed (degrees/sec)", restyle, 1, 90, "rbc", "rainbowspeed", {Left=true})
 				appearance.AddSlider("GUI Brightness", restyle, 10, 100, "rbc", "uibrightness", {Left=true})
@@ -84066,7 +85155,7 @@ end
 public server.
 Are you sure you want to enable it?]])
 					end
-				end, "misc", "autorejoin2", { Tooltip = "Bị kick / mất kết nối thì tự vào lại.\nAtlas Premium tự chạy lại sau khi vào (nếu bật \"Tự chạy lại sau khi nhảy\" ở tab Hop),\nkhông cần autoexec." })
+				end, "misc", "autorejoin2", { Tooltip = "Rejoins after a kick or a lost connection.\nAtlas Premium runs again after joining (if \"Run again after a hop\" is on in the Hop tab),\nno autoexec needed." })
 
 				Debug.Toggle(true)
 
@@ -84094,7 +85183,7 @@ Are you sure you want to enable it?]])
 										local ok, err = pcall(tokenFilter.TokenSpawn, ...)
 										if not ok and not state.kcTokenHookWarned then
 											state.kcTokenHookWarned = true
-											warn("[KIT_CET] Hide Tokens: không đọc được token mới: " .. tostring(err))
+											warn(_G.KcT("[KIT_CET] Hide Tokens: could not read a new token: ", "[KIT_CET] Hide Tokens: không đọc được token mới: ") .. tostring(err))
 										end
 									end
 								end)
@@ -84126,7 +85215,7 @@ Are you sure you want to enable it?]])
 							ui.Notify("Hide Tokens", "Failed to hook function:\n" .. tostring(p))
 						end
 					end
-				end, "antilag", "tokens", { Hook = true, Tooltip = "Ẩn token cho đỡ lag. Tắt rồi phải vào lại game token mới hiện lại." })
+				end, "antilag", "tokens", { Hook = true, Tooltip = "Hides tokens to cut lag. After turning it off, rejoin to see new tokens again." })
 
 				controls["Hide Particles"] = antiLagFolder.AddSwitch("Hide Particles", function(n)
 					if n then
@@ -85127,7 +86216,7 @@ Are you sure you want to enable it?]])
 					end))
 					superLagApplyFocus()
 
-					ui.Notify("Đồ họa thấp", "Đã bật giảm lag + RAM tối đa.\nVẫn thấy game (đồ hoạ thấp, vật ở xa bị ẩn).\nRời cửa sổ Roblox thì tự tắt hình + hạ FPS.")
+					ui.Notify("Low graphics", "Lag and RAM savings are on.\nYou still see the game (low graphics, far objects hidden).\nWhen you leave the Roblox window the picture turns off and FPS drops.")
 				end
 
 				local function superLagDisable()
@@ -85145,16 +86234,16 @@ Are you sure you want to enable it?]])
 					end
 					if setfpscap then pcall(setfpscap, cfg.antilag.unlockfps and 0 or (superLag.oldfps or 60)) end
 					pcall(function() RunService:Set3dRenderingEnabled(not cfg.antilag.norender) end)
-					ui.Notify("Đồ họa thấp", "Đã tắt. Những thứ đã xoá sẽ quay lại khi rejoin.")
+					ui.Notify("Low graphics", "Turned off. Removed things come back after you rejoin.")
 				end
 
-				controls["Super Anti Lag"] = antiLagFolder.AddSwitch("Đồ họa thấp", function(enabled)
+				controls["Super Anti Lag"] = antiLagFolder.AddSwitch("Low graphics", function(enabled)
 					if enabled then
 						task.spawn(superLagEnable)
 					else
 						superLagDisable()
 					end
-				end, "antilag", "super", { Tooltip = "Bật tất cả Anti Lag + xoá hiệu ứng, bóng, texture, bảng chữ 3D,\nẩn vật ở xa + tổ người khác, hạ FPS.\nVẫn thấy game; chỉ tắt hình khi bạn rời cửa sổ Roblox.\nKhông đụng token, tổ mình nên farm vẫn chạy." })
+				end, "antilag", "super", { Tooltip = "Turns on all Anti Lag, removes effects, shadows, textures and 3D signs,\nhides far objects and other hives, lowers FPS.\nYou still see the game; the picture turns off only when you leave the Roblox window.\nTokens and your hive are kept, so farming still works." })
 
 				-- KIT_CET: mở khoá FPS (bỏ giới hạn 60 của Roblox)
 				if cfg.antilag.unlockfps == nil then cfg.antilag.unlockfps = false end
@@ -85168,30 +86257,30 @@ Are you sure you want to enable it?]])
 						superLagApplyFocus()
 					end
 				end
-				antiLagFolder.AddSwitch("Mở khoá FPS", function(v)
+				antiLagFolder.AddSwitch("Unlock FPS", function(v)
 					if v and not setfpscap then
-						ui.Notify("Mở khoá FPS", "Executor không có setfpscap nên không mở khoá được.")
+						ui.Notify("Unlock FPS", "This executor has no setfpscap, so FPS cannot be unlocked.")
 						return
 					end
 					applyUnlock()
-				end, "antilag", "unlockfps", { Tooltip = "Bỏ giới hạn 60 FPS của Roblox, chạy hết sức màn hình/máy.\nKhi bật, \"Giới hạn FPS\" bên dưới không còn tác dụng (trừ lúc rời cửa sổ Roblox vẫn hạ FPS để đỡ tốn máy).\nTắt để quay về 60 FPS." })
+				end, "antilag", "unlockfps", { Tooltip = "Removes Roblox's 60 FPS limit.\nWhile on, \"FPS limit\" below does nothing (FPS still drops when you leave the Roblox window).\nTurn off to go back to 60 FPS." })
 				task.delay(3, function() pcall(applyUnlock) end)
-				controls["Super Lag FPS"] = antiLagFolder.AddSlider("Giới hạn FPS", function()
+				controls["Super Lag FPS"] = antiLagFolder.AddSlider("FPS limit", function()
 					superLagApplyFocus()
 				end, 10, 60, "antilag", "superfps", { Left = true })
 				pcall(controls["Super Lag FPS"].Set, tonumber(cfg.antilag.superfps) or 30)
 
-				controls["Super Lag View Distance"] = antiLagFolder.AddSlider("Giới hạn tầm nhìn", nil, 50, 1000, "antilag", "superview", { Left = true })
+				controls["Super Lag View Distance"] = antiLagFolder.AddSlider("View distance limit", nil, 50, 1000, "antilag", "superview", { Left = true })
 				pcall(controls["Super Lag View Distance"].Set, tonumber(cfg.antilag.superview) or 350)
 
-				controls["Super Remove Flowers"] = antiLagFolder.AddSwitch("Xoá hoa (giảm RAM)", function(enabled)
+				controls["Super Remove Flowers"] = antiLagFolder.AddSwitch("Remove flowers (less RAM)", function(enabled)
 					if enabled and superLag.on then
 						superLagFlowers()
 					end
-				end, "antilag", "superflowers", { Tooltip = "Xoá hoa để giảm RAM rất nhiều.\nTự bỏ qua nếu bạn bật farm lá, Flower Health Routing hoặc quest kiến.\nTắt cái này nếu muốn nhìn thấy hoa (cần rejoin để hoa hiện lại)." })
+				end, "antilag", "superflowers", { Tooltip = "Removing flowers saves a lot of RAM.\nSkipped when you use leaf farming, Flower Health Routing or ant quests.\nTurn off if you want to see flowers (rejoin to get them back)." })
 
 				-- ===== KIT_CET: thêm cho Super Anti Lag =====
-				antiLagFolder.AddSwitch("Đồ họa siêu thấp", function(enabled)
+				antiLagFolder.AddSwitch("Ultra low graphics", function(enabled)
 					if enabled and superLag.on then
 						-- áp ngay lên map hiện tại (quét từng đợt cho đỡ đơ)
 						task.spawn(function()
@@ -85204,10 +86293,10 @@ Are you sure you want to enable it?]])
 							end
 						end)
 					elseif not enabled and superLag.on then
-						ui.Notify("Đồ họa siêu thấp", "Đã tắt. Vật liệu/hình dán đã đổi sẽ trở lại khi rejoin.")
+						ui.Notify("Ultra low graphics", "Turned off. Changed materials and decals come back after you rejoin.")
 					end
-				end, "antilag", "superultra", { Tooltip = "Cần bật Super Anti Lag. Thêm:\n- mọi vật thành nhựa trơn, xoá hình dán (giữ token, hoa, tổ mình)\n- tắt bóng toàn cảnh, ánh sáng kiểu cũ nhẹ nhất\n- nước phẳng, không sóng không phản chiếu\nMap trông đơn giản như khối màu nhưng farm vẫn chạy bình thường." })
-				antiLagFolder.AddSwitch("Tắt âm thanh", function(enabled)
+				end, "antilag", "superultra", { Tooltip = "Needs Super Anti Lag. Also:\n- everything becomes smooth plastic, decals removed (tokens, flowers and your hive are kept)\n- no shadows, the lightest lighting\n- flat water without waves or reflections\nThe map looks like plain blocks but farming works as normal." })
+				antiLagFolder.AddSwitch("Mute sounds", function(enabled)
 					if not superLag.on then return end
 					if enabled then
 						for _, root in ipairs({ workspace, game:GetService("SoundService"), localPlayer:FindFirstChild("PlayerGui") }) do
@@ -85219,7 +86308,7 @@ Are you sure you want to enable it?]])
 							pcall(function() sound.Volume = volume end)
 						end
 					end
-				end, "antilag", "supermute", { Tooltip = "Tắt tiếng mọi âm thanh trong game khi bật Super (đỡ tốn CPU).\nTắt Super là âm thanh trở lại." })
+				end, "antilag", "supermute", { Tooltip = "Mutes every sound while Super is on (saves CPU).\nTurn Super off to get sound back." })
 				-- KIT_CET: 1 nút bật mọi chế độ giảm lag (giữ token hiện để farm bình thường)
 				-- ===== KIT_CET: Xoá hết hiệu ứng (hạt, vệt sáng, khói, lửa, đèn, nổ, hậu kỳ màn hình) =====
 				do
@@ -85257,15 +86346,15 @@ Are you sure you want to enable it?]])
 						local hp = controls["Hide Particles"]
 						if hp and hp.Set and not cfg.antilag.particles then pcall(hp.Set, true) end
 					end
-					antiLagFolder.AddSwitch("Xoá hết hiệu ứng", function(enabled)
+					antiLagFolder.AddSwitch("Remove all effects", function(enabled)
 						if enabled then
 							fxOn()
 						else
 							connections:Cancel("kc_noeffects_ws")
 							connections:Cancel("kc_noeffects_light")
-							ui.Notify("Xoá hết hiệu ứng", "Đã tắt. Hiệu ứng đã xoá sẽ trở lại khi vào lại game.")
+							ui.Notify("Remove all effects", "Turned off. Removed effects come back after you rejoin.")
 						end
-					end, "antilag", "noeffects", { Tooltip = "Xoá mọi hiệu ứng hình ảnh: hạt, vệt sáng, khói, lửa, đèn, nổ, làm mờ/đổi màu màn hình.\nTự bật Hide Particles. Farm vẫn chạy bình thường (token, hoa, bong bóng giữ nguyên)." })
+					end, "antilag", "noeffects", { Tooltip = "Removes every visual effect: particles, trails, smoke, fire, lights, explosions, blur and color effects.\nTurns on Hide Particles. Farming works as normal (tokens, flowers and bubbles are kept)." })
 				end
 
 				-- ===== KIT_CET: Ẩn thông báo nhặt đồ ở góc màn hình ("+1 Blueberry (from ...)") =====
@@ -85291,13 +86380,13 @@ Are you sure you want to enable it?]])
 						end))
 						applyAlerts()
 					end
-					antiLagFolder.AddSwitch("Ẩn thông báo nhặt đồ", function() hookAlerts(); applyAlerts() end, "antilag", "hidealerts", { Tooltip = "Ẩn các dòng thông báo ở góc màn hình như \"+1 Blueberry (from Rhino Beetle)\", \"+175 Honey\"...\nScript vẫn đọc được thông báo để làm việc bình thường." })
+					antiLagFolder.AddSwitch("Hide pickup messages", function() hookAlerts(); applyAlerts() end, "antilag", "hidealerts", { Tooltip = "Hides messages in the corner such as \"+1 Blueberry (from Rhino Beetle)\", \"+175 Honey\"...\nThe script still reads them." })
 					task.defer(hookAlerts)
 					connections:Add("kc_hidealerts_char", localPlayer.CharacterAdded:Connect(function() task.wait(2); hookAlerts() end))
 				end
 
 				local maxLagFn
-				antiLagFolder.AddButton("Bật tất cả giảm lag", function() maxLagFn() end, 170)
+				antiLagFolder.AddButton("Turn on all lag reduction", function() maxLagFn() end, 170)
 				maxLagFn = function()
 					local function findCtl(name)
 						if controls[name] and controls[name].Set then return controls[name] end
@@ -85305,18 +86394,18 @@ Are you sure you want to enable it?]])
 						return e and e.api
 					end
 					local function on(name) local c = findCtl(name) if c then pcall(c.Set, true) end end
-					for _, name in ipairs({ "Anti Lag", "Hide Particles", "Hide Bees", "Destroy Textures", "Super Anti Lag", "Super Remove Flowers", "Đồ họa siêu thấp", "Tắt âm thanh", "Xoá hết hiệu ứng" }) do
+					for _, name in ipairs({ "Anti Lag", "Hide Particles", "Hide Bees", "Destroy Textures", "Super Anti Lag", "Super Remove Flowers", "Ultra low graphics", "Mute sounds", "Remove all effects" }) do
 						on(name)
 						task.wait()
 					end
 					pcall(function() controls["Super Lag FPS"].Set(20) end)
 					pcall(function() controls["Super Lag View Distance"].Set(100) end)
-					local bg = findCtl("FPS khi rời cửa sổ Roblox")
+					local bg = findCtl("FPS when you leave the Roblox window")
 					if bg then pcall(bg.Set, 5) end
-					ui.Notify("Bật tất cả giảm lag", "Đã bật mọi chế độ giảm lag, FPS 20, tầm nhìn 100, đồ hoạ mức thấp nhất.\nVẫn còn lag thì bật thêm \"Disable 3D Rendering\" (tắt hình hoàn toàn).")
+					ui.Notify("Turn on all lag reduction", "All lag reduction is on: FPS 20, view distance 100, lowest graphics.\nStill lagging? Turn on \"Disable 3D Rendering\" (no picture at all).")
 				end
-				antiLagFolder.AddSlider("FPS khi rời cửa sổ Roblox", function() superLagApplyFocus() end, 3, 30, "antilag", "superbgfps", { Left = true })
-				antiLagFolder.AddSlider("Tự bật khi RAM quá (MB, 0 = tắt)", nil, 0, 6000, "antilag", "superautoram", { Left = true })
+				antiLagFolder.AddSlider("FPS when you leave the Roblox window", function() superLagApplyFocus() end, 3, 30, "antilag", "superbgfps", { Left = true })
+				antiLagFolder.AddSlider("Turn on when RAM is over (MB, 0 = off)", nil, 0, 6000, "antilag", "superautoram", { Left = true })
 				state.kcMaxLag = maxLagFn
 
 				-- KIT_CET: chống rơi xuống dưới map (giảm lag xoá mất sàn, lỗi tween...): kéo về chỗ đứng an toàn gần nhất
@@ -85347,7 +86436,7 @@ Are you sure you want to enable it?]])
 								if target then
 									root.AssemblyLinearVelocity = Vector3.zero
 									root.CFrame = target + Vector3.new(0, 4, 0)
-									logger.warn("Chống rơi: nhân vật rơi xuống dưới map, kéo về chỗ an toàn")
+									logger.warn(_G.KcT("Fall guard: you fell under the map, moving you back to a safe spot", "Chống rơi: nhân vật rơi xuống dưới map, kéo về chỗ an toàn"))
 								end
 								fallStart = nil
 							end
@@ -85392,7 +86481,7 @@ Are you sure you want to enable it?]])
 						local rj = findCtl("Auto Rejoin") if rj then pcall(rj.Set, true) end
 						cfg.misc.autorejoin2 = true
 						if type(cfg.kchop) == "table" then cfg.kchop.autoreload = true end
-						local ar = findCtl("Tự chạy lại sau khi nhảy") if ar then pcall(ar.Set, true) end
+						local ar = findCtl("Run again after a hop") if ar then pcall(ar.Set, true) end
 						altCfg.presetv1 = true
 						pcall(saveConfig)
 					end
@@ -85401,14 +86490,14 @@ Are you sure you want to enable it?]])
 						if not altCfg.enabled then return end
 						if state.stop then -- KIT_CET b110: trước đây bật lúc đang Stop thì im lặng, không bật gì cả
 							state.kcAltPending = true
-							if notify then ui.Notify("Auto Alt", "Đang Dừng tất cả. Bấm \"Chạy lại\" thì chế độ Acc phụ sẽ tự bật các chức năng.") end
+							if notify then ui.Notify("Auto Alt", "Everything is stopped. Press \"Resume\" and Alt mode will turn its features on.") end
 							return
 						end
 						state.kcAltPending = nil
 						local changed = 0
 						if altCfg.preset and not altCfg.presetv1 then
 							pcall(applyPreset)
-							if notify then ui.Notify("Auto Alt", "Đã chọn sẵn: lộ trình đồ Atlas Premium, Auto Rejoin. Không bật nhiệm vụ nào.") end
+							if notify then ui.Notify("Auto Alt", "Set up: Atlas Premium item route, Auto Rejoin. No quests are turned on.") end
 						end
 						local af = cfg.autofarm or {}
 						if (af.field1 == nil or af.field1 == "None" or af.field1 == "") and altCfg.field ~= "None" then
@@ -85423,23 +86512,23 @@ Are you sure you want to enable it?]])
 						if altCfg.quest and setOn("Auto Quest", cfg.autoquest and cfg.autoquest.enabled) then changed += 1 end
 						if changed > 0 then
 							pcall(saveConfig)
-							if notify then ui.Notify("Auto Alt", "Đã bật " .. changed .. " chức năng cho acc phụ: farm, nộp mật, đặt sprinkler, tự lên đồ" .. (altCfg.quest and ", làm quest." or ".")) end
+							if notify then ui.Notify("Auto Alt", _G.KcT("Turned on ", "Đã bật ") .. changed .. _G.KcT(" features for the alt: farming, converting, sprinklers, gearing up", " chức năng cho acc phụ: farm, nộp mật, đặt sprinkler, tự lên đồ") .. (altCfg.quest and _G.KcT(", quests.", ", làm quest.") or ".")) end
 						end
 						if statusLabel then
 							pcall(function()
-								statusLabel.Text = "Trạng thái: BẬT | Field: " .. tostring(af.field1) .. " | Bee: " .. tostring(state.bees or "?")
+								statusLabel.Text = _G.KcT("Status: ON | Field: ", "Trạng thái: BẬT | Field: ") .. tostring(af.field1) .. " | Bee: " .. tostring(state.bees or "?")
 							end)
 						end
 					end
-					local altFolder = controls.kcalt.AddFolder("Acc phụ tự farm + tự lên đồ")
-					altFolder.AddLabel("⚠ TEST: phần này đang thử nghiệm, chưa kiểm tra kỹ trong game. Gặp lỗi thì chụp Console gửi lại.")
-					altFolder.AddLabel("Bật trên acc phụ: script tự bật Autofarm (farm + nộp mật), Auto Sprinkler, Auto Dig, Auto Progression (mua đồ, trứng, ô tổ, nhập code) và Auto Quest.\nNên chọn Target Build ở tab Progression trước.")
-					statusLabel = altFolder.AddLabel("Trạng thái: TẮT")
+					local altFolder = controls.kcalt.AddFolder("Alt auto farm + gear up")
+					altFolder.AddLabel("⚠ TEST: this part is still being tested in the game. If something breaks, send a screenshot of the Console.")
+					altFolder.AddLabel("Turn on for an alt: starts Autofarm (farm + convert), Auto Sprinkler, Auto Dig, Auto Progression (items, eggs, hive slots, codes) and Auto Quest.\nPick a Target Build in the Progression tab first.")
+					statusLabel = altFolder.AddLabel("Status: OFF")
 					local altDoing = altFolder.AddLabel("")
 					local altNext = altFolder.AddLabel("")
 					local altWarn = altFolder.AddLabel("")
 					local altSwitchReady = false
-					altFolder.AddSwitch("Bật chế độ Acc phụ", function(v)
+					altFolder.AddSwitch("Turn on Alt mode", function(v)
 						if not altSwitchReady then return end -- lúc tải config: không tự bật lại các chức năng
 						if v then
 							task.spawn(function()
@@ -85448,27 +86537,27 @@ Are you sure you want to enable it?]])
 							end)
 						elseif statusLabel then
 							state.kcAltPending = nil
-							pcall(function() statusLabel.Text = "Trạng thái: TẮT (các chức năng đã bật vẫn giữ, tắt tay nếu muốn)" end)
+							pcall(function() statusLabel.Text = _G.KcT("Status: OFF (features already on stay on, turn them off yourself if you want)", "Trạng thái: TẮT (các chức năng đã bật vẫn giữ, tắt tay nếu muốn)") end)
 						end
 					end, "kcalt", "enabled")
 					altSwitchReady = true
-					altFolder.AddDropdown("Field khi chưa chọn field", { "Dandelion Field", "Sunflower Field", "Mushroom Field", "Blue Flower Field", "Clover Field", "Bamboo Field", "Spider Field", "Strawberry Field", "Pineapple Patch", "Pine Tree Forest" }, false, nil, "kcalt", "field")
+					altFolder.AddDropdown("Field when none is picked", { "Dandelion Field", "Sunflower Field", "Mushroom Field", "Blue Flower Field", "Clover Field", "Bamboo Field", "Spider Field", "Strawberry Field", "Pineapple Patch", "Pine Tree Forest" }, false, nil, "kcalt", "field")
 					if altCfg.autofield == nil then altCfg.autofield = true end
-					altFolder.AddSwitch("Tự đổi field theo số ong", function(v) if state.kcAltFieldReady and v and state.kcAltFieldLast == false then cfg.toys.kcprogfield = nil end state.kcAltFieldLast = v == true state.progfield = nil; remoteData.time = nil end, "kcalt", "autofield", { Tooltip = "Bật: Progression tự chuyển sang field tốt hơn khi đủ ong.\nTắt: giữ nguyên field bạn chọn ở tab Farming." })
+					altFolder.AddSwitch("Change field by number of bees", function(v) if state.kcAltFieldReady and v and state.kcAltFieldLast == false then cfg.toys.kcprogfield = nil end state.kcAltFieldLast = v == true state.progfield = nil; remoteData.time = nil end, "kcalt", "autofield", { Tooltip = "On: Progression moves to a better field when you have enough bees.\nOff: keeps the field picked in the Farming tab." })
 					state.kcAltFieldReady, state.kcAltFieldLast = true, altCfg.autofield == true
-					altFolder.AddButton("Bật lại các chức năng đang tắt", function()
-						if not altCfg.enabled then ui.Notify("Auto Alt", "Bật chế độ Acc phụ trước đã.") return end
+					altFolder.AddButton("Turn the off features back on", function()
+						if not altCfg.enabled then ui.Notify("Auto Alt", "Turn on Alt mode first.") return end
 						task.spawn(apply, true)
 					end)
-					altFolder.AddSwitch("Làm quest", nil, "kcalt", "quest", { Tooltip = "Bật Auto Quest cùng lúc. Tắt nếu chỉ muốn farm và mua đồ." })
-					altFolder.AddSwitch("Tự chọn sẵn đồ", nil, "kcalt", "preset", { Tooltip = "Lần đầu bật chế độ Acc phụ: chọn Target Build = Atlas Premium (danh sách đồ bên dưới), bật Auto Rejoin.\nKhông bật nhiệm vụ nào. Chỉ chọn 1 lần, bạn sửa lại vẫn được giữ." })
-					altFolder.AddButton("Chọn lại lộ trình đồ mặc định", function()
+					altFolder.AddSwitch("Do quests", nil, "kcalt", "quest", { Tooltip = "Also turns on Auto Quest. Turn off if you only want farming and buying." })
+					altFolder.AddSwitch("Pick gear for me", nil, "kcalt", "preset", { Tooltip = "First time Alt mode is on: sets Target Build = Atlas Premium (item list below) and Auto Rejoin.\nNo quests are turned on. Done once, your own changes are kept." })
+					altFolder.AddButton("Use the default item route again", function()
 						task.spawn(function()
 							pcall(applyPreset)
-							ui.Notify("Auto Alt", "Đã chọn lại lộ trình đồ Atlas Premium.")
+							ui.Notify("Auto Alt", "The Atlas Premium item route is set again.")
 						end)
 					end)
-					local listFolder = controls.kcalt.AddFolder("Danh sách đồ sẽ mua (lộ trình Atlas Premium)", true)
+					local listFolder = controls.kcalt.AddFolder("Items to buy (Atlas Premium route)", true)
 					do
 						local names = {}
 						for _, item in ipairs(type(remoteData) == "table" and remoteData.kitcetRoute or {}) do
@@ -85484,20 +86573,20 @@ Are you sure you want to enable it?]])
 								line = {}
 							end
 						end
-						if #names == 0 then listFolder.AddLabel("(chưa có lộ trình)") end
-						listFolder.AddLabel("Mua theo thứ tự trên. Món chưa đủ mật/nguyên liệu thì bỏ qua, mua món sau. Trứng Basic và ô tổ được mua xen giữa.")
+						if #names == 0 then listFolder.AddLabel("(no route yet)") end
+						listFolder.AddLabel("Buys in the order above. Items you cannot afford are skipped. Basic Eggs and hive slots are bought in between.")
 					end
-					local questFolder = controls.kcalt.AddFolder("Nhiệm vụ sẽ làm", true)
-					questFolder.AddLabel("Mặc định: không làm nhiệm vụ nào.")
-					questFolder.AddLabel("Muốn làm nhiệm vụ của NPC nào thì bật ở tab Quests, rồi bật \"Làm quest\" ở trên.")
+					local questFolder = controls.kcalt.AddFolder("Quests to do", true)
+					questFolder.AddLabel("Default: no quests.")
+					questFolder.AddLabel("To do an NPC's quests, turn it on in the Quests tab, then turn on \"Do quests\" above.")
 
 					-- ===== Tự tạo danh sách đồ + nhiệm vụ =====
 					if type(altCfg.mylist) ~= "table" then altCfg.mylist = {} end
 					if altCfg.usemylist == nil then altCfg.usemylist = false end
 					local questKeys = {
-						{ "Black Bear (chính)", "Auto Black Bear" }, { "Mother Bear", "Auto Mother Bear" }, { "Panda Bear", "Auto Panda Bear" },
+						{ "Black Bear (main)", "Auto Black Bear" }, { "Mother Bear", "Auto Mother Bear" }, { "Panda Bear", "Auto Panda Bear" },
 						{ "Science Bear", "Auto Science Bear" }, { "Dapper Bear", "Auto Dapper Bear" }, { "Onett", "Auto Onett" },
-						{ "Spirit Bear", "Auto Spirit Bear" }, { "Black Bear (lặp lại)", "Auto Black Bear 2" }, { "Brown Bear", "Auto Brown Bear" },
+						{ "Spirit Bear", "Auto Spirit Bear" }, { "Black Bear (repeatable)", "Auto Black Bear 2" }, { "Brown Bear", "Auto Brown Bear" },
 						{ "Bucko Bee", "Auto Bucko Bee" }, { "Riley Bee", "Auto Riley Bee" }, { "Honey Bee", "Auto Honey Bee" }, { "Polar Bear", "Auto Polar Bear" },
 					}
 					if type(altCfg.quests) ~= "table" then
@@ -85555,15 +86644,15 @@ Are you sure you want to enable it?]])
 						return route
 					end
 
-					local makeFolder = controls.kcalt.AddFolder("Tự tạo danh sách đồ")
-					makeFolder.AddLabel("Tự chọn món + thứ tự mua. Bật \"Dùng danh sách của tôi\" để Progression mua theo danh sách này\n(code, field, bee sự kiện vẫn theo lộ trình Atlas Premium).")
-					makeFolder.AddSwitch("Dùng danh sách của tôi", function() remoteData.time = nil; remoteData.pendingPurchase = nil end, "kcalt", "usemylist")
+					local makeFolder = controls.kcalt.AddFolder("Make your own item list")
+					makeFolder.AddLabel("Pick items and their order. Turn on \"Use my list\" and Progression follows it\n(codes, fields and event bees still follow the Atlas Premium route).")
+					makeFolder.AddSwitch("Use my list", function() remoteData.time = nil; remoteData.pendingPurchase = nil end, "kcalt", "usemylist")
 					local countLabel = makeFolder.AddLabel("")
 					local rows = {}
 					for i = 1, 14 do rows[i] = makeFolder.AddLabel("") end
 					local function render()
 						local list = altCfg.mylist
-						countLabel.Text = "Danh sách của tôi: " .. #list .. " món"
+						countLabel.Text = _G.KcT("My list: ", "Danh sách của tôi: ") .. #list .. _G.KcT(" items", " món")
 						local perRow = 4
 						for i = 1, #rows do
 							local parts = {}
@@ -85575,17 +86664,17 @@ Are you sure you want to enable it?]])
 							rows[i].Visible = #parts > 0
 						end
 						if #list > #rows * perRow then
-							rows[#rows].Text = rows[#rows].Text .. "   ... (+" .. (#list - #rows * perRow) .. " món)"
+							rows[#rows].Text = rows[#rows].Text .. "   ... (+" .. (#list - #rows * perRow) .. _G.KcT(" items)", " món)")
 						end
 					end
 					local function addItem(name)
 						local real = type(name) == "string" and catalogLower[string.lower((name:gsub("^%s+", ""):gsub("%s+$", "")))]
 						if not real then
-							ui.Notify("Tự tạo danh sách", "Không tìm thấy món \"" .. tostring(name) .. "\". Gõ đúng tên tiếng Anh, ví dụ: Porcelain Dipper")
+							ui.Notify(_G.KcT("Make your own list", "Tự tạo danh sách"), _G.KcT("Could not find the item \"", "Không tìm thấy món \"") .. tostring(name) .. _G.KcT("\". Type the exact English name, for example: Porcelain Dipper", "\". Gõ đúng tên tiếng Anh, ví dụ: Porcelain Dipper"))
 							return
 						end
 						if table.find(altCfg.mylist, real) then
-							ui.Notify("Tự tạo danh sách", real .. " đã có trong danh sách.")
+							ui.Notify(_G.KcT("Make your own list", "Tự tạo danh sách"), real .. _G.KcT(" is already in the list.", " đã có trong danh sách."))
 							return
 						end
 						table.insert(altCfg.mylist, real)
@@ -85593,33 +86682,33 @@ Are you sure you want to enable it?]])
 						render()
 					end
 					if altCfg.pick == nil then altCfg.pick = catalog[1] end
-					makeFolder.AddDropdown("Chọn món", catalog, false, nil, "kcalt", "pick")
-					makeFolder.AddButton("Thêm món đang chọn vào cuối", function() addItem(altCfg.pick) end)
-					makeFolder.AddTextBox("Hoặc gõ tên món rồi Enter", function(t)
+					makeFolder.AddDropdown("Pick an item", catalog, false, nil, "kcalt", "pick")
+					makeFolder.AddButton("Add the picked item to the end", function() addItem(altCfg.pick) end)
+					makeFolder.AddTextBox("Or type an item name and press Enter", function(t)
 						if type(t) == "string" and t ~= "" then addItem(t) end
 					end, nil, true, { Clear = true })
-					makeFolder.AddButton("Đưa món đang chọn lên đầu", function()
+					makeFolder.AddButton("Move the picked item to the top", function()
 						local i = table.find(altCfg.mylist, altCfg.pick)
-						if not i then ui.Notify("Tự tạo danh sách", tostring(altCfg.pick) .. " chưa có trong danh sách.") return end
+						if not i then ui.Notify(_G.KcT("Make your own list", "Tự tạo danh sách"), tostring(altCfg.pick) .. _G.KcT(" is not in the list yet.", " chưa có trong danh sách.")) return end
 						table.remove(altCfg.mylist, i)
 						table.insert(altCfg.mylist, 1, altCfg.pick)
 						pcall(saveConfig) render()
 					end)
-					makeFolder.AddButton("Xoá món đang chọn", function()
+					makeFolder.AddButton("Remove the picked item", function()
 						local i = table.find(altCfg.mylist, altCfg.pick)
 						if i then table.remove(altCfg.mylist, i) pcall(saveConfig) render() end
 					end)
-					makeFolder.AddButton("Xoá món cuối", function()
+					makeFolder.AddButton("Remove the last item", function()
 						if #altCfg.mylist > 0 then table.remove(altCfg.mylist) pcall(saveConfig) render() end
 					end)
-					makeFolder.AddButton("Xoá hết", function()
+					makeFolder.AddButton("Remove all", function()
 						table.clear(altCfg.mylist) pcall(saveConfig) render()
 					end)
-					makeFolder.AddButton("Chép danh sách Atlas Premium vào đây", function()
+					makeFolder.AddButton("Copy the Atlas Premium list here", function()
 						table.clear(altCfg.mylist)
 						for _, n in ipairs(kitcetPurchases()) do if not table.find(altCfg.mylist, n) then table.insert(altCfg.mylist, n) end end
 						pcall(saveConfig) render()
-						ui.Notify("Tự tạo danh sách", "Đã chép " .. #altCfg.mylist .. " món. Giờ thêm/xoá tuỳ ý.")
+						ui.Notify(_G.KcT("Make your own list", "Tự tạo danh sách"), _G.KcT("Copied ", "Đã chép ") .. #altCfg.mylist .. _G.KcT(" items. Add or remove as you like.", " món. Giờ thêm/xoá tuỳ ý."))
 					end)
 					render()
 
@@ -85654,7 +86743,7 @@ Are you sure you want to enable it?]])
 						if state.stop or distanceTo(spawn, true) > 12 then return false end
 						local ok, remaining, success, honeycomb = pcall(gameApi.Event, gameApi, "ConstructHiveCellFromEgg", x, y, key, 1, false)
 						if not ok or not success then
-							logger.warn("Dùng trứng thất bại:", key, x, y)
+							logger.warn(_G.KcT("Could not use the egg:", "Dùng trứng thất bại:"), key, x, y)
 							return false
 						end
 						pcall(gameApi.CacheSet, gameApi, { "Eggs", key }, remaining)
@@ -85666,7 +86755,7 @@ Are you sure you want to enable it?]])
 						local eggs = data.Eggs or {}
 						local honeycomb = data.Honeycomb or {}
 						local cells = state.hive and state.hive:FindFirstChild("Cells")
-						if not cells then return "Chưa có tổ" end
+						if not cells then return _G.KcT("No hive yet", "Chưa có tổ") end
 						local silverKey, silverN = eggKey(eggs, { "Silver", "SilverEgg" })
 						local basicKey, basicN = eggKey(eggs, { "Basic", "BasicEgg" })
 						local canSilver = eggCfg.silver and silverKey and silverN > (tonumber(eggCfg.keepsilver) or 0)
@@ -85681,11 +86770,11 @@ Are you sure you want to enable it?]])
 									or (honeycomb["x" .. (x - 1)] and honeycomb["x" .. (x - 1)]["y" .. y]) or (honeycomb["x" .. (x + 1)] and honeycomb["x" .. (x + 1)]["y" .. y])
 								if near and model and locked and not locked.Value and not (column and column["y" .. y]) then
 									if canSilver then
-										if useEgg(x, y, silverKey) then return "Ấp trứng Silver vào ô trống " .. x .. "," .. y end
+										if useEgg(x, y, silverKey) then return _G.KcT("Hatched a Silver Egg in empty slot ", "Ấp trứng Silver vào ô trống ") .. x .. "," .. y end
 										state.kcEggFail = true
 										return nil
 									elseif canBasic then
-										if useEgg(x, y, basicKey) then return "Ấp trứng Basic vào ô trống " .. x .. "," .. y end
+										if useEgg(x, y, basicKey) then return _G.KcT("Hatched a Basic Egg in empty slot ", "Ấp trứng Basic vào ô trống ") .. x .. "," .. y end
 										state.kcEggFail = true
 										return nil
 									end
@@ -85698,7 +86787,7 @@ Are you sure you want to enable it?]])
 								for y = 1, 10 do
 									local bee = honeycomb["x" .. x] and honeycomb["x" .. x]["y" .. y]
 									if type(bee) == "table" and (bee.Type == "Basic" or bee.Type == "BasicBee") and not isGifted(bee) then
-										if useEgg(x, y, silverKey) then return "Nâng ong Basic ở ô " .. x .. "," .. y .. " bằng trứng Silver" end
+										if useEgg(x, y, silverKey) then return _G.KcT("Upgraded the Basic Bee in slot ", "Nâng ong Basic ở ô ") .. x .. "," .. y .. _G.KcT(" with a Silver Egg", " bằng trứng Silver") end
 										state.kcEggFail = true
 										return nil
 									end
@@ -85707,17 +86796,17 @@ Are you sure you want to enable it?]])
 						end
 						return nil
 					end
-					local eggFolder = controls.kcalt.AddFolder("Dùng trứng Silver / Basic nâng ong")
-					eggFolder.AddLabel("Ô trống: ấp trứng Silver trước (ra ong Rare), hết Silver thì ấp Basic.\nAuto Progression cũng ấp Silver vào ô trống trước. Tuỳ chọn: thay ong Basic bằng Silver.")
-					eggStatus = eggFolder.AddLabel("Trạng thái: tắt")
-					eggFolder.AddSwitch("Tự dùng trứng nâng ong", function(v)
-						pcall(function() eggStatus.Text = v and "Trạng thái: đang chờ" or "Trạng thái: tắt" end)
+					local eggFolder = controls.kcalt.AddFolder("Use Silver / Basic Eggs on the hive")
+					eggFolder.AddLabel("Empty slots: hatches Silver Eggs first (Rare bees), then Basic Eggs.\nAuto Progression also uses Silver first. Option: replace Basic Bees with Silver Eggs.")
+					eggStatus = eggFolder.AddLabel("Status: off")
+					eggFolder.AddSwitch("Use eggs on the hive", function(v)
+						pcall(function() eggStatus.Text = v and _G.KcT("Status: waiting", "Trạng thái: đang chờ") or "Status: off" end)
 					end, "kcegg", "enabled")
-					eggFolder.AddSwitch("Dùng trứng Silver", nil, "kcegg", "silver")
-					eggFolder.AddSwitch("Dùng trứng Basic (chỉ ô trống)", nil, "kcegg", "basic")
-					eggFolder.AddSwitch("Thay ong Basic bằng trứng Silver", nil, "kcegg", "replacebasic", { Tooltip = "Dùng trứng Silver lên ong Basic thường để ra ong Rare.\nKhông đụng Gifted Basic và các ong khác." })
-					eggFolder.AddSlider("Giữ lại số trứng Silver", nil, 0, 50, "kcegg", "keepsilver", { Left = true })
-					eggFolder.AddSlider("Giữ lại số trứng Basic", nil, 0, 50, "kcegg", "keepbasic", { Left = true })
+					eggFolder.AddSwitch("Use Silver Eggs", nil, "kcegg", "silver")
+					eggFolder.AddSwitch("Use Basic Eggs (empty slots only)", nil, "kcegg", "basic")
+					eggFolder.AddSwitch("Replace Basic Bees with Silver Eggs", nil, "kcegg", "replacebasic", { Tooltip = "Uses Silver Eggs on normal Basic Bees to get Rare bees.\nGifted Basic and other bees are not touched." })
+					eggFolder.AddSlider("Silver Eggs to keep", nil, 0, 50, "kcegg", "keepsilver", { Left = true })
+					eggFolder.AddSlider("Basic Eggs to keep", nil, 0, 50, "kcegg", "keepbasic", { Left = true })
 					local eggNext, eggFails = os.clock() + 10, 0
 					state.kcEggTick = function(fromFarm)
 						if not eggCfg.enabled or state.stop or not gameApi.ClientStatCache or os.clock() < eggNext then return end
@@ -85725,27 +86814,27 @@ Are you sure you want to enable it?]])
 						eggNext = os.clock() + 20
 						state.kcEggFail = nil
 						local ok, msg = pcall(eggStep)
-						if not ok and msg ~= "return" then logger.warn("Dùng trứng nâng ong lỗi:", msg) end
+						if not ok and msg ~= "return" then logger.warn(_G.KcT("Using eggs failed:", "Dùng trứng nâng ong lỗi:"), msg) end
 						if not ok and not state.stop then ok, msg, state.kcEggFail = true, nil, true end -- đi về tổ bị hỏng giữa đường
 						if ok and not msg and state.kcEggFail then -- KIT_CET b110: dùng trứng hỏng thì nghỉ lâu dần, không bay về tổ mỗi 20 giây
 							eggFails = math.min(eggFails + 1, 6)
 							eggNext = os.clock() + 30 * 2 ^ (eggFails - 1)
-							pcall(function() eggStatus.Text = "Trạng thái: dùng trứng chưa được, thử lại sau " .. 30 * 2 ^ (eggFails - 1) .. " giây" end)
+							pcall(function() eggStatus.Text = _G.KcT("Status: could not use an egg, trying again in ", "Trạng thái: dùng trứng chưa được, thử lại sau ") .. 30 * 2 ^ (eggFails - 1) .. _G.KcT(" seconds", " giây") end)
 						elseif ok and msg then
 							eggFails = 0
 							eggNext = os.clock() + 2
 							logger.log(msg)
-							pcall(function() eggStatus.Text = "Trạng thái: " .. msg end)
+							pcall(function() eggStatus.Text = _G.KcT("Status: ", "Trạng thái: ") .. msg end)
 						else
-							if not ok and msg ~= "return" then logger.warn("Dùng trứng nâng ong lỗi:", msg) end
-							pcall(function() eggStatus.Text = "Trạng thái: đang chờ (không còn ô/ong cần nâng hoặc hết trứng)" end)
+							if not ok and msg ~= "return" then logger.warn(_G.KcT("Using eggs failed:", "Dùng trứng nâng ong lỗi:"), msg) end
+							pcall(function() eggStatus.Text = _G.KcT("Status: waiting (no slot or bee to upgrade, or no eggs left)", "Trạng thái: đang chờ (không còn ô/ong cần nâng hoặc hết trứng)") end)
 						end
 					end
 					threads:Cancel("kcEggIdle")
 					threads:Add("kcEggIdle", function()
 						while task.wait(2) do pcall(state.kcEggTick, false) end
 					end)
-					altFolder.AddSwitch("Bật tất cả giảm lag khi bật", nil, "kcalt", "lowgfx", { Tooltip = "Khi bật chế độ Acc phụ thì bấm luôn nút \"Bật tất cả giảm lag\" ở tab Anti Lag. Hợp khi chạy nhiều acc một máy." })
+					altFolder.AddSwitch("Turn on all lag reduction with it", nil, "kcalt", "lowgfx", { Tooltip = "Alt mode also presses \"Turn on all lag reduction\" in the Anti Lag tab. Good for many accounts on one computer." })
 					-- KIT_CET: không tự bật lại nữa (trước đây cứ 30 giây / mỗi lần chạy script lại bật lại farm, quest... dù bạn đã tắt tay).
 					-- Chế độ Acc phụ chỉ bật các chức năng 1 lần lúc bạn gạt công tắc; cài đặt được lưu nên lần sau vẫn giữ nguyên.
 					threads:Cancel("kcAltStatus")
@@ -85770,17 +86859,17 @@ Are you sure you want to enable it?]])
 								local bees = 0
 								for _, col in pairs(gameApi:Cache("Honeycomb") or {}) do for _ in pairs(col) do bees += 1 end end
 								local af = cfg.autofarm or {}
-								statusLabel.Text = "Trạng thái: " .. (state.stop and "DỪNG (Stop Everything)" or "BẬT") .. " | " .. bees .. " ong | Field: " .. tostring(af.field1)
-								altDoing.Text = "Mật: " .. short(honey) .. " | " .. (rate > 0 and short(rate * 3600) .. "/giờ" or "đang đo tốc độ...")
+								statusLabel.Text = _G.KcT("Status: ", "Trạng thái: ") .. (state.stop and _G.KcT("STOP (Stop Everything)", "DỪNG (Stop Everything)") or _G.KcT("ON", "BẬT")) .. " | " .. bees .. _G.KcT(" bees | Field: ", " ong | Field: ") .. tostring(af.field1)
+								altDoing.Text = _G.KcT("Honey: ", "Mật: ") .. short(honey) .. " | " .. (rate > 0 and short(rate * 3600) .. _G.KcT("/hr", "/giờ") or _G.KcT("measuring...", "đang đo tốc độ..."))
 								local near = state.kcProgNear
 								if cfg.misc and cfg.misc.kcrobo then
-									altNext.Text = "Alt Robo đang bật: chỉ theo acc chính, KHÔNG mua đồ / ấp trứng"
+									altNext.Text = _G.KcT("Alt Robo is on: only follows the main account, does NOT buy or hatch", "Alt Robo đang bật: chỉ theo acc chính, KHÔNG mua đồ / ấp trứng")
 								elseif not (cfg.toys and cfg.toys.prog) then
-									altNext.Text = "Sắp mua: Auto Progression đang tắt"
+									altNext.Text = _G.KcT("Next to buy: Auto Progression is off", "Sắp mua: Auto Progression đang tắt")
 								elseif near and os.clock() - near.at < 300 then
-									altNext.Text = "Sắp mua: " .. near.item .. " (thiếu " .. short(near.miss) .. (rate > 0 and ", khoảng " .. math.max(1, math.ceil(near.miss / rate / 60)) .. " phút" or "") .. ")"
+									altNext.Text = _G.KcT("Next to buy: ", "Sắp mua: ") .. near.item .. _G.KcT(" (missing ", " (thiếu ") .. short(near.miss) .. (rate > 0 and _G.KcT(", about ", ", khoảng ") .. math.max(1, math.ceil(near.miss / rate / 60)) .. _G.KcT(" min", " phút") or "") .. ")"
 								else
-									altNext.Text = "Đang chờ: " .. tostring(state.kcProgWaitFirst or "chưa có món nào")
+									altNext.Text = _G.KcT("Waiting for: ", "Đang chờ: ") .. tostring(state.kcProgWaitFirst or _G.KcT("nothing yet", "chưa có món nào"))
 								end
 								local off = {}
 								if not af.enabled then table.insert(off, "Autofarm") end
@@ -85789,20 +86878,20 @@ Are you sure you want to enable it?]])
 								if not (cfg.toys and cfg.toys.prog) then table.insert(off, "Auto Progression") end
 								if altCfg.quest and not (cfg.autoquest and cfg.autoquest.enabled) then table.insert(off, "Auto Quest") end
 								local extra = {}
-								if state.kcEggWhy then table.insert(extra, "Trứng: " .. state.kcEggWhy) end
+								if state.kcEggWhy then table.insert(extra, _G.KcT("Eggs: ", "Trứng: ") .. state.kcEggWhy) end
 								for key, e in pairs(cfg.toys and cfg.toys.prog and remoteData.kcRetry or {}) do
 									if os.clock() < e.at then
-										local what = key == "hatch" and "Ấp trứng" or key == "egg" and "Mua trứng Basic" or key == "jelly" and "Dùng Royal Jelly"
-											or (string.sub(key, 1, 3) == "go " and "Đi tới " .. string.sub(key, 4)) or key
-										table.insert(extra, what .. " chưa được, thử lại sau " .. math.ceil(e.at - os.clock()) .. " giây")
+										local what = key == "hatch" and _G.KcT("Hatching an egg", "Ấp trứng") or key == "egg" and _G.KcT("Buying a Basic Egg", "Mua trứng Basic") or key == "jelly" and _G.KcT("Using Royal Jelly", "Dùng Royal Jelly")
+											or (string.sub(key, 1, 3) == "go " and _G.KcT("Going to ", "Đi tới ") .. string.sub(key, 4)) or key
+										table.insert(extra, what .. _G.KcT(" failed, trying again in ", " chưa được, thử lại sau ") .. math.ceil(e.at - os.clock()) .. _G.KcT(" seconds", " giây"))
 									end
 								end
-								if #off > 0 then table.insert(extra, 1, "⚠ Đang tắt: " .. table.concat(off, ", ")) end
+								if #off > 0 then table.insert(extra, 1, _G.KcT("⚠ Turned off: ", "⚠ Đang tắt: ") .. table.concat(off, ", ")) end
 								altWarn.Text = table.concat(extra, " | ")
 							end)
 						end
 					end)
-				end local kcOk, kcErr = pcall(kitcetAltInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetAltInit: " .. tostring(kcErr)) end end
+				end local kcOk, kcErr = pcall(kitcetAltInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetAltInit: ", "[KIT_CET] lỗi khởi tạo kitcetAltInit: ") .. tostring(kcErr)) end end
 
 				-- Đo FPS / RAM / ping để thấy hiệu quả
 				local perfLabel = antiLagFolder.AddLabel("FPS: – | RAM: – | Ping: –")
@@ -85820,7 +86909,7 @@ Are you sure you want to enable it?]])
 						perf.fps = math.floor(frames / 2 + 0.5)
 						pcall(function() perf.ram = math.floor(Stats:GetTotalMemoryUsageMb()) end)
 						pcall(function() perf.ping = math.floor(localPlayer:GetNetworkPing() * 1000) end)
-						pcall(function() perfLabel.Text = state.kcPerfText() .. (superLag.on and " | Super: BẬT" or "") end)
+						pcall(function() perfLabel.Text = state.kcPerfText() .. (superLag.on and _G.KcT(" | Super: ON", " | Super: BẬT") or "") end)
 						-- RAM cao liên tục 30 giây thì tự bật Super
 						local limit = tonumber(cfg.antilag.superautoram) or 0
 						if limit > 0 and not superLag.on and perf.ram > limit then
@@ -85828,14 +86917,14 @@ Are you sure you want to enable it?]])
 							if os.clock() - highSince > 30 and controls["Super Anti Lag"] then
 								highSince = nil
 								pcall(controls["Super Anti Lag"].Set, true)
-								if state.kitcetDcPost then pcall(state.kitcetDcPost, "🧹 RAM " .. perf.ram .. " MB vượt " .. limit .. " MB, đã tự bật Super Anti Lag") end
+								if state.kitcetDcPost then pcall(state.kitcetDcPost, "🧹 RAM " .. perf.ram .. _G.KcT(" MB is over ", " MB vượt ") .. limit .. _G.KcT(" MB, Super Anti Lag was turned on", " MB, đã tự bật Super Anti Lag")) end
 							end
 						else
 							highSince = nil
 						end
 					end
 				end)
-				end local kcOk, kcErr = pcall(kitcetSuperLagInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetSuperLagInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+				end local kcOk, kcErr = pcall(kitcetSuperLagInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetSuperLagInit: ", "[KIT_CET] lỗi khởi tạo kitcetSuperLagInit: ") .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 				do local function kitcetPhoneRamInit()
 				-- ===== KIT_CET b114: giảm RAM cho điện thoại / tablet (Android không cho app ngoài ép RAM nên làm ngay trong game) =====
 				local tab = controls.antilag
@@ -85843,7 +86932,7 @@ Are you sure you want to enable it?]])
 				local a = cfg.antilag
 				if a.kcphone == nil then a.kcphone = false end
 				if tonumber(a.kcrejoinram) == nil then a.kcrejoinram = 0 end
-				local folder = tab.AddFolder("Giảm RAM (điện thoại)", true)
+				local folder = tab.AddFolder("Less RAM (phone)", true)
 				local Stats = game:GetService("Stats")
 				local Players = game:GetService("Players")
 				local function ramNow()
@@ -85909,8 +86998,8 @@ Are you sure you want to enable it?]])
 				end
 
 				local ramLabel
-				folder.AddLabel("Dùng khi treo trên điện thoại, tablet mà máy chậm dần hoặc bị văng.")
-				controls["KC Phone RAM"] = folder.AddSwitch("Chế độ ít RAM", function(on)
+				folder.AddLabel("For long sessions on a phone or tablet that gets slow or crashes.")
+				controls["KC Phone RAM"] = folder.AddSwitch("Low RAM mode", function(on)
 					if not on then
 						a.kcphonedone = nil
 						phoneOff()
@@ -85922,7 +87011,7 @@ Are you sure you want to enable it?]])
 					a.kcphonedone = true
 					task.spawn(function()
 						local before = ramNow()
-						for _, name in ipairs({ "Super Anti Lag", "Đồ họa siêu thấp", "Super Remove Flowers", "Destroy Textures", "Destroy Decorations" }) do
+						for _, name in ipairs({ "Super Anti Lag", "Ultra low graphics", "Super Remove Flowers", "Destroy Textures", "Destroy Decorations" }) do
 							local entry = _G.KitcetCtl and _G.KitcetCtl[string.lower(name)]
 							local control = controls[name] or entry and entry.api
 							if control and control.Set then pcall(control.Set, true) end
@@ -85930,18 +87019,18 @@ Are you sure you want to enable it?]])
 						end
 						task.wait(20) -- Roblox cần một lúc mới trả RAM
 						if not cfg or not a.kcphone then return end
-						ui.Notify("Chế độ ít RAM", string.format("RAM trước %d MB, bây giờ %d MB.\nVào lại game một lần thì giảm được nhiều nhất.", before, ramNow()))
+						ui.Notify("Low RAM mode", string.format("RAM was %d MB, now %d MB.\nRejoin once to save the most.", before, ramNow()))
 					end)
-				end, "antilag", "kcphone", { Tooltip = "Gỡ âm thanh khỏi RAM, bỏ quần áo người chơi khác (vẫn thấy họ).\nBật kèm: Đồ họa thấp, Đồ họa siêu thấp, Xoá hoa, xoá hình dán và vật trang trí.\nKhông đụng token, tổ mình nên farm vẫn chạy." })
+				end, "antilag", "kcphone", { Tooltip = "Unloads sounds and removes other players' clothes (you still see them).\nAlso turns on: Low graphics, Ultra low graphics, Remove flowers, and removes decals and decorations.\nTokens and your hive are kept, so farming still works." })
 
 				-- 3. Cái gì đang ăn RAM
 				local names = {
-					LuaHeap = "Script", Script = "Script của game", Sounds = "Âm thanh", GraphicsTexture = "Hình ảnh", GraphicsTextureCharacter = "Hình ảnh nhân vật",
-					GraphicsMeshParts = "Khối 3D", GraphicsParts = "Khối vuông", GraphicsSolidModels = "Khối ghép", GraphicsSpatialHash = "Sắp xếp cảnh", GraphicsParticles = "Hạt hiệu ứng",
-					GraphicsTerrain = "Địa hình", TerrainVoxels = "Địa hình (dữ liệu)", Gui = "Menu, chữ", Instances = "Số lượng vật thể", Signals = "Liên kết sự kiện",
-					PhysicsCollision = "Va chạm", PhysicsParts = "Vật lý", Animation = "Cử động", HttpCache = "Bộ nhớ tạm khi tải", Internal = "Lõi Roblox", Navigation = "Tìm đường", StreamingSounds = "Nhạc",
+					LuaHeap = "Script", Script = "Game scripts", Sounds = "Sounds", GraphicsTexture = "Images", GraphicsTextureCharacter = "Character images",
+					GraphicsMeshParts = "3D meshes", GraphicsParts = "Parts", GraphicsSolidModels = "Unions", GraphicsSpatialHash = "Scene layout", GraphicsParticles = "Particles",
+					GraphicsTerrain = "Terrain", TerrainVoxels = "Terrain (data)", Gui = "Menus, text", Instances = "Number of objects", Signals = "Event connections",
+					PhysicsCollision = "Collisions", PhysicsParts = "Physics", Animation = "Animations", HttpCache = "Download buffer", Internal = "Roblox core", Navigation = "Pathfinding", StreamingSounds = "Music",
 				}
-				folder.AddButton("Xem cái gì đang ăn RAM", function()
+				folder.AddButton("See what is using RAM", function()
 					local list = {}
 					pcall(function()
 						for _, tag in ipairs(Enum.DeveloperMemoryTag:GetEnumItems()) do
@@ -85950,21 +87039,21 @@ Are you sure you want to enable it?]])
 						end
 					end)
 					table.sort(list, function(x, y) return x[2] > y[2] end)
-					local lines = { string.format("Tổng: %d MB", ramNow()) }
+					local lines = { string.format("Total: %d MB", ramNow()) }
 					for i = 1, math.min(8, #list) do table.insert(lines, string.format("%s: %d MB", list[i][1], list[i][2])) end
-					if #list == 0 then table.insert(lines, "Máy này không cho xem chi tiết.") end
+					if #list == 0 then table.insert(lines, "This device does not show the details.") end
 					ramLabel.Text = table.concat(lines, "\n")
 				end)
-				ramLabel = folder.AddLabel("Bấm nút trên để xem.")
+				ramLabel = folder.AddLabel("Press the button above to see.")
 
 				-- 4. RAM vẫn tăng dần khi treo lâu: tự vào lại game trước khi máy văng
-				folder.AddSlider("Vào lại game khi RAM quá (MB, 0 = tắt)", nil, 0, 6000, "antilag", "kcrejoinram", { Left = true, Tooltip = "Vào lại game thì RAM về mức thấp như lúc mới mở.\nMỗi lần cách nhau ít nhất 30 phút, đợi balo gần trống,\nkhông thoát giữa RBC, Ant Challenge hoặc khi đang Dừng hết." })
+				folder.AddSlider("Rejoin when RAM is over (MB, 0 = off)", nil, 0, 6000, "antilag", "kcrejoinram", { Left = true, Tooltip = "Rejoining brings RAM down to a fresh start.\nAt least 30 minutes apart, waits until the bag is almost empty,\nnever leaves during RBC, Ant Challenge or Stop all." })
 				local rejoinLabel = folder.AddLabel("")
 				local function canReturn()
-					if not (queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)) then return false, "Executor không tự chạy lại script được nên mục này không hoạt động." end
-					if cfg.kchop and cfg.kchop.autoreload == false then return false, "Bạn đang tắt tự chạy lại script khi đổi server nên mục này không hoạt động." end
+					if not (queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)) then return false, "This executor cannot run the script again by itself, so this does not work." end
+					if cfg.kchop and cfg.kchop.autoreload == false then return false, "Running the script again after a hop is turned off, so this does not work." end
 					local ok, private = pcall(function() return game.PrivateServerId ~= "" end)
-					if ok and private then return false, "Đang ở server riêng: không tự vào lại, vì sẽ bị đưa ra server chung." end
+					if ok and private then return false, "You are in a private server: no automatic rejoin, it would move you to a public one." end
 					return true
 				end
 				local function busy()
@@ -85980,12 +87069,12 @@ Are you sure you want to enable it?]])
 							local limit = tonumber(a.kcrejoinram) or 0
 							local age, ram = os.clock() - started, ramNow()
 							if not base and age > 300 then base = ram end -- mức RAM bình thường sau khi vào game 5 phút
-							if limit <= 0 then over = nil rejoinLabel.Text = "Tự vào lại: đang tắt" return end
+							if limit <= 0 then over = nil rejoinLabel.Text = _G.KcT("Automatic rejoin: off", "Tự vào lại: đang tắt") return end
 							local ok, why = canReturn()
 							if not ok then over = nil rejoinLabel.Text = why return end
 							if base and limit < base * 1.2 then
 								over = nil
-								rejoinLabel.Text = string.format("Mức này thấp quá: vào game là đã %d MB. Hãy đặt từ %d MB trở lên.", base, math.ceil(base * 1.2 / 50) * 50)
+								rejoinLabel.Text = string.format("Too low: the game already uses %d MB at the start. Set %d MB or more.", base, math.ceil(base * 1.2 / 50) * 50)
 								return
 							end
 							rejoinLabel.Text = string.format("RAM %d / %d MB", ram, limit)
@@ -85994,10 +87083,10 @@ Are you sure you want to enable it?]])
 							local waited = os.clock() - over
 							if waited < 30 or busy() then return end
 							local okBag, bag = pcall(function() return localPlayer.CoreStats.Pollen.Value / localPlayer.CoreStats.Capacity.Value * 100 end)
-							if waited < 600 and okBag and bag > 10 then rejoinLabel.Text = "RAM cao, đợi balo gần trống rồi vào lại" return end
+							if waited < 600 and okBag and bag > 10 then rejoinLabel.Text = _G.KcT("RAM is high, waiting for an almost empty bag to rejoin", "RAM cao, đợi balo gần trống rồi vào lại") return end
 							started, over = os.clock(), nil -- teleport hỏng thì 30 phút sau mới thử lại
-							if state.kitcetDcPost then pcall(state.kitcetDcPost, string.format("🧹 RAM %d MB vượt %d MB, đang vào lại game", ram, limit)) end
-							ui.Notify("Giảm RAM", "RAM cao, đang vào lại game...")
+							if state.kitcetDcPost then pcall(state.kitcetDcPost, string.format("🧹 RAM %d MB is over %d MB, rejoining", ram, limit)) end
+							ui.Notify(_G.KcT("Less RAM", "Giảm RAM"), "RAM is high, rejoining...")
 							pcall(saveConfig)
 							pcall(_G.KitcetQueueSelf)
 							task.wait(2)
@@ -86005,7 +87094,7 @@ Are you sure you want to enable it?]])
 						end)
 					end
 				end)
-				end local kcOk, kcErr = pcall(kitcetPhoneRamInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetPhoneRamInit: " .. tostring(kcErr)) end end
+				end local kcOk, kcErr = pcall(kitcetPhoneRamInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetPhoneRamInit: ", "[KIT_CET] lỗi khởi tạo kitcetPhoneRamInit: ") .. tostring(kcErr)) end end
 
 				do local function kitcetCameraInit()
 				-- ===== KIT_CET: Camera rộng (zoom xa hơn + góc nhìn rộng hơn) =====
@@ -86086,15 +87175,15 @@ Are you sure you want to enable it?]])
 					end
 
 					local cameraFolder = debug_.AddFolder("Camera", true)
-					controls["Wide Camera"] = cameraFolder.AddSwitch("Mở rộng camera", function(n)
+					controls["Wide Camera"] = cameraFolder.AddSwitch("Wider camera", function(n)
 						if n then camEnable() else camDisable() end
-					end, "camera", "enabled", { Tooltip = "Cho zoom ra xa hơn và góc nhìn rộng hơn để thấy nhiều map hơn.\nTắt là trả về như cũ." })
-					local zoomSlider = cameraFolder.AddSlider("Zoom xa tối đa", camApply, 50, 1000, "camera", "zoom", { Left = true })
+					end, "camera", "enabled", { Tooltip = "Zoom out further and see more of the map.\nTurn off to go back." })
+					local zoomSlider = cameraFolder.AddSlider("Maximum zoom", camApply, 50, 1000, "camera", "zoom", { Left = true })
 					pcall(zoomSlider.Set, tonumber(cfg.camera.zoom) or 400)
-					local fovSlider = cameraFolder.AddSlider("Góc nhìn (FOV)", camApply, 70, 120, "camera", "fov", { Left = true })
+					local fovSlider = cameraFolder.AddSlider("Field of view (FOV)", camApply, 70, 120, "camera", "fov", { Left = true })
 					pcall(fovSlider.Set, tonumber(cfg.camera.fov) or 90)
 				end
-				end local kcOk, kcErr = pcall(kitcetCameraInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetCameraInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+				end local kcOk, kcErr = pcall(kitcetCameraInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetCameraInit: ", "[KIT_CET] lỗi khởi tạo kitcetCameraInit: ") .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 
 				do local function kitcetBeesmasInit()
 					-- ===== Auto Nhiệm vụ Beesmas (ưu tiên Honey Bee) =====
@@ -86139,16 +87228,16 @@ Are you sure you want to enable it?]])
 						saveConfig()
 					end
 
-					controls["Beesmas Quests"] = state.kitcetBeesmasFolder("Nhiệm vụ Beesmas").AddSwitch("Auto Nhiệm vụ Beesmas", function(n)
+					controls["Beesmas Quests"] = state.kitcetBeesmasFolder("Beesmas quests").AddSwitch("Auto Beesmas quests", function(n)
 						applyBeesmasQuests(n)
 						if n then
-							pcall(ui.Notify, "Nhiệm vụ Beesmas", state.beesmas and "Đã bật. Tự nhận, tự trả và tự làm phần farm của\nnhiệm vụ Beesmas ở mọi NPC đủ ong." or "Đã bật Honey Bee.\nBee Bear / Xmas sẽ có khi Beesmas mở.")
+							pcall(ui.Notify, "Beesmas quests", state.beesmas and _G.KcT("Turned on. Takes, hands in and farms Beesmas quests\nat every NPC you have enough bees for.", "Đã bật. Tự nhận, tự trả và tự làm phần farm của\nnhiệm vụ Beesmas ở mọi NPC đủ ong.") or _G.KcT("Turned on Honey Bee.\nBee Bear / Xmas quests start when Beesmas opens.", "Đã bật Honey Bee.\nBee Bear / Xmas sẽ có khi Beesmas mở."))
 						end
-					end, "beesmas", "kitcetquests", { Tooltip = "Tự đi nhận, trả và làm nhiệm vụ Beesmas\ncủa Bee Bear và các NPC đủ số ong.\nTự bật Auto Quest + Autofarm.\nKhông tự đưa sticker, không tự ghép combo ong.\nTắt sẽ tắt các nhiệm vụ trên (không tắt Autofarm)." })
+					end, "beesmas", "kitcetquests", { Tooltip = "Takes, hands in and does the Beesmas quests\nof Bee Bear and every NPC you have enough bees for.\nTurns on Auto Quest + Autofarm.\nNever gives stickers, does not arrange hive combos.\nTurning it off stops these quests (not Autofarm)." })
 
 					if state.beesmas then
 						-- ===== KIT_CET b130: bật / tắt hết máy =====
-						local machines = state.kitcetBeesmasFolder("Máy & Đồ Beesmas")
+						local machines = state.kitcetBeesmasFolder("Beesmas machines & items")
 						local names = { "Auto Beesmas Feast", "Auto Candles", "Auto Gingerbread House", "Auto Onett's Lid Art", "Auto Samovar", "Auto Stockings", "Auto Snow Machine" }
 						local function setAll(on)
 							for _, name in ipairs(names) do
@@ -86156,14 +87245,14 @@ Are you sure you want to enable it?]])
 							end
 							if on and controls["Auto Toys"] and not cfg.toys.enabled then pcall(controls["Auto Toys"].Set, true) end
 							table.clear(toyUse.time)
-							pcall(ui.Notify, "Máy Beesmas", on and "Đã bật hết. Máy nào chưa mở khóa thì 5 phút xem lại 1 lần,\nlàm xong nhiệm vụ mở máy là tự lấy đồ." or "Đã tắt hết máy Beesmas.")
+							pcall(ui.Notify, "Beesmas machines", on and _G.KcT("All on. Locked machines are checked every 5 minutes\nand used as soon as their quest is done.", "Đã bật hết. Máy nào chưa mở khóa thì 5 phút xem lại 1 lần,\nlàm xong nhiệm vụ mở máy là tự lấy đồ.") or _G.KcT("All Beesmas machines are turned off.", "Đã tắt hết máy Beesmas."))
 						end
-						machines.AddButton("Bật hết máy", function() setAll(true) end, 110)
-						machines.AddButton("Tắt hết máy", function() setAll(false) end, 110)
+						machines.AddButton("All machines on", function() setAll(true) end, 110)
+						machines.AddButton("All machines off", function() setAll(false) end, 110)
 
 						-- ===== KIT_CET b130: bảng tiến độ =====
-						local board = state.kitcetBeesmasFolder("Tiến độ Beesmas")
-						local boardLabel = board.AddLabel("Đang đọc nhiệm vụ...")
+						local board = state.kitcetBeesmasFolder("Beesmas progress")
+						local boardLabel = board.AddLabel("Reading quests...")
 						local MANUAL = { "combo", "sticker", "anomal", "sunflower beam", "bramble", "rosebud", "bamboo shoot", "beequip", "wax", "mutation", "give ", "upgrade", "star jelly", "deliver" }
 						state.kcXmasBoard = function()
 							local lines, quests, manual = {}, 0, 0
@@ -86182,31 +87271,31 @@ Are you sure you want to enable it?]])
 												done += 1
 											else
 												local text = state.kcTask(quest, index, data).Description
-												if text == "" then text = "Việc mới, chưa đọc được tên" end
+												if text == "" then text = "New task, name not readable yet" end
 												local low, mine = string.lower(text), false
 												for _, word in ipairs(MANUAL) do
 													if string.find(low, word, 1, true) then mine = true break end
 												end
 												if mine then manual += 1 end
-												table.insert(left, { value, "   " .. math.floor(math.max(value, 0) * 100) .. "%  " .. text .. (mine and "  (bạn làm)" or "") })
+												table.insert(left, { value, "   " .. math.floor(math.max(value, 0) * 100) .. "%  " .. text .. (mine and _G.KcT("  (you do this)", "  (bạn làm)") or "") })
 											end
 										end
 										table.sort(left, function(a, b) return a[1] > b[1] end)
-										table.insert(lines, (string.gsub(tostring(quest.NPC or "?"), "%s*%d+$", "")) .. ": xong " .. done .. "/" .. total .. " việc" .. (done == total and ", đi trả được rồi" or ""))
+										table.insert(lines, (string.gsub(tostring(quest.NPC or "?"), "%s*%d+$", "")) .. _G.KcT(": done ", ": xong ") .. done .. "/" .. total .. _G.KcT(" tasks", " việc") .. (done == total and _G.KcT(", ready to hand in", ", đi trả được rồi") or ""))
 										for i = 1, math.min(#left, 4) do table.insert(lines, left[i][2]) end
-										if #left > 4 then table.insert(lines, "   và " .. (#left - 4) .. " việc nữa") end
+										if #left > 4 then table.insert(lines, _G.KcT("   and ", "   và ") .. (#left - 4) .. _G.KcT(" more tasks", " việc nữa")) end
 									end
 								end
 							end
-							if quests == 0 then return "Chưa nhận nhiệm vụ Beesmas nào.\nBật Auto Nhiệm vụ Beesmas để script tự đi nhận." end
-							if manual > 0 then table.insert(lines, "Việc ghi (bạn làm) script chưa tự làm được: ghép combo ong (bật Auto xếp Hive Combo), minigame ở bãi, đưa sticker.") end
+							if quests == 0 then return _G.KcT("No Beesmas quests taken yet.\nTurn on Auto Beesmas quests and the script gets them.", "Chưa nhận nhiệm vụ Beesmas nào.\nBật Auto Nhiệm vụ Beesmas để script tự đi nhận.") end
+							if manual > 0 then table.insert(lines, "Tasks marked (you do this) are not automated yet: hive combos (turn on Auto Hive Combo), field minigames, giving stickers.") end
 							return table.concat(lines, "\n")
 						end
 						task.spawn(function()
 							while cfg and state and boardLabel.Parent do
 								if boardLabel.Visible then
 									local ok, text = pcall(state.kcXmasBoard)
-									text = ok and text or "Chưa đọc được nhiệm vụ, sẽ thử lại."
+									text = ok and text or _G.KcT("Could not read the quests, trying again.", "Chưa đọc được nhiệm vụ, sẽ thử lại.")
 									if boardLabel.Text ~= text then
 										boardLabel.Text = text
 										task.wait(0.1)
@@ -86222,7 +87311,7 @@ Are you sure you want to enable it?]])
 							end
 						end)
 					end
-				end local kcOk, kcErr = pcall(kitcetBeesmasInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetBeesmasInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+				end local kcOk, kcErr = pcall(kitcetBeesmasInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetBeesmasInit: ", "[KIT_CET] lỗi khởi tạo kitcetBeesmasInit: ") .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 
 				do local function kitcetComboInit()
 				-- ===== b133: Hive Combo - xem tổ đang có combo nào, xếp ong vào ô nào để ra combo =====
@@ -86557,36 +87646,36 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end)
 						return best
 					end
-					local function place(cell) return "cột " .. cell.u .. " hàng " .. cell.row end
+					local function place(cell) return _G.KcT("column ", "cột ") .. cell.u .. _G.KcT(" row ", " hàng ") .. cell.row end
 					local function title(bee) return (gifted(bee) and "Gifted " or "") .. bee.Type end
 					hc.Describe = function(combo, plan, who)
-						local lines = { combo.name .. (who and " (nhiệm vụ " .. who .. ")" or "") }
+						local lines = { combo.name .. (who and _G.KcT(" (quest: ", " (nhiệm vụ ") .. who .. ")" or "") }
 						if combo.text ~= "" then table.insert(lines, "   " .. combo.text) end
-						table.insert(lines, "   Thưởng lần đầu: " .. combo.reward .. (combo.muta ~= "" and ". Ong phải có mutation " .. combo.muta or ""))
+						table.insert(lines, _G.KcT("   First-time reward: ", "   Thưởng lần đầu: ") .. combo.reward .. (combo.muta ~= "" and _G.KcT(". Bees need the mutation ", ". Ong phải có mutation ") .. combo.muta or ""))
 						if not plan then
-							table.insert(lines, "   Tổ chưa đủ ô để xếp hình này")
+							table.insert(lines, "   Your hive does not have enough slots for this shape")
 						else
 							for _, move in ipairs(plan.moves) do
 								local want = (move.want.gifted and "Gifted " or "") .. move.want.kind
-								table.insert(lines, "   " .. place(move.cell) .. ": " .. want .. (move.ok and " (đúng rồi)" or move.from and " (đang là " .. title(move.before) .. ", đổi với ong ở " .. place(move.from) .. ")" or " (đang là " .. title(move.before) .. ", tổ CHƯA CÓ ong " .. want .. ")"))
+								table.insert(lines, "   " .. place(move.cell) .. ": " .. want .. (move.ok and _G.KcT(" (correct)", " (đúng rồi)") or move.from and _G.KcT(" (now ", " (đang là ") .. title(move.before) .. _G.KcT(", swap with the bee at ", ", đổi với ong ở ") .. place(move.from) .. ")" or _G.KcT(" (now ", " (đang là ") .. title(move.before) .. _G.KcT(", your hive has NO ", ", tổ CHƯA CÓ ong ") .. want .. ")"))
 							end
 						end
 						return table.concat(lines, "\n")
 					end
-					local VIEWS = { "Combo cho nhiệm vụ Beesmas", "Dễ xếp nhất với tổ này", "Tìm theo tên" }
+					local VIEWS = { "Combos for Beesmas quests", "Easiest with this hive", "Search by name" }
 					hc.view, hc.find = VIEWS[1], ""
 					hc.Text = function()
 						local grid = hc.Grid()
-						if not grid then return "Chưa đọc được ô tổ. Lại gần tổ của bạn rồi chờ vài giây." end
+						if not grid then return _G.KcT("Could not read the hive slots. Go near your hive and wait a few seconds.", "Chưa đọc được ô tổ. Lại gần tổ của bạn rồi chờ vài giây.") end
 						local active, used = hc.Active(grid)
 						local names = {}
-						for name in pairs(active) do table.insert(names, name .. (hc.byName[name].muta ~= "" and " (nếu đủ mutation " .. hc.byName[name].muta .. ")" or "")) end
+						for name in pairs(active) do table.insert(names, name .. (hc.byName[name].muta ~= "" and _G.KcT(" (if the bees have the mutation ", " (nếu đủ mutation ") .. hc.byName[name].muta .. ")" or "")) end
 						table.sort(names)
-						local lines = { #names == 0 and "Tổ đang chưa có combo nào." or "Tổ đang có: " .. table.concat(names, ", "), "" }
+						local lines = { #names == 0 and _G.KcT("Your hive has no combo yet.", "Tổ đang chưa có combo nào.") or _G.KcT("Your hive has: ", "Tổ đang có: ") .. table.concat(names, ", "), "" }
 						if hc.view == VIEWS[1] then
 							for _, item in ipairs(QUEST) do
 								local combo = hc.byName[item[1]]
-								table.insert(lines, active[combo.name] and combo.name .. " (nhiệm vụ " .. item[2] .. "): đang có trong tổ" or hc.Describe(combo, hc.Plan(grid, combo, used), item[2]))
+								table.insert(lines, active[combo.name] and combo.name .. _G.KcT(" (quest: ", " (nhiệm vụ ") .. item[2] .. _G.KcT("): already in your hive", "): đang có trong tổ") or hc.Describe(combo, hc.Plan(grid, combo, used), item[2]))
 							end
 						elseif hc.view == VIEWS[2] then
 							local rows = {}
@@ -86598,12 +87687,12 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								if i % 25 == 0 then task.wait() end
 							end
 							table.sort(rows, function(a, b) return a[2].score < b[2].score or a[2].score == b[2].score and a[1].name < b[1].name end)
-							table.insert(lines, #rows == 0 and "Chưa có combo nào đủ ong sẵn trong tổ." or "Có " .. #rows .. " combo chỉ cần đổi chỗ ong. Dễ nhất:")
+							table.insert(lines, #rows == 0 and _G.KcT("No combo can be made with the bees you have.", "Chưa có combo nào đủ ong sẵn trong tổ.") or _G.KcT("There are ", "Có ") .. #rows .. _G.KcT(" combos that only need swaps. Easiest:", " combo chỉ cần đổi chỗ ong. Dễ nhất:"))
 							for i = 1, math.min(#rows, 6) do table.insert(lines, hc.Describe(rows[i][1], rows[i][2])) end
 						else
 							local key, shown, total = string.lower(hc.find), 0, 0
 							if key == "" then
-								table.insert(lines, "Gõ tên combo hoặc tên ong vào ô tìm, ví dụ: goo, rascal, lob")
+								table.insert(lines, "Type a combo or bee name in the search box, for example: goo, rascal, lob")
 							else
 								for _, combo in ipairs(hc.list) do
 									local hay = combo.name .. " " .. combo.text .. " " .. combo.reward
@@ -86613,7 +87702,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 										if shown < 6 then shown += 1 table.insert(lines, hc.Describe(combo, hc.Plan(grid, combo, used))) end
 									end
 								end
-								table.insert(lines, total == 0 and "Không thấy combo nào có chữ \"" .. hc.find .. "\"" or total > shown and "Còn " .. (total - shown) .. " combo nữa, gõ rõ hơn để thấy" or "")
+								table.insert(lines, total == 0 and _G.KcT("No combo contains \"", "Không thấy combo nào có chữ \"") .. hc.find .. "\"" or total > shown and _G.KcT("There are ", "Còn ") .. (total - shown) .. _G.KcT(" more combos, type more to find them", " combo nữa, gõ rõ hơn để thấy") or "")
 							end
 						end
 						return table.concat(lines, "\n")
@@ -86643,7 +87732,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 						if kind == "Instance" then
 							local x, y = string.match(value.Name, "^C(%d+),(%d+)$")
-							if not x or not state.hive or value.Parent ~= state.hive:FindFirstChild("Cells") then error("vật thể lạ " .. value.Name) end
+							if not x or not state.hive or value.Parent ~= state.hive:FindFirstChild("Cells") then error(_G.KcT("unknown object ", "vật thể lạ ") .. value.Name) end
 							table.insert(nums, tonumber(x)) table.insert(nums, tonumber(y))
 							return { k = "i" }
 						end
@@ -86652,12 +87741,12 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							for key in pairs(value) do table.insert(keys, key) end
 							table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
 							for _, key in ipairs(keys) do
-								if type(key) ~= "string" and type(key) ~= "number" then error("khoá lạ") end
+								if type(key) ~= "string" and type(key) ~= "number" then error(_G.KcT("unknown key", "khoá lạ")) end
 								table.insert(node.items, { key, toNode(value[key], nums, depth + 1) })
 							end
 							return node
 						end
-						error("kiểu lạ " .. kind)
+						error(_G.KcT("unknown type ", "kiểu lạ ") .. kind)
 					end
 					local function fromNode(node, take)
 						if node.k == "n" then return take(node.v) end
@@ -86757,7 +87846,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							end
 						end
 						if not hits then
-							swap.hint = "Thấy bạn đổi 2 ong nhưng chưa hiểu lệnh của game" .. (#names > 0 and " (" .. table.concat(names, ", ", 1, math.min(#names, 5)) .. ")" or "") .. ". Chụp dòng này gửi mình."
+							swap.hint = _G.KcT("Saw you swap 2 bees but could not understand the game's command", "Thấy bạn đổi 2 ong nhưng chưa hiểu lệnh của game") .. (#names > 0 and " (" .. table.concat(names, ", ", 1, math.min(#names, 5)) .. ")" or "") .. _G.KcT(". Send a screenshot of this line.", ". Chụp dòng này gửi mình.")
 							return
 						end
 						if swap.maybe and swap.maybe.name == hitCall.name then
@@ -86767,14 +87856,14 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						for _, item in pairs(hits) do n += 1 one = item end
 						if n ~= 1 then
 							swap.maybe = n > 1 and { name = hitCall.name, hits = hits } or nil
-							swap.hint = "Đã nghe được lệnh nhưng còn lẫn cột với hàng. Đổi thêm 1 cặp ong khác cột, khác hàng."
+							swap.hint = _G.KcT("Heard the command but columns and rows are mixed up. Swap one more pair in a different column and row.", "Đã nghe được lệnh nhưng còn lẫn cột với hàng. Đổi thêm 1 cặp ong khác cột, khác hàng.")
 							return
 						end
 						swap.how = { event = hitCall.name, args = hitCall.nodes, at = one.at, layout = one.layout, item = not hitCall.item and swap.usedItem ~= nil and os.clock() - swap.usedItem < 120 and swap.usedName or nil }
 						swap.hint = ""
 						pcall(function() writefile(SWAP_FILE, HttpService:JSONEncode(swap.how)) end)
-						logger.log("Hive Combo: đã học cách đổi ong (" .. hitCall.name .. ")")
-						pcall(ui.Notify, "Hive Combo", "Đã học xong cách đổi ong.\nTừ giờ script tự xếp combo khi nhiệm vụ cần.")
+						logger.log(_G.KcT("Hive Combo: learned how to swap bees (", "Hive Combo: đã học cách đổi ong (") .. hitCall.name .. ")")
+						pcall(ui.Notify, "Hive Combo", "Learned how to swap bees.\nFrom now on combos are arranged when a quest needs them.")
 					end
 					swap.Build = function(a, b)
 						local how, roles, index = swap.how, {}, 0
@@ -86840,14 +87929,14 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					hc.Auto = function()
 						if not cfg.hive.kccombo or state.stop then return end
 						if not swap.how then
-							hc.Say(swap.hint ~= "" and swap.hint or not (hookfunction and isfunctionhooked) and "Executor này không cho script nghe lệnh đổi ong nên chưa tự xếp được." or "Cần dạy 1 lần: bạn tự đổi 2 ong KHÁC LOẠI, khác cột, khác hàng bằng Slot Swapper. Script nhìn theo rồi tự làm về sau.")
+							hc.Say(swap.hint ~= "" and swap.hint or not (hookfunction and isfunctionhooked) and _G.KcT("This executor does not let the script hear the swap command, so combos cannot be arranged automatically.", "Executor này không cho script nghe lệnh đổi ong nên chưa tự xếp được.") or _G.KcT("Teach it once: swap 2 bees of DIFFERENT types, in different columns and rows, with a Slot Swapper. The script watches and does it by itself later.", "Cần dạy 1 lần: bạn tự đổi 2 ong KHÁC LOẠI, khác cột, khác hàng bằng Slot Swapper. Script nhìn theo rồi tự làm về sau."))
 							return
 						end
 						if hc.broken then return end
 						local needs, any, wanted = hc.Needs()
-						if #needs == 0 and not any then hc.Say("Đang canh. Chưa có nhiệm vụ nào cần xếp combo.") return end
+						if #needs == 0 and not any then hc.Say(_G.KcT("Watching. No quest needs a combo right now.", "Đang canh. Chưa có nhiệm vụ nào cần xếp combo.")) return end
 						local grid = hc.Grid()
-						if not grid then hc.Say("Chưa đọc được ô tổ, lại gần tổ một lần.") return end
+						if not grid then hc.Say(_G.KcT("Could not read the hive slots, go near your hive once.", "Chưa đọc được ô tổ, lại gần tổ một lần.")) return end
 						local active = hc.Active(grid)
 						local made = type(cfg.hive.kcmade) == "table" and cfg.hive.kcmade or {}
 						local guard = {}
@@ -86859,11 +87948,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							if not active[combo.name] then
 								local try = hc.Plan(grid, combo, {}, guard)
 								if not try then
-									table.insert(notes, combo.name .. ": không còn chỗ xếp mà không phá combo khác")
+									table.insert(notes, combo.name .. _G.KcT(": no room without breaking another combo", ": không còn chỗ xếp mà không phá combo khác"))
 								elseif try.need > 0 then
 									local lack = {}
 									for _, move in ipairs(try.moves) do if not move.ok and not move.from then table.insert(lack, (move.want.gifted and "Gifted " or "") .. move.want.kind) end end
-									table.insert(notes, combo.name .. ": tổ thiếu ong " .. table.concat(lack, ", "))
+									table.insert(notes, combo.name .. _G.KcT(": your hive is missing ", ": tổ thiếu ong ") .. table.concat(lack, ", "))
 								elseif not plan or try.score < plan.score then
 									pick, plan = combo, try
 								end
@@ -86877,28 +87966,28 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								end
 								if i % 25 == 0 then task.wait() end
 							end
-							if not pick then table.insert(notes, "Chưa có combo nào đủ ong sẵn trong tổ") end
+							if not pick then table.insert(notes, "No combo can be made with the bees you have") end
 						end
-						if not pick then hc.Say(#notes > 0 and table.concat(notes, "\n") or "Combo nhiệm vụ cần đang có sẵn trong tổ.") return end
+						if not pick then hc.Say(#notes > 0 and table.concat(notes, "\n") or _G.KcT("The combo your quest needs is already in the hive.", "Combo nhiệm vụ cần đang có sẵn trong tổ.")) return end
 						local moves = {}
 						for _, move in ipairs(plan.moves) do if move.from then table.insert(moves, move) end end
 						local have = swap.Count()
 						if have < #moves then
-							table.insert(notes, 1, pick.name .. ": cần " .. #moves .. " Slot Swapper, bạn đang có " .. have)
+							table.insert(notes, 1, pick.name .. _G.KcT(": needs ", ": cần ") .. #moves .. _G.KcT(" Slot Swappers, you have ", " Slot Swapper, bạn đang có ") .. have)
 							hc.Say(table.concat(notes, "\n"))
 							return
 						end
-						hc.Say("Đang về tổ để xếp " .. pick.name)
+						hc.Say(_G.KcT("Going to the hive to arrange ", "Đang về tổ để xếp ") .. pick.name)
 						local home = localPlayer.SpawnPos.Value.Position
 						if distanceTo(home, true) > 9 then goTo(home, "Hive") task.wait(0.5) end
-						if distanceTo(home, true) > 15 then hc.Say("Chưa về được tổ, sẽ thử lại.") return end
+						if distanceTo(home, true) > 15 then hc.Say(_G.KcT("Could not reach the hive, trying again.", "Chưa về được tổ, sẽ thử lại.")) return end
 						for i, move in ipairs(moves) do
-							if state.stop or not cfg.hive.kccombo then hc.Say("Đã dừng giữa chừng.") return end
-							hc.Say("Đang xếp " .. pick.name .. " (" .. i .. "/" .. #moves .. ")")
+							if state.stop or not cfg.hive.kccombo then hc.Say(_G.KcT("Stopped halfway.", "Đã dừng giữa chừng.")) return end
+							hc.Say(_G.KcT("Arranging ", "Đang xếp ") .. pick.name .. " (" .. i .. "/" .. #moves .. ")")
 							if not swap.Do(move.cell, move.from) then
 								hc.broken = true
-								hc.Say("Đổi ong không thành công nên đã dừng, không thử lại. Gạt tắt rồi bật lại để thử, hoặc bấm Học lại.")
-								logger.warn("Hive Combo: đổi ong " .. place(move.cell) .. " với " .. place(move.from) .. " không thành công, đã dừng")
+								hc.Say(_G.KcT("The swap did not work, so it stopped and will not retry. Turn it off and on to try again, or press Learn again.", "Đổi ong không thành công nên đã dừng, không thử lại. Gạt tắt rồi bật lại để thử, hoặc bấm Học lại."))
+								logger.warn(_G.KcT("Hive Combo: swapping ", "Hive Combo: đổi ong ") .. place(move.cell) .. _G.KcT(" with ", " với ") .. place(move.from) .. _G.KcT(" did not work, stopped", " không thành công, đã dừng"))
 								return
 							end
 							task.wait(0.5)
@@ -86906,9 +87995,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						made[pick.name] = true
 						cfg.hive.kcmade = made
 						saveConfig()
-						hc.Say("Đã xếp xong " .. pick.name .. ", dùng " .. #moves .. " Slot Swapper")
-						logger.log("Hive Combo: đã xếp " .. pick.name .. ", dùng " .. #moves .. " Slot Swapper")
-						pcall(ui.Notify, "Hive Combo", "Đã xếp xong " .. pick.name)
+						hc.Say(_G.KcT("Arranged ", "Đã xếp xong ") .. pick.name .. _G.KcT(", used ", ", dùng ") .. #moves .. " Slot Swapper")
+						logger.log(_G.KcT("Hive Combo: arranged ", "Hive Combo: đã xếp ") .. pick.name .. _G.KcT(", used ", ", dùng ") .. #moves .. " Slot Swapper")
+						pcall(ui.Notify, "Hive Combo", _G.KcT("Arranged ", "Đã xếp xong ") .. pick.name)
 					end
 					state.kcComboTick = function(force)
 						if not cfg.hive.kccombo or state.stop or not force and os.clock() < (hc.due or 0) then return end
@@ -86919,31 +88008,31 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						hc.busy = nil
 						if not ok and err ~= "return" then
 							hc.due = os.clock() + 120
-							hc.Say("Lỗi: " .. string.sub(tostring(err), 1, 120))
-							logger.warn("Hive Combo lỗi:", err)
+							hc.Say(_G.KcT("Error: ", "Lỗi: ") .. string.sub(tostring(err), 1, 120))
+							logger.warn(_G.KcT("Hive Combo failed:", "Hive Combo lỗi:"), err)
 						end
 					end
 
 					local folder = state.kitcetBeesmasFolder("Hive Combo")
 					local autoLabel
-					controls["Auto xếp Hive Combo"] = folder.AddSwitch("Auto xếp Hive Combo", function(on)
+					controls["Auto Hive Combo"] = folder.AddSwitch("Auto Hive Combo", function(on)
 						hc.broken, hc.due, swap.last = nil, 0, nil
-						if not on then hc.Say("Đang tắt") return end
+						if not on then hc.Say("Off") return end
 						swap.Load()
-						hc.Say("Đang canh nhiệm vụ cần combo")
+						hc.Say(_G.KcT("Watching for quests that need a combo", "Đang canh nhiệm vụ cần combo"))
 						if not swap.how and hookfunction and isfunctionhooked then
 							local ok, err = pcall(state.kcHookCalls)
-							if not ok then swap.hint = "Không nghe được lệnh của game: " .. string.sub(tostring(err), 1, 80) end
+							if not ok then swap.hint = _G.KcT("Could not listen to the game's commands: ", "Không nghe được lệnh của game: ") .. string.sub(tostring(err), 1, 80) end
 						end
-					end, "hive", "kccombo", { Tooltip = "Nhiệm vụ cần combo nào thì script về tổ đổi chỗ ong\ncho ra combo đó. Tốn Slot Swapper (1 lần đổi 1 cái).\nChỉ đổi chỗ ong có sẵn, không roll ong,\nkhông phá combo khác đang có." })
-					autoLabel = folder.AddLabel("Đang tắt")
-					folder.AddButton("Học lại", function()
+					end, "hive", "kccombo", { Tooltip = "When a quest needs a combo, goes to the hive and swaps bees\nto make it. Costs Slot Swappers (1 per swap).\nOnly swaps bees you have, never rolls,\nnever breaks your other combos." })
+					autoLabel = folder.AddLabel("Off")
+					folder.AddButton("Learn again", function()
 						swap.how, swap.maybe, swap.last, swap.hint, hc.broken, hc.due = nil, nil, nil, "", nil, 0
 						pcall(function() if isfile and isfile(SWAP_FILE) and delfile then delfile(SWAP_FILE) end end)
 						if cfg.hive.kccombo and hookfunction and isfunctionhooked then pcall(state.kcHookCalls) end
-						pcall(ui.Notify, "Hive Combo", "Đã quên cách cũ. Bật Auto xếp Hive Combo rồi\ntự đổi 2 ong khác loại bằng Slot Swapper.")
+						pcall(ui.Notify, "Hive Combo", "The old way is forgotten. Turn on Auto Hive Combo and\nswap 2 bees of different types with a Slot Swapper.")
 					end, 90)
-					folder.AddLabel("Bảng dưới chỉ chỗ xếp. Cột đếm từ trái, hàng đếm từ dưới lên.")
+					folder.AddLabel("The list below shows where bees go. Columns count from the left, rows from the bottom.")
 					local again = true
 					local label
 					local views
@@ -86951,15 +88040,20 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						if type(choice) == "string" and table.find(VIEWS, choice) then hc.view = choice again = true end
 					end)
 					pcall(views.Set, VIEWS[1])
-					folder.AddTextBox("Tìm combo", function(text)
+					folder.AddTextBox("Search combos", function(text)
 						hc.find = string.sub(tostring(text or ""), 1, 40)
 						if hc.find ~= "" then hc.view = VIEWS[3] pcall(views.Set, VIEWS[3]) end
 						again = true
 					end, "", true)
-					label = folder.AddLabel("Đang đọc tổ ong...")
-					local lobs = state.kitcetBeesmasFolder("Tự bắt Lobs", true)
-					controls["Auto bắt Lobs"] = lobs.AddSwitch("Auto bắt Lobs", function(on) if state.kcLob then state.kcLob.Watch(on) end end, "autofarm", "kclobs", { Tooltip = "Lob là token bị ném lên trời, chạm trước\nkhi nó rơi xuống đất mới ăn được.\nScript tính chỗ rơi rồi đi bộ tới.\nChỉ bắt trong bãi đang farm." })
-					local lobLabel = lobs.AddLabel("Đang tắt")
+					label = folder.AddLabel("Reading your hive...")
+					local lobs = state.kitcetBeesmasFolder("Catch Lobs", true)
+					controls["Auto catch Lobs"] = lobs.AddSwitch("Auto catch Lobs", function(on) if state.kcLob then state.kcLob.Watch(on) end end, "autofarm", "kclobs", { Tooltip = "Lobs are tokens thrown into the air. Touch them\nbefore they land to get them.\nThe script works out where they land and walks there.\nOnly in the field you are farming." })
+					local lobLabel = lobs.AddLabel("Off")
+					local snows = state.kitcetBeesmasFolder("Collect Snowflakes", true)
+					controls["Auto collect Snowflakes"] = snows.AddSwitch("Auto collect Snowflakes", nil, "autofarm", "kcsnow", { Tooltip = "Goes for Snowflakes in the field you farm\nbefore any other token. Walks only." })
+					controls["Go to other fields for Snowflakes"] = snows.AddSwitch("Go to other fields for Snowflakes", function() if state.kcSnow then state.kcSnow.due = 0 end end, "autofarm", "kcsnowfar", { Tooltip = "Walks to other unlocked fields for Snowflakes and comes back.\nCosts farming time. Needs Auto collect Snowflakes." })
+					snows.AddSlider("Wait between trips (seconds)", nil, 60, 600, "autofarm", "kcsnowgap", { Left = true })
+					local snowLabel = snows.AddLabel("Off")
 					local function write(target, box, text)
 						if target.Text == text then return end
 						target.Text = text
@@ -86974,20 +88068,21 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local due = 0
 						while cfg and state and label.Parent do
 							if state.kcLob then write(lobLabel, lobs, state.kcLob.Text()) end
+							if state.kcSnow then write(snowLabel, snows, state.kcSnow.Text()) end
 							if cfg.hive.kccombo then
 								pcall(swap.Learn)
 								if not swap.how or not threads:Get("Autofarm") then task.spawn(state.kcComboTick, not swap.how) end -- đang farm thì vòng farm gọi, khỏi giành nhau di chuyển
 							end
-							write(autoLabel, folder, hc.status or "Đang tắt")
+							write(autoLabel, folder, hc.status or "Off")
 							if label.Visible and (again or os.clock() > due) then
 								again, due = false, os.clock() + 15
 								local ok, text = pcall(hc.Text)
-								write(label, folder, ok and text or "Chưa đọc được tổ, sẽ thử lại.")
+								write(label, folder, ok and text or _G.KcT("Could not read the hive, trying again.", "Chưa đọc được tổ, sẽ thử lại."))
 							end
 							task.wait(1)
 						end
 					end)
-				end local kcOk, kcErr = pcall(kitcetComboInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetComboInit: " .. tostring(kcErr)) end end
+				end local kcOk, kcErr = pcall(kitcetComboInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetComboInit: ", "[KIT_CET] lỗi khởi tạo kitcetComboInit: ") .. tostring(kcErr)) end end
 
 				do local function kitcetPresetInit()
 				-- ===== KIT_CET: Preset nhanh =====
@@ -87003,17 +88098,17 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						pcall(function() controls["Super Anti Lag"].Set(true) end)
 						pcall(function() controls["Super Lag FPS"].Set(15) end)
 						pcall(function() controls["Super Lag View Distance"].Set(150) end)
-						presetNotify("🌙 Preset Treo đêm: Super Giảm Lag, 15 FPS, tầm nhìn 150")
+						presetNotify(_G.KcT("🌙 Night preset: Super Anti Lag, 15 FPS, view distance 150", "🌙 Preset Treo đêm: Super Giảm Lag, 15 FPS, tầm nhìn 150"))
 					end
 					state.kitcetPresets.thuong = function()
 						pcall(function() controls["Super Anti Lag"].Set(false) end)
 						pcall(function() controls["Super Lag FPS"].Set(60) end)
 						pcall(function() controls["Super Lag View Distance"].Set(1000) end)
-						presetNotify("☀️ Preset Chơi bình thường: tắt Super Giảm Lag")
+						presetNotify(_G.KcT("☀️ Normal preset: Super Anti Lag off", "☀️ Preset Chơi bình thường: tắt Super Giảm Lag"))
 					end
-					folder.AddButton("Preset: Treo đêm", state.kitcetPresets.dem, 130)
-					folder.AddButton("Preset: Chơi bình thường", state.kitcetPresets.thuong, 160)
-				end local kcOk, kcErr = pcall(kitcetPresetInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetPresetInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+					folder.AddButton("Preset: Night", state.kitcetPresets.dem, 130)
+					folder.AddButton("Preset: Normal play", state.kitcetPresets.thuong, 160)
+				end local kcOk, kcErr = pcall(kitcetPresetInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetPresetInit: ", "[KIT_CET] lỗi khởi tạo kitcetPresetInit: ") .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 
 				do local function kitcetDiscordInit()
 				-- ===== KIT_CET: Điều khiển script từ Discord =====
@@ -87068,11 +88163,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local function dcRequest(method, path, body, try)
 						local token = dcToken()
 						if not token then
-							return nil, "chưa có token bot"
+							return nil, "no bot token yet"
 						end
 						local requestFn = http_request or request or (syn and syn.request)
 						if not requestFn then
-							return nil, "executor không hỗ trợ http request"
+							return nil, "this executor does not support http requests"
 						end
 						local ok, res = pcall(requestFn, {
 							Url = DC_API .. path,
@@ -87085,7 +88180,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							Body = body and HttpService:JSONEncode(body) or nil,
 						})
 						if not ok or type(res) ~= "table" then
-							return nil, "lỗi kết nối: " .. tostring(res)
+							return nil, _G.KcT("connection error: ", "lỗi kết nối: ") .. tostring(res)
 						end
 						local code = tonumber(res.StatusCode) or 0
 						if code == 429 then
@@ -87093,7 +88188,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							pcall(function() retry = tonumber(HttpService:JSONDecode(res.Body).retry_after) or 2 end)
 							task.wait(math.clamp(retry, 0.5, 30))
 							if (try or 1) < 5 then return dcRequest(method, path, body, (try or 1) + 1) end -- gửi lại, không để mất tin
-							return nil, "bị giới hạn tốc độ, thử lại"
+							return nil, "rate limited, trying again"
 						end
 						if code >= 500 and (try or 1) < 5 then
 							task.wait(2)
@@ -87102,7 +88197,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						if code < 200 or code >= 300 then
 							if (code == 401 or code == 403) and not dc.warned then
 								dc.warned = true
-								pcall(ui.Notify, "Discord Control", code == 401 and "Token bot sai." or "Bot không có quyền đọc/gửi ở kênh này\nhoặc chưa bật Message Content Intent.")
+								pcall(ui.Notify, "Discord Control", code == 401 and "Token bot sai." or _G.KcT("The bot cannot read or send in this channel\nor Message Content Intent is off.", "Bot không có quyền đọc/gửi ở kênh này\nhoặc chưa bật Message Content Intent."))
 							end
 							return nil, "HTTP " .. code
 						end
@@ -87208,13 +88303,13 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local function dcSetSwitch(name, value)
 						local key, control = dcFindControl(name)
 						if not control then
-							return "Không tìm thấy công tắc `" .. name .. "`"
+							return _G.KcT("Could not find the switch `", "Không tìm thấy công tắc `") .. name .. "`"
 						end
 						local ok, err = pcall(control.Set, value)
 						if not ok then
-							return "Lỗi khi đổi `" .. key .. "`: " .. tostring(err)
+							return _G.KcT("Error while changing `", "Lỗi khi đổi `") .. key .. "`: " .. tostring(err)
 						end
-						return (value and "✅ Đã BẬT " or "⛔ Đã TẮT ") .. "`" .. key .. "`"
+						return (value and _G.KcT("✅ Turned ON ", "✅ Đã BẬT ") or _G.KcT("⛔ Turned OFF ", "⛔ Đã TẮT ")) .. "`" .. key .. "`"
 					end
 
 					local function dcStatusText()
@@ -87222,57 +88317,57 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						pcall(function()
 							local stats = localPlayer.CoreStats
 							local honey = stats.Honey.Value
-							table.insert(lines, "🍯 Mật: " .. short(honey) .. " (kiếm được: " .. short(honey - (state.honeyatstart or honey)) .. ")")
-							table.insert(lines, "🌼 Phấn hoa: " .. short(stats.Pollen.Value) .. " / " .. short(stats.Capacity.Value))
+							table.insert(lines, _G.KcT("🍯 Honey: ", "🍯 Mật: ") .. short(honey) .. _G.KcT(" (earned: ", " (kiếm được: ") .. short(honey - (state.honeyatstart or honey)) .. ")")
+							table.insert(lines, _G.KcT("🌼 Pollen: ", "🌼 Phấn hoa: ") .. short(stats.Pollen.Value) .. " / " .. short(stats.Capacity.Value))
 						end)
 						local up = math.floor(os.clock() - (state.start or os.clock()))
-						table.insert(lines, string.format("⏱️ Đã chạy: %dh %02dm", math.floor(up / 3600), math.floor(up % 3600 / 60)))
-						table.insert(lines, "🚜 Autofarm: " .. (cfg.autofarm.enabled and "BẬT" or "TẮT") .. " | Field: " .. tostring(cfg.autofarm.field1))
-						table.insert(lines, "🧹 Anti Lag: " .. (cfg.antilag.main and "BẬT" or "TẮT") .. " | Super: " .. (cfg.antilag.super and "BẬT" or "TẮT"))
+						table.insert(lines, string.format("⏱️ Running: %dh %02dm", math.floor(up / 3600), math.floor(up % 3600 / 60)))
+						table.insert(lines, "🚜 Autofarm: " .. (cfg.autofarm.enabled and _G.KcT("ON", "BẬT") or _G.KcT("OFF", "TẮT")) .. " | Field: " .. tostring(cfg.autofarm.field1))
+						table.insert(lines, "🧹 Anti Lag: " .. (cfg.antilag.main and _G.KcT("ON", "BẬT") or _G.KcT("OFF", "TẮT")) .. " | Super: " .. (cfg.antilag.super and _G.KcT("ON", "BẬT") or _G.KcT("OFF", "TẮT")))
 						if state.kcPerfText then table.insert(lines, "⚙️ " .. state.kcPerfText()) end
-						table.insert(lines, "🔁 Hop: Vicious " .. (cfg.combat.vicioushop and "BẬT" or "TẮT") .. " | Sprout " .. (cfg.sprouts.hop and "BẬT" or "TẮT")
+						table.insert(lines, "🔁 Hop: Vicious " .. (cfg.combat.vicioushop and _G.KcT("ON", "BẬT") or _G.KcT("OFF", "TẮT")) .. " | Sprout " .. (cfg.sprouts.hop and _G.KcT("ON", "BẬT") or _G.KcT("OFF", "TẮT"))
 							.. " | Vic Scout " .. tostring(cfg.vicscout and cfg.vicscout.role or "Off") .. " | Sprout Scout " .. tostring(cfg.sproutscout and cfg.sproutscout.role or "Off"))
-						table.insert(lines, "📈 Tiến trình: " .. (cfg.toys.prog and "BẬT" or "TẮT") .. " | Bee: " .. tostring(state.bees or "?") .. " | Món tiếp: " .. tostring(state.legacyNextItem or "?"))
+						table.insert(lines, _G.KcT("📈 Progression: ", "📈 Tiến trình: ") .. (cfg.toys.prog and _G.KcT("ON", "BẬT") or _G.KcT("OFF", "TẮT")) .. " | Bee: " .. tostring(state.bees or "?") .. _G.KcT(" | Next item: ", " | Món tiếp: ") .. tostring(state.legacyNextItem or "?"))
 						if state.kitcetErrors and #state.kitcetErrors > 0 then
-							table.insert(lines, "⚠️ Lỗi đã ghi: " .. #state.kitcetErrors .. " (gõ `!errors` để xem)")
+							table.insert(lines, _G.KcT("⚠️ Errors logged: ", "⚠️ Lỗi đã ghi: ") .. #state.kitcetErrors .. _G.KcT(" (type `!errors` to see them)", " (gõ `!errors` để xem)"))
 						end
-						table.insert(lines, "👥 Người trong server: " .. #game:GetService("Players"):GetPlayers())
+						table.insert(lines, _G.KcT("👥 Players in server: ", "👥 Người trong server: ") .. #game:GetService("Players"):GetPlayers())
 						return table.concat(lines, "\n")
 					end
 
 					local DC_HELP = table.concat({
-						"**Lệnh Atlas Premium** (thêm `!acc <tên Roblox>` phía trước để chỉ ra lệnh cho 1 acc, nhiều acc thì cách nhau bằng dấu phẩy)",
-						"`!ping` – acc nào đang online thì trả lời",
-						"`!status` – mật, phấn hoa, field, thời gian chạy",
-						"`!farm on|off` – bật/tắt Autofarm",
-						"`!field <tên field>` – đổi field farm (vd `!field pine tree forest`)",
-						"`!antilag on|off` – bật/tắt Anti Lag",
-						"`!super on|off` – bật/tắt Super Giảm Lag",
-						"`!quests on|off` – bật/tắt nhiệm vụ Beesmas (Honey Bee, Bee Bear…)",
-						"`!prog on|off` – bật/tắt Tự động Tiến trình",
-						"`!rbc [on|off]` – xem round/thống kê RBC hoặc bật/tắt Auto RBC",
-						"`!sprout scout|main|off` – Sprout Scout: alt dò Sprout, main vào farm",
-						"`!baocao` – gửi báo cáo Hop ngay | `!vichop on|off` / `!sprouthop on|off` – Hop 1 acc",
-						"`!server` – xem server + link vào | `!join <JobId>` – vào đúng server đó",
-						"`!blender [list|add <món> <số>|clear|on|off]` – hàng chờ Blender",
-						"`!update` – cập nhật lên bản mới nhất ngay",
-						"`!amulet yes|no` – trả lời bảng amulet đang mở (yes = thay mới, no = giữ cũ)",
-						"`!errors` – xem 10 lỗi gần nhất của script",
-						"`!list [từ khoá]` – tìm tên công tắc/thanh trượt/dropdown (vd `!list vicious`)",
-						"`!value <tên> <giá trị>` – chỉnh thanh trượt/dropdown/công tắc; chọn nhiều thì cách bằng dấu phẩy, `none` để bỏ hết",
-						"`!press <tên nút>` – bấm nút trong menu | `!type <tên ô> <nội dung>` – gõ vào ô nhập",
-						"`!preset dem|thuong` – áp preset Treo đêm / Chơi bình thường",
-						"`!route blue|alt|reset` – đổi route Tiến trình (hoặc dán JSON sau `!route`)",
-						"`!inv` – số bee, Royal Jelly, Ticket, Treat, Stinger…",
-						"`!stop` / `!stop off` – dừng hết mọi thứ / chạy lại",
-						"`!stopall` – tắt Autofarm + Tiến trình",
-						"`!mode` – xem chế độ đã lưu | `!mode <tên>` – đổi sang chế độ đó | `!mode luu <tên>` – lưu cài đặt hiện tại | `!mode undo` – về như trước",
-						"`!scout on|off` (alt) / `!main on|off` (acc chính) – Vic Scout: alt dò Vicious, main nhảy vào đánh",
-						"`!reload` – tải lại script mới nhất từ GitHub",
-						"`!configs` / `!config <tên>` – xem / chuyển config",
-						"`!switch <tên công tắc> on|off` – bật/tắt bất kỳ công tắc nào trong menu (tên tiếng Anh, vd `!switch Auto Kill Vicious Bee on`)",
-						"`!set <mục.khoá> <giá trị>` / `!get <mục.khoá>` – sửa/xem config (vd `!set autofarm.fieldinterval 10`)",
-						"`!rejoin` – vào lại server | `!hop` – đổi server khác | `!leave` – thoát game",
+						"**Atlas Premium commands** (put `!acc <Roblox name>` first to command one account; separate several names with commas)",
+						"`!ping` – online accounts answer",
+						"`!status` – honey, pollen, field, run time",
+						"`!farm on|off` – Autofarm on/off",
+						"`!field <field name>` – change the farm field (example `!field pine tree forest`)",
+						"`!antilag on|off` – Anti Lag on/off",
+						"`!super on|off` – Super Anti Lag on/off",
+						"`!quests on|off` – Beesmas quests on/off (Honey Bee, Bee Bear…)",
+						"`!prog on|off` – Auto Progression on/off",
+						"`!rbc [on|off]` – RBC round and stats, or Auto RBC on/off",
+						"`!sprout scout|main|off` – Sprout Scout: alt looks for Sprouts, main farms them",
+						"`!baocao` – send the Hop report now | `!vichop on|off` / `!sprouthop on|off` – Hop with 1 account",
+						"`!server` – server info + join link | `!join <JobId>` – join that server",
+						"`!blender [list|add <item> <amount>|clear|on|off]` – Blender queue",
+						"`!update` – update to the newest version now",
+						"`!amulet yes|no` – answer the open amulet window (yes = replace, no = keep)",
+						"`!errors` – the last 10 script errors",
+						"`!list [word]` – find switches, sliders and dropdowns (example `!list vicious`)",
+						"`!value <name> <value>` – change a slider, dropdown or switch; separate several choices with commas, `none` to clear",
+						"`!press <button name>` – press a menu button | `!type <box name> <text>` – type into a text box",
+						"`!preset night|normal` – use the Night / Normal preset",
+						"`!route blue|alt|reset` – change the Progression route (or paste JSON after `!route`)",
+						"`!inv` – bees, Royal Jelly, Tickets, Treats, Stingers…",
+						"`!stop` / `!stop off` – stop everything / resume",
+						"`!stopall` – Autofarm + Progression off",
+						"`!mode` – list saved modes | `!mode <name>` – switch to it | `!mode save <name>` – save the current settings | `!mode undo` – go back",
+						"`!scout on|off` (alt) / `!main on|off` (main account) – Vic Scout: alt looks for Vicious, main joins to fight",
+						"`!reload` – load the script again",
+						"`!configs` / `!config <name>` – list / change config",
+						"`!switch <switch name> on|off` – any switch in the menu (example `!switch Auto Kill Vicious Bee on`)",
+						"`!set <section.key> <value>` / `!get <section.key>` – change/read the config (example `!set autofarm.fieldinterval 10`)",
+						"`!rejoin` – rejoin the server | `!hop` – another server | `!leave` – leave the game",
 					}, "\n")
 
 					local dcCommands = {}
@@ -87296,48 +88391,48 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 
 					dcCommands.farm = function(args)
 						local v = dcOnOff(args[1])
-						if v == nil then return dcSend("Dùng: `!farm on` hoặc `!farm off`") end
+						if v == nil then return dcSend(_G.KcT("Use: `!farm on` or `!farm off`", "Dùng: `!farm on` hoặc `!farm off`")) end
 						dcSend(dcSetSwitch("Autofarm", v))
 					end
 					dcCommands.antilag = function(args)
 						local v = dcOnOff(args[1])
-						if v == nil then return dcSend("Dùng: `!antilag on` hoặc `!antilag off`") end
+						if v == nil then return dcSend(_G.KcT("Use: `!antilag on` or `!antilag off`", "Dùng: `!antilag on` hoặc `!antilag off`")) end
 						dcSend(dcSetSwitch("Anti Lag", v))
 					end
 					dcCommands.super = function(args)
 						local v = dcOnOff(args[1])
-						if v == nil then return dcSend("Dùng: `!super on` hoặc `!super off`") end
+						if v == nil then return dcSend(_G.KcT("Use: `!super on` or `!super off`", "Dùng: `!super on` hoặc `!super off`")) end
 						dcSend(dcSetSwitch("Super Anti Lag", v))
 					end
 					dcCommands.quests = function(args)
 						local v = dcOnOff(args[1])
-						if v == nil then return dcSend("Dùng: `!quests on` hoặc `!quests off`") end
+						if v == nil then return dcSend(_G.KcT("Use: `!quests on` or `!quests off`", "Dùng: `!quests on` hoặc `!quests off`")) end
 						dcSend(dcSetSwitch("Beesmas Quests", v))
 					end
 					dcCommands.prog = function(args)
 						local v = dcOnOff(args[1])
-						if v == nil then return dcSend("Dùng: `!prog on` hoặc `!prog off`") end
+						if v == nil then return dcSend(_G.KcT("Use: `!prog on` or `!prog off`", "Dùng: `!prog on` hoặc `!prog off`")) end
 						dcSend(dcSetSwitch("Auto Progression", v))
 					end
 					dcCommands.errors = function()
 						local list = state.kitcetErrors or {}
-						if #list == 0 then return dcSend("✅ Chưa ghi nhận lỗi nào") end
+						if #list == 0 then return dcSend(_G.KcT("✅ No errors logged", "✅ Chưa ghi nhận lỗi nào")) end
 						local out = {}
 						for i = math.max(1, #list - 9), #list do
 							table.insert(out, string.sub(list[i], 1, 150))
 						end
-						dcSend("**10 lỗi gần nhất:**\n```\n" .. table.concat(out, "\n") .. "\n```")
+						dcSend(_G.KcT("**Last 10 errors:**\n```\n", "**10 lỗi gần nhất:**\n```\n") .. table.concat(out, "\n") .. "\n```")
 					end
 					dcCommands.switch = function(args)
 						local v = dcOnOff(args[#args])
-						if v == nil or #args < 2 then return dcSend("Dùng: `!switch <tên công tắc> on|off`") end
+						if v == nil or #args < 2 then return dcSend(_G.KcT("Use: `!switch <switch name> on|off`", "Dùng: `!switch <tên công tắc> on|off`")) end
 						local name = table.concat(args, " ", 1, #args - 1)
 						dcSend(dcSetSwitch(name, v))
 					end
 
 					dcCommands.field = function(args)
 						local wanted = string.lower(table.concat(args, " "))
-						if wanted == "" then return dcSend("Dùng: `!field <tên field>`") end
+						if wanted == "" then return dcSend(_G.KcT("Use: `!field <field name>`", "Dùng: `!field <tên field>`")) end
 						local found = nil
 						for _, zone in ipairs(workspace.FlowerZones:GetChildren()) do
 							local lower = string.lower(zone.Name)
@@ -87354,11 +88449,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								end
 							end
 						end
-						if not found then return dcSend("Không tìm thấy field `" .. wanted .. "`") end
-						if not state.kcSetField then return dcSend("Script đang khởi động, thử lại sau") end
+						if not found then return dcSend(_G.KcT("Could not find the field `", "Không tìm thấy field `") .. wanted .. "`") end
+						if not state.kcSetField then return dcSend(_G.KcT("The script is starting, try again later", "Script đang khởi động, thử lại sau")) end
 						local okField, why = state.kcSetField(found)
-						if not okField then return dcSend("Không đổi sang **" .. found .. "** được: " .. tostring(why)) end
-						dcSend("🌻 Đã đổi field sang **" .. found .. "**")
+						if not okField then return dcSend(_G.KcT("Could not change to **", "Không đổi sang **") .. found .. _G.KcT("**: ", "** được: ") .. tostring(why)) end
+						dcSend(_G.KcT("🌻 Field changed to **", "🌻 Đã đổi field sang **") .. found .. "**")
 					end
 
 					local function dcParseValue(text)
@@ -87371,28 +88466,28 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 
 					dcCommands.set = function(args)
 						local pathText = args[1]
-						if not pathText or #args < 2 then return dcSend("Dùng: `!set mục.khoá giá_trị` (vd `!set autofarm.fieldinterval 10`)") end
+						if not pathText or #args < 2 then return dcSend(_G.KcT("Use: `!set section.key value` (example `!set autofarm.fieldinterval 10`)", "Dùng: `!set mục.khoá giá_trị` (vd `!set autofarm.fieldinterval 10`)")) end
 						local section, key = string.match(pathText, "^([%w_]+)%.([%w_]+)$")
-						if not section or type(cfg[section]) ~= "table" then return dcSend("Không có mục `" .. tostring(section or pathText) .. "` trong config") end
+						if not section or type(cfg[section]) ~= "table" then return dcSend(_G.KcT("There is no setting `", "Không có mục `") .. tostring(section or pathText) .. _G.KcT("` in the config", "` trong config")) end
 						local value = dcParseValue(table.concat(args, " ", 2))
 						local old = cfg[section][key]
 						if old ~= nil and type(old) ~= type(value) then
-							return dcSend("`" .. pathText .. "` đang là kiểu " .. type(old) .. ", không đổi sang " .. type(value) .. " được")
+							return dcSend("`" .. pathText .. _G.KcT("` is a ", "` đang là kiểu ") .. type(old) .. _G.KcT(", it cannot become a ", ", không đổi sang ") .. type(value) .. _G.KcT(" value", " được"))
 						end
 						cfg[section][key] = value
 						saveConfig()
-						dcSend("✏️ `" .. pathText .. "`: " .. tostring(old) .. " → **" .. tostring(value) .. "**\n(một số cài đặt cần bật/tắt lại tính năng mới có hiệu lực)")
+						dcSend("✏️ `" .. pathText .. "`: " .. tostring(old) .. " → **" .. tostring(value) .. _G.KcT("**\n(some settings only apply after you turn the feature off and on)", "**\n(một số cài đặt cần bật/tắt lại tính năng mới có hiệu lực)"))
 					end
 
 					dcCommands.get = function(args)
 						local section, key = string.match(args[1] or "", "^([%w_]+)%.([%w_]+)$")
-						if not section or type(cfg[section]) ~= "table" then return dcSend("Dùng: `!get mục.khoá` (vd `!get autofarm.field1`)") end
+						if not section or type(cfg[section]) ~= "table" then return dcSend(_G.KcT("Use: `!get section.key` (example `!get autofarm.field1`)", "Dùng: `!get mục.khoá` (vd `!get autofarm.field1`)")) end
 						local value = cfg[section][key]
 						dcSend("`" .. args[1] .. "` = **" .. (type(value) == "table" and HttpService:JSONEncode(value) or tostring(value)) .. "**")
 					end
 
 					dcCommands.rejoin = function()
-						dcSend("🔄 Đang vào lại server…")
+						dcSend(_G.KcT("🔄 Rejoining the server…", "🔄 Đang vào lại server…"))
 						saveConfig()
 						pcall(_G.KitcetQueueSelf)
 						task.wait(1)
@@ -87400,7 +88495,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 
 					dcCommands.hop = function()
-						dcSend("🔀 Đang đổi server…")
+						dcSend(_G.KcT("🔀 Changing server…", "🔀 Đang đổi server…"))
 						saveConfig()
 						pcall(_G.KitcetQueueSelf)
 						task.wait(1)
@@ -87426,10 +88521,10 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 
 					dcCommands.leave = function()
-						dcSend("👋 Thoát game")
+						dcSend(_G.KcT("👋 Leaving the game", "👋 Thoát game"))
 						saveConfig()
 						task.wait(1)
-						localPlayer:Kick("Atlas Premium: thoát theo lệnh Discord")
+						localPlayer:Kick(_G.KcT("Atlas Premium: left by Discord command", "Atlas Premium: thoát theo lệnh Discord"))
 					end
 
 					-- ===== Lệnh mở rộng: điều khiển mọi thứ từ xa =====
@@ -87438,35 +88533,35 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local names = {}
 						for _, entry in pairs(_G.KitcetCtl or {}) do
 							if word == "" or string.find(string.lower(entry.title), word, 1, true) then
-								local kindName = ({ switch = "bật/tắt", slider = "số", button = "nút → !press", textbox = "ô nhập → !type" })[entry.kind] or (entry.multiple and "chọn nhiều" or "chọn")
+								local kindName = ({ switch = "on/off", slider = "number", button = "button → !press", textbox = "text box → !type" })[entry.kind] or (entry.multiple and _G.KcT("pick several", "chọn nhiều") or _G.KcT("pick one", "chọn"))
 								table.insert(names, entry.title .. " (" .. kindName .. ")")
 							end
 						end
 						table.sort(names)
-						if #names == 0 then return dcSend("Không có mục nào chứa `" .. word .. "`") end
+						if #names == 0 then return dcSend(_G.KcT("Nothing contains `", "Không có mục nào chứa `") .. word .. "`") end
 						local out, size = {}, 0
 						for _, n in ipairs(names) do
-							if size + #n > 1700 then table.insert(out, "… còn " .. (#names - #out) .. " mục, thêm từ khoá để lọc"); break end
+							if size + #n > 1700 then table.insert(out, _G.KcT("… and ", "… còn ") .. (#names - #out) .. _G.KcT(" more, add a word to filter", " mục, thêm từ khoá để lọc")); break end
 							table.insert(out, n); size += #n + 1
 						end
-						dcSend("**" .. #names .. " mục:**\n" .. table.concat(out, "\n"))
+						dcSend("**" .. #names .. _G.KcT(" entries:**\n", " mục:**\n") .. table.concat(out, "\n"))
 					end
 
 					dcCommands.value = function(args)
-						if #args < 2 then return dcSend("Dùng: `!value <tên> <giá trị>` (vd `!value Tween Speed 60`, `!value Target Build Blue`)") end
+						if #args < 2 then return dcSend(_G.KcT("Use: `!value <name> <value>` (example `!value Walk Speed 45`, `!value Target Build Blue`)", "Dùng: `!value <tên> <giá trị>` (vd `!value Tween Speed 60`, `!value Target Build Blue`)")) end
 						-- Tách "tên" và "giá trị": thử tên dài nhất trước để giá trị có thể có dấu cách
 						local key, api, entry, raw
 						for i = #args - 1, 1, -1 do
 							key, api, entry = dcFindControl(string.lower(table.concat(args, " ", 1, i)))
 							if api then raw = table.concat(args, " ", i + 1); break end
 						end
-						if not api then return dcSend("Không tìm thấy mục đó, gõ `!list <từ khoá>` để tìm") end
+						if not api then return dcSend(_G.KcT("Could not find that, type `!list <word>` to search", "Không tìm thấy mục đó, gõ `!list <từ khoá>` để tìm")) end
 						entry = entry or (_G.KitcetCtl or {})[string.lower(key)] or { kind = "switch" }
 						if entry.kind == "textbox" then
 							return dcCommands.type(args)
 						elseif entry.kind == "slider" then
 							local n = tonumber(raw)
-							if not n then return dcSend("`" .. key .. "` cần một con số") end
+							if not n then return dcSend("`" .. key .. _G.KcT("` needs a number", "` cần một con số")) end
 							api.Set(n)
 							return dcSend("🎚️ `" .. key .. "` = **" .. tostring(math.clamp(n, entry.min or n, entry.max or n)) .. "**")
 						elseif entry.kind == "dropdown" then
@@ -87501,8 +88596,8 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								else
 									pcall(api.Set, chosen)
 								end
-								local msg = "📋 `" .. key .. "` = **" .. (#names > 0 and table.concat(names, ", ") or "(trống)") .. "**"
-								if #missing > 0 then msg ..= "\n⚠️ Không có mục: " .. table.concat(missing, ", ") end
+								local msg = "📋 `" .. key .. "` = **" .. (#names > 0 and table.concat(names, ", ") or "(empty)") .. "**"
+								if #missing > 0 then msg ..= _G.KcT("\n⚠️ Not found: ", "\n⚠️ Không có mục: ") .. table.concat(missing, ", ") end
 								return dcSend(msg)
 							end
 							local wanted = string.lower(raw)
@@ -87519,7 +88614,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							return dcSend("📋 `" .. key .. "` = **" .. tostring(picked) .. "**")
 						else
 							local v = dcOnOff(raw)
-							if v == nil then return dcSend("`" .. key .. "` là công tắc, dùng on/off") end
+							if v == nil then return dcSend("`" .. key .. _G.KcT("` is a switch, use on/off", "` là công tắc, dùng on/off")) end
 							return dcSend(dcSetSwitch(key, v))
 						end
 					end
@@ -87543,17 +88638,17 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local value = raw
 						if entry.number then
 							value = tonumber(raw)
-							if not value then return "`" .. entry.title .. "` cần một con số" end
+							if not value then return "`" .. entry.title .. _G.KcT("` needs a number", "` cần một con số") end
 						end
 						pcall(function() entry.box.Text = tostring(value) end)
 						local ok, err = pcall(entry.cb, value)
-						if not ok then return "Lỗi ở `" .. entry.title .. "`: " .. tostring(err) end
-						return "⌨️ Đã nhập vào `" .. entry.title .. "`: " .. string.sub(tostring(value), 1, 80)
+						if not ok then return _G.KcT("Error in `", "Lỗi ở `") .. entry.title .. "`: " .. tostring(err) end
+						return _G.KcT("⌨️ Typed into `", "⌨️ Đã nhập vào `") .. entry.title .. "`: " .. string.sub(tostring(value), 1, 80)
 					end
 
 					dcCommands.press = function(args)
 						local name = table.concat(args, " ")
-						if name == "" then return dcSend("Dùng: `!press <tên nút>` (gõ `!list <từ khoá>` để tìm nút)") end
+						if name == "" then return dcSend(_G.KcT("Use: `!press <button name>` (type `!list <word>` to find a button)", "Dùng: `!press <tên nút>` (gõ `!list <từ khoá>` để tìm nút)")) end
 						local entry = dcFindKind(name, "button")
 						if not entry then
 							-- không có tên đúng: lấy nút duy nhất chứa từ khoá
@@ -87565,39 +88660,39 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							elseif #hits > 1 then
 								local t = {}
 								for i = 1, math.min(#hits, 15) do t[i] = hits[i].title end
-								return dcSend("Có " .. #hits .. " nút khớp, ghi rõ hơn:\n" .. table.concat(t, "\n"))
-							else return dcSend("Không tìm thấy nút `" .. name .. "`") end
+								return dcSend(_G.KcT("There are ", "Có ") .. #hits .. _G.KcT(" buttons match, be more exact:\n", " nút khớp, ghi rõ hơn:\n") .. table.concat(t, "\n"))
+							else return dcSend(_G.KcT("Could not find the button `", "Không tìm thấy nút `") .. name .. "`") end
 						end
 						task.spawn(function()
 							local ok, err = pcall(entry.cb)
-							if not ok then dcSend("Lỗi khi bấm `" .. entry.title .. "`: " .. tostring(err)) end
+							if not ok then dcSend(_G.KcT("Error while pressing `", "Lỗi khi bấm `") .. entry.title .. "`: " .. tostring(err)) end
 						end)
-						dcSend("🔘 Đã bấm `" .. entry.title .. "`")
+						dcSend(_G.KcT("🔘 Pressed `", "🔘 Đã bấm `") .. entry.title .. "`")
 					end
 
 					dcCommands.type = function(args)
-						if #args < 2 then return dcSend("Dùng: `!type <tên ô> <nội dung>` (gõ `!list <từ khoá>` để tìm ô)") end
+						if #args < 2 then return dcSend(_G.KcT("Use: `!type <box name> <text>` (type `!list <word>` to find a box)", "Dùng: `!type <tên ô> <nội dung>` (gõ `!list <từ khoá>` để tìm ô)")) end
 						for i = #args - 1, 1, -1 do
 							local entry = dcFindKind(table.concat(args, " ", 1, i), "textbox")
 							if entry then return dcSend(dcTypeInto(entry, table.concat(args, " ", i + 1))) end
 						end
-						dcSend("Không tìm thấy ô nhập đó, gõ `!list <từ khoá>` để tìm")
+						dcSend(_G.KcT("Could not find that text box, type `!list <word>` to search", "Không tìm thấy ô nhập đó, gõ `!list <từ khoá>` để tìm"))
 					end
 
 					dcCommands.blender = function(args)
 						local api = state.kcBlenderApi
-						if not api then return dcSend("Chưa có Hàng chờ Blender") end
+						if not api then return dcSend(_G.KcT("There is no Blender queue yet", "Chưa có Hàng chờ Blender")) end
 						local sub = string.lower(args[1] or "list")
 						if sub == "add" then
 							local count = tonumber(args[#args])
 							local last = count and #args - 1 or #args
 							local name = table.concat(args, " ", 2, last)
 							local key = api.find(name)
-							if not key then return dcSend("Không có món `" .. name .. "` (vd `!blender add red extract 5`)") end
+							if not key then return dcSend(_G.KcT("There is no item `", "Không có món `") .. name .. "` (vd `!blender add red extract 5`)") end
 							api.add(key, count or 1)
-							dcSend("➕ Đã thêm " .. key .. " x" .. (count or 1) .. "\n" .. api.text())
+							dcSend(_G.KcT("➕ Added ", "➕ Đã thêm ") .. key .. " x" .. (count or 1) .. "\n" .. api.text())
 						elseif sub == "clear" then
-							api.clear(); dcSend("🗑️ Đã xoá hết hàng chờ")
+							api.clear(); dcSend(_G.KcT("🗑️ Queue cleared", "🗑️ Đã xoá hết hàng chờ"))
 						elseif sub == "on" or sub == "off" then
 							api.setEnabled(sub == "on"); dcSend("🧪 Auto Blender Queue: " .. string.upper(sub))
 						else
@@ -87606,58 +88701,58 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 
 					dcCommands.amulet = function(args)
-						if not state.kcAmuletPress then return dcSend("Chưa sẵn sàng") end
+						if not state.kcAmuletPress then return dcSend(_G.KcT("Not ready yet", "Chưa sẵn sàng")) end
 						local a = string.lower(args[1] or "")
-						if a ~= "yes" and a ~= "no" then return dcSend("Dùng: `!amulet yes` (thay mới) hoặc `!amulet no` (giữ cũ)") end
+						if a ~= "yes" and a ~= "no" then return dcSend(_G.KcT("Use: `!amulet yes` (replace) or `!amulet no` (keep)", "Dùng: `!amulet yes` (thay mới) hoặc `!amulet no` (giữ cũ)")) end
 						dcSend(state.kcAmuletPress(a == "yes"))
 					end
 					dcCommands.update = function()
-						if not state.kcForceUpdate then return dcSend("Chưa sẵn sàng") end
+						if not state.kcForceUpdate then return dcSend(_G.KcT("Not ready yet", "Chưa sẵn sàng")) end
 						if state.kcForceUpdate() then
-							dcSend("🔄 Sẽ cập nhật lên bản mới nhất (đợi lúc rảnh rồi vào lại đúng server)")
+							dcSend(_G.KcT("🔄 Updating to the newest version (waits until it is free, then rejoins this server)", "🔄 Sẽ cập nhật lên bản mới nhất (đợi lúc rảnh rồi vào lại đúng server)"))
 						else
-							dcSend("Không lấy được bản mới từ GitHub, thử lại sau")
+							dcSend(_G.KcT("Could not get the new version from GitHub, try again later", "Không lấy được bản mới từ GitHub, thử lại sau"))
 						end
 					end
 
 					dcCommands.server = function()
 						local players = #game:GetService("Players"):GetPlayers()
 						local link = "https://www.roblox.com/games/start?placeId=" .. game.PlaceId .. "&gameInstanceId=" .. game.JobId
-						dcSend("🖥️ Server: `" .. game.JobId .. "` · " .. players .. " người\nVào cùng server: " .. link .. "\nAcc khác vào theo: `!acc <tên> join " .. game.JobId .. "`")
+						dcSend("🖥️ Server: `" .. game.JobId .. "` · " .. players .. _G.KcT(" players\nJoin this server: ", " người\nVào cùng server: ") .. link .. _G.KcT("\nOther accounts: `!acc <name> join ", "\nAcc khác vào theo: `!acc <tên> join ") .. game.JobId .. "`")
 					end
 					dcCommands.join = function(args)
 						local jobId = args[1] and string.match(args[1], "[%w%-]+")
-						if not jobId or #jobId < 30 then return dcSend("Dùng: `!join <JobId>` (lấy JobId bằng `!server`)") end
-						if jobId == game.JobId then return dcSend("Đang ở server đó rồi") end
-						dcSend("🚀 Đang vào server `" .. jobId .. "`…")
+						if not jobId or #jobId < 30 then return dcSend(_G.KcT("Use: `!join <JobId>` (get the JobId with `!server`)", "Dùng: `!join <JobId>` (lấy JobId bằng `!server`)")) end
+						if jobId == game.JobId then return dcSend(_G.KcT("Already in that server", "Đang ở server đó rồi")) end
+						dcSend(_G.KcT("🚀 Joining server `", "🚀 Đang vào server `") .. jobId .. "`…")
 						saveConfig(true)
 						pcall(_G.KitcetQueueSelf)
 						task.wait(1)
 						local ok, err = pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, jobId, localPlayer) end)
-						if not ok then dcSend("Không vào được: " .. tostring(err)) end
+						if not ok then dcSend(_G.KcT("Could not join: ", "Không vào được: ") .. tostring(err)) end
 					end
 
 					-- báo cáo Hop (không dùng tên "hop": "!hop" là lệnh đổi server có sẵn)
 					dcCommands.baocao = function()
-						if not state.kcHopReportSend then return dcSend("Chưa có báo cáo Hop") end
-						if not state.kcHopReportSend() then dcSend("Chưa gửi được báo cáo Hop") end
+						if not state.kcHopReportSend then return dcSend(_G.KcT("No Hop report yet", "Chưa có báo cáo Hop")) end
+						if not state.kcHopReportSend() then dcSend(_G.KcT("Could not send the Hop report", "Chưa gửi được báo cáo Hop")) end
 					end
 					dcCommands.hopreport = dcCommands.baocao
 					dcCommands.vichop = function(args)
 						local v = dcOnOff(args[1])
-						if v == nil then return dcSend("Dùng: `!vichop on` hoặc `!vichop off`") end
+						if v == nil then return dcSend(_G.KcT("Use: `!vichop on` or `!vichop off`", "Dùng: `!vichop on` hoặc `!vichop off`")) end
 						dcSend(dcSetSwitch("Vicious Server Hop", v))
 					end
 					dcCommands.sprouthop = function(args)
 						local v = dcOnOff(args[1])
-						if v == nil then return dcSend("Dùng: `!sprouthop on` hoặc `!sprouthop off`") end
+						if v == nil then return dcSend(_G.KcT("Use: `!sprouthop on` or `!sprouthop off`", "Dùng: `!sprouthop on` hoặc `!sprouthop off`")) end
 						dcSend(dcSetSwitch("Sprout Server Hop", v))
 					end
 
 					dcCommands.sprout = function(args)
 						local which = string.lower(args[1] or "")
 						local role = (which == "scout" and "Scout") or (which == "main" and "Main") or ((which == "off" or which == "tat" or which == "tắt") and "Off") or nil
-						if not role or not state.kitcetSproutSetRole then return dcSend("Dùng: `!sprout scout` | `!sprout main` | `!sprout off`") end
+						if not role or not state.kitcetSproutSetRole then return dcSend(_G.KcT("Use: `!sprout scout` | `!sprout main` | `!sprout off`", "Dùng: `!sprout scout` | `!sprout main` | `!sprout off`")) end
 						state.kitcetSproutSetRole(role)
 						dcSend("🌱 Sprout Scout: **" .. role .. "**")
 					end
@@ -87665,7 +88760,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					dcCommands.rbc = function(args)
 						local v = dcOnOff(args[1])
 						if v ~= nil then return dcSend(dcSetSwitch("Auto RBC", v)) end
-						dcSend("\n" .. (state.kcRbcText and state.kcRbcText() or "Chưa có thống kê RBC"))
+						dcSend("\n" .. (state.kcRbcText and state.kcRbcText() or _G.KcT("No RBC stats yet", "Chưa có thống kê RBC")))
 					end
 
 					dcCommands.preset = function(args)
@@ -87673,8 +88768,8 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local presets = state.kitcetPresets or {}
 						if which == "dem" or which == "đêm" or which == "night" then presets.dem()
 						elseif which == "thuong" or which == "thường" or which == "normal" then presets.thuong()
-						else return dcSend("Dùng: `!preset dem` hoặc `!preset thuong`") end
-						dcSend("✅ Đã áp preset `" .. which .. "`")
+						else return dcSend(_G.KcT("Use: `!preset night` or `!preset normal`", "Dùng: `!preset dem` hoặc `!preset thuong`")) end
+						dcSend(_G.KcT("✅ Preset used: `", "✅ Đã áp preset `") .. which .. "`")
 					end
 
 					dcCommands.route = function(args)
@@ -87688,14 +88783,14 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							cfg.toys.route = false
 							remoteData.time = nil
 							saveConfig()
-							return dcSend("↩️ Đã về route mặc định")
+							return dcSend(_G.KcT("↩️ Back to the default route", "↩️ Đã về route mặc định"))
 						elseif string.sub(which, 1, 1) == "[" then
 							text = table.concat(args, " ")
 						else
-							return dcSend("Dùng: `!route blue` | `!route alt` | `!route reset` | `!route [json...]`")
+							return dcSend(_G.KcT("Use: `!route blue` | `!route alt` | `!route reset` | `!route [json...]`", "Dùng: `!route blue` | `!route alt` | `!route reset` | `!route [json...]`"))
 						end
 						local ok, route = pcall(HttpService.JSONDecode, HttpService, text)
-						if not ok or type(route) ~= "table" then return dcSend("Route JSON không hợp lệ") end
+						if not ok or type(route) ~= "table" then return dcSend(_G.KcT("The route JSON is not valid", "Route JSON không hợp lệ")) end
 						cfg.toys.route = route
 						remoteData.time = nil
 						if cfg.progression and cfg.progression.targetbuild ~= "Custom" then -- build khác Custom thì lộ trình này bị bỏ qua
@@ -87704,7 +88799,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							cfg.progression.targetbuild = "Custom"
 						end
 						saveConfig()
-						dcSend("🗺️ Đã nạp route `" .. which:sub(1, 20) .. "`. Bật bằng `!prog on`")
+						dcSend(_G.KcT("🗺️ Route loaded: `", "🗺️ Đã nạp route `") .. which:sub(1, 20) .. _G.KcT("`. Start it with `!prog on`", "`. Bật bằng `!prog on`"))
 					end
 
 					dcCommands.inv = function()
@@ -87719,28 +88814,28 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 
 					dcCommands.scout = function(args)
 						local v = dcOnOff(args[1])
-						if v == nil then return dcSend("Dùng: `!acc <alt> !scout on|off`") end
+						if v == nil then return dcSend(_G.KcT("Use: `!acc <alt> !scout on|off`", "Dùng: `!acc <alt> !scout on|off`")) end
 						if state.kitcetScoutSetRole then state.kitcetScoutSetRole(v and "Scout" or "Off") end
-						dcSend(v and "🔎 Đã bật Scout: nhảy server dò Vicious" or "⛔ Đã tắt Scout")
+						dcSend(v and _G.KcT("🔎 Scout is on: hopping servers for Vicious", "🔎 Đã bật Scout: nhảy server dò Vicious") or _G.KcT("⛔ Scout is off", "⛔ Đã tắt Scout"))
 					end
 					dcCommands.main = function(args)
 						local v = dcOnOff(args[1])
-						if v == nil then return dcSend("Dùng: `!acc <main> !main on|off`") end
+						if v == nil then return dcSend(_G.KcT("Use: `!acc <main> !main on|off`", "Dùng: `!acc <main> !main on|off`")) end
 						if state.kitcetScoutSetRole then state.kitcetScoutSetRole(v and "Main" or "Off") end
-						dcSend(v and "⚔️ Đã bật Main: chờ Scout báo Vicious" or "⛔ Đã tắt Main")
+						dcSend(v and _G.KcT("⚔️ Main is on: waiting for the Scout to find Vicious", "⚔️ Đã bật Main: chờ Scout báo Vicious") or _G.KcT("⛔ Main is off", "⛔ Đã tắt Main"))
 					end
 					dcCommands.stopall = function()
 						pcall(dcSetSwitch, "Autofarm", false)
 						pcall(dcSetSwitch, "Auto Progression", false)
-						dcSend("⏹️ Đã tắt Autofarm và Tự động Tiến trình")
+						dcSend(_G.KcT("⏹️ Autofarm and Auto Progression are off", "⏹️ Đã tắt Autofarm và Tự động Tiến trình"))
 					end
 
 					dcCommands.reload = function()
-						dcSend("♻️ Đang tải lại script từ GitHub…")
+						dcSend(_G.KcT("♻️ Loading the script again…", "♻️ Đang tải lại script từ GitHub…"))
 						saveConfig()
 						task.wait(1)
 						_G.AtlasByBlubRequestedConfig = tostring(state.config) .. ".json"
-						if not _G.KitcetRunAgain() then dcSend("Không tải được script từ GitHub, bản đang chạy vẫn giữ nguyên") end
+						if not _G.KitcetRunAgain() then dcSend(_G.KcT("Could not load the script, the running one is kept", "Không tải được script từ GitHub, bản đang chạy vẫn giữ nguyên")) end
 					end
 
 					dcCommands.configs = function()
@@ -87750,35 +88845,35 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							if n and n ~= "default" then table.insert(names, n) end
 						end
 						table.sort(names)
-						dcSend("📁 Config: " .. (#names > 0 and table.concat(names, ", ") or "(trống)") .. "\nĐang dùng: **" .. tostring(state.config) .. "**")
+						dcSend("📁 Config: " .. (#names > 0 and table.concat(names, ", ") or "(empty)") .. _G.KcT("\nIn use: **", "\nĐang dùng: **") .. tostring(state.config) .. "**")
 					end
 
 					dcCommands.config = function(args)
 						local n = table.concat(args, " ")
-						if n == "" then return dcSend("Dùng: `!config <tên>` (gõ `!configs` để xem danh sách)") end
-						if not isfile("atlas/" .. n .. ".json") then return dcSend("Không có config `" .. n .. "`") end
-						dcSend("📂 Đang chuyển sang config **" .. n .. "**…")
+						if n == "" then return dcSend(_G.KcT("Use: `!config <name>` (type `!configs` for the list)", "Dùng: `!config <tên>` (gõ `!configs` để xem danh sách)")) end
+						if not isfile("atlas/" .. n .. ".json") then return dcSend(_G.KcT("There is no config `", "Không có config `") .. n .. "`") end
+						dcSend(_G.KcT("📂 Changing to config **", "📂 Đang chuyển sang config **") .. n .. "**…")
 						saveConfig()
 						task.wait(1)
 						_G.AtlasByBlubRequestedConfig = n .. ".json"
-						if not _G.KitcetRunAgain() then dcSend("Không tải được script từ GitHub, bản đang chạy vẫn giữ nguyên") end
+						if not _G.KitcetRunAgain() then dcSend(_G.KcT("Could not load the script, the running one is kept", "Không tải được script từ GitHub, bản đang chạy vẫn giữ nguyên")) end
 					end
 
 					dcCommands.stop = function(args)
 						local v = args[1] == nil or dcOnOff(args[1])
-						if v == nil then return dcSend("Dùng: `!stop` để dừng hết, `!stop off` để chạy lại") end
+						if v == nil then return dcSend(_G.KcT("Use: `!stop` to stop everything, `!stop off` to resume", "Dùng: `!stop` để dừng hết, `!stop off` để chạy lại")) end
 						dcSetSwitch("Stop Everything", v)
-						if (state.stop == true) ~= v then return dcSend("Chưa đổi được, có chức năng khác đang chạy riêng") end
-						dcSend(v and "⏹️ Đã dừng mọi thứ. Gõ `!stop off` để chạy lại" or "▶️ Đã cho chạy lại")
+						if (state.stop == true) ~= v then return dcSend(_G.KcT("Could not change it, another feature is running on its own", "Chưa đổi được, có chức năng khác đang chạy riêng")) end
+						dcSend(v and _G.KcT("⏹️ Everything is stopped. Type `!stop off` to resume", "⏹️ Đã dừng mọi thứ. Gõ `!stop off` để chạy lại") or _G.KcT("▶️ Running again", "▶️ Đã cho chạy lại"))
 					end
 					dcCommands.mode = function(args)
 						local modes = state.kcModes
-						if not modes then return dcSend("Script đang khởi động, thử lại sau") end
+						if not modes then return dcSend(_G.KcT("The script is starting, try again later", "Script đang khởi động, thử lại sau")) end
 						local first = string.lower(args[1] or "")
 						if first == "" then
 							local out = {}
-							for _, m in ipairs(modes.list()) do table.insert(out, "• **" .. m.n .. "** (" .. tostring(m.on or 0) .. " chức năng bật)") end
-							return dcSend(#out > 0 and "Các chế độ đã lưu:\n" .. table.concat(out, "\n") .. "\nDùng: `!mode <tên>`" or "Chưa lưu chế độ nào. Lưu bằng `!mode luu <tên>` hoặc trong tab Home")
+							for _, m in ipairs(modes.list()) do table.insert(out, "• **" .. m.n .. "** (" .. tostring(m.on or 0) .. _G.KcT(" features on)", " chức năng bật)")) end
+							return dcSend(#out > 0 and _G.KcT("Saved modes:\n", "Các chế độ đã lưu:\n") .. table.concat(out, "\n") .. _G.KcT("\nUse: `!mode <name>`", "\nDùng: `!mode <tên>`") or _G.KcT("No modes saved yet. Save one with `!mode save <name>` or in the Home tab", "Chưa lưu chế độ nào. Lưu bằng `!mode luu <tên>` hoặc trong tab Home"))
 						end
 						local ok, msg
 						if (first == "luu" or first == "lưu" or first == "save") and args[2] then ok, msg = modes.save(table.concat(args, " ", 2))
@@ -87810,11 +88905,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local name = string.gsub(string.lower(table.remove(words, 1)), "^!+", "") -- "!acc tên !scout on" cũng nhận
 						local fn = dcCommands[name]
 						if not fn then
-							return dcSend("Không có lệnh `!" .. name .. "`, gõ `!help`")
+							return dcSend(_G.KcT("There is no command `!", "Không có lệnh `!") .. name .. _G.KcT("`, type `!help`", "`, gõ `!help`"))
 						end
 						local ok, err = pcall(fn, words)
 						if not ok then
-							dcSend("⚠️ Lỗi khi chạy `!" .. name .. "`: " .. tostring(err))
+							dcSend(_G.KcT("⚠️ Error while running `!", "⚠️ Lỗi khi chạy `!") .. name .. "`: " .. tostring(err))
 						end
 					end
 
@@ -87830,7 +88925,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						if not connections:Get("kitcet_dc_error") then
 							connections:Add("kitcet_dc_error", game:GetService("GuiService").ErrorMessageChanged:Connect(function(message)
 								if message and message ~= "" and cfg.discordctl.enabled then
-									dcSend("⚠️ Mất kết nối / bị kick: " .. tostring(message))
+									dcSend(_G.KcT("⚠️ Disconnected / kicked: ", "⚠️ Mất kết nối / bị kick: ") .. tostring(message))
 								end
 							end))
 						end
@@ -87838,21 +88933,21 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							local reportMins = tonumber(cfg.discordctl.report) or 0
 							if reportMins > 0 and dc.lastId and os.clock() - dc.lastReport >= reportMins * 60 then
 								dc.lastReport = os.clock()
-								pcall(function() dcSend("📊 Báo cáo định kỳ\n" .. dcStatusText()) end)
+								pcall(function() dcSend(_G.KcT("📊 Regular report\n", "📊 Báo cáo định kỳ\n") .. dcStatusText()) end)
 							end
 							local channel = tostring(cfg.discordctl.channel or "")
 							local owner = tostring(cfg.discordctl.owner or "")
 							if channel == "" or owner == "" or not dcToken() then
-								dcStatus("thiếu token / Channel ID / ID của bạn")
+								dcStatus(_G.KcT("token / Channel ID / your ID is missing", "thiếu token / Channel ID / ID của bạn"))
 							elseif not dc.lastId then
 								-- Lần đầu: bỏ qua tin nhắn cũ, chỉ nghe lệnh mới từ bây giờ
 								local data, err = dcRequest("GET", "/channels/" .. channel .. "/messages?limit=1")
 								if type(data) == "table" then
 									dc.lastId = data[1] and data[1].id or "0"
-									dcStatus("đã kết nối, đang nghe lệnh")
-									dcSend("🟢 Online. Gõ `!help` để xem lệnh.")
+									dcStatus(_G.KcT("connected, listening for commands", "đã kết nối, đang nghe lệnh"))
+									dcSend(_G.KcT("🟢 Online. Type `!help` for commands.", "🟢 Online. Gõ `!help` để xem lệnh."))
 								else
-									dcStatus("lỗi: " .. tostring(err))
+									dcStatus(_G.KcT("error: ", "lỗi: ") .. tostring(err))
 								end
 							else
 								local data, err = dcRequest("GET", "/channels/" .. channel .. "/messages?limit=20&after=" .. dc.lastId)
@@ -87876,39 +88971,39 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 											task.spawn(dcHandle, msg.content)
 										end
 									end
-									dcStatus("đang nghe lệnh")
+									dcStatus(_G.KcT("listening for commands", "đang nghe lệnh"))
 								elseif err then
-									dcStatus("lỗi: " .. tostring(err))
+									dcStatus(_G.KcT("error: ", "lỗi: ") .. tostring(err))
 								end
 							end
 							task.wait(math.clamp(tonumber(cfg.discordctl.interval) or 5, 2, 60))
 						end
 						if dc.gen == myGen then
 							dc.running = false
-							dcStatus("đã tắt")
+							dcStatus(_G.KcT("turned off", "đã tắt"))
 						end
 					end
 
 					-- ===== Menu (tab Webhook) =====
 					local dcFolder = controls.webhook.AddFolder("Discord Control", true)
-					controls["Discord Control"] = dcFolder.AddSwitch("Điều khiển qua Discord", function(n)
+					controls["Discord Control"] = dcFolder.AddSwitch("Control from Discord", function(n)
 						if n then
 							task.spawn(dcLoop)
 						else
 							dc.gen += 1
 							dc.running = false
-							dcStatus("đã tắt")
+							dcStatus(_G.KcT("turned off", "đã tắt"))
 						end
-					end, "discordctl", "enabled", { Tooltip = "Gõ lệnh trong kênh Discord để điều khiển script khi không ngồi máy.\nGõ !help trong kênh để xem lệnh." })
+					end, "discordctl", "enabled", { Tooltip = "Type commands in a Discord channel to control the script while you are away.\nType !help in the channel for the list." })
 
-					dcFolder.AddTextBox("Dán Bot Token vào đây (lưu riêng)", function(text)
+					dcFolder.AddTextBox("Paste the Bot Token here (stored separately)", function(text)
 						if text and text ~= "" then
 							if dcSaveToken(text) then
 								dc.warned = false
 								dc.lastId = nil
-								ui.Notify("Discord Control", "Đã lưu token vào " .. DC_FILE)
+								ui.Notify("Discord Control", _G.KcT("Token saved to ", "Đã lưu token vào ") .. DC_FILE)
 							else
-								ui.Notify("Discord Control", "Không lưu được token (executor không có writefile?)")
+								ui.Notify("Discord Control", "Could not save the token (no writefile in this executor?)")
 							end
 						end
 					end, nil, true, { Clear = true })
@@ -87922,7 +89017,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 					end, cfg.discordctl.channel ~= "" and cfg.discordctl.channel or nil, true)
 
-					dcFolder.AddTextBox("ID Discord của bạn", function(text)
+					dcFolder.AddTextBox("Your Discord ID", function(text)
 						text = string.match(tostring(text or ""), "%d+") or ""
 						if text ~= cfg.discordctl.owner then
 							cfg.discordctl.owner = text
@@ -87930,28 +89025,28 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 					end, cfg.discordctl.owner ~= "" and cfg.discordctl.owner or nil, true)
 
-					local dcInterval = dcFolder.AddSlider("Kiểm tra lệnh mỗi (giây)", nil, 2, 30, "discordctl", "interval", { Left = true })
+					local dcInterval = dcFolder.AddSlider("Check for commands every (seconds)", nil, 2, 30, "discordctl", "interval", { Left = true })
 					pcall(dcInterval.Set, tonumber(cfg.discordctl.interval) or 5)
-					local dcReport = dcFolder.AddSlider("Báo cáo định kỳ (phút, 0 = tắt)", nil, 0, 180, "discordctl", "report", { Left = true })
+					local dcReport = dcFolder.AddSlider("Regular report (minutes, 0 = off)", nil, 0, 180, "discordctl", "report", { Left = true })
 					pcall(dcReport.Set, tonumber(cfg.discordctl.report) or 30)
 
-					dcFolder.AddButton("Gửi thử", function()
+					dcFolder.AddButton("Send a test", function()
 						task.spawn(function()
 							local channel = tostring(cfg.discordctl.channel or "")
 							if channel == "" or not dcToken() then
-								ui.Notify("Discord Control", "Cần nhập token và Channel ID trước")
+								ui.Notify("Discord Control", "Enter the token and the Channel ID first")
 								return
 							end
 							dc.warned = false
-							local data, err = dcRequest("POST", "/channels/" .. channel .. "/messages", { content = "**[" .. localPlayer.Name .. "]** ✅ Atlas Premium kết nối OK", allowed_mentions = { parse = {} } })
-							ui.Notify("Discord Control", data and "Gửi thành công, xem kênh Discord" or ("Lỗi: " .. tostring(err)))
+							local data, err = dcRequest("POST", "/channels/" .. channel .. "/messages", { content = "**[" .. localPlayer.Name .. _G.KcT("]** ✅ Atlas Premium is connected", "]** ✅ Atlas Premium kết nối OK"), allowed_mentions = { parse = {} } })
+							ui.Notify("Discord Control", data and _G.KcT("Sent, check the Discord channel", "Gửi thành công, xem kênh Discord") or (_G.KcT("Error: ", "Lỗi: ") .. tostring(err)))
 						end)
 					end, 110)
 
-					dc.statusLabel = dcFolder.AddLabel("Discord: chưa bật")
-					dcFolder.AddLabel("Token lưu trong file " .. DC_FILE .. ", không nằm trong config.")
+					dc.statusLabel = dcFolder.AddLabel("Discord: not on")
+					dcFolder.AddLabel(_G.KcT("The token is stored in ", "Token lưu trong file ") .. DC_FILE .. _G.KcT(", not in the config.", ", không nằm trong config."))
 				end
-				end local kcOk, kcErr = pcall(kitcetDiscordInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetDiscordInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+				end local kcOk, kcErr = pcall(kitcetDiscordInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetDiscordInit: ", "[KIT_CET] lỗi khởi tạo kitcetDiscordInit: ") .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 				-- KIT_CET: Điều khiển Beequip / Wax từ xa qua trang web (kênh ntfy.sh, mã bí mật riêng của từng acc)
 				do local function kitcetRemoteInit()
 					local PANEL_URL = "https://baokhangle007.github.io/KCET/bq.html"
@@ -87996,11 +89091,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							local ok, res = pcall(req, { Url = topic("s", host), Method = "POST", Body = body, Headers = { ["Content-Type"] = "text/plain" } })
 							local code = ok and type(res) == "table" and tonumber(res.StatusCode) or 0
 							if code >= 200 and code < 300 then return true end
-							rc.err = "máy chủ " .. host .. " báo lỗi " .. (code > 0 and code or "kết nối")
+							rc.err = _G.KcT("server ", "máy chủ ") .. host .. _G.KcT(" returned an error ", " báo lỗi ") .. (code > 0 and code or _G.KcT("connection", "kết nối"))
 						end
 						if os.clock() - (rc.limitAt or -9999) > 600 then
 							rc.limitAt = os.clock()
-							logger.warn("Điều khiển web: chưa gửi được dữ liệu lên trang (" .. tostring(rc.err) .. ")")
+							logger.warn(_G.KcT("Web control: could not send data to the page (", "Điều khiển web: chưa gửi được dữ liệu lên trang (") .. tostring(rc.err) .. ")")
 						end
 						return false
 					end
@@ -88053,7 +89148,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								state.kcBqDefLogged = true
 								local keys = {}
 								for k, v in pairs(def) do table.insert(keys, tostring(k) .. "=" .. typeof(v)) end
-								warn("[KIT_CET] Beequip " .. tostring(def.DisplayName) .. " không thấy ảnh, các trường: " .. table.concat(keys, ", "))
+								warn("[KIT_CET] Beequip " .. tostring(def.DisplayName) .. _G.KcT(" has no image, fields: ", " không thấy ảnh, các trường: ") .. table.concat(keys, ", "))
 							end
 						end)
 						info.q = item.Q and math.min(5, math.round(item.Q * 5 * 100) / 100) or nil
@@ -88132,8 +89227,8 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 					local function sendState()
 						local ok, body = pcall(function() return asciiJson(HttpService:JSONEncode(collect())) end)
-						if not ok then return false, "Không đọc được dữ liệu beequip: " .. tostring(body) end
-						if not post("S|" .. math.random(100000, 999999) .. "|1|1|" .. body) then return false, "Chưa gửi được dữ liệu" end
+						if not ok then return false, _G.KcT("Could not read beequip data: ", "Không đọc được dữ liệu beequip: ") .. tostring(body) end
+						if not post("S|" .. math.random(100000, 999999) .. "|1|1|" .. body) then return false, "Could not send the data" end
 						return true, 1
 					end
 					local function findBq(u)
@@ -88149,41 +89244,41 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 					-- Các lệnh trang web gửi được. Lệnh game chưa dò ra (gắn wax, gắn/tháo, cất Storage) báo "chưa hỗ trợ".
 					local actions = {}
-					actions.get = function(cmd) local ok, n = sendState() return ok, ok and ("Đã gửi dữ liệu (" .. n .. " phần)") or n end
+					actions.get = function(cmd) local ok, n = sendState() return ok, ok and (_G.KcT("Data sent (", "Đã gửi dữ liệu (") .. n .. _G.KcT(" parts)", " phần)")) or n end
 					actions.discard = function(cmd)
-						if cmd.confirm ~= true then return false, "Thiếu xác nhận" end
+						if cmd.confirm ~= true then return false, "Confirmation is missing" end
 						local item, category = findBq(cmd.bq)
-						if not item then return false, "Không tìm thấy beequip (có thể đang gắn trên ong hoặc đã đổi)" end
+						if not item then return false, "Could not find the beequip (it may be on a bee or already changed)" end
 						gameApi:Event("BeequipEvent", "Discard", { BeequipIDs = item.IDs })
 						task.wait(1.5)
 						pcall(function() gameApi:CacheUpdate() end)
 						task.spawn(sendState)
-						return true, "Đã xoá beequip trong " .. category
+						return true, _G.KcT("Deleted the beequip in ", "Đã xoá beequip trong ") .. category
 					end
 					-- Đổi ong ở 1 ô: roll Royal Jelly tới đúng loại ong (+gifted), xong thì roll mutation bằng Bitterberry nếu có chọn
 					local MUTAS = { AbilityRate = 0.01, AttackAdd = 1, AttackMul = 0.05, ConvRateAdd = 20, ConvRateMul = 0.1, CriticalChance = 0.01, Energy = 0.1, GatherAdd = 2, GatherMul = 0.1, InstantConversion = 0.08, Movespeed = 2 }
 					actions.rollbee = function(cmd)
-						if cmd.confirm ~= true then return false, "Thiếu xác nhận" end
+						if cmd.confirm ~= true then return false, "Confirmation is missing" end
 						local p = state.hiveProgression
 						local x, y = tonumber(cmd.x), tonumber(cmd.y)
-						if not p or not x or not y then return false, "Chưa sẵn sàng (Progression chưa khởi tạo)" end
+						if not p or not x or not y then return false, "Not ready (Progression has not started)" end
 						local cellId = x .. "," .. y
 						local honeycomb = gameApi:Cache("Honeycomb") or {}
 						local bee = honeycomb["x" .. x] and honeycomb["x" .. x]["y" .. y]
-						if type(bee) ~= "table" or not bee.Type then return false, "Ô C(" .. cellId .. ") chưa có ong" end
+						if type(bee) ~= "table" or not bee.Type then return false, _G.KcT("Slot C(", "Ô C(") .. cellId .. _G.KcT(") has no bee", ") chưa có ong") end
 						local kind = tostring(cmd.bee or "")
 						local wantGifted = cmd.gifted == true
 						local muta = type(cmd.muta) == "string" and MUTAS[cmd.muta] and cmd.muta or nil
 						local mutaMin = muta and (tonumber(cmd.mutamin) or MUTAS[muta]) or nil
 						local needRoll = kind ~= "" and not (bee.Type == kind and p:Gifted(bee) == wantGifted)
 						if needRoll then
-							if not table.find(p.types, kind) then return false, "Không có loại ong " .. kind end
-							if p.events[kind] or kind == "Basic" then return false, kind .. " không roll bằng Royal Jelly được (ong sự kiện / Basic)" end
-							if p:Protected(bee) then return false, "Ô này đang là ong gifted / mythic / sự kiện nên script không roll đè (tránh mất ong quý)" end
+							if not table.find(p.types, kind) then return false, _G.KcT("There is no bee type ", "Không có loại ong ") .. kind end
+							if p.events[kind] or kind == "Basic" then return false, kind .. _G.KcT(" cannot be rolled with Royal Jelly (event bee / Basic)", " không roll bằng Royal Jelly được (ong sự kiện / Basic)") end
+							if p:Protected(bee) then return false, "This slot has a gifted / mythic / event bee, so it will not be rolled over (protects good bees)" end
 							p.editTarget = { id = cellId, kind = kind, gifted = wantGifted }
-							p:Status("Web: roll C(" .. cellId .. ") tới " .. (wantGifted and "Gifted " or "") .. kind)
+							p:Status("Web: roll C(" .. cellId .. _G.KcT(") to ", ") tới ") .. (wantGifted and "Gifted " or "") .. kind)
 						end
-						if not muta and not needRoll then return false, "Ô này đã đúng loại ong rồi, chọn mutation nếu muốn roll tiếp" end
+						if not muta and not needRoll then return false, "This slot already has the right bee, pick a mutation to keep rolling" end
 						local job = { cell = cellId, kind = kind, gifted = wantGifted, muta = muta, min = mutaMin, t = os.clock() }
 						state.kcRemoteRoll = job
 						threads:Add("kcRemoteRoll", function()
@@ -88194,7 +89289,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							local now = hc["x" .. x] and hc["x" .. x]["y" .. y]
 							local ok = type(now) == "table" and (not needRoll or (now.Type == kind and p:Gifted(now) == wantGifted))
 							if not ok then
-								logger.warn("Web: roll ô C(" .. cellId .. ") dừng trước khi ra đúng ong (" .. tostring(p.status or "hết Royal Jelly / ra ong quý") .. ")")
+								logger.warn(_G.KcT("Web: rolling slot C(", "Web: roll ô C(") .. cellId .. _G.KcT(") stopped before the right bee came (", ") dừng trước khi ra đúng ong (") .. tostring(p.status or _G.KcT("no Royal Jelly left / got a rare bee", "hết Royal Jelly / ra ong quý")) .. ")")
 								state.kcRemoteRoll = nil
 								task.spawn(sendState)
 								return
@@ -88204,16 +89299,16 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								cfg.hive.feedtype = "Bitterberry"
 								cfg.hive.mutas3 = { [muta] = { true, mutaMin } }
 								pcall(saveConfig)
-								logger.log("Web: ô C(" .. cellId .. ") đã ra " .. tostring(now.Type) .. ", bắt đầu roll mutation " .. muta .. " >= " .. tostring(mutaMin))
+								logger.log(_G.KcT("Web: slot C(", "Web: ô C(") .. cellId .. _G.KcT(") became ", ") đã ra ") .. tostring(now.Type) .. _G.KcT(", starting to roll the mutation ", ", bắt đầu roll mutation ") .. muta .. " >= " .. tostring(mutaMin))
 								pcall(controls["Auto Mutations"].Set, true)
 								task.wait(2)
 								while threads:Get("Auto Mutations") and state.kcRemoteRoll == job do task.wait(2) end
 							end
 							state.kcRemoteRoll = nil
-							logger.log("Web: đổi ong ô C(" .. cellId .. ") xong")
+							logger.log(_G.KcT("Web: changing slot C(", "Web: đổi ong ô C(") .. cellId .. _G.KcT(") finished", ") xong"))
 							task.spawn(sendState)
 						end)
-						return true, (needRoll and ("Đã xếp lịch roll ô C(" .. cellId .. ") tới " .. (wantGifted and "Gifted " or "") .. kind) or ("Bắt đầu roll mutation ô C(" .. cellId .. ")")) .. (muta and (", rồi mutation " .. muta) or "") .. ". Dùng Royal Jelly / Bitterberry trong túi."
+						return true, (needRoll and (_G.KcT("Scheduled a roll of slot C(", "Đã xếp lịch roll ô C(") .. cellId .. _G.KcT(") to ", ") tới ") .. (wantGifted and "Gifted " or "") .. kind) or (_G.KcT("Started rolling a mutation for slot C(", "Bắt đầu roll mutation ô C(") .. cellId .. ")")) .. (muta and (_G.KcT(", then the mutation ", ", rồi mutation ") .. muta) or "") .. _G.KcT(". Uses the Royal Jelly / Bitterberries in your bag.", ". Dùng Royal Jelly / Bitterberry trong túi.")
 					end
 					actions.rollstop = function()
 						local p = state.hiveProgression
@@ -88221,7 +89316,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						state.kcRemoteRoll = nil
 						threads:Cancel("kcRemoteRoll")
 						if controls["Auto Mutations"] and threads:Get("Auto Mutations") then pcall(controls["Auto Mutations"].Set, false) end
-						return true, "Đã dừng roll"
+						return true, "Rolling stopped"
 					end
 					-- ===== KIT_CET b111: đưa toàn bộ menu lên trang web (làm được gì trong menu thì web làm được) =====
 					local menu = uiParts.kcMenu or { folders = {}, items = {} }
@@ -88239,11 +89334,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local MOBS = { "Field Cogmowers", "Quest Cogmowers", "Golden Cogmowers", "Field Mechsquitoes", "Quest Mechsquitoes", "Field Mega Mechsquitoes", "Quest Mega Mechsquitoes", "Cogturrets" }
 					local function clean(text)
 						text = tostring(text or ""):gsub("^%s+", ""):gsub("%s+$", "")
-						text = text:gsub(rc.key, "(ẩn)"):gsub("https?://[^%s]*webhook[^%s]*", "(ẩn)")
+						text = text:gsub(rc.key, "(hidden)"):gsub("https?://[^%s]*webhook[^%s]*", "(hidden)")
 						return text
 					end
 					-- ô nhập / nút không cho làm qua web: token, mật khẩu, đổi mã bí mật (đổi là mất luôn điều khiển)
-					local KHOA = { "token vào", "password", "mật khẩu", "mã bí mật", "webhook url", "api key", "id discord", "channel id" }
+					local KHOA = { "bot token", "password", "passcode", "secret code", "webhook url", "api key", "id discord", "channel id" }
 					local function blocked(e)
 						local t = string.lower(tostring(e.t or ""))
 						if t == "?" then return true end -- nút trợ giúp nhỏ, trên web không cần
@@ -88321,7 +89416,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 					local function sendMenu()
 						local ok, body = pcall(function() return asciiJson(HttpService:JSONEncode(menuData())) end)
-						if not ok then return false, "Không đọc được menu: " .. tostring(body) end
+						if not ok then return false, _G.KcT("Could not read the menu: ", "Không đọc được menu: ") .. tostring(body) end
 						return post("M|" .. body)
 					end
 					-- giá trị hiện tại của 1 tab (gọn) + kết quả lệnh vừa làm
@@ -88491,16 +89586,16 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							local want = v == true
 							if (e.api.Get() == true) ~= want then
 								local ok, err = runFor(3, e.api.KcClick)
-								if not ok then return false, title .. ": lỗi " .. tostring(err) end
+								if not ok then return false, title .. _G.KcT(": error ", ": lỗi ") .. tostring(err) end
 								task.wait(0.2)
 							end
-							if (e.api.Get() == true) ~= want then return false, "Chưa đổi được \"" .. title .. "\"" end
-							return true, (want and "Đã BẬT " or "Đã TẮT ") .. title
+							if (e.api.Get() == true) ~= want then return false, _G.KcT("Could not change \"", "Chưa đổi được \"") .. title .. "\"" end
+							return true, (want and _G.KcT("Turned ON ", "Đã BẬT ") or _G.KcT("Turned OFF ", "Đã TẮT ")) .. title
 						elseif e.k == "r" then
 							local n = tonumber(v)
-							if not n or n ~= n then return false, "Cần một con số" end
+							if not n or n ~= n then return false, "Needs a number" end
 							local ok, err = runFor(3, e.api.Set, n)
-							if not ok then return false, title .. ": lỗi " .. tostring(err) end
+							if not ok then return false, title .. _G.KcT(": error ", ": lỗi ") .. tostring(err) end
 							return true, title .. " = " .. tostring(itemValue(e))
 						elseif e.k == "d" then
 							local _, _, selected, order, multi = e.api.KcState()
@@ -88510,75 +89605,75 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 									for _, key in ipairs(order) do
 										if tostring(key) == tostring(change.o) and (selected[key] and true or false) ~= (change.on == true) then
 											local ok, err = runFor(3, e.api.KcPick, key)
-											if not ok then return false, title .. ": lỗi " .. tostring(err) end
+											if not ok then return false, title .. _G.KcT(": error ", ": lỗi ") .. tostring(err) end
 											n = n + 1
 											break
 										end
 									end
 								end
-								return true, title .. ": đã đổi " .. n .. " mục"
+								return true, title .. _G.KcT(": changed ", ": đã đổi ") .. n .. _G.KcT(" settings", " mục")
 							end
 							local name = tostring(type(v) == "table" and v.o or v)
 							for _, key in ipairs(order) do
 								if tostring(key) == name then
-									if multi and ((selected[key] and true or false) == (type(v) == "table" and v.on == true)) then return true, title .. ": đã đúng sẵn" end
+									if multi and ((selected[key] and true or false) == (type(v) == "table" and v.on == true)) then return true, title .. _G.KcT(": already set", ": đã đúng sẵn") end
 									local ok, err = runFor(3, e.api.KcPick, key)
-									if not ok then return false, title .. ": lỗi " .. tostring(err) end
-									return true, title .. ": " .. ui.Tr(name) .. (multi and (v.on and " (chọn)" or " (bỏ)") or "")
+									if not ok then return false, title .. _G.KcT(": error ", ": lỗi ") .. tostring(err) end
+									return true, title .. ": " .. ui.Tr(name) .. (multi and (v.on and _G.KcT(" (picked)", " (chọn)") or _G.KcT(" (removed)", " (bỏ)")) or "")
 								end
 							end
-							return false, "Không còn mục \"" .. name .. "\" trong " .. title
+							return false, _G.KcT("This entry is gone: \"", "Không còn mục \"") .. name .. _G.KcT("\" in ", "\" trong ") .. title
 						elseif e.k == "b" then
 							local ok, err = runFor(2, e.cb)
-							if not ok then return false, title .. ": lỗi " .. tostring(err) end
-							return true, "Đã bấm " .. title
+							if not ok then return false, title .. _G.KcT(": error ", ": lỗi ") .. tostring(err) end
+							return true, _G.KcT("Pressed ", "Đã bấm ") .. title
 						elseif e.k == "t" then
 							local text = tostring(v or "")
 							local value = e.num and tonumber(text) or text
-							if e.num and not tonumber(text) then return false, "Ô này cần một con số" end
+							if e.num and not tonumber(text) then return false, "This box needs a number" end
 							e.inst.TextBox.Text = text
 							local ok, err = runFor(3, e.cb, value)
 							if e.clear then e.inst.TextBox.Text = "" end
-							if not ok then return false, title .. ": lỗi " .. tostring(err) end
-							return true, "Đã nhập vào " .. title
+							if not ok then return false, title .. _G.KcT(": error ", ": lỗi ") .. tostring(err) end
+							return true, _G.KcT("Typed into ", "Đã nhập vào ") .. title
 						elseif e.k == "h" then
-							if not string.match(tostring(v), "^%d+,%d+$") or type(cfg[e.cfgKey]) ~= "table" then return false, "Ô ong không đúng" end
+							if not string.match(tostring(v), "^%d+,%d+$") or type(cfg[e.cfgKey]) ~= "table" then return false, "Wrong hive slot" end
 							cfg[e.cfgKey][e.sub] = v
 							saveConfig()
-							return true, title .. ": ô " .. v
+							return true, title .. _G.KcT(": slot ", ": ô ") .. v
 						elseif e.k == "m" then
 							local row = modalRows(e)[tonumber(f and f[1]) or 0]
 							local field = row and row.f[tonumber(f[2]) or 0]
-							if not field then return false, "Bảng đã đổi, mở lại giúp mình" end
+							if not field then return false, "The window changed, please open it again" end
 							field.set(v)
 							saveConfig()
-							return true, "Đã lưu " .. row.n
+							return true, _G.KcT("Saved ", "Đã lưu ") .. row.n
 						end
-						return false, "Mục này chưa hỗ trợ"
+						return false, "This is not supported yet"
 					end
-					actions.mget = function() local ok = sendMenu() return ok, ok and "Đã gửi menu" or "Chưa gửi được menu", true end
+					actions.mget = function() local ok = sendMenu() return ok, ok and _G.KcT("Menu sent", "Đã gửi menu") or _G.KcT("Could not send the menu", "Chưa gửi được menu"), true end
 					actions.mval = function(cmd) return sendValues(tostring(cmd.tab)), "", true end
 					actions.mopen = function(cmd)
 						local e = menu.items[tonumber(cmd.i) or 0]
-						if not e or cmd.sid ~= rc.sid then sendMenu() return false, "Menu vừa đổi, trang đã tải lại", true end
+						if not e or cmd.sid ~= rc.sid then sendMenu() return false, "The menu just changed, the page was reloaded", true end
 						local ok, data = pcall(modalData, e)
-						sendValues(e.tab, { id = cmd.id, ok = ok, msg = ok and "" or ("Không mở được bảng: " .. tostring(data)) }, ok and data or nil)
+						sendValues(e.tab, { id = cmd.id, ok = ok, msg = ok and "" or (_G.KcT("Could not open the window: ", "Không mở được bảng: ") .. tostring(data)) }, ok and data or nil)
 						return ok, "", true
 					end
 					actions.mset = function(cmd)
 						local e = menu.items[tonumber(cmd.i) or 0]
 						if not e or cmd.sid ~= rc.sid then
 							sendMenu()
-							sendValues("", { id = cmd.id, ok = false, msg = "Menu trong game vừa đổi, trang đã tải lại. Bấm lại giúp mình." })
+							sendValues("", { id = cmd.id, ok = false, msg = "The menu in the game just changed, the page was reloaded. Please press again." })
 							return false, "", true
 						end
 						if blocked(e) then
-							sendValues(e.tab, { id = cmd.id, ok = false, msg = "Mục này chỉ sửa được trong game (để an toàn)" })
+							sendValues(e.tab, { id = cmd.id, ok = false, msg = "This can only be changed in the game (for safety)" })
 							return false, "", true
 						end
 						local before = os.clock()
 						local okC, ok, msg = pcall(menuSet, e, cmd.v, cmd.f)
-						if not okC then ok, msg = false, "Lỗi: " .. tostring(ok) end
+						if not okC then ok, msg = false, _G.KcT("Error: ", "Lỗi: ") .. tostring(ok) end
 						task.wait(0.3)
 						local note = state.kcNote
 						if note and note.at >= before then msg = msg .. "\n" .. string.sub(note.text, 1, 300) end
@@ -88602,7 +89697,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local COPY_MODAL = { Materials = { "toys", "materials2" }, ["RBC Materials"] = { "rbc", "materials" }, ["RBC Upgrades"] = { "rbc", "upgrades" }, Mutations = { "hive", "mutas3" }, ["BQs To Buy"] = { "misc", "bqbuyconf" }, ["BQs To Delete"] = { "misc", "bqdelconf" } }
 					-- mục nhập bằng ô chữ / danh sách: không đọc được từ nút nên ghi rõ thuộc tab nào
 					local COPY_TAB = {
-						misc = { kcbgimg = "Giao diện", kchomeimg = "Giao diện", custompatterns = "Farming" },
+						misc = { kcbgimg = "Interface", kchomeimg = "Interface", custompatterns = "Farming" },
 						toys = { routebuilder = "Progression" },
 					}
 					local function copyCam(sec, key, wholeConfig)
@@ -88690,22 +89785,22 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local function copyGhi(result, cmdId, message)
 						local okG, src = pcall(function() return _G.KitcetGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua") end)
 						local run = okG and type(src) == "string" and #src > 1000 and loadstring(src)
-						if not run then return false, "Không tải được script để chạy lại, chưa đổi gì. Thử lại sau." end
+						if not run then return false, "Could not load the script to run it again, nothing was changed. Try again later." end
 						local backup = copyFile() .. ".chep.bak"
 						local okW, err = pcall(function()
 							local now = HttpService:JSONEncode(cfg)
 							writefile(backup, now)
-							assert(readfile(backup) == now, "không lưu được bản cũ")
+							assert(readfile(backup) == now, "could not save the old settings")
 							configStore.ready = false -- bản đang chạy không được ghi đè lên cài đặt mới
 							configStore:Write(copyFile(), result)
 						end)
 						if not okW then
 							configStore.ready = true
 							pcall(saveConfig)
-							return false, "Không ghi được config: " .. tostring(err)
+							return false, _G.KcT("Could not write the config: ", "Không ghi được config: ") .. tostring(err)
 						end
 						reply(cmdId, true, message)
-						ui.Notify("Chép cài đặt", message)
+						ui.Notify(_G.KcT("Copy settings", "Chép cài đặt"), message)
 						if state.stop then _G.KitcetGiuStop = true end
 						_G.AtlasByBlubRequestedConfig = tostring(state.config) .. ".json"
 						task.delay(2, run)
@@ -88724,15 +89819,15 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					actions.cfgget = function(cmd)
 						local tabName = type(cmd.tab) == "string" and cmd.tab ~= "" and cmd.tab or nil
 						local set, del, n = copyGom(tabName)
-						if n == 0 and #del == 0 then return false, "Tab này không có cài đặt nào để chép" end
+						if n == 0 and #del == 0 then return false, "This tab has no settings to copy" end
 						local ok = post("C|" .. asciiJson(HttpService:JSONEncode({ id = cmd.id, acc = localPlayer.Name, tab = tabName, n = n, set = set, del = del })))
-						return ok, ok and "Đã gửi cài đặt" or "Chưa gửi được cài đặt", ok
+						return ok, ok and _G.KcT("Settings sent", "Đã gửi cài đặt") or _G.KcT("Could not send the settings", "Chưa gửi được cài đặt"), ok
 					end
 					actions.cfgset = function(cmd)
 						local d = cmd.d
-						if cmd.confirm ~= true or type(d) ~= "table" or type(d.set) ~= "table" then return false, "Dữ liệu chép không đúng" end
-						if not configStore.ready or not state.config then return false, "Script đang khởi động, thử lại sau 1 phút" end
-						if state.kcCopying then return false, "Đang chép dở, đợi chạy lại xong đã" end
+						if cmd.confirm ~= true or type(d) ~= "table" or type(d.set) ~= "table" then return false, "The copied data is not valid" end
+						if not configStore.ready or not state.config then return false, "The script is starting, try again in 1 minute" end
+						if state.kcCopying then return false, "A copy is in progress, wait for the script to run again" end
 						local whole = type(d.tab) ~= "string"
 						local result, changed = configStore:Clone(cfg), 0
 						local function put(sec, key, value)
@@ -88749,20 +89844,20 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							if type(group) == "table" then for key, value in pairs(group) do put(sec, key, value) end end
 						end
 						for _, at in ipairs(type(d.del) == "table" and d.del or {}) do if type(at) == "table" then put(at[1], at[2], nil) end end
-						if changed == 0 then return true, "Cài đặt đã giống sẵn, không cần đổi" end
+						if changed == 0 then return true, "The settings are already the same" end
 						state.kcCopying = true
-						local ok, msg, sent = copyGhi(result, cmd.id, "Đã chép " .. changed .. " mục từ " .. string.sub(tostring(d.acc or "acc khác"), 1, 40) .. ", đang chạy lại script")
+						local ok, msg, sent = copyGhi(result, cmd.id, _G.KcT("Copied ", "Đã chép ") .. changed .. _G.KcT(" settings from ", " mục từ ") .. string.sub(tostring(d.acc or _G.KcT("another account", "acc khác")), 1, 40) .. _G.KcT(", running the script again", ", đang chạy lại script"))
 						if not ok then state.kcCopying = nil end
 						return ok, msg, sent
 					end
 					actions.cfgundo = function(cmd)
-						if cmd.confirm ~= true then return false, "Thiếu xác nhận" end
-						if not configStore.ready or not state.config then return false, "Script đang khởi động, thử lại sau 1 phút" end
-						if state.kcCopying then return false, "Đang chép dở, đợi chạy lại xong đã" end
+						if cmd.confirm ~= true then return false, "Confirmation is missing" end
+						if not configStore.ready or not state.config then return false, "The script is starting, try again in 1 minute" end
+						if state.kcCopying then return false, "A copy is in progress, wait for the script to run again" end
 						local ok, old = pcall(function() return HttpService:JSONDecode(readfile(copyFile() .. ".chep.bak")) end)
-						if not ok or type(old) ~= "table" or type(old.autofarm) ~= "table" then return false, "Không có bản cũ để trả lại" end
+						if not ok or type(old) ~= "table" or type(old.autofarm) ~= "table" then return false, "There are no old settings to restore" end
 						state.kcCopying = true
-						local okU, msg, sent = copyGhi(old, cmd.id, "Đã trả lại cài đặt trước khi chép, đang chạy lại script")
+						local okU, msg, sent = copyGhi(old, cmd.id, "The settings from before the copy are back, running the script again")
 						if not okU then state.kcCopying = nil end
 						return okU, msg, sent
 					end
@@ -88772,13 +89867,13 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local function handle(cmd)
 						local fn = type(cmd) == "table" and actions[cmd.a]
 						if not fn then
-							reply(cmd and cmd.id, false, "Lệnh \"" .. tostring(cmd and cmd.a) .. "\" chưa hỗ trợ")
+							reply(cmd and cmd.id, false, _G.KcT("The command \"", "Lệnh \"") .. tostring(cmd and cmd.a) .. _G.KcT("\" is not supported yet", "\" chưa hỗ trợ"))
 							return
 						end
 						local ok, a, b, sent = pcall(fn, cmd)
-						if not (ok and sent) and not cmd.q then reply(cmd.id, ok and a, ok and b or ("Lỗi: " .. tostring(a))) end
-						if cmd.a == "mset" then logger.log("Điều khiển web:", ok and tostring(b) or ("lỗi " .. tostring(a)))
-						elseif not ok then logger.warn("Điều khiển web:", tostring(cmd.a), "lỗi", tostring(a)) end
+						if not (ok and sent) and not cmd.q then reply(cmd.id, ok and a, ok and b or (_G.KcT("Error: ", "Lỗi: ") .. tostring(a))) end
+						if cmd.a == "mset" then logger.log(_G.KcT("Web control:", "Điều khiển web:"), ok and tostring(b) or (_G.KcT("error ", "lỗi ") .. tostring(a)))
+						elseif not ok then logger.warn(_G.KcT("Web control:", "Điều khiển web:"), tostring(cmd.a), "failed", tostring(a)) end
 					end
 					-- trả về true nếu đọc được máy chủ; lệnh trùng (gửi lên cả 2 máy chủ) chỉ làm 1 lần
 					local function poll()
@@ -88816,11 +89911,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 
 					if type(cfg.kcremote) ~= "table" then cfg.kcremote = { enabled = false } end
-					local folder = controls.webhook.AddFolder("Điều khiển từ web (cả menu)", true)
-					folder.AddLabel("Mở trang trên điện thoại/máy khác: hiện nguyên menu này, bật/tắt và chỉnh được mọi thứ khi không ngồi máy.\nScript phải đang chạy trong game. Ai có link (mã bí mật) là điều khiển được, đừng gửi link cho người khác.")
-					folder.AddSwitch("Bật điều khiển từ web", function(on)
+					local folder = controls.webhook.AddFolder("Web control (whole menu)", true)
+					folder.AddLabel("Open the page on a phone or another computer: it shows this whole menu so you can change everything while away.\nThe script must be running in the game. Anyone with the link (secret code) can control it, so do not share it.")
+					folder.AddSwitch("Turn on web control", function(on)
 						if not on then threads:Cancel("kcRemote") return end
-						if not req then ui.Notify("Điều khiển web", "Executor không hỗ trợ gửi web (request)") return end
+						if not req then ui.Notify(_G.KcT("Web control", "Điều khiển web"), "This executor cannot send web requests (request)") return end
 						threads:Cancel("kcRemote")
 						threads:Add("kcRemote", function()
 							rc.last, rc.started = {}, false
@@ -88834,17 +89929,17 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							end
 						end)
 					end, "kcremote", "enabled")
-					folder.AddButton("Copy link điều khiển", function()
+					folder.AddButton("Copy the control link", function()
 						local link = PANEL_URL .. "#" .. rc.key
-						if setclipboard then pcall(setclipboard, link) ui.Notify("Điều khiển web", "Đã copy link. Mở trên trình duyệt.")
-						else ui.Notify("Điều khiển web", link) end
+						if setclipboard then pcall(setclipboard, link) ui.Notify(_G.KcT("Web control", "Điều khiển web"), "Link copied. Open it in a browser.")
+						else ui.Notify(_G.KcT("Web control", "Điều khiển web"), link) end
 					end)
-					folder.AddButton("Đổi mã bí mật (link cũ hết dùng)", function()
+					folder.AddButton("Change the secret code (the old link stops working)", function()
 						rc.key = getKey(true)
 						rc.last, rc.started = {}, false
-						ui.Notify("Điều khiển web", "Đã đổi mã. Bấm Copy link để lấy link mới.")
+						ui.Notify(_G.KcT("Web control", "Điều khiển web"), "Code changed. Press Copy the control link for the new one.")
 					end)
-				end local kcOk, kcErr = pcall(kitcetRemoteInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetRemoteInit: " .. tostring(kcErr)) end end
+				end local kcOk, kcErr = pcall(kitcetRemoteInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetRemoteInit: ", "[KIT_CET] lỗi khởi tạo kitcetRemoteInit: ") .. tostring(kcErr)) end end
 
 				do local function kitcetToolsInit()
 				-- ===== KIT_CET: Ghi lỗi + báo bản mới =====
@@ -88856,7 +89951,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local LogService = game:GetService("LogService")
 					connections:Cancel("kitcet_errlog")
 					connections:Add("kitcet_errlog", LogService.MessageOut:Connect(function(message, messageType)
-						if messageType == Enum.MessageType.MessageWarning and string.find(tostring(message), "^%[KIT_CET%]") and string.find(tostring(message), "lỗi", 1, true) then
+						if messageType == Enum.MessageType.MessageWarning and string.find(tostring(message), "^%[KIT_CET%]") and (string.find(tostring(message), "lỗi", 1, true) or string.find(tostring(message), "failed", 1, true)) then
 						elseif messageType ~= Enum.MessageType.MessageError then return end
 						message = tostring(message)
 						local key = string.sub(message, 1, 200)
@@ -88877,18 +89972,18 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 					end)
 
-					local folder = controls.debug.AddFolder("Lỗi & Cập nhật", true)
-					local errLabel = folder.AddLabel("Lỗi đã ghi: 0")
-					folder.AddButton("Copy lỗi", function()
-						if #errors == 0 then return ui.Notify("Atlas Premium", "Chưa có lỗi nào") end
+					local folder = controls.debug.AddFolder("Errors & Updates", true)
+					local errLabel = folder.AddLabel("Errors logged: 0")
+					folder.AddButton("Copy errors", function()
+						if #errors == 0 then return ui.Notify("Atlas Premium", "No errors yet") end
 						if setclipboard then
 							setclipboard(table.concat(errors, "\n"))
-							ui.Notify("Atlas Premium", "Đã copy " .. #errors .. " lỗi, dán gửi cho người sửa")
+							ui.Notify("Atlas Premium", _G.KcT("Copied ", "Đã copy ") .. #errors .. _G.KcT(" errors, paste them to whoever fixes the script", " lỗi, dán gửi cho người sửa"))
 						else
-							ui.Notify("Atlas Premium", "Mở file " .. ERR_FILE .. " trong thư mục workspace")
+							ui.Notify("Atlas Premium", _G.KcT("Open the file ", "Mở file ") .. ERR_FILE .. _G.KcT(" in the workspace folder", " trong thư mục workspace"))
 						end
 					end, 90)
-					folder.AddButton("Xoá lỗi", function()
+					folder.AddButton("Clear errors", function()
 						table.clear(errors); table.clear(seen); dirty = true
 					end, 80)
 					-- ===== KIT_CET: Tự gửi lỗi / kẹt về Discord + chống bay qua bay lại giữa 2 field =====
@@ -88925,21 +90020,21 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							for _, pat in ipairs(SKIP) do
 								if string.find(message, pat) then return end
 							end
-							queueReport("Lỗi script", message, 1800)
+							queueReport("Script error", message, 1800)
 						end
 
 						-- Dòng log của KIT CET: nhớ vài dòng gần nhất, bắt các dòng báo kẹt / không tới được
-						local STUCK = { "Failed to move to", "Không tới được", "No path found", "Không thấy đường" }
+						local STUCK = { "Failed to move to", "Could not reach", "No path found", "No path found" }
 						state.kcLogTap = function(level, text)
 							text = tostring(text)
 							table.insert(recent, string.sub(text, 1, 160))
 							if #recent > 8 then table.remove(recent, 1) end
 							if level == "Error" then
-								queueReport("Lỗi", (string.gsub(text, "^%[.-%] %[.-%] ", "")), 1800)
+								queueReport("Error", (string.gsub(text, "^%[.-%] %[.-%] ", "")), 1800)
 							elseif level == "Warn" then
 								for _, pat in ipairs(STUCK) do
 									if string.find(text, pat, 1, true) then
-										queueReport("Kẹt / không tới được", (string.gsub(text, "^%[.-%] %[.-%] ", "")), 600)
+										queueReport("Stuck / could not reach", (string.gsub(text, "^%[.-%] %[.-%] ", "")), 600)
 										break
 									end
 								end
@@ -88948,7 +90043,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 
 						local function fieldName()
 							local ok, f = pcall(function() return getFieldAt(getRootPart().Position) end)
-							return ok and f and f.Name or "ngoài field"
+							return ok and f and f.Name or _G.KcT("outside a field", "ngoài field")
 						end
 						local function flush(force)
 							if #queue == 0 then return false end
@@ -88967,16 +90062,16 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							local logs = table.concat(recent, "\n")
 							if #logs > 950 then logs = string.sub(logs, -950) end
 							local embed = {
-								title = "⚠️ Atlas Premium báo lỗi • " .. localPlayer.Name,
+								title = _G.KcT("⚠️ Atlas Premium error report • ", "⚠️ Atlas Premium báo lỗi • ") .. localPlayer.Name,
 								description = table.concat(parts, "\n"),
 								color = 0xE05561,
 								fields = {
-									{ name = "Bản", value = tostring(_G.KitcetVersion or "?") .. " (" .. tostring(_G.KitcetBuild or "?") .. ")", inline = true },
-									{ name = "Đang ở", value = fieldName(), inline = true },
-									{ name = "Trạng thái", value = state.stop and "Stop Everything" or (cfg.autofarm and cfg.autofarm.enabled and "Đang farm" or "Đang nghỉ"), inline = true },
-									{ name = "Log gần nhất", value = "```" .. (logs ~= "" and clean(logs) or "(trống)") .. "```" },
+									{ name = "Version", value = tostring(_G.KitcetVersion or "?") .. " (" .. tostring(_G.KitcetBuild or "?") .. ")", inline = true },
+									{ name = "Location", value = fieldName(), inline = true },
+									{ name = "Status", value = state.stop and "Stop Everything" or (cfg.autofarm and cfg.autofarm.enabled and _G.KcT("Farming", "Đang farm") or "Idle"), inline = true },
+									{ name = "Latest log", value = "```" .. (logs ~= "" and clean(logs) or "(empty)") .. "```" },
 								},
-								footer = { text = "Atlas Premium • tắt ở Debug → Lỗi & Cập nhật" },
+								footer = { text = "Atlas Premium • turn off in Debug → Errors & Updates" },
 								timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ"),
 							}
 							table.insert(sentTimes, now)
@@ -89000,7 +90095,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							if not okF or not from or not to or from == to then return end
 							local now = os.clock()
 							if hold and now < hold.untilT and to == hold.field and from ~= hold.field then
-								logger.warn("Chống bay qua lại: đứng ở " .. from.Name .. " thêm " .. math.ceil(hold.untilT - now) .. " giây (đang bị kéo qua lại với " .. to.Name .. ")")
+								logger.warn(_G.KcT("Back-and-forth guard: staying in ", "Chống bay qua lại: đứng ở ") .. from.Name .. _G.KcT(" for ", " thêm ") .. math.ceil(hold.untilT - now) .. _G.KcT(" more seconds (being pulled back and forth with ", " giây (đang bị kéo qua lại với ") .. to.Name .. ")")
 								while os.clock() < hold.untilT and cfg.misc.kcpingpong and not state.stop do
 									task.wait(0.5)
 								end
@@ -89016,9 +90111,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								if a.from == c.from and a.to == c.to and b.from == d.from and b.to == d.to and a.from == b.to and a.to == b.from then
 									hold = { field = to, untilT = now + 120 }
 									trips = {}
-									local msg = from.Name .. " ↔ " .. to.Name .. " (4 lần trong " .. math.floor(now - a.t) .. " giây). Lệnh đi: " .. a.label .. " / " .. b.label
-									logger.warn("Chống bay qua lại: " .. msg .. " - đứng ở " .. from.Name .. " 2 phút")
-									queueReport("Bay qua bay lại", msg, 600)
+									local msg = from.Name .. " ↔ " .. to.Name .. _G.KcT(" (4 times in ", " (4 lần trong ") .. math.floor(now - a.t) .. _G.KcT(" seconds). Movement calls: ", " giây). Lệnh đi: ") .. a.label .. " / " .. b.label
+									logger.warn(_G.KcT("Back-and-forth guard: ", "Chống bay qua lại: ") .. msg .. _G.KcT(" - staying in ", " - đứng ở ") .. from.Name .. _G.KcT(" for 2 minutes", " 2 phút"))
+									queueReport("Flying back and forth", msg, 600)
 									while os.clock() < hold.untilT and cfg.misc.kcpingpong and not state.stop do
 										task.wait(0.5)
 									end
@@ -89027,18 +90122,18 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							end
 						end
 
-						folder.AddSwitch("Tự gửi lỗi / kẹt về Discord", nil, "misc", "kcerrdc", { Tooltip = "Gặp lỗi script, kẹt không tới được field, hoặc bay qua bay lại thì tự gửi 1 tin ngắn về Webhook (hoặc bot Discord).\nKèm số bản, đang ở đâu và vài dòng log gần nhất. Tối đa 15 tin / giờ, cùng 1 lỗi chỉ gửi lại sau 30 phút." })
-						folder.AddSwitch("Chống bay qua bay lại giữa 2 field", nil, "misc", "kcpingpong", { Tooltip = "Nếu bay A → B → A → B trong khoảng 2 phút rưỡi, đứng lại ở field đang đứng 2 phút rồi mới đi tiếp, ghi log và báo về Discord." })
-						folder.AddButton("Gửi thử báo lỗi", function()
-							table.insert(queue, { kind = "Thử", text = "Đây là tin thử của phần tự gửi lỗi.", t = os.date("%H:%M:%S") })
-							if flush(true) then ui.Notify("Atlas Premium", "Đã gửi tin thử về Discord")
-							else ui.Notify("Atlas Premium", "Chưa gửi được: nhập Webhook URL ở tab Webhook (hoặc bật Discord Control)") end
+						folder.AddSwitch("Send errors / stuck reports to Discord", nil, "misc", "kcerrdc", { Tooltip = "On a script error, a field that cannot be reached or flying back and forth, sends a short message to the Webhook (or the Discord bot).\nIncludes the version, location and last log lines. At most 15 per hour, the same error again only after 30 minutes." })
+						folder.AddSwitch("Stop going back and forth between 2 fields", nil, "misc", "kcpingpong", { Tooltip = "If you go A → B → A → B within about 2.5 minutes, stays in the current field for 2 minutes, logs it and reports to Discord." })
+						folder.AddButton("Send a test error report", function()
+							table.insert(queue, { kind = "Test", text = "This is a test message from the error reporter.", t = os.date("%H:%M:%S") })
+							if flush(true) then ui.Notify("Atlas Premium", "Test message sent to Discord")
+							else ui.Notify("Atlas Premium", "Could not send: enter a Webhook URL in the Webhook tab (or turn on Discord Control)") end
 						end, 90)
-					end local kcOk2, kcErr2 = pcall(kitcetErrDcInit) if not kcOk2 then warn("[KIT_CET] lỗi khởi tạo kitcetErrDcInit: " .. tostring(kcErr2)) end end
+					end local kcOk2, kcErr2 = pcall(kitcetErrDcInit) if not kcOk2 then warn(_G.KcT("[KIT_CET] failed to start kitcetErrDcInit: ", "[KIT_CET] lỗi khởi tạo kitcetErrDcInit: ") .. tostring(kcErr2)) end end
 
 					-- Báo khi repo GitHub có bản mới hơn bản đang chạy
 					local API = "https://api.github.com/repos/baokhangle007/KCET/commits?path=kitcet.lua&per_page=1"
-					local updLabel = folder.AddLabel("Phiên bản: " .. (_G.KitcetVersion or "?") .. " (" .. tostring(_G.KitcetBuild or "?") .. ")")
+					local updLabel = folder.AddLabel(_G.KcT("Version: ", "Phiên bản: ") .. (_G.KitcetVersion or "?") .. " (" .. tostring(_G.KitcetBuild or "?") .. ")")
 					-- Dùng chung kết quả cho mọi acc trên máy, 10 phút mới hỏi GitHub 1 lần
 					-- (GitHub chỉ cho 60 lần/giờ; acc Scout nhảy server liên tục sẽ hết lượt)
 					local SHA_FILE = "kitcet_sha.json"
@@ -89058,7 +90153,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						return sha
 					end
 					if type(cfg.kcupdate) ~= "table" then cfg.kcupdate = { auto = false } end
-					folder.AddSwitch("Tự cập nhật khi có bản mới", nil, "kcupdate", "auto", { Tooltip = "Có bản mới trên GitHub thì đợi lúc rảnh (không đánh Vicious, không RBC, không Robo Repair)\nrồi tự vào lại đúng server này để chạy bản mới." })
+					folder.AddSwitch("Update when there is a new version", nil, "kcupdate", "auto", { Tooltip = "When GitHub has a new version, waits for a free moment (no Vicious, RBC or Robo Repair)\nand rejoins this server to run it." })
 					local function busyNow()
 						if state.viciousHop and state.viciousHop.fighting then return true end
 						if state.roboRepair and state.roboRepair:IsActive() then return true end
@@ -89074,7 +90169,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						pcall(function() if delfile and isfile and isfile("kitcet_cache.lua.t") then delfile("kitcet_cache.lua.t") end end)
 						local deadline = os.clock() + 1800
 						while busyNow() and os.clock() < deadline do task.wait(20) end
-						if state.kitcetDcSend then pcall(state.kitcetDcSend, "🔄 Đang tự cập nhật Atlas Premium (vào lại server)") end
+						if state.kitcetDcSend then pcall(state.kitcetDcSend, "🔄 Updating Atlas Premium (rejoining the server)") end
 						saveConfig(true)
 						-- tải đúng bản mới theo mã commit (không bị bộ nhớ đệm 5 phút của GitHub trả bản cũ)
 						local q = queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
@@ -89093,26 +90188,26 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					threads:Cancel("kitcet_update")
 					threads:Add("kitcet_update", function()
 						local startSha = latestSha()
-						pcall(function() updLabel.Text = "Phiên bản: " .. (_G.KitcetVersion or "?") .. " " .. tostring(_G.KitcetBuild or "") .. (startSha and (" (" .. string.sub(startSha, 1, 7) .. ")") or "") end)
+						pcall(function() updLabel.Text = _G.KcT("Version: ", "Phiên bản: ") .. (_G.KitcetVersion or "?") .. " " .. tostring(_G.KitcetBuild or "") .. (startSha and (" (" .. string.sub(startSha, 1, 7) .. ")") or "") end)
 						local notified = false
 						while cfg do
 							for _ = 1, 60 do
 								task.wait(30)
-								pcall(function() errLabel.Text = "Lỗi đã ghi: " .. #errors end)
+								pcall(function() errLabel.Text = _G.KcT("Errors logged: ", "Lỗi đã ghi: ") .. #errors end)
 							end
 							local sha = latestSha()
 							if startSha and sha and sha ~= startSha and not notified then
 								notified = true
-								pcall(function() updLabel.Text = "Có bản mới: " .. string.sub(sha, 1, 7) .. " (chạy lại script)" end)
-								pcall(ui.Notify, "Atlas Premium", "Có bản mới trên GitHub, chạy lại script để cập nhật")
-								if state.kitcetDcSend then task.spawn(pcall, state.kitcetDcSend, "🆕 Có bản Atlas Premium mới trên GitHub" .. (cfg.kcupdate.auto and ", sẽ tự cập nhật lúc rảnh" or ", chạy lại script để cập nhật")) end
+								pcall(function() updLabel.Text = _G.KcT("New version: ", "Có bản mới: ") .. string.sub(sha, 1, 7) .. _G.KcT(" (run the script again)", " (chạy lại script)") end)
+								pcall(ui.Notify, "Atlas Premium", "There is a new version on GitHub, run the script again to update")
+								if state.kitcetDcSend then task.spawn(pcall, state.kitcetDcSend, _G.KcT("🆕 There is a new Atlas Premium version on GitHub", "🆕 Có bản Atlas Premium mới trên GitHub") .. (cfg.kcupdate.auto and _G.KcT(", it updates at a free moment", ", sẽ tự cập nhật lúc rảnh") or _G.KcT(", run the script again to update", ", chạy lại script để cập nhật"))) end
 								-- bản lưu cũ hết hạn ngay để lần nhảy server sau tải bản mới
 								pcall(function() if delfile and isfile and isfile("kitcet_cache.lua.t") then delfile("kitcet_cache.lua.t") end end)
 								if cfg.kcupdate.auto then task.spawn(applyUpdate, sha) end
 							end
 						end
 					end)
-				end local kcOk, kcErr = pcall(kitcetToolsInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetToolsInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+				end local kcOk, kcErr = pcall(kitcetToolsInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetToolsInit: ", "[KIT_CET] lỗi khởi tạo kitcetToolsInit: ") .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 
 				do local function kitcetPlusInit()
 				-- ===== KIT_CET: So sánh field + HUD nhỏ + báo cáo cuối ngày + điều khiển farm từ web =====
@@ -89166,9 +90261,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 
 					local function setField(name)
-						if type(name) ~= "string" or not availableFields[name] then return false, "Chưa mở được field này" end
+						if type(name) ~= "string" or not availableFields[name] then return false, "This field is not unlocked yet" end
 						if type(cfg.kcalt) == "table" then cfg.kcalt.autofield = false end -- giữ field vừa chọn, Progression không tự đổi lại
-						if cfg.autofarm.field1 == name then return true, "Đang farm sẵn ở " .. name end
+						if cfg.autofarm.field1 == name then return true, _G.KcT("Already farming in ", "Đang farm sẵn ở ") .. name end
 						cfg.autofarm.field1 = name
 						if controls.Field and controls.Field.SetValue then pcall(controls.Field.SetValue, name) end
 						pcall(saveConfig)
@@ -89177,7 +90272,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							pcall(stopMovement)
 							threads:Add("Autofarm", autofarmLoop)
 						end
-						return true, "Đã chuyển sang " .. name
+						return true, _G.KcT("Changed to ", "Đã chuyển sang ") .. name
 					end
 
 					state.kcSetField = setField
@@ -89203,7 +90298,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local function duration(sec)
 						local h = math.floor(sec / 3600)
 						local m = math.floor(sec % 3600 / 60)
-						return h > 0 and (h .. " giờ " .. m .. " phút") or (m .. " phút")
+						return h > 0 and (h .. _G.KcT(" hr ", " giờ ") .. m .. _G.KcT(" min", " phút")) or (m .. _G.KcT(" min", " phút"))
 					end
 					local function sendNote(title, text, color)
 						task.spawn(function() pcall(function()
@@ -89215,20 +90310,20 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local bestStatus = ""
 					local function bestTick(dt, at, gain)
 						local tr = live.trial
-						if not opt.autobest then live.trial = nil bestStatus = "Đang tắt" return end
-						if state.kcCraftField then bestStatus = "Tạm nghỉ khi farm nguyên liệu" return end
-						if state.stop or not cfg.autofarm.enabled then bestStatus = "Chờ bật Autofarm" return end
-						if cfg.rbc.enabled then bestStatus = "Tạm nghỉ khi làm RBC" return end
+						if not opt.autobest then live.trial = nil bestStatus = "Off" return end
+						if state.kcCraftField then bestStatus = "Paused while farming materials" return end
+						if state.stop or not cfg.autofarm.enabled then bestStatus = "Waiting for Autofarm" return end
+						if cfg.rbc.enabled then bestStatus = "Paused during RBC" return end
 						if not tr then
 							local left = (tonumber(db.bestAt) or 0) + opt.besthours * 3600 - os.time()
 							if left > 0 then
-								bestStatus = (db.best and ("Tốt nhất: " .. db.best .. ". ") or "") .. "Thử lại sau " .. duration(left)
+								bestStatus = (db.best and (_G.KcT("Best: ", "Tốt nhất: ") .. db.best .. ". ") or "") .. _G.KcT("Trying again in ", "Thử lại sau ") .. duration(left)
 								return
 							end
 							local list = {}
 							for name, on in pairs(opt.bestfields) do if on and availableFields[name] then table.insert(list, name) end end
 							table.sort(list)
-							if #list < 2 then bestStatus = "Hãy chọn ít nhất 2 field" return end
+							if #list < 2 then bestStatus = "Pick at least 2 fields" return end
 							tr = { list = list, i = 1, res = {}, g = 0, t = 0, wall = 0, warm = 0, from = cfg.autofarm.field1 }
 							live.trial = tr
 							setField(list[1])
@@ -89245,7 +90340,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							if tr.warm < 30 then tr.warm += dt else tr.g += gain tr.t += dt end -- 30 giây đầu chưa ổn định, bỏ
 						end
 						local need = opt.bestmins * 60
-						bestStatus = string.format("Đang thử %d/%d: %s (%d%%)", tr.i, #tr.list, name, math.min(99, math.floor(tr.t / need * 100)))
+						bestStatus = string.format("Testing %d/%d: %s (%d%%)", tr.i, #tr.list, name, math.min(99, math.floor(tr.t / need * 100)))
 						if tr.t < need and tr.wall < need * 3 then return end
 						if tr.t >= need * 0.5 then table.insert(tr.res, { name = name, rate = tr.g / tr.t * 3600 }) end
 						if tr.i < #tr.list then
@@ -89259,28 +90354,28 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						if #tr.res < 2 then
 							db.best = nil
 							setField(tr.from)
-							ui.Notify("Tự tìm field", "Không đủ số liệu, quay về " .. tostring(tr.from))
+							ui.Notify(_G.KcT("Field finder", "Tự tìm field"), _G.KcT("Not enough data, going back to ", "Không đủ số liệu, quay về ") .. tostring(tr.from))
 						else
 							db.best = tr.res[1].name
 							setField(db.best)
-							ui.Notify("Tự tìm field", db.best .. " tốt nhất: " .. short(tr.res[1].rate) .. "/giờ")
+							ui.Notify(_G.KcT("Field finder", "Tự tìm field"), db.best .. _G.KcT(" is the best: ", " tốt nhất: ") .. short(tr.res[1].rate) .. _G.KcT("/hr", "/giờ"))
 						end
 						save()
 					end
 
 					local function goalText(honey)
-						if opt.goal <= 0 then return "Chưa đặt mục tiêu mật", 0 end
+						if opt.goal <= 0 then return "No honey goal set", 0 end
 						local part = math.clamp(honey / opt.goal, 0, 1)
-						local text = "Mục tiêu: " .. short(honey) .. " / " .. short(opt.goal) .. " (" .. math.floor(part * 100) .. "%)"
-						if part < 1 and honeyRate() > 0 then text = text .. " • còn khoảng " .. duration((opt.goal - honey) / honeyRate()) end
+						local text = _G.KcT("Goal: ", "Mục tiêu: ") .. short(honey) .. " / " .. short(opt.goal) .. " (" .. math.floor(part * 100) .. "%)"
+						if part < 1 and honeyRate() > 0 then text = text .. _G.KcT(" • about ", " • còn khoảng ") .. duration((opt.goal - honey) / honeyRate()) end
 						return text, part
 					end
 					local function goalTick(honey)
 						if opt.goal <= 0 or honey < opt.goal or opt.goaldone == opt.goal then return end
 						opt.goaldone = opt.goal
 						pcall(saveConfig)
-						ui.Notify("Mục tiêu mật", "Đã đạt " .. short(opt.goal))
-						sendNote("🎯 Đã đạt mục tiêu mật", "Đang có " .. short(honey) .. " mật (mục tiêu " .. short(opt.goal) .. ")." .. (opt.goalstop and "\nĐã tắt farm theo cài đặt." or ""), 0x3FC07A)
+						ui.Notify(_G.KcT("Honey goal", "Mục tiêu mật"), _G.KcT("Reached ", "Đã đạt ") .. short(opt.goal))
+						sendNote(_G.KcT("🎯 Honey goal reached", "🎯 Đã đạt mục tiêu mật"), _G.KcT("You have ", "Đang có ") .. short(honey) .. _G.KcT(" honey (goal ", " mật (mục tiêu ") .. short(opt.goal) .. ")." .. (opt.goalstop and _G.KcT("\nFarming was turned off as set.", "\nĐã tắt farm theo cài đặt.") or ""), 0x3FC07A)
 						if opt.goalstop then switch("Autofarm", false) end
 					end
 					local function idleTick(dt, gain)
@@ -89288,14 +90383,14 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						live.idle = (live.idle or 0) + dt
 						if live.idle < opt.idlemins * 60 or os.clock() - (live.idleAt or -9999) < 1800 then return end
 						live.idleAt = os.clock()
-						sendNote("⚠️ Farm không kiếm được gì", "Đã " .. math.floor(live.idle / 60) .. " phút không thêm phấn hay mật.\nĐang ở: " .. tostring(fieldNow() or "ngoài field"), 0xF1A13C)
+						sendNote(_G.KcT("⚠️ Farming earns nothing", "⚠️ Farm không kiếm được gì"), _G.KcT("", "Đã ") .. math.floor(live.idle / 60) .. _G.KcT(" minutes without new pollen or honey.\nLocation: ", " phút không thêm phấn hay mật.\nĐang ở: ") .. tostring(fieldNow() or _G.KcT("outside a field", "ngoài field")), 0xF1A13C)
 					end
 
 					-- Tab Home: hôm nay + mục tiêu
-					local todayFolder = controls.home.AddFolder("Hôm nay + mục tiêu")
-					local todayLabel = todayFolder.AddLabel("Hôm nay: đang đo...")
+					local todayFolder = controls.home.AddFolder("Today + goal")
+					local todayLabel = todayFolder.AddLabel("Today: measuring...")
 					local yesterdayLabel = todayFolder.AddLabel("")
-					local goalLabel = todayFolder.AddLabel("Chưa đặt mục tiêu mật")
+					local goalLabel = todayFolder.AddLabel("No honey goal set")
 					local goalFill
 					pcall(function()
 						local holder = todayFolder.AddLabel("")
@@ -89320,15 +90415,15 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						c2.CornerRadius = UDim.new(1, 0)
 						c2.Parent = goalFill
 					end)
-					todayFolder.AddTextBox("Mục tiêu mật (vd: 500M, 5B, 0 = tắt)", function(text)
+					todayFolder.AddTextBox("Honey goal (example: 500M, 5B, 0 = off)", function(text)
 						if text == "" then return end
 						local n = parseHoney(text)
-						if not n then ui.Notify("Mục tiêu mật", "Không đọc được số. Ví dụ: 500M, 1.5B, 2T") return end
+						if not n then ui.Notify(_G.KcT("Honey goal", "Mục tiêu mật"), "Could not read the number. Example: 500M, 1.5B, 2T") return end
 						opt.goal, opt.goaldone = n, nil
 						pcall(saveConfig)
-						ui.Notify("Mục tiêu mật", n > 0 and ("Đã đặt " .. short(n)) or "Đã tắt mục tiêu")
+						ui.Notify(_G.KcT("Honey goal", "Mục tiêu mật"), n > 0 and (_G.KcT("Set to ", "Đã đặt ") .. short(n)) or _G.KcT("Goal turned off", "Đã tắt mục tiêu"))
 					end, nil, true, { Clear = true, Size = 200 })
-					todayFolder.AddSwitch("Đạt mục tiêu thì tắt farm", nil, "kcplus", "goalstop")
+					todayFolder.AddSwitch("Stop farming when the goal is reached", nil, "kcplus", "goalstop")
 					-- biểu đồ mật 7 lần chạy gần nhất
 					local chart = todayFolder.AddLabel("")
 					chart.Name = "KcChart"
@@ -89360,42 +90455,42 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 					local function renderToday(honey)
 						renderChart()
-						todayLabel.Text = "Hôm nay: " .. short(db.day.honey) .. " mật trong " .. duration(db.day.run or 0)
+						todayLabel.Text = _G.KcT("Today: ", "Hôm nay: ") .. short(db.day.honey) .. _G.KcT(" honey in ", " mật trong ") .. duration(db.day.run or 0)
 						local prev = db.history[#db.history]
-						yesterdayLabel.Text = prev and ("Lần chạy trước (" .. tostring(prev.d) .. "): " .. short(prev.h)) or "Chưa có số liệu ngày trước"
+						yesterdayLabel.Text = prev and (_G.KcT("Last run (", "Lần chạy trước (") .. tostring(prev.d) .. "): " .. short(prev.h)) or _G.KcT("No data from earlier days", "Chưa có số liệu ngày trước")
 						local text, part = goalText(honey)
 						goalLabel.Text = text
 						if goalFill then goalFill.Size = UDim2.new(part, 0, 1, 0) end
 					end
 
 					-- UI
-					local statFolder = controls.farming.AddFolder("So sánh field + HUD")
-					statFolder.AddSwitch("Đo field nào farm tốt nhất", nil, "kcplus", "fieldstats", { Tooltip = "Cộng phấn + mật thu được khi đang đứng trong từng field rồi chia theo giờ.\nField phải farm từ 3 phút mới được xếp hạng." })
+					local statFolder = controls.farming.AddFolder("Compare fields + HUD")
+					statFolder.AddSwitch("Measure which field farms best", nil, "kcplus", "fieldstats", { Tooltip = "Adds up pollen and honey earned in each field and shows it per hour.\nA field needs 3 minutes of farming to be ranked." })
 					local rankLabels = {}
-					for i = 1, 5 do rankLabels[i] = statFolder.AddLabel(i == 1 and "Chưa đủ dữ liệu (cần farm mỗi field từ 3 phút)" or "") end
+					for i = 1, 5 do rankLabels[i] = statFolder.AddLabel(i == 1 and _G.KcT("Not enough data (farm each field for 3 minutes)", "Chưa đủ dữ liệu (cần farm mỗi field từ 3 phút)") or "") end
 					local function renderRank()
 						local list = ranking(db.fields)
 						for i = 1, 5 do
 							local r = list[i]
-							rankLabels[i].Text = r and (i .. ". " .. r.name .. ": " .. short(r.rate) .. "/giờ (đã đo " .. math.floor(r.t / 60) .. " phút)")
-								or (i == 1 and "Chưa đủ dữ liệu (cần farm mỗi field từ 3 phút)" or "")
+							rankLabels[i].Text = r and (i .. ". " .. r.name .. ": " .. short(r.rate) .. _G.KcT("/hr (measured ", "/giờ (đã đo ") .. math.floor(r.t / 60) .. _G.KcT(" min)", " phút)"))
+								or (i == 1 and _G.KcT("Not enough data (farm each field for 3 minutes)", "Chưa đủ dữ liệu (cần farm mỗi field từ 3 phút)") or "")
 						end
 					end
-					statFolder.AddButton("Chuyển sang field tốt nhất", function()
+					statFolder.AddButton("Go to the best field", function()
 						local list = ranking(db.fields)
-						if #list < 2 then ui.Notify("So sánh field", "Cần đo ít nhất 2 field, mỗi field từ 3 phút.") return end
+						if #list < 2 then ui.Notify(_G.KcT("Compare fields", "So sánh field"), "Measure at least 2 fields, 3 minutes each.") return end
 						local ok, msg = setField(list[1].name)
-						ui.Notify("So sánh field", msg)
+						ui.Notify(_G.KcT("Compare fields", "So sánh field"), msg)
 					end)
-					statFolder.AddButton("Xoá số liệu field", function() table.clear(db.fields) save() renderRank() end)
+					statFolder.AddButton("Clear field data", function() table.clear(db.fields) save() renderRank() end)
 
-					local bestFolder = controls.farming.AddFolder("Tự tìm field tốt nhất", true)
-					bestFolder.AddSwitch("Tự thử và chọn field tốt nhất", nil, "kcplus", "autobest", { Tooltip = "Farm thử lần lượt các field đã chọn, rồi ở lại field kiếm nhiều nhất.\nSẽ tắt \"Tự đổi field theo số ong\". Bạn tự đổi field thì script dừng thử." })
-					bestFolder.AddDropdown("Field muốn thử", availableFields, true, nil, "kcplus", "bestfields", { Field = true, Multiple = true })
-					bestFolder.AddSlider("Thử mỗi field (phút)", nil, 5, 30, "kcplus", "bestmins", { Left = true })
-					bestFolder.AddSlider("Thử lại sau (giờ)", nil, 1, 24, "kcplus", "besthours", { Left = true })
-					local bestLabel = bestFolder.AddLabel("Đang tắt")
-					bestFolder.AddButton("Thử lại ngay", function() live.trial = nil db.bestAt = 0 end)
+					local bestFolder = controls.farming.AddFolder("Find the best field", true)
+					bestFolder.AddSwitch("Test fields and pick the best", nil, "kcplus", "autobest", { Tooltip = "Farms each chosen field in turn, then stays in the one that earns most.\nTurns off \"Change field by number of bees\". Changing the field yourself stops the test." })
+					bestFolder.AddDropdown("Fields to test", availableFields, true, nil, "kcplus", "bestfields", { Field = true, Multiple = true })
+					bestFolder.AddSlider("Time per field (minutes)", nil, 5, 30, "kcplus", "bestmins", { Left = true })
+					bestFolder.AddSlider("Test again after (hours)", nil, 1, 24, "kcplus", "besthours", { Left = true })
+					local bestLabel = bestFolder.AddLabel("Off")
+					bestFolder.AddButton("Test again now", function() live.trial = nil db.bestAt = 0 end)
 
 					-- HUD (b117: cùng kiểu với menu, màu theo field đang farm)
 					local hudGui, hudText, hudFarm, hudStop, hudPaint
@@ -89413,8 +90508,8 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local edge = S.new("UIStroke", { Transparency = 0.7, Thickness = 1 }, frame)
 						local dot = S.new("Frame", { Name = "Dot", Position = UDim2.fromOffset(14, 16), Size = UDim2.fromOffset(9, 9) }, frame)
 						S.round(dot)
-						local place = S.text({ Name = "Place", Text = "Đang đo", TextSize = 13, TextColor3 = Color3.fromRGB(214, 216, 210), Position = UDim2.fromOffset(30, 11), Size = UDim2.new(1, -44, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", frame)
-						hudText = S.text({ Name = "Rate", Text = "Đang đo", TextSize = 21, Position = UDim2.fromOffset(14, 29), Size = UDim2.new(1, -28, 0, 26), TextTruncate = Enum.TextTruncate.AtEnd }, "ExtraBold", frame)
+						local place = S.text({ Name = "Place", Text = "Measuring", TextSize = 13, TextColor3 = Color3.fromRGB(214, 216, 210), Position = UDim2.fromOffset(30, 11), Size = UDim2.new(1, -44, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", frame)
+						hudText = S.text({ Name = "Rate", Text = "Measuring", TextSize = 21, Position = UDim2.fromOffset(14, 29), Size = UDim2.new(1, -28, 0, 26), TextTruncate = Enum.TextTruncate.AtEnd }, "ExtraBold", frame)
 						local sub = S.text({ Name = "Sub", TextSize = 12, TextColor3 = S.DIM, Position = UDim2.fromOffset(14, 55), Size = UDim2.new(1, -28, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd }, "SemiBold", frame)
 						local track = S.new("Frame", { Name = "Bag", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.55, Position = UDim2.fromOffset(14, 77), Size = UDim2.new(1, -28, 0, 6) }, frame)
 						S.round(track)
@@ -89428,7 +90523,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							return b
 						end
 						hudFarm = hudButton("Farm", false, function()
-							if state.stop then ui.Notify("HUD", "Đang dừng hết, bấm Chạy lại trước") return end
+							if state.stop then ui.Notify("HUD", "Everything is stopped, press Resume first") return end
 							switch("Autofarm", not cfg.autofarm.enabled)
 						end)
 						hudStop = hudButton("Stop", true, function() switch("Stop Everything", not state.stop) end)
@@ -89437,15 +90532,15 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							frame.BackgroundColor3 = Color3.fromHSV(h, sat * 0.68, 0.13)
 							edge.Color = Color3.fromHSV(h, sat, 0.95)
 							dot.BackgroundColor3 = d.stop and Color3.fromRGB(213, 72, 63) or S.accent or S.HONEY
-							place.Text = d.stop and "Đang dừng hết" or d.at and ui.Tr(d.at) or "Ngoài field"
-							hudText.Text = d.rate > 0 and short(d.rate) .. " mật/giờ" or "Đang đo"
-							sub.Text = d.next and short(d.honey) .. ", sắp mua " .. d.next or "Có " .. short(d.honey) .. " mật, balo " .. math.floor(d.bag * 100) .. "%"
+							place.Text = d.stop and _G.KcT("Everything is stopped", "Đang dừng hết") or d.at and ui.Tr(d.at) or _G.KcT("Outside a field", "Ngoài field")
+							hudText.Text = d.rate > 0 and short(d.rate) .. _G.KcT(" honey/hr", " mật/giờ") or "Measuring"
+							sub.Text = d.next and short(d.honey) .. _G.KcT(", next to buy ", ", sắp mua ") .. d.next or _G.KcT("There are ", "Có ") .. short(d.honey) .. _G.KcT(" honey, bag ", " mật, balo ") .. math.floor(d.bag * 100) .. "%"
 							fill.Size = UDim2.new(math.clamp(d.bag, 0, 1), 0, 1, 0)
 							fill.BackgroundColor3 = d.bag >= 0.95 and Color3.fromRGB(240, 138, 53) or S.HONEY
-							hudFarm.Text = cfg.autofarm.enabled and "Đang farm" or "Bật farm"
+							hudFarm.Text = cfg.autofarm.enabled and _G.KcT("Farming", "Đang farm") or _G.KcT("Start farming", "Bật farm")
 							hudFarm.BackgroundColor3 = cfg.autofarm.enabled and S.HONEY or Color3.fromHSV(h, sat * 0.5, 0.26)
 							hudFarm.TextColor3 = cfg.autofarm.enabled and S.COCOA or S.INK
-							hudStop.Text = d.stop and "Chạy lại" or "Dừng hết"
+							hudStop.Text = d.stop and _G.KcT("Resume", "Chạy lại") or _G.KcT("Stop all", "Dừng hết")
 							hudStop.BackgroundColor3 = Color3.fromRGB(213, 72, 63)
 							hudStop.TextColor3 = Color3.new(1, 1, 1)
 						end
@@ -89473,8 +90568,8 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						hudGui.Parent = _G.atlas.Parent
 						_G.atlas.Destroying:Connect(hudClose)
 					end
-					statFolder.AddSwitch("Hiện HUD nhỏ trên màn hình", function(on) if on then pcall(hudOpen) else hudClose() end end, "kcplus", "hud", { Tooltip = "Khung nhỏ: mật/giờ, đang ở đâu, balo, món sắp mua, nút Farm và Stop. Kéo để đổi chỗ." })
-					statFolder.AddButton("Đưa HUD về góc trái", function()
+					statFolder.AddSwitch("Show a small HUD on screen", function(on) if on then pcall(hudOpen) else hudClose() end end, "kcplus", "hud", { Tooltip = "A small box: honey/hour, location, bag, next item, Farm and Stop buttons. Drag to move it." })
+					statFolder.AddButton("Move the HUD to the left corner", function()
 						opt.hudx, opt.hudy = 12, 120
 						if opt.hud then pcall(hudOpen) end
 					end)
@@ -89484,22 +90579,22 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local lines = {}
 						for i, r in ipairs(ranking(day.fields)) do
 							if i > 3 then break end
-							table.insert(lines, i .. ". " .. r.name .. ": " .. short(r.rate) .. "/giờ")
+							table.insert(lines, i .. ". " .. r.name .. ": " .. short(r.rate) .. _G.KcT("/hr", "/giờ"))
 						end
 						local hours = (day.run or 0) / 3600
 						local prev = nil
 						for i = #db.history, 1, -1 do if db.history[i].d ~= day.date then prev = db.history[i] break end end
 						return {
-							title = "📅 Báo cáo ngày " .. tostring(day.date) .. " • " .. localPlayer.Name,
+							title = _G.KcT("📅 Daily report ", "📅 Báo cáo ngày ") .. tostring(day.date) .. " • " .. localPlayer.Name,
 							color = 0x3FC07A,
 							fields = {
-								{ name = "🍯 Mật kiếm được", value = short(day.honey), inline = true },
-								{ name = "📈 Trung bình / giờ", value = hours > 0.05 and short(day.honey / hours) or "chưa đủ dữ liệu", inline = true },
-								{ name = "⏱️ Script chạy", value = string.format("%d giờ %d phút", math.floor(hours), math.floor(hours * 60) % 60), inline = true },
-								{ name = "🌼 Ở trong field", value = math.floor((day.farm or 0) / 60) .. " phút", inline = true },
-								{ name = "↔️ Lần chạy trước", value = prev and (short(prev.h) .. " (" .. tostring(prev.d) .. ")") or "chưa có", inline = true },
-								{ name = "⚠️ Số lỗi", value = tostring(day.errors or 0), inline = true },
-								{ name = "🏆 Field tốt nhất", value = #lines > 0 and table.concat(lines, "\n") or "chưa đủ dữ liệu" },
+								{ name = "🍯 Honey earned", value = short(day.honey), inline = true },
+								{ name = "📈 Average / hour", value = hours > 0.05 and short(day.honey / hours) or _G.KcT("not enough data", "chưa đủ dữ liệu"), inline = true },
+								{ name = "⏱️ Script ran for", value = string.format("%d hr %d min", math.floor(hours), math.floor(hours * 60) % 60), inline = true },
+								{ name = "🌼 Time in fields", value = math.floor((day.farm or 0) / 60) .. _G.KcT(" min", " phút"), inline = true },
+								{ name = "↔️ Last run", value = prev and (short(prev.h) .. " (" .. tostring(prev.d) .. ")") or "none yet", inline = true },
+								{ name = "⚠️ Errors", value = tostring(day.errors or 0), inline = true },
+								{ name = "🏆 Best field", value = #lines > 0 and table.concat(lines, "\n") or _G.KcT("not enough data", "chưa đủ dữ liệu") },
 							},
 							footer = { text = "Atlas Premium " .. tostring(_G.KitcetBuild or "?") },
 							timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ"),
@@ -89510,13 +90605,13 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						pcall(function() ok = state.kcSendEmbed and state.kcSendEmbed(dailyEmbed(day)) end)
 						return ok and true or false
 					end
-					local dayFolder = controls.webhook.AddFolder("Báo cáo cuối ngày + cảnh báo", true)
-					dayFolder.AddSwitch("Báo khi farm không kiếm được gì", nil, "kcplus", "idle", { Tooltip = "Đang bật Autofarm mà phấn và mật đứng yên quá lâu thì gửi 1 tin về Discord.\nTối đa 1 tin mỗi 30 phút." })
-					dayFolder.AddSlider("Đứng yên bao lâu thì báo (phút)", nil, 3, 60, "kcplus", "idlemins", { Left = true })
-					dayFolder.AddSwitch("Gửi báo cáo mỗi ngày", nil, "kcplus", "daily", { Tooltip = "Mỗi ngày gửi 1 tin về Webhook (hoặc bot Discord): mật kiếm được, thời gian chạy, field tốt nhất, số lỗi." })
-					dayFolder.AddSlider("Giờ gửi (giờ trên máy)", nil, 0, 23, "kcplus", "dailyhour", { Left = true })
-					dayFolder.AddButton("Gửi thử báo cáo hôm nay", function()
-						ui.Notify("Báo cáo cuối ngày", sendDaily(db.day) and "Đã gửi" or "Chưa gửi được: nhập Webhook URL ở tab Webhook hoặc bật Discord Control")
+					local dayFolder = controls.webhook.AddFolder("Daily report + alerts", true)
+					dayFolder.AddSwitch("Report when farming earns nothing", nil, "kcplus", "idle", { Tooltip = "With Autofarm on and no new pollen or honey for too long, sends a message to Discord.\nAt most one every 30 minutes." })
+					dayFolder.AddSlider("Report after standing still for (minutes)", nil, 3, 60, "kcplus", "idlemins", { Left = true })
+					dayFolder.AddSwitch("Send a daily report", nil, "kcplus", "daily", { Tooltip = "One message a day to the Webhook (or the Discord bot): honey earned, run time, best field, errors." })
+					dayFolder.AddSlider("Hour to send (your device's clock)", nil, 0, 23, "kcplus", "dailyhour", { Left = true })
+					dayFolder.AddButton("Send today's report as a test", function()
+						ui.Notify(_G.KcT("Daily report", "Báo cáo cuối ngày"), sendDaily(db.day) and _G.KcT("Sent", "Đã gửi") or _G.KcT("Could not send: enter a Webhook URL in the Webhook tab or turn on Discord Control", "Chưa gửi được: nhập Webhook URL ở tab Webhook hoặc bật Discord Control"))
 					end)
 
 					-- Điều khiển farm từ web: 1 tin nhỏ "F|{...}"
@@ -89540,20 +90635,20 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local acts = state.kcRemoteActions
 					if type(acts) == "table" and state.kcRemotePost then
 						local function push() task.spawn(function() task.wait(0.5) pcall(function() state.kcRemotePost("F|" .. HttpService:JSONEncode(farmState())) end) end) end
-						acts.farmget = function() push() return true, "Đã cập nhật" end
+						acts.farmget = function() push() return true, "Updated" end
 						acts.farmset = function(cmd)
 							local on = cmd.on == true
-							if on and state.stop then push() return false, "Stop Everything đang bật, tắt nó trước" end
+							if on and state.stop then push() return false, "Stop Everything is on, turn it off first" end
 							local ok = switch("Autofarm", on)
 							push()
-							return ok and (cfg.autofarm.enabled == true) == on, on and "Đã bật farm" or "Đã tắt farm"
+							return ok and (cfg.autofarm.enabled == true) == on, on and _G.KcT("Farming turned on", "Đã bật farm") or _G.KcT("Farming turned off", "Đã tắt farm")
 						end
 						acts.stopset = function(cmd)
 							local on = cmd.on == true
 							switch("Stop Everything", on)
 							push()
-							if (state.stop == true) ~= on then return false, "Chưa đổi được Stop Everything (có chức năng khác đang chạy riêng)" end
-							return true, on and "Đã dừng mọi thứ" or "Đã cho chạy lại"
+							if (state.stop == true) ~= on then return false, "Could not change Stop Everything (another feature is running on its own)" end
+							return true, on and _G.KcT("Everything is stopped", "Đã dừng mọi thứ") or _G.KcT("Running again", "Đã cho chạy lại")
 						end
 						acts.farmfield = function(cmd) local ok, msg = setField(cmd.field) push() return ok, msg end
 					end
@@ -89619,7 +90714,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							end)
 						end
 					end)
-				end local kcOk, kcErr = pcall(kitcetPlusInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetPlusInit: " .. tostring(kcErr)) end end
+				end local kcOk, kcErr = pcall(kitcetPlusInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetPlusInit: ", "[KIT_CET] lỗi khởi tạo kitcetPlusInit: ") .. tostring(kcErr)) end end
 				do local function kitcetRescueInit()
 				-- ===== KIT_CET b116: tự cứu khi bật farm mà phấn và mật đứng yên: reset nhân vật -> chạy lại script -> vào lại game =====
 				local tab = controls.farming
@@ -89639,29 +90734,29 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 				db.step = tonumber(db.step) or 0
 				local function save() pcall(function() writefile(FILE, HttpService:JSONEncode(db)) end) end
 
-				local folder = tab.AddFolder("Tự cứu khi kẹt", true)
-				folder.AddLabel("Đang bật Autofarm mà phấn và mật đứng yên quá lâu thì tự gỡ.\nLần lượt: reset nhân vật, chạy lại script, vào lại game.")
-				controls["KC Rescue"] = folder.AddSwitch("Tự cứu khi mật không tăng", nil, "kcplus", "rescue", { Tooltip = "Không can thiệp khi đang Stop, RBC, Ant Challenge, làm Scout hoặc đánh boss." })
-				folder.AddSlider("Đứng yên bao lâu thì cứu (phút)", nil, 3, 60, "kcplus", "rescuemins", { Left = true })
-				folder.AddSwitch("Cho phép vào lại game", nil, "kcplus", "rescuerejoin", { Tooltip = "Tắt: chỉ reset nhân vật và chạy lại script.\nBật: hai cách đó không được thì vào lại game, nhiều nhất 3 lần trong 2 giờ." })
-				local label = folder.AddLabel("Đang tắt")
+				local folder = tab.AddFolder("Unstuck helper", true)
+				folder.AddLabel("With Autofarm on and no new pollen or honey for too long, frees itself.\nIn order: reset the character, run the script again, rejoin the game.")
+				controls["KC Rescue"] = folder.AddSwitch("Free itself when honey stops rising", nil, "kcplus", "rescue", { Tooltip = "Does nothing during Stop, RBC, Ant Challenge, Scout or boss fights." })
+				folder.AddSlider("Act after standing still for (minutes)", nil, 3, 60, "kcplus", "rescuemins", { Left = true })
+				folder.AddSwitch("Allow rejoining", nil, "kcplus", "rescuerejoin", { Tooltip = "Off: only resets the character and runs the script again.\nOn: if those two fail, rejoins, at most 3 times in 2 hours." })
+				local label = folder.AddLabel("Off")
 
-				local TEN = { "reset nhân vật", "chạy lại script", "vào lại game" }
+				local TEN = { "resetting the character", "running the script again", "rejoining the game" }
 				local function note(title, text, color)
-					logger.log("Tự cứu:", title, text)
+					logger.log(_G.KcT("Unstuck helper:", "Tự cứu:"), title, text)
 					task.spawn(function() pcall(function()
 						if state.kcSendEmbed then state.kcSendEmbed({ title = title, description = text, color = color, footer = { text = localPlayer.Name .. " • Atlas Premium " .. tostring(_G.KitcetBuild or "?") } }) end
 					end) end)
 				end
 				local function busy()
-					if state.stop then return "đang Stop" end
-					if not cfg.autofarm.enabled then return "Autofarm đang tắt" end
-					if state.kcCopying then return "đang chép cài đặt" end
-					if threads.kcExclusive and threads.kcExclusive() then return "đang làm việc riêng" end
-					if (cfg.vicscout and cfg.vicscout.role == "Scout") or (cfg.sproutscout and cfg.sproutscout.role == "Scout") then return "acc này làm Scout" end
+					if state.stop then return _G.KcT("Stop is on", "đang Stop") end
+					if not cfg.autofarm.enabled then return _G.KcT("Autofarm is off", "Autofarm đang tắt") end
+					if state.kcCopying then return _G.KcT("settings are being copied", "đang chép cài đặt") end
+					if threads.kcExclusive and threads.kcExclusive() then return _G.KcT("busy with something else", "đang làm việc riêng") end
+					if (cfg.vicscout and cfg.vicscout.role == "Scout") or (cfg.sproutscout and cfg.sproutscout.role == "Scout") then return _G.KcT("this account is a Scout", "acc này làm Scout") end
 					local ok, inside = pcall(function() return gameGui.RBChallenge.Visible and gameGui.RBChallenge.Position.X.Scale < 0.9 end)
-					if ok and inside then return "đang trong RBC" end
-					if buffs.AntChallenge then return "đang Ant Challenge" end
+					if ok and inside then return _G.KcT("in RBC", "đang trong RBC") end
+					if buffs.AntChallenge then return _G.KcT("in Ant Challenge", "đang Ant Challenge") end
 					return nil
 				end
 				-- đánh boss thì đứng lâu không có phấn là bình thường
@@ -89676,13 +90771,13 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					return ok and yes
 				end
 				local function canJoin()
-					if not opt.rescuerejoin then return false, "bạn không cho vào lại game" end
-					if not (queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)) then return false, "executor không tự chạy lại script được sau khi vào lại" end
-					if cfg.kchop and cfg.kchop.autoreload == false then return false, "bạn đang tắt tự chạy lại script khi đổi server" end
+					if not opt.rescuerejoin then return false, "rejoining is not allowed by you" end
+					if not (queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)) then return false, "this executor cannot run the script again after rejoining" end
+					if cfg.kchop and cfg.kchop.autoreload == false then return false, "running the script again after a hop is turned off" end
 					local ok, private = pcall(function() return game.PrivateServerId ~= "" end)
-					if ok and private then return false, "đang ở server riêng" end
+					if ok and private then return false, "in a private server" end
 					for i = #db.joins, 1, -1 do if os.time() - (tonumber(db.joins[i]) or 0) > 7200 then table.remove(db.joins, i) end end
-					if #db.joins >= 3 then return false, "đã vào lại 3 lần trong 2 giờ mà vẫn kẹt" end
+					if #db.joins >= 3 then return false, "rejoined 3 times in 2 hours and still stuck" end
 					return true
 				end
 
@@ -89700,7 +90795,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 				act[2] = function()
 					local ok, src = pcall(function() return _G.KitcetGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua") end)
 					local run = ok and type(src) == "string" and #src > 1000 and loadstring(src)
-					if not run then return false, "không tải được script" end
+					if not run then return false, "could not load the script" end
 					saveConfig()
 					_G.AtlasByBlubRequestedConfig = tostring(state.config) .. ".json"
 					task.delay(2, run)
@@ -89722,15 +90817,15 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						db.step, db.at = step, os.time()
 						db.last = os.date("%H:%M %d/%m") .. ": " .. TEN[step]
 						save()
-						if step < 3 or canJoin() then note("🛟 Farm đứng yên, đang " .. TEN[step], "Đã " .. minutes .. " phút không thêm phấn hay mật.", 0xF1A13C) end
-						ui.Notify("Tự cứu", "Farm đứng yên, đang " .. TEN[step])
+						if step < 3 or canJoin() then note(_G.KcT("🛟 Farming stands still, ", "🛟 Farm đứng yên, đang ") .. TEN[step], _G.KcT("", "Đã ") .. minutes .. _G.KcT(" minutes without new pollen or honey.", " phút không thêm phấn hay mật."), 0xF1A13C) end
+						ui.Notify(_G.KcT("Unstuck helper", "Tự cứu"), _G.KcT("Farming stands still, ", "Farm đứng yên, đang ") .. TEN[step])
 						local ok, why = act[step]()
 						if ok then return end
 						if step == 3 then
 							db.step, rest = 0, os.time() + 1800
-							db.last = db.last .. " (không được: " .. tostring(why or "lỗi") .. ")"
+							db.last = db.last .. _G.KcT(" (failed: ", " (không được: ") .. tostring(why or "failed") .. ")"
 							save()
-							note("⚠️ Chưa tự cứu được", "Lý do: " .. tostring(why or "không vào lại được game") .. ".\n30 phút nữa thử lại từ đầu.", 0xE5484D)
+							note(_G.KcT("⚠️ Could not free itself", "⚠️ Chưa tự cứu được"), _G.KcT("Reason: ", "Lý do: ") .. tostring(why or _G.KcT("could not rejoin the game", "không vào lại được game")) .. _G.KcT(".\nTrying again in 30 minutes.", ".\n30 phút nữa thử lại từ đầu."), 0xE5484D)
 						end
 						step += 1
 					end
@@ -89741,27 +90836,27 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					if lastHoney and (honey > lastHoney or pollen > lastPollen) then table.insert(hits, now) end
 					lastHoney, lastPollen = honey, pollen
 					while hits[1] and now - hits[1] > 60 do table.remove(hits, 1) end
-					local last = db.last and ("\nLần cuối: " .. db.last) or ""
-					if not opt.rescue then idle, fight = 0, 0 label.Text = "Đang tắt" .. last return end
+					local last = db.last and (_G.KcT("\nLast time: ", "\nLần cuối: ") .. db.last) or ""
+					if not opt.rescue then idle, fight = 0, 0 label.Text = _G.KcT("Off", "Đang tắt") .. last return end
 					local why = busy()
-					if why then idle, fight = 0, 0 label.Text = "Tạm nghỉ: " .. why .. last return end
+					if why then idle, fight = 0, 0 label.Text = _G.KcT("Paused: ", "Tạm nghỉ: ") .. why .. last return end
 					if #hits >= 5 then -- vài lần lẻ (nhặt quà, lãi mật) chưa tính là đang farm
 						idle, fight = 0, 0
 						good += dt
 						if db.step > 0 and good >= 60 then
-							note("✅ Đã farm lại bình thường", "Sau khi " .. TEN[db.step] .. ".", 0x3FC07A)
+							note(_G.KcT("✅ Farming works again", "✅ Đã farm lại bình thường"), _G.KcT("After ", "Sau khi ") .. TEN[db.step] .. ".", 0x3FC07A)
 							db.step = 0
 							save()
 						end
-						label.Text = "Farm đang chạy tốt" .. last
+						label.Text = _G.KcT("Farming is going well", "Farm đang chạy tốt") .. last
 						return
 					end
 					good = 0
-					if rest > os.time() then label.Text = "Chưa cứu được, thử lại sau " .. math.ceil((rest - os.time()) / 60) .. " phút" .. last return end
-					if fight < 900 and fighting() then fight += dt label.Text = "Tạm nghỉ: đang đánh quái" .. last return end
+					if rest > os.time() then label.Text = _G.KcT("Could not fix it, trying again in ", "Chưa cứu được, thử lại sau ") .. math.ceil((rest - os.time()) / 60) .. _G.KcT(" min", " phút") .. last return end
+					if fight < 900 and fighting() then fight += dt label.Text = _G.KcT("Paused: fighting monsters", "Tạm nghỉ: đang đánh quái") .. last return end
 					idle += dt
 					local limit = db.step == 0 and math.max(3, tonumber(opt.rescuemins) or 8) * 60 or db.step == 1 and 180 or 240
-					label.Text = string.format("Đứng yên %d / %d phút", math.floor(idle / 60), math.floor(limit / 60)) .. last
+					label.Text = string.format("Standing still %d / %d minutes", math.floor(idle / 60), math.floor(limit / 60)) .. last
 					if idle >= limit then
 						local minutes = math.floor(idle / 60)
 						idle, fight, hits = 0, 0, {}
@@ -89777,10 +90872,10 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local dt = math.min(now - at, 10)
 						at = now
 						local ok, err = pcall(tick, dt)
-						if not ok and not state.kcRescueErr then state.kcRescueErr = true logger.warn("Tự cứu lỗi:", tostring(err)) end
+						if not ok and not state.kcRescueErr then state.kcRescueErr = true logger.warn(_G.KcT("Unstuck helper failed:", "Tự cứu lỗi:"), tostring(err)) end
 					end
 				end)
-				end local kcOk, kcErr = pcall(kitcetRescueInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetRescueInit: " .. tostring(kcErr)) end end
+				end local kcOk, kcErr = pcall(kitcetRescueInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetRescueInit: ", "[KIT_CET] lỗi khởi tạo kitcetRescueInit: ") .. tostring(kcErr)) end end
 				do local function kitcetModeInit()
 				-- ===== KIT_CET b117: Chế độ: chụp lại các chức năng đang bật thành 1 chế độ, bấm 1 nút là đổi cả bộ (menu, web, Discord đều dùng được) =====
 				local S = uiParts.kcShell
@@ -89792,7 +90887,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 				if type(db.modes) ~= "table" then db.modes = {} end
 				local function save() return (pcall(function() writefile(FILE, HttpService:JSONEncode(db)) end)) end
 				-- tab chứa cài đặt riêng của máy / của người dùng thì chế độ không đụng vào
-				local BO_TAB = { Home = true, Webhook = true, ["Giao diện"] = true, Config = true, Debug = true, Dev = true, ["Auto Alt (Test)"] = true }
+				local BO_TAB = { Home = true, Webhook = true, ["Interface"] = true, Config = true, Debug = true, Dev = true, ["Auto Alt (Test)"] = true }
 				-- xoá đồ là không lấy lại được: chế độ không bao giờ tự bật hộ
 				local BO_KHOA = { bqdel2 = true, discardstickers = true, bqdelconf = true }
 
@@ -89837,10 +90932,10 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 
 				-- đổi sang bộ giá trị: tắt trước, chỉnh số và lựa chọn, rồi mới bật; Autofarm bật sau cùng
 				local function apply(values)
-					if type(values) ~= "table" then return false, "Chế độ này bị hỏng" end
-					if not configStore.ready or not state.config then return false, "Script đang khởi động, thử lại sau 1 phút" end
-					if state.kcCopying then return false, "Đang chép cài đặt, đợi xong đã" end
-					if state.kcModeBusy then return false, "Đang đổi chế độ dở, đợi chút" end
+					if type(values) ~= "table" then return false, "This mode is broken" end
+					if not configStore.ready or not state.config then return false, "The script is starting, try again in 1 minute" end
+					if state.kcCopying then return false, "Settings are being copied, wait until it is done" end
+					if state.kcModeBusy then return false, "A mode change is in progress, wait a moment" end
 					state.kcModeBusy = true
 					local off, set, on, checks = {}, {}, {}, {}
 					local ok, err = pcall(function()
@@ -89895,16 +90990,16 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						pcall(saveConfig)
 					end
 					state.kcModeBusy = nil
-					if not ok then return false, "Lỗi khi đổi chế độ: " .. tostring(err) end
-					if #off + #set + #on == 0 then return true, "Cài đặt đã giống sẵn, không cần đổi" end
+					if not ok then return false, _G.KcT("Error while changing mode: ", "Lỗi khi đổi chế độ: ") .. tostring(err) end
+					if #off + #set + #on == 0 then return true, "The settings are already the same" end
 					local miss = {}
 					for _, c in ipairs(checks) do
 						local okR, now = pcall(read, c.e)
 						if not okR or now ~= c.want then table.insert(miss, ui.Tr(c.e.t)) end
 					end
 					save()
-					return true, "đã bật " .. #on .. ", tắt " .. #off .. ", chỉnh " .. #set .. " mục"
-						.. (#miss > 0 and (". Chưa đổi được: " .. table.concat(miss, ", ", 1, math.min(#miss, 4)) .. (#miss > 4 and " và " .. (#miss - 4) .. " mục nữa" or "")) or "")
+					return true, _G.KcT("turned on ", "đã bật ") .. #on .. _G.KcT(", off ", ", tắt ") .. #off .. _G.KcT(", adjusted ", ", chỉnh ") .. #set .. _G.KcT(" settings", " mục")
+						.. (#miss > 0 and (_G.KcT(". Could not change: ", ". Chưa đổi được: ") .. table.concat(miss, ", ", 1, math.min(#miss, 4)) .. (#miss > 4 and _G.KcT(" and ", " và ") .. (#miss - 4) .. _G.KcT(" more", " mục nữa") or "")) or "")
 				end
 
 				local function tidy(name) return (string.gsub(string.gsub(tostring(name or ""), "^%s+", ""), "%s+$", "")) end
@@ -89919,8 +91014,8 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 				api.list = function() return db.modes end
 				api.save = function(name, values)
 					name = tidy(name)
-					if name == "" then return false, "Chưa đặt tên chế độ" end
-					if (utf8.len(name) or #name) > 24 then return false, "Tên dài quá, tối đa 24 chữ" end
+					if name == "" then return false, "The mode has no name" end
+					if (utf8.len(name) or #name) > 24 then return false, "The name is too long, 24 letters at most" end
 					local count
 					if values then
 						count = 0
@@ -89928,46 +91023,46 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					else
 						values, count = snapshot()
 					end
-					if next(values) == nil then return false, "Menu chưa sẵn sàng, thử lại sau" end
+					if next(values) == nil then return false, "The menu is not ready, try again later" end
 					local mode = find(name)
 					if not mode then
-						if #db.modes >= MAX then return false, "Tối đa " .. MAX .. " chế độ, xoá bớt đã" end
+						if #db.modes >= MAX then return false, _G.KcT("At most ", "Tối đa ") .. MAX .. _G.KcT(" modes, delete some first", " chế độ, xoá bớt đã") end
 						mode = { n = name }
 						table.insert(db.modes, mode)
 					end
 					mode.v, mode.on, mode.at = values, count, os.date("%H:%M %d/%m")
-					if not save() then return false, "Executor không ghi được tệp" end
+					if not save() then return false, "This executor cannot write files" end
 					render()
-					return true, "Đã lưu chế độ " .. mode.n .. " (" .. count .. " chức năng bật)"
+					return true, _G.KcT("Saved mode ", "Đã lưu chế độ ") .. mode.n .. " (" .. count .. _G.KcT(" features on)", " chức năng bật)")
 				end
 				api.use = function(name)
 					local mode = find(name)
-					if not mode then return false, "Chưa có chế độ \"" .. tidy(name) .. "\"" end
+					if not mode then return false, _G.KcT("There is no mode \"", "Chưa có chế độ \"") .. tidy(name) .. "\"" end
 					local ok, msg = apply(mode.v)
 					if ok then db.last = mode.n save() render() end
-					return ok, ok and "Chế độ " .. mode.n .. ": " .. msg or msg
+					return ok, ok and _G.KcT("Mode ", "Chế độ ") .. mode.n .. ": " .. msg or msg
 				end
 				api.undo = function()
-					if type(db.undo) ~= "table" then return false, "Chưa đổi chế độ lần nào" end
+					if type(db.undo) ~= "table" then return false, "The mode has not been changed yet" end
 					local ok, msg = apply(db.undo)
 					if ok then db.last = nil save() render() end
-					return ok, ok and "Về như trước khi đổi: " .. msg or msg
+					return ok, ok and _G.KcT("Back to before the change: ", "Về như trước khi đổi: ") .. msg or msg
 				end
 				api.delete = function(name)
 					local mode, i = find(name)
-					if not mode then return false, "Chưa có chế độ \"" .. tidy(name) .. "\"" end
+					if not mode then return false, _G.KcT("There is no mode \"", "Chưa có chế độ \"") .. tidy(name) .. "\"" end
 					table.remove(db.modes, i)
 					if db.last == mode.n then db.last = nil end
 					save()
 					render()
-					return true, "Đã xoá chế độ " .. mode.n
+					return true, _G.KcT("Deleted mode ", "Đã xoá chế độ ") .. mode.n
 				end
 
 				-- ===== menu: tab Home > Chế độ =====
-				local folder = controls.home.AddFolder("Chế độ")
-				folder.AddLabel("Chỉnh mọi thứ như bạn muốn rồi đặt tên để lưu lại, ví dụ Treo đêm hoặc Làm quest. Sau đó bấm Dùng là đổi cả bộ.")
-				local function say(ok, msg) ui.Notify("Chế độ", msg) return ok end
-				folder.AddTextBox("Đặt tên để lưu cài đặt hiện tại", function(text)
+				local folder = controls.home.AddFolder("Modes")
+				folder.AddLabel("Set everything the way you like and give it a name, for example Night or Quests. Then press Use to switch to the whole set.")
+				local function say(ok, msg) ui.Notify("Modes", msg) return ok end
+				folder.AddTextBox("Name to save the current settings", function(text)
 					if tidy(text) ~= "" then say(api.save(text)) end
 				end, nil, true, { Clear = true })
 				local holder = folder.AddLabel("")
@@ -89993,9 +91088,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						S.round(card, 12)
 						local wide = narrow and -20 or -218
 						S.text({ Name = "KcName", Text = mode.n, TextSize = 15, Position = UDim2.new(0, 12, 0, 8), Size = UDim2.new(1, wide, 0, 20), TextTruncate = Enum.TextTruncate.AtEnd }, "ExtraBold", card)
-						S.text({ Name = "KcSub", Text = tostring(mode.on or 0) .. " chức năng bật" .. (db.last == mode.n and ", vừa dùng" or ""), TextSize = 12, TextColor3 = S.DIM, Position = UDim2.new(0, 12, 0, 29), Size = UDim2.new(1, wide, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd }, "SemiBold", card)
+						S.text({ Name = "KcSub", Text = tostring(mode.on or 0) .. _G.KcT(" features on", " chức năng bật") .. (db.last == mode.n and _G.KcT(", just used", ", vừa dùng") or ""), TextSize = 12, TextColor3 = S.DIM, Position = UDim2.new(0, 12, 0, 29), Size = UDim2.new(1, wide, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd }, "SemiBold", card)
 						local row = S.new("Frame", { Name = "Row", BackgroundTransparency = 1, Position = narrow and UDim2.new(0, 0, 0, 50) or UDim2.new(), Size = narrow and UDim2.new(1, 0, 0, 40) or UDim2.new(1, 0, 1, 0) }, card)
-						button(row, "Use", "Dùng", -10, 62, true).MouseButton1Click:Connect(function() task.spawn(function() say(api.use(mode.n)) end) end)
+						button(row, "Use", "Use", -10, 62, true).MouseButton1Click:Connect(function() task.spawn(function() say(api.use(mode.n)) end) end)
 						-- lưu đè và xoá phải bấm 2 lần cho khỏi lỡ tay
 						local function twice(b, again, run)
 							local was, armed = b.Text, false
@@ -90005,17 +91100,17 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								task.delay(3, function() armed = false if b.Parent then b.Text = was end end)
 							end)
 						end
-						twice(button(row, "Save", "Lưu lại", -78, 68), "Lưu đè?", function() say(api.save(mode.n)) end)
-						twice(button(row, "Del", "Xoá", -152, 50), "Xoá?", function() say(api.delete(mode.n)) end)
+						twice(button(row, "Save", "Save again", -78, 68), "Overwrite?", function() say(api.save(mode.n)) end)
+						twice(button(row, "Del", "Delete", -152, 50), "Delete?", function() say(api.delete(mode.n)) end)
 					end
 					S.tint()
 				end
-				folder.AddButton("Hoàn tác lần đổi gần nhất", function() say(api.undo()) end)
+				folder.AddButton("Undo the last change", function() say(api.undo()) end)
 				render()
 
 				-- ===== menu: tab Home > Đang bật =====
-				local onFolder = controls.home.AddFolder("Đang bật")
-				local onLabel = onFolder.AddLabel("Đang xem...")
+				local onFolder = controls.home.AddFolder("Turned on")
+				local onLabel = onFolder.AddLabel("Loading...")
 				local onHolder = onFolder.AddLabel("")
 				onHolder.Name = "KcOn"
 				onHolder.Text = ""
@@ -90043,14 +91138,14 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					sig = table.concat(sig, ";")
 					if sig == lastSig then return end
 					lastSig = sig
-					onLabel.Text = total > 0 and total .. " chức năng đang bật. Bấm vào một ô để mở tab đó." or "Chưa bật chức năng nào."
+					onLabel.Text = total > 0 and total .. _G.KcT(" features are on. Press one to open its tab.", " chức năng đang bật. Bấm vào một ô để mở tab đó.") or _G.KcT("No features are on.", "Chưa bật chức năng nào.")
 					for _, child in ipairs(onHolder:GetChildren()) do if child:IsA("GuiObject") then child:Destroy() end end
 					for i, t in ipairs(list) do
 						local b = S.new("TextButton", { Name = "KcOnTab", AutoButtonColor = false, Text = "", LayoutOrder = i, BackgroundColor3 = Color3.fromRGB(54, 54, 54), AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0) }, onHolder)
 						S.round(b, 12)
 						S.new("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), PaddingTop = UDim.new(0, 9), PaddingBottom = UDim.new(0, 10) }, b)
 						S.new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 3) }, b)
-						local shown = table.concat(t.names, ", ", 1, math.min(#t.names, 8)) .. (#t.names > 8 and " và " .. (#t.names - 8) .. " mục nữa" or "")
+						local shown = table.concat(t.names, ", ", 1, math.min(#t.names, 8)) .. (#t.names > 8 and _G.KcT(" and ", " và ") .. (#t.names - 8) .. _G.KcT(" more", " mục nữa") or "")
 						S.text({ Name = "KcName", Text = ui.Tr(t.tab), TextSize = 14, LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 18) }, "ExtraBold", b)
 						S.text({ Name = "KcSub", Text = shown, TextSize = 12, TextColor3 = S.DIM, TextWrapped = true, LayoutOrder = 2, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 15) }, "SemiBold", b)
 						b.MouseButton1Click:Connect(function() S.open(t.tab, t.sec) end)
@@ -90063,7 +91158,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					while cfg and state do
 						if uiParts["Home"] and uiParts["Home"].Parent then
 							local ok, err = pcall(renderOn)
-							if not ok and not state.kcOnErr then state.kcOnErr = true logger.warn("Danh sách đang bật lỗi:", tostring(err)) end
+							if not ok and not state.kcOnErr then state.kcOnErr = true logger.warn(_G.KcT("The list of active features failed:", "Danh sách đang bật lỗi:"), tostring(err)) end
 							if S.mainW ~= width then width = S.mainW pcall(render) end
 						end
 						task.wait(3)
@@ -90074,12 +91169,12 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 				local acts = state.kcRemoteActions
 				if type(acts) == "table" and state.kcRemotePost then
 					acts.modeget = function(cmd)
-						if #db.modes == 0 then return false, "Acc này chưa lưu chế độ nào. Vào game, tab Home, mục Chế độ để lưu." end
+						if #db.modes == 0 then return false, "This account has no saved modes. Save one in the game: Home tab, Modes." end
 						local ok = state.kcRemotePost("D|" .. HttpService:JSONEncode({ id = cmd.id, acc = localPlayer.Name, last = db.last, modes = db.modes }))
-						return ok, ok and "Đã gửi chế độ" or "Chưa gửi được chế độ", ok
+						return ok, ok and _G.KcT("Modes sent", "Đã gửi chế độ") or _G.KcT("Could not send the modes", "Chưa gửi được chế độ"), ok
 					end
 					acts.modeset = function(cmd)
-						if cmd.confirm ~= true or type(cmd.n) ~= "string" then return false, "Thiếu tên chế độ" end
+						if cmd.confirm ~= true or type(cmd.n) ~= "string" then return false, "The mode name is missing" end
 						if type(cmd.v) == "table" then -- chế độ lấy từ acc khác: cất vào acc này luôn để lần sau dùng
 							local clean = {}
 							for key, v in pairs(cmd.v) do
@@ -90092,7 +91187,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						return api.use(cmd.n)
 					end
 				end
-				end local kcOk, kcErr = pcall(kitcetModeInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetModeInit: " .. tostring(kcErr)) end end
+				end local kcOk, kcErr = pcall(kitcetModeInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetModeInit: ", "[KIT_CET] lỗi khởi tạo kitcetModeInit: ") .. tostring(kcErr)) end end
 
 				do local function kitcetVicScoutInit()
 				-- ===== KIT_CET: Vic Scout - alt nhảy server dò Vicious, báo Discord, acc Main nhảy vào đánh =====
@@ -90110,7 +91205,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 					local SCRIPT_URL = "https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua"
 					local scout = { label = nil, dropdown = nil, reported = {}, joining = false }
-					local names = { Off = "Tắt", Scout = "Scout (alt đi dò)", Main = "Main (vào đánh)" }
+					local names = { Off = "Off", Scout = "Scout (alt searches)", Main = "Main (joins to fight)" }
 					local back = {}
 					for k, v in pairs(names) do back[v] = k end
 
@@ -90143,7 +91238,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local function hop()
 						local wait0 = math.clamp(tonumber(cfg.vicscout.delay) or 0, 0, 120)
 						if wait0 > 0 then
-							status("chờ " .. wait0 .. " giây rồi nhảy")
+							status(_G.KcT("waiting ", "chờ ") .. wait0 .. _G.KcT(" seconds before hopping", " giây rồi nhảy"))
 							local t0 = os.clock()
 							while os.clock() - t0 < wait0 and cfg.vicscout.role == "Scout" do task.wait(0.5) end
 						end
@@ -90166,11 +91261,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							local pick = candidates[math.random(1, #candidates)]
 							pcall(function() vh:MarkVisited(pick.id) end)
 							saveConfig(true)
-							status("chuyển server (" .. tostring(pick.playing or "?") .. " người)")
+							status(_G.KcT("changing server (", "chuyển server (") .. tostring(pick.playing or "?") .. _G.KcT(" players)", " người)"))
 							TeleportService:TeleportToPlaceInstance(game.PlaceId, pick.id, localPlayer)
 						else
 							saveConfig(true)
-							status("chuyển server ngẫu nhiên")
+							status(_G.KcT("changing to a random server", "chuyển server ngẫu nhiên"))
 							TeleportService:Teleport(game.PlaceId, localPlayer)
 						end
 						local t = os.clock()
@@ -90180,14 +91275,14 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local function scoutLoop()
 						cfg.combat.killvicious = false -- Scout không đánh, để dành cho Main
 						if (not cfg.discordctl or not cfg.discordctl.enabled) and not writefile then
-							pcall(ui.Notify, "Vic Scout", "Executor không có writefile: bật Discord Control để Scout báo được cho Main")
+							pcall(ui.Notify, "Vic Scout", "No writefile in this executor: turn on Discord Control so the Scout can tell the Main")
 						end
 						while cfg and state and cfg.vicscout.role == "Scout" do
 							if state.stop then task.wait(1) continue end -- KIT_CET: Stop chỉ tạm dừng, tắt Stop là chạy tiếp
 							local ok, err = pcall(function()
 								local char = localPlayer.Character or localPlayer.CharacterAdded:Wait()
 								char:WaitForChild("HumanoidRootPart", 20)
-								status("đang dò server…")
+								status(_G.KcT("searching servers…", "đang dò server…"))
 								local model, level, gifted, field
 								local deadline = os.clock() + 12
 								repeat
@@ -90198,20 +91293,20 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								if cfg.vicscout.role ~= "Scout" then return end
 								if state.kcHopCount then state.kcHopCount("scouted") end
 								if model and scout.wanted and not scout.wanted(level, gifted) then
-									status("Vicious lvl " .. tostring(level or "?") .. (gifted and " gifted" or "") .. " không hợp bộ lọc, đi tiếp")
+									status("Vicious lvl " .. tostring(level or "?") .. (gifted and " gifted" or "") .. _G.KcT(" does not match the filter, moving on", " không hợp bộ lọc, đi tiếp"))
 									model = nil
 								end
 								if model then
 									if state.kcHopCount and not scout.reported[game.JobId] then state.kcHopCount("foundVic") end
 									if not scout.reported[game.JobId] then
 										scout.reported[game.JobId] = true
-										local msg = string.format("🐝 Thấy %sVicious Bee lvl %s ở %s | VICSCOUT|%s|%s|%d|%s|%s",
+										local msg = string.format("🐝 Found %sVicious Bee lvl %s in %s | VICSCOUT|%s|%s|%d|%s|%s",
 											gifted and "GIFTED " or "", tostring(level or "?"), tostring(field or "?"),
 											game.JobId, tostring(level or ""), gifted and 1 or 0, tostring(field or ""), roomName())
 										if state.kitcetDcPost then state.kitcetDcPost(msg) end
-										pcall(ui.Notify, "Vic Scout", "Thấy Vicious Bee, đã báo acc Main")
+										pcall(ui.Notify, "Vic Scout", "Found Vicious Bee, the Main was told")
 									end
-									status("có Vicious, đứng chờ Main (không đánh)")
+									status(_G.KcT("Vicious is here, waiting for the Main (not fighting)", "có Vicious, đứng chờ Main (không đánh)"))
 									local holdSec = math.clamp(tonumber(cfg.vicscout.altwait) or 300, 10, 1800)
 									local waitUntil = os.clock() + holdSec
 									local function fileReport(alive)
@@ -90223,9 +91318,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 									end
 									fileReport(false)
 									if cfg.vicscout.role ~= "Scout" then return end
-									status(model.Parent and ("chờ quá " .. holdSec .. " giây, đi tiếp") or "Vicious đã bị hạ, đi tiếp")
+									status(model.Parent and (_G.KcT("waited over ", "chờ quá ") .. holdSec .. _G.KcT(" seconds, moving on", " giây, đi tiếp")) or _G.KcT("Vicious was killed, moving on", "Vicious đã bị hạ, đi tiếp"))
 								else
-									status("không có Vicious, đi tiếp")
+									status(_G.KcT("no Vicious, moving on", "không có Vicious, đi tiếp"))
 								end
 								hop()
 							end)
@@ -90248,14 +91343,14 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						scout.joining = true
 						cfg.combat.killvicious = true
 						saveConfig()
-						status("đang nhảy vào server có Vicious…")
-						if state.kitcetDcPost then state.kitcetDcPost("🚀 Main đang vào server Vicious (lvl " .. tostring(level) .. ", " .. tostring(field) .. ")") end
+						status(_G.KcT("joining the server with Vicious…", "đang nhảy vào server có Vicious…"))
+						if state.kitcetDcPost then state.kitcetDcPost(_G.KcT("🚀 Main is joining the Vicious server (lvl ", "🚀 Main đang vào server Vicious (lvl ") .. tostring(level) .. ", " .. tostring(field) .. ")") end
 						queueReload()
 						task.wait(1)
 						TeleportService:TeleportToPlaceInstance(game.PlaceId, jobId, localPlayer)
 						task.delay(40, function()
 							scout.joining = false
-							status("vào server thất bại (đầy?), chờ báo tiếp")
+							status(_G.KcT("could not join (full?), waiting for the next report", "vào server thất bại (đầy?), chờ báo tiếp"))
 						end)
 					end
 
@@ -90307,7 +91402,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local req = request or http_request or (syn and syn.request) or (http and http.request)
 						if not req then return end
 						task.spawn(function()
-							local title = string.format("%s Vicious lvl %s - %s (%s)", data.gifted and "GIFTED" or "", tostring(data.level or "?"), tostring(data.field or "?"), data.alive and "còn sống" or "đã hết")
+							local title = string.format("%s Vicious lvl %s - %s (%s)", data.gifted and "GIFTED" or "", tostring(data.level or "?"), tostring(data.field or "?"), data.alive and _G.KcT("alive", "còn sống") or _G.KcT("gone", "đã hết"))
 							pcall(req, { Url = url, Method = "POST", Body = HttpService:JSONEncode(data), Headers = { ["Content-Type"] = "text/plain", ["Title"] = title, ["Tags"] = data.alive and "bee" or "x" } })
 						end)
 					end
@@ -90394,48 +91489,48 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							pcall(_G.KitcetScoutSuper, cfg, controls)
 							threads:Add("kitcet_vicscout", scoutLoop)
 						elseif role == "Main" then
-							status("Main – chờ Scout báo Vicious")
+							status(_G.KcT("Main – waiting for a Vicious report", "Main – chờ Scout báo Vicious"))
 							threads:Add("kitcet_vicscout", mainFileLoop)
 						else
-							status("tắt")
+							status(_G.KcT("off", "tắt"))
 						end
 					end
 
 					local folder = (controls.hop or controls.combat).AddFolder("Vicious Hop", false)
 					state.kcVicHopFolder = folder
-					scout.dropdown = folder.AddDropdown("Vai trò", { names.Off, names.Scout, names.Main }, nil, function(value)
+					scout.dropdown = folder.AddDropdown("Role", { names.Off, names.Scout, names.Main }, nil, function(value)
 						local role = back[value] or "Off"
 						if role ~= cfg.vicscout.role then state.kitcetScoutSetRole(role) end
 					end)
 					pcall(function() scout.dropdown.SetValue(names[cfg.vicscout.role] or names.Off) end)
-					local help = folder.AddLabel("Alt chọn Scout, acc chính chọn Main, cùng tên room. Cùng máy: tự báo qua file. Khác máy: bật \"Báo qua mạng\".")
+					local help = folder.AddLabel("Alts pick Scout, the main account picks Main, same room name. Same computer: shared by file. Other computers: turn on \"Report over the network\".")
 					pcall(function() help.TextWrapped = true; help.Size = UDim2.new(1, 0, 0, 44) end)
-					scout.label = folder.AddLabel("Vic Scout: tắt")
-					folder.AddTextBox("Tên room (main và alt phải giống nhau)", function(text)
+					scout.label = folder.AddLabel("Vic Scout: off")
+					folder.AddTextBox("Room name (same on main and alts)", function(text)
 						cfg.vicscout.room = tostring(text or "")
 						saveConfig()
-						pcall(ui.Notify, "Vic Scout", roomName() ~= "" and ("Room: " .. roomName()) or "Không dùng room (mọi acc chung một nhóm)")
+						pcall(ui.Notify, "Vic Scout", roomName() ~= "" and ("Room: " .. roomName()) or _G.KcT("No room (all accounts in one group)", "Không dùng room (mọi acc chung một nhóm)"))
 					end, cfg.vicscout.room ~= "" and cfg.vicscout.room or nil, true, { Size = 200 })
 					if type(cfg.kchop) ~= "table" then cfg.kchop = {} end
 					if cfg.kchop.scoutsuper == nil then cfg.kchop.scoutsuper = true end
-					folder.AddSwitch("Scout tự bật Đồ họa thấp", nil, "kchop", "scoutsuper", { Tooltip = "Acc phụ chọn Scout (Vic hoặc Sprout) thì tự bật Đồ họa thấp cho đỡ tốn máy khi treo nhiều acc." })
-					folder.AddSwitch("Báo qua mạng (khác máy, không cần Discord)", function(v)
+					folder.AddSwitch("Scouts turn on Low graphics", nil, "kchop", "scoutsuper", { Tooltip = "An alt set to Scout (Vic or Sprout) turns on Low graphics to save power when many accounts run." })
+					folder.AddSwitch("Report over the network (other computers, no Discord)", function(v)
 						if v and #roomName() < 4 then
-							pcall(ui.Notify, "Vic Scout", "Đặt tên room ít nhất 4 ký tự (nên dài, khó đoán) rồi bật lại.")
+							pcall(ui.Notify, "Vic Scout", "Use a room name of at least 4 letters (long and hard to guess), then turn it on again.")
 						end
-					end, "vicscout", "net", { Tooltip = "Main và alt ở khác máy vẫn báo cho nhau qua kênh ntfy.sh theo tên room.\nKênh này công khai: ai biết tên room cũng đọc được ID server, nên đặt tên room dài, khó đoán (vd: kitket_8f3k2q)." })
-					folder.AddSlider("Level Vicious thấp nhất", nil, 1, 12, "vicscout", "minlvl", { Left = true })
-					folder.AddSlider("Level Vicious cao nhất", nil, 1, 12, "vicscout", "maxlvl", { Left = true })
-					folder.AddSwitch("Chỉ tìm Vicious gifted", nil, "vicscout", "onlygifted")
-					folder.AddSlider("Alt giữ server chờ Main (giây)", nil, 10, 600, "vicscout", "altwait", { Left = true, Tooltip = "Scout thấy Vicious thì đứng giữ server bấy nhiêu giây chờ acc Main vào đánh." })
-					folder.AddSlider("Chờ trước khi nhảy server (giây)", nil, 0, 30, "vicscout", "delay", { Left = true })
+					end, "vicscout", "net", { Tooltip = "Main and alts on different computers tell each other through ntfy.sh using the room name.\nThis channel is public: anyone who knows the room name can read the server ID, so make it long and hard to guess (example: atlas_8f3k2q)." })
+					folder.AddSlider("Lowest Vicious level", nil, 1, 12, "vicscout", "minlvl", { Left = true })
+					folder.AddSlider("Highest Vicious level", nil, 1, 12, "vicscout", "maxlvl", { Left = true })
+					folder.AddSwitch("Gifted Vicious only", nil, "vicscout", "onlygifted")
+					folder.AddSlider("Alt waits for the Main (seconds)", nil, 10, 600, "vicscout", "altwait", { Left = true, Tooltip = "When a Scout finds Vicious it stays this many seconds so the Main can join." })
+					folder.AddSlider("Wait before hopping (seconds)", nil, 0, 30, "vicscout", "delay", { Left = true })
 
 					if cfg.vicscout.role == "Scout" then
 						task.delay(3, function() state.kitcetScoutSetRole("Scout") end)
 					elseif cfg.vicscout.role == "Main" then
 						task.delay(3, function() state.kitcetScoutSetRole("Main") end)
 					end
-				end local kcOk, kcErr = pcall(kitcetVicScoutInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetVicScoutInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+				end local kcOk, kcErr = pcall(kitcetVicScoutInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetVicScoutInit: ", "[KIT_CET] lỗi khởi tạo kitcetVicScoutInit: ") .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 
 				do local function kitcetSproutScoutInit()
 				-- ===== KIT_CET: Sprout Scout - alt nhảy server dò Sprout, acc Main nhảy vào farm =====
@@ -90458,7 +91553,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 					local SCAN_TIME = 12
 					local sc = { label = nil, dropdown = nil, joining = false, tried = {} }
-					local names = { Off = "Tắt", Scout = "Scout (alt đi dò)", Main = "Main (vào farm)" }
+					local names = { Off = "Off", Scout = "Scout (alt searches)", Main = "Main (joins to farm)" }
 					local back = {}
 					for k, v in pairs(names) do back[v] = k end
 
@@ -90514,7 +91609,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local req = request or http_request or (syn and syn.request) or (http and http.request)
 						if not req then return end
 						task.spawn(function()
-							local title = string.format("Sprout %s - %s (%s)", tostring(data.kind or "?"), tostring(data.field or "?"), data.alive and "còn" or "đã hết")
+							local title = string.format("Sprout %s - %s (%s)", tostring(data.kind or "?"), tostring(data.field or "?"), data.alive and _G.KcT("still there", "còn") or _G.KcT("gone", "đã hết"))
 							pcall(req, { Url = url, Method = "POST", Body = HttpService:JSONEncode(data), Headers = { ["Content-Type"] = "text/plain", ["Title"] = title, ["Tags"] = data.alive and "seedling" or "x" } })
 						end)
 					end
@@ -90575,7 +91670,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local function hop()
 						local wait0 = math.clamp(tonumber(ss.delay) or 0, 0, 120)
 						if wait0 > 0 then
-							status("chờ " .. wait0 .. " giây rồi nhảy")
+							status(_G.KcT("waiting ", "chờ ") .. wait0 .. _G.KcT(" seconds before hopping", " giây rồi nhảy"))
 							local t0 = os.clock()
 							while os.clock() - t0 < wait0 and ss.role == "Scout" do task.wait(0.5) end
 						end
@@ -90597,11 +91692,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							local pick = candidates[math.random(1, #candidates)]
 							pcall(function() sh:MarkVisited(pick.id) end)
 							saveConfig(true)
-							status("chuyển server (" .. tostring(pick.playing or "?") .. " người)")
+							status(_G.KcT("changing server (", "chuyển server (") .. tostring(pick.playing or "?") .. _G.KcT(" players)", " người)"))
 							TeleportService:TeleportToPlaceInstance(game.PlaceId, pick.id, localPlayer)
 						else
 							saveConfig(true)
-							status("chuyển server ngẫu nhiên")
+							status(_G.KcT("changing to a random server", "chuyển server ngẫu nhiên"))
 							TeleportService:Teleport(game.PlaceId, localPlayer)
 						end
 						local t = os.clock()
@@ -90615,7 +91710,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							local ok, err = pcall(function()
 								local char = localPlayer.Character or localPlayer.CharacterAdded:Wait()
 								char:WaitForChild("HumanoidRootPart", 20)
-								status("đang dò server…")
+								status(_G.KcT("searching servers…", "đang dò server…"))
 								local sprout, kind, field
 								local deadline = os.clock() + SCAN_TIME
 								repeat
@@ -90627,9 +91722,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								if state.kcHopCount then state.kcHopCount("scouted") end
 								if sprout then
 									if state.kcHopCount then state.kcHopCount("foundSprout") end
-									post(string.format("🌱 Thấy Sprout **%s** ở %s | SPROUTSCOUT|%s|%s|%s|%s", kind, tostring(field or "?"), game.JobId, kind, tostring(field or ""), roomName()))
-									pcall(ui.Notify, "Sprout Scout", "Thấy Sprout " .. kind .. ", đã báo acc Main")
-									status("có Sprout " .. kind .. ", đứng chờ Main (không farm)")
+									post(string.format("🌱 Found Sprout **%s** in %s | SPROUTSCOUT|%s|%s|%s|%s", kind, tostring(field or "?"), game.JobId, kind, tostring(field or ""), roomName()))
+									pcall(ui.Notify, "Sprout Scout", _G.KcT("Found Sprout ", "Thấy Sprout ") .. kind .. _G.KcT(", the Main was told", ", đã báo acc Main"))
+									status(_G.KcT("Sprout is here: ", "có Sprout ") .. kind .. _G.KcT(", waiting for the Main (not farming)", ", đứng chờ Main (không farm)"))
 									local holdSec = math.clamp(tonumber(ss.altwait) or 600, 10, 1800)
 									local waitUntil = os.clock() + holdSec
 									while sprout.Parent and os.clock() < waitUntil and ss.role == "Scout" do
@@ -90638,9 +91733,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 									end
 									writeReport({ job = game.JobId, kind = kind, field = field, alive = false, t = os.time(), by = localPlayer.Name })
 									if ss.role ~= "Scout" then return end
-									status(sprout.Parent and ("chờ quá " .. holdSec .. " giây, đi tiếp") or "Sprout đã hết, đi tiếp")
+									status(sprout.Parent and (_G.KcT("waited over ", "chờ quá ") .. holdSec .. _G.KcT(" seconds, moving on", " giây, đi tiếp")) or _G.KcT("Sprout is gone, moving on", "Sprout đã hết, đi tiếp"))
 								else
-									status("không có Sprout cần tìm, đi tiếp")
+									status(_G.KcT("no wanted Sprout, moving on", "không có Sprout cần tìm, đi tiếp"))
 								end
 								hop()
 							end)
@@ -90669,14 +91764,14 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						cfg.sprouts.enabled = true
 						if type(cfg.sprouts.rarity3) == "table" and kind then cfg.sprouts.rarity3[kind] = true end
 						saveConfig()
-						status("đang nhảy vào server có Sprout " .. tostring(kind) .. "…")
-						post("🚀 Main đang vào server Sprout " .. tostring(kind) .. " (" .. tostring(field) .. ")")
+						status(_G.KcT("joining the server with Sprout ", "đang nhảy vào server có Sprout ") .. tostring(kind) .. "…")
+						post(_G.KcT("🚀 Main is joining the Sprout server ", "🚀 Main đang vào server Sprout ") .. tostring(kind) .. " (" .. tostring(field) .. ")")
 						queueReload()
 						task.wait(1)
 						TeleportService:TeleportToPlaceInstance(game.PlaceId, jobId, localPlayer)
 						task.delay(40, function()
 							sc.joining = false
-							status("vào server thất bại (đầy?), chờ báo tiếp")
+							status(_G.KcT("could not join (full?), waiting for the next report", "vào server thất bại (đầy?), chờ báo tiếp"))
 						end)
 					end
 
@@ -90712,41 +91807,41 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							pcall(_G.KitcetScoutSuper, cfg, controls)
 							threads:Add("kitcet_sproutscout", scoutLoop)
 						elseif role == "Main" then
-							status("Main – chờ Scout báo Sprout")
+							status(_G.KcT("Main – waiting for a Sprout report", "Main – chờ Scout báo Sprout"))
 							threads:Add("kitcet_sproutscout", mainFileLoop)
 						else
-							status("tắt")
+							status(_G.KcT("off", "tắt"))
 						end
 					end
 
 					local folder = (controls.hop or controls.farming).AddFolder("Sprout Hop", true)
 					state.kcSproutHopFolder = folder
-					sc.dropdown = folder.AddDropdown("Vai trò Sprout", { names.Off, names.Scout, names.Main }, nil, function(value)
+					sc.dropdown = folder.AddDropdown("Sprout role", { names.Off, names.Scout, names.Main }, nil, function(value)
 						local role = back[value] or "Off"
 						if role ~= ss.role then state.kitcetSproutSetRole(role) end
 					end)
 					pcall(function() sc.dropdown.SetValue(names[ss.role] or names.Off) end)
-					folder.AddDropdown("Loại Sprout cần báo", { "Basic", "Rare", "Moon", "Gummy", "Epic+" }, nil, function() saveConfig() end, "sproutscout", "types", { Multiple = true })
-					local help = folder.AddLabel("Alt chọn Scout, acc chính chọn Main, cùng tên room. Cùng máy: tự báo qua file. Khác máy: bật \"Báo qua mạng\".")
+					folder.AddDropdown("Sprout types to report", { "Basic", "Rare", "Moon", "Gummy", "Epic+" }, nil, function() saveConfig() end, "sproutscout", "types", { Multiple = true })
+					local help = folder.AddLabel("Alts pick Scout, the main account picks Main, same room name. Same computer: shared by file. Other computers: turn on \"Report over the network\".")
 					pcall(function() help.TextWrapped = true; help.Size = UDim2.new(1, 0, 0, 44) end)
-					sc.label = folder.AddLabel("Sprout Scout: tắt")
-					folder.AddTextBox("Tên room Sprout (main và alt giống nhau)", function(text)
+					sc.label = folder.AddLabel("Sprout Scout: off")
+					folder.AddTextBox("Sprout room name (same on main and alts)", function(text)
 						ss.room = tostring(text or "")
 						saveConfig()
-						pcall(ui.Notify, "Sprout Scout", roomName() ~= "" and ("Room: " .. roomName()) or "Không dùng room (mọi acc chung một nhóm)")
+						pcall(ui.Notify, "Sprout Scout", roomName() ~= "" and ("Room: " .. roomName()) or _G.KcT("No room (all accounts in one group)", "Không dùng room (mọi acc chung một nhóm)"))
 					end, ss.room ~= "" and ss.room or nil, true, { Size = 200 })
-					folder.AddSwitch("Báo Sprout qua mạng (khác máy)", function(v)
+					folder.AddSwitch("Report Sprouts over the network (other computers)", function(v)
 						if v and #roomName() < 4 then
-							pcall(ui.Notify, "Sprout Scout", "Đặt tên room ít nhất 4 ký tự (nên dài, khó đoán) rồi bật lại.")
+							pcall(ui.Notify, "Sprout Scout", "Use a room name of at least 4 letters (long and hard to guess), then turn it on again.")
 						end
-					end, "sproutscout", "net", { Tooltip = "Main và alt ở khác máy vẫn báo cho nhau qua kênh ntfy.sh theo tên room.\nXem trên web: ntfy.sh/kitcet_sprout_<room>.\nKênh công khai: đặt tên room dài, khó đoán." })
-					folder.AddSlider("Alt giữ server chờ Main (giây)", nil, 10, 1200, "sproutscout", "altwait", { Left = true })
-					folder.AddSlider("Chờ trước khi nhảy server (giây)", nil, 0, 30, "sproutscout", "delay", { Left = true })
+					end, "sproutscout", "net", { Tooltip = "Main and alts on different computers tell each other through ntfy.sh using the room name.\nView online: ntfy.sh/kitcet_sprout_<room>.\nPublic channel: use a long name that is hard to guess." })
+					folder.AddSlider("Alt waits for the Main (seconds)", nil, 10, 1200, "sproutscout", "altwait", { Left = true })
+					folder.AddSlider("Wait before hopping (seconds)", nil, 0, 30, "sproutscout", "delay", { Left = true })
 
 					if ss.role ~= "Off" then
 						task.delay(3, function() state.kitcetSproutSetRole(ss.role) end)
 					end
-				end local kcOk, kcErr = pcall(kitcetSproutScoutInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetSproutScoutInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+				end local kcOk, kcErr = pcall(kitcetSproutScoutInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetSproutScoutInit: ", "[KIT_CET] lỗi khởi tạo kitcetSproutScoutInit: ") .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 
 				do local function kitcetHopReportInit()
 				-- ===== KIT_CET: Báo cáo Hop mỗi giờ (Vicious Hop / Sprout Hop) kiểu embed =====
@@ -90871,25 +91966,25 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							local txt = a >= 1e12 and string.format("%.2fT", a / 1e12) or a >= 1e9 and string.format("%.2fB", a / 1e9) or a >= 1e6 and string.format("%.2fM", a / 1e6) or a >= 1e3 and string.format("%.1fK", a / 1e3) or tostring(math.floor(a))
 							return (n < 0 and "-" or "") .. txt
 						end
-						local honeyText = "**" .. short(h - rep.honeyStart) .. "** cả phiên · " .. short((h - rep.honeyStart) / hours) .. "/giờ · +" .. short(h - (rep.honeyLast or h)) .. " từ lần báo trước"
+						local honeyText = "**" .. short(h - rep.honeyStart) .. _G.KcT("** this session · ", "** cả phiên · ") .. short((h - rep.honeyStart) / hours) .. _G.KcT("/hr · +", "/giờ · +") .. short(h - (rep.honeyLast or h)) .. _G.KcT(" since the last report", " từ lần báo trước")
 						rep.honeyLast = h
-						local desc = "**" .. localPlayer.Name .. "** · Farm từ <t:" .. rep.start .. ":t>"
-						local loot = #lines > 0 and table.concat(lines, "\n") or "Chưa có gì mới"
+						local desc = "**" .. localPlayer.Name .. _G.KcT("** · Farming since <t:", "** · Farm từ <t:") .. rep.start .. ":t>"
+						local loot = #lines > 0 and table.concat(lines, "\n") or _G.KcT("Nothing new yet", "Chưa có gì mới")
 						if #loot > 3000 then loot = string.sub(loot, 1, 3000) .. "\n…" end
 						return {
-							title = "📊 Báo cáo Hop mỗi giờ",
+							title = "📊 Hourly Hop report",
 							description = desc,
 							color = 0xCC7A1F,
 							fields = {
 								{ name = "🐝 Vicious Bee kills", value = fmtN(rep.vicious or 0) .. " · " .. (stingerGain >= 0 and "+" or "") .. fmtN(stingerGain) .. " stingers", inline = true },
-								{ name = "🌪️ Windy Bee gặp", value = fmtN(rep.windy or 0), inline = true },
+								{ name = "🌪️ Windy Bees met", value = fmtN(rep.windy or 0), inline = true },
 								{ name = "👑 Boss kills", value = fmtN(rep.boss or 0), inline = true },
-								{ name = "🍯 Mật", value = honeyText },
-								{ name = "🌱 Sprout đã farm", value = "**" .. total .. "**" .. (#parts > 0 and (" (" .. table.concat(parts, ", ") .. ")") or "") },
+								{ name = "🍯 Honey", value = honeyText },
+								{ name = "🌱 Sprouts farmed", value = "**" .. total .. "**" .. (#parts > 0 and (" (" .. table.concat(parts, ", ") .. ")") or "") },
 								{ name = "🎁 Loot", value = loot },
 							},
-							footer = { text = "Atlas Premium • Tổng cả phiên • (+) tăng thêm từ lần báo trước" },
-							_scout = (rep.scouted or 0) > 0 and { name = "🔎 Scout", value = "Đã dò **" .. fmtN(rep.scouted) .. "** server · thấy " .. fmtN(rep.foundVic or 0) .. " Vicious · " .. fmtN(rep.foundSprout or 0) .. " Sprout" } or nil,
+							footer = { text = "Atlas Premium • Session total • (+) since the last report" },
+							_scout = (rep.scouted or 0) > 0 and { name = "🔎 Scout", value = _G.KcT("Searched **", "Đã dò **") .. fmtN(rep.scouted) .. _G.KcT("** servers · found ", "** server · thấy ") .. fmtN(rep.foundVic or 0) .. " Vicious · " .. fmtN(rep.foundSprout or 0) .. " Sprout" } or nil,
 							timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ"),
 						}, inv
 					end
@@ -90904,11 +91999,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								Method = "POST", Url = cfg.webhook.url,
 								Headers = { ["Content-Type"] = "application/json" },
 								Body = HttpService:JSONEncode({ username = "Atlas Premium", embeds = { embed } }),
-							}, "Báo cáo Hop: gửi webhook lỗi") ~= nil
+							}, "Hop report: webhook failed") ~= nil
 						end
 						if not ok and state.kitcetDcEmbed then ok = state.kitcetDcEmbed(embed) end
 						if not ok and force then
-							pcall(ui.Notify, "Báo cáo Hop", "Chưa gửi được: nhập Webhook URL (tab Webhook) hoặc bật Discord Control")
+							pcall(ui.Notify, "Hop report", "Could not send: enter a Webhook URL (Webhook tab) or turn on Discord Control")
 						end
 						rep.last = inv
 						rep.lastReport = now()
@@ -90924,7 +92019,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								Method = "POST", Url = cfg.webhook.url,
 								Headers = { ["Content-Type"] = "application/json" },
 								Body = HttpService:JSONEncode({ username = "Atlas Premium", embeds = { embed } }),
-							}, "Atlas Premium: gửi webhook lỗi") ~= nil
+							}, "Atlas Premium: webhook failed") ~= nil
 						end
 						if not ok and state.kitcetDcEmbed then ok = state.kitcetDcEmbed(embed) end
 						return ok
@@ -90946,7 +92041,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								local name = string.lower(pretty(k))
 								for _, pat in ipairs(RARE) do
 									if string.find(name, pat, 1, true) then
-										table.insert(found, pretty(k) .. " +" .. (v - before) .. " (có " .. v .. ")")
+										table.insert(found, pretty(k) .. " +" .. (v - before) .. _G.KcT(" (have ", " (có ") .. v .. ")")
 										break
 									end
 								end
@@ -90954,14 +92049,14 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 						prevInv = inv
 						if opt.rare and #found > 0 then
-							local text = "✨ **" .. localPlayer.Name .. "** nhặt được: " .. table.concat(found, ", ")
+							local text = "✨ **" .. localPlayer.Name .. _G.KcT("** picked up: ", "** nhặt được: ") .. table.concat(found, ", ")
 							local sent = false
 							if cfg.webhook and cfg.webhook.url and cfg.webhook.url ~= "" then
 								sent = httprequest({
 									Method = "POST", Url = cfg.webhook.url,
 									Headers = { ["Content-Type"] = "application/json" },
 									Body = HttpService:JSONEncode({ username = "Atlas Premium", content = text }),
-								}, "Báo món hiếm: gửi webhook lỗi") ~= nil
+								}, "Rare item report: webhook failed") ~= nil
 							end
 							if not sent and state.kitcetDcPost then pcall(state.kitcetDcPost, text) end
 						end
@@ -90983,12 +92078,12 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 					end)
 
-					local folder = controls.webhook.AddFolder("Báo cáo Hop", true)
-					folder.AddSwitch("Báo cáo Hop mỗi giờ", nil, "kchop", "enabled", { Tooltip = "Khi bật Vicious Hop / Sprout Hop (hoặc vai trò Main): gửi báo cáo kiểu embed\nVicious kill, Sprout đã farm theo loại, loot cả phiên (+ tăng thêm).\nGửi qua Webhook URL; không có thì qua bot Discord Control." })
-					folder.AddSlider("Báo cáo mỗi (phút)", nil, 15, 180, "kchop", "interval", { Left = true })
-					folder.AddSwitch("Báo ngay khi nhặt món hiếm", nil, "kchop", "rare", { Tooltip = "Mythic, Diamond Egg, Star Jelly, Star Treat, Gifted, Legendary, Supreme, Neonberry, Spirit Petal…\nGửi qua Webhook URL hoặc bot Discord Control." })
-					folder.AddButton("Gửi báo cáo ngay", function() task.spawn(send, true) end)
-					folder.AddButton("Bắt đầu phiên mới", function()
+					local folder = controls.webhook.AddFolder("Hop report", true)
+					folder.AddSwitch("Hourly Hop report", nil, "kchop", "enabled", { Tooltip = "With Vicious Hop / Sprout Hop (or the Main role) on: sends an embed report\nVicious kills, Sprouts farmed by type, session loot (+ increase).\nUses the Webhook URL, or the Discord Control bot if there is none." })
+					folder.AddSlider("Report every (minutes)", nil, 15, 180, "kchop", "interval", { Left = true })
+					folder.AddSwitch("Report rare pickups at once", nil, "kchop", "rare", { Tooltip = "Mythic, Diamond Egg, Star Jelly, Star Treat, Gifted, Legendary, Supreme, Neonberry, Spirit Petal…\nUses the Webhook URL or the Discord Control bot." })
+					folder.AddButton("Send the report now", function() task.spawn(send, true) end)
+					folder.AddButton("Start a new session", function()
 						rep = newSession()
 						lastStats = { vicious = 0, windy = 0, boss = 0 }
 						pcall(function()
@@ -90996,9 +92091,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							lastStats = { vicious = s["Total Vicious Kills"] or 0, windy = s["Total Windy Kills"] or 0, boss = s["Total Boss Kills"] or 0 }
 						end)
 						save()
-						pcall(ui.Notify, "Báo cáo Hop", "Đã bắt đầu phiên mới")
+						pcall(ui.Notify, "Hop report", "New session started")
 					end)
-				end local kcOk, kcErr = pcall(kitcetHopReportInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetHopReportInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+				end local kcOk, kcErr = pcall(kitcetHopReportInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetHopReportInit: ", "[KIT_CET] lỗi khởi tạo kitcetHopReportInit: ") .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 
 				do local function kitcetHopTabInit()
 				-- ===== KIT_CET: tab Hop – gom nút bật của mọi chức năng nhảy server về 1 chỗ =====
@@ -91023,7 +92118,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 
 					local function mirrorRole(folder, title, getter, setRole)
-						local names = { Off = "Tắt", Scout = "Scout (alt đi dò)", Main = "Main (acc chính)" }
+						local names = { Off = "Off", Scout = "Scout (alt searches)", Main = "Main (main account)" }
 						local back = {}
 						for k, v in pairs(names) do back[v] = k end
 						local api = folder.AddDropdown(title, { names.Off, names.Scout, names.Main }, nil, function(value)
@@ -91053,27 +92148,27 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							end
 						end)
 					end
-					mirrorSwitch(vicFolder, "Vicious Server Hop (1 acc tự dò)", "Vicious Server Hop", function() return cfg.combat.vicioushop == true end)
-					local vicLabel = vicFolder.AddLabel("Vicious Hop: tắt")
-					pinTop(vicLabel, "Vicious Server Hop (1 acc tự dò)", -20)
-					mirrorSwitch(sproutFolder, "Sprout Server Hop (1 acc tự dò)", "Sprout Server Hop", function() return cfg.sprouts.hop == true end)
-					local sproutLabel = sproutFolder.AddLabel("Sprout Hop: tắt")
-					pinTop(sproutLabel, "Sprout Server Hop (1 acc tự dò)", -20)
+					mirrorSwitch(vicFolder, "Vicious Server Hop (1 account)", "Vicious Server Hop", function() return cfg.combat.vicioushop == true end)
+					local vicLabel = vicFolder.AddLabel("Vicious Hop: off")
+					pinTop(vicLabel, "Vicious Server Hop (1 account)", -20)
+					mirrorSwitch(sproutFolder, "Sprout Server Hop (1 account)", "Sprout Server Hop", function() return cfg.sprouts.hop == true end)
+					local sproutLabel = sproutFolder.AddLabel("Sprout Hop: off")
+					pinTop(sproutLabel, "Sprout Server Hop (1 account)", -20)
 					pcall(function() if vicFolder.Refresh then vicFolder.Refresh() end end)
 					pcall(function() if sproutFolder.Refresh then sproutFolder.Refresh() end end)
 					if type(cfg.kchop) == "table" then
-						vicFolder.AddSwitch("Tự chạy lại sau khi nhảy", nil, "kchop", "autoreload", { Tooltip = "Mỗi lần nhảy server (Vicious/Sprout Hop, Scout, Main), tự xếp lịch chạy lại Atlas Premium.\nCó autoexec rồi cũng không sao: script chỉ chạy 1 bản mỗi server." })
+						vicFolder.AddSwitch("Run again after a hop", nil, "kchop", "autoreload", { Tooltip = "After every server hop (Vicious/Sprout Hop, Scout, Main) Atlas Premium runs again by itself.\nAutoexec is fine too: only one copy runs per server." })
 					end
 
 					-- (KIT_CET: đã bỏ mục "Hop nhiều acc" - Vic Scout / Sprout Scout nằm sẵn ở tab Hop)
 
 					-- Báo cáo
-					local reportFolder = tab.AddFolder("Báo cáo Hop", false)
+					local reportFolder = tab.AddFolder("Hop report", false)
 					if type(cfg.kchop) == "table" then
-						reportFolder.AddSwitch("Báo cáo Hop mỗi giờ", nil, "kchop", "enabled")
-						reportFolder.AddSlider("Báo cáo mỗi (phút)", nil, 15, 180, "kchop", "interval", { Left = true })
+						reportFolder.AddSwitch("Hourly Hop report", nil, "kchop", "enabled")
+						reportFolder.AddSlider("Report every (minutes)", nil, 15, 180, "kchop", "interval", { Left = true })
 					end
-					reportFolder.AddButton("Gửi báo cáo ngay", function()
+					reportFolder.AddButton("Send the report now", function()
 						if state.kcHopReportSend then task.spawn(state.kcHopReportSend) end
 					end)
 
@@ -91090,13 +92185,13 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								end
 							end
 							pcall(function()
-								vicLabel.Text = cfg.combat.vicioushop and (state.viciousHop and state.viciousHop.statusText ~= "" and state.viciousHop.statusText or "Vicious Hop: đang chạy") or "Vicious Hop: tắt"
-								sproutLabel.Text = cfg.sprouts.hop and (state.sproutHop and state.sproutHop.statusText ~= "" and state.sproutHop.statusText or "Sprout Hop: đang chạy") or "Sprout Hop: tắt"
+								vicLabel.Text = cfg.combat.vicioushop and (state.viciousHop and state.viciousHop.statusText ~= "" and state.viciousHop.statusText or _G.KcT("Vicious Hop: running", "Vicious Hop: đang chạy")) or "Vicious Hop: off"
+								sproutLabel.Text = cfg.sprouts.hop and (state.sproutHop and state.sproutHop.statusText ~= "" and state.sproutHop.statusText or _G.KcT("Sprout Hop: running", "Sprout Hop: đang chạy")) or "Sprout Hop: off"
 							end)
 							task.wait(1)
 						end
 					end)
-				end local kcOk, kcErr = pcall(kitcetHopTabInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetHopTabInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+				end local kcOk, kcErr = pcall(kitcetHopTabInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetHopTabInit: ", "[KIT_CET] lỗi khởi tạo kitcetHopTabInit: ") .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 				do local function kitcetPingHopInit()
 				-- ===== KIT_CET: Tự đổi server khi ping cao kéo dài =====
 					if type(cfg.kcping) ~= "table" then cfg.kcping = {} end
@@ -91106,10 +92201,10 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					if o.minutes == nil then o.minutes = 2 end
 					local tab = controls.hop
 					if not tab then return end
-					local folder = tab.AddFolder("Đổi server khi lag mạng", true)
-					folder.AddSwitch("Đổi server khi ping cao", nil, "kcping", "enabled", { Tooltip = "Ping vượt mức dưới đây liên tục quá số phút đã chọn thì tự sang server khác.\nKhông đổi khi đang đánh Vicious, đang trong RBC hoặc đang Robo Repair." })
-					folder.AddSlider("Ping tối đa (ms)", nil, 150, 1500, "kcping", "limit", { Left = true })
-					folder.AddSlider("Kéo dài (phút)", nil, 1, 10, "kcping", "minutes", { Left = true })
+					local folder = tab.AddFolder("High ping", true)
+					folder.AddSwitch("Change server on high ping", nil, "kcping", "enabled", { Tooltip = "When ping stays above the limit for the chosen minutes, moves to another server.\nNever during Vicious fights, RBC or Robo Repair." })
+					folder.AddSlider("Highest ping (ms)", nil, 150, 1500, "kcping", "limit", { Left = true })
+					folder.AddSlider("For how long (minutes)", nil, 1, 10, "kcping", "minutes", { Left = true })
 					local label = folder.AddLabel("Ping: –")
 
 					local function busy()
@@ -91132,7 +92227,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								table.insert(options, sv)
 							end
 						end
-						if state.kitcetDcPost then pcall(state.kitcetDcPost, "📶 Ping " .. ping .. " ms quá lâu, đang đổi server") end
+						if state.kitcetDcPost then pcall(state.kitcetDcPost, "📶 Ping " .. ping .. _G.KcT(" ms for too long, changing server", " ms quá lâu, đang đổi server")) end
 						pcall(_G.KitcetQueueSelf)
 						saveConfig(true)
 						if #options > 0 then
@@ -91196,14 +92291,14 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 
 					local home = controls.hop or controls.home -- KIT_CET: Hẹn giờ nằm ở tab Hop
 					if not home then return end
-					local folder = home.AddFolder("Hẹn giờ", true)
+					local folder = home.AddFolder("Schedule", true)
 					for _, it in ipairs(ITEMS) do
-						folder.AddSwitch("Hẹn giờ " .. it.label, nil, "kcsched", it.key, { Tooltip = "Trong khung giờ thì tự BẬT, ngoài khung thì tự TẮT.\nGiờ theo đồng hồ máy bạn. Từ = Đến nghĩa là bật cả ngày." })
-						folder.AddSlider(it.label .. " từ (giờ)", nil, 0, 23, "kcsched", it.key .. "from", { Left = true })
-						folder.AddSlider(it.label .. " đến (giờ)", nil, 0, 23, "kcsched", it.key .. "to", { Left = true })
+						folder.AddSwitch(_G.KcT("Schedule: ", "Hẹn giờ ") .. it.label, nil, "kcsched", it.key, { Tooltip = "Turns ON inside the hours and OFF outside them.\nUses your device's clock. From = To means all day." })
+						folder.AddSlider(it.label .. _G.KcT(" from (hour)", " từ (giờ)"), nil, 0, 23, "kcsched", it.key .. "from", { Left = true })
+						folder.AddSlider(it.label .. _G.KcT(" to (hour)", " đến (giờ)"), nil, 0, 23, "kcsched", it.key .. "to", { Left = true })
 					end
-					folder.AddSlider("Tự thoát game sau (giờ, 0 = tắt)", nil, 0, 48, "kcsched", "stopafter", { Left = true })
-					local statusLabel = folder.AddLabel("Hẹn giờ: –")
+					folder.AddSlider("Leave the game after (hours, 0 = off)", nil, 0, 48, "kcsched", "stopafter", { Left = true })
+					local statusLabel = folder.AddLabel("Schedule: –")
 					pcall(function() statusLabel.TextWrapped = true; statusLabel.Size = UDim2.new(1, 0, 0, 30) end)
 
 					local lastDesired = {}
@@ -91224,24 +92319,24 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 											local c = controls[it.control]
 											if c then
 												pcall(c.Set, want)
-												if state.kitcetDcPost then pcall(state.kitcetDcPost, "⏰ Hẹn giờ: " .. (want and "BẬT " or "TẮT ") .. it.label) end
+												if state.kitcetDcPost then pcall(state.kitcetDcPost, _G.KcT("⏰ Schedule: ", "⏰ Hẹn giờ: ") .. (want and _G.KcT("ON ", "BẬT ") or _G.KcT("OFF ", "TẮT ")) .. it.label) end
 											end
 										end
-										table.insert(parts, it.label .. " " .. (want and "BẬT" or "TẮT"))
+										table.insert(parts, it.label .. " " .. (want and _G.KcT("ON", "BẬT") or _G.KcT("OFF", "TẮT")))
 									else
 										lastDesired[it.key] = nil
 									end
 								end
 								local stopH = tonumber(o.stopafter) or 0
 								local left = stopH > 0 and (stopH * 3600 - (os.clock() - started)) or nil
-								statusLabel.Text = (#parts > 0 and table.concat(parts, " · ") or "Chưa hẹn giờ gì")
-									.. (left and string.format(" · thoát sau %dh%02dm", math.floor(left / 3600), math.floor(left % 3600 / 60)) or "")
+								statusLabel.Text = (#parts > 0 and table.concat(parts, " · ") or _G.KcT("Nothing scheduled", "Chưa hẹn giờ gì"))
+									.. (left and string.format(" · leaving in %dh%02dm", math.floor(left / 3600), math.floor(left % 3600 / 60)) or "")
 								if left and left <= 0 then
-									if state.kitcetDcPost then pcall(state.kitcetDcPost, "⏰ Hết " .. stopH .. " giờ, tự thoát game") end
+									if state.kitcetDcPost then pcall(state.kitcetDcPost, _G.KcT("⏰ ", "⏰ Hết ") .. stopH .. _G.KcT(" hours are over, leaving the game", " giờ, tự thoát game")) end
 									saveConfig(true)
 									cfg.misc.autorejoin2 = false -- không tự vào lại (chỉ trong bộ nhớ, config vẫn giữ)
 									task.wait(2)
-									localPlayer:Kick("Atlas Premium: hết giờ hẹn (" .. stopH .. " giờ)")
+									localPlayer:Kick(_G.KcT("Atlas Premium: time is up (", "Atlas Premium: hết giờ hẹn (") .. stopH .. _G.KcT(" hours)", " giờ)"))
 								end
 							end)
 							task.wait(30)
@@ -91265,7 +92360,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local rp = sg:FindFirstChild("RewardsPopUp")
 						if qb and qb.Visible then
 							fire(qb.Box:FindFirstChild(yes and "YesButton" or "NoButton"))
-							return "✅ Đã bấm " .. (yes and "Yes" or "No") .. " ở bảng xác nhận"
+							return _G.KcT("✅ Pressed ", "✅ Đã bấm ") .. (yes and "Yes" or "No") .. _G.KcT(" in the confirmation window", " ở bảng xác nhận")
 						elseif rp and rp.Visible then
 							fire(rp:FindFirstChild(yes and "YesButton" or "NoButton"))
 							if yes then
@@ -91278,9 +92373,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 									end
 								end)
 							end
-							return "✅ Đã chọn " .. (yes and "thay amulet mới" or "giữ amulet cũ")
+							return _G.KcT("✅ Picked ", "✅ Đã chọn ") .. (yes and _G.KcT("the new amulet", "thay amulet mới") or _G.KcT("the old amulet", "giữ amulet cũ"))
 						end
-						return "Không có bảng amulet nào đang mở"
+						return _G.KcT("No amulet window is open", "Không có bảng amulet nào đang mở")
 					end
 					-- (đã bỏ mục "Bảng Amulet" ở tab Home; vẫn dùng được lệnh Discord !amulet yes|no)
 					local UIS = game:GetService("UserInputService")
@@ -91294,7 +92389,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							UIS.MouseIconEnabled = true
 						end
 					end)
-				end local kcOk, kcErr = pcall(kitcetAmuletInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetAmuletInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+				end local kcOk, kcErr = pcall(kitcetAmuletInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetAmuletInit: ", "[KIT_CET] lỗi khởi tạo kitcetAmuletInit: ") .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
 
 				antiLagFolder.Toggle(true, true)
 				detectedFolder.AddLabel("Use this at your own risk")

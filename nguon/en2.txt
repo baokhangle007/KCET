@@ -1,0 +1,724 @@
+680	Unloads sounds and removes other players' clothes (you still see them).\nAlso turns on: Low graphics, Ultra low graphics, Remove flowers, and removes decals and decorations.\nTokens and your hive are kept, so farming still works.
+681	Game scripts
+682	Sounds
+683	Images
+684	Character images
+685	3D meshes
+686	Parts
+687	Unions
+688	Scene layout
+689	Particles
+690	Terrain
+691	Terrain (data)
+692	Menus, text
+693	Number of objects
+694	Event connections
+695	Collisions
+696	Physics
+697	Animations
+698	Download buffer
+699	Roblox core
+700	Pathfinding
+701	Music
+702	See what is using RAM
+703	Total: %d MB
+704	This device does not show the details.
+705	Press the button above to see.
+706	Rejoin when RAM is over (MB, 0 = off)
+707	Rejoining brings RAM down to a fresh start.\nAt least 30 minutes apart, waits until the bag is almost empty,\nnever leaves during RBC, Ant Challenge or Stop all.
+708	This executor cannot run the script again by itself, so this does not work.
+709	Running the script again after a hop is turned off, so this does not work.
+710	You are in a private server: no automatic rejoin, it would move you to a public one.
+711	Automatic rejoin: off
+712	Too low: the game already uses %d MB at the start. Set %d MB or more.
+713	RAM is high, waiting for an almost empty bag to rejoin
+714	🧹 RAM %d MB is over %d MB, rejoining
+715	Less RAM
+716	RAM is high, rejoining...
+718	Wider camera
+719	Zoom out further and see more of the map.\nTurn off to go back.
+720	Maximum zoom
+721	Field of view (FOV)
+723	Auto Beesmas quests
+724	Turned on. Takes, hands in and farms Beesmas quests\nat every NPC you have enough bees for.
+725	Turned on Honey Bee.\nBee Bear / Xmas quests start when Beesmas opens.
+726	Takes, hands in and does the Beesmas quests\nof Bee Bear and every NPC you have enough bees for.\nTurns on Auto Quest + Autofarm.\nNever gives stickers, does not arrange hive combos.\nTurning it off stops these quests (not Autofarm).
+727	Beesmas machines
+728	All on. Locked machines are checked every 5 minutes\nand used as soon as their quest is done.
+729	All Beesmas machines are turned off.
+730	All machines on
+731	All machines off
+732	Reading quests...
+733	New task, name not readable yet
+734	(you do this)
+735	tasks
+736	, ready to hand in
+737	and
+738	more tasks
+739	No Beesmas quests taken yet.\nTurn on Auto Beesmas quests and the script gets them.
+740	Tasks marked (you do this) are not automated yet: hive combos (turn on Auto Hive Combo), field minigames, giving stickers.
+741	Could not read the quests, trying again.
+743	column
+744	row
+745	(quest:
+746	First-time reward:
+747	. Bees need the mutation
+748	Your hive does not have enough slots for this shape
+749	(correct)
+750	(now
+751	, swap with the bee at
+752	, your hive has NO
+753	Combos for Beesmas quests
+754	Easiest with this hive
+755	Search by name
+756	Could not read the hive slots. Go near your hive and wait a few seconds.
+757	(if the bees have the mutation
+758	Your hive has no combo yet.
+759	Your hive has:
+760	): already in your hive
+761	No combo can be made with the bees you have.
+762	There are
+763	combos that only need swaps. Easiest:
+764	Type a combo or bee name in the search box, for example: goo, rascal, lob
+765	No combo contains \"
+766	There are
+767	more combos, type more to find them
+768	unknown object
+769	unknown key
+770	unknown type
+771	Saw you swap 2 bees but could not understand the game's command
+772	. Send a screenshot of this line.
+773	Heard the command but columns and rows are mixed up. Swap one more pair in a different column and row.
+774	Hive Combo: learned how to swap bees (
+775	Learned how to swap bees.\nFrom now on combos are arranged when a quest needs them.
+776	This executor does not let the script hear the swap command, so combos cannot be arranged automatically.
+777	Teach it once: swap 2 bees of DIFFERENT types, in different columns and rows, with a Slot Swapper. The script watches and does it by itself later.
+778	Watching. No quest needs a combo right now.
+779	Could not read the hive slots, go near your hive once.
+780	: no room without breaking another combo
+781	: your hive is missing
+782	No combo can be made with the bees you have
+783	The combo your quest needs is already in the hive.
+784	: needs
+785	Slot Swappers, you have
+786	Going to the hive to arrange
+787	Could not reach the hive, trying again.
+788	Stopped halfway.
+789	Arranging
+790	The swap did not work, so it stopped and will not retry. Turn it off and on to try again, or press Learn again.
+791	Hive Combo: swapping
+792	with
+793	did not work, stopped
+794	Arranged
+795	, used
+796	Hive Combo: arranged
+797	Hive Combo failed:
+798	Auto Hive Combo
+799	Watching for quests that need a combo
+800	Could not listen to the game's commands:
+801	When a quest needs a combo, goes to the hive and swaps bees\nto make it. Costs Slot Swappers (1 per swap).\nOnly swaps bees you have, never rolls,\nnever breaks your other combos.
+802	Learn again
+803	The old way is forgotten. Turn on Auto Hive Combo and\nswap 2 bees of different types with a Slot Swapper.
+804	The list below shows where bees go. Columns count from the left, rows from the bottom.
+805	Search combos
+806	Reading your hive...
+807	Auto catch Lobs
+808	Lobs are tokens thrown into the air. Touch them\nbefore they land to get them.\nThe script works out where they land and walks there.\nOnly in the field you are farming.
+809	Could not read the hive, trying again.
+811	🌙 Night preset: Super Anti Lag, 15 FPS, view distance 150
+812	☀️ Normal preset: Super Anti Lag off
+813	Preset: Night
+814	Preset: Normal play
+816	no bot token yet
+817	this executor does not support http requests
+818	connection error:
+819	rate limited, trying again
+820	The bot cannot read or send in this channel\nor Message Content Intent is off.
+823	Could not find the switch `
+824	Error while changing `
+825	✅ Turned ON
+826	⛔ Turned OFF
+827	🍯 Honey:
+828	(earned:
+829	🌼 Pollen:
+830	⏱️ Running: %dh %02dm
+831	📈 Progression:
+832	| Next item:
+833	⚠️ Errors logged:
+834	(type `!errors` to see them)
+835	👥 Players in server:
+836	**Atlas Premium commands** (put `!acc <Roblox name>` first to command one account; separate several names with commas)
+837	`!ping` – online accounts answer
+838	`!status` – honey, pollen, field, run time
+839	`!farm on|off` – Autofarm on/off
+840	`!field <field name>` – change the farm field (example `!field pine tree forest`)
+841	`!antilag on|off` – Anti Lag on/off
+842	`!super on|off` – Super Anti Lag on/off
+843	`!quests on|off` – Beesmas quests on/off (Honey Bee, Bee Bear…)
+844	`!prog on|off` – Auto Progression on/off
+845	`!rbc [on|off]` – RBC round and stats, or Auto RBC on/off
+846	`!sprout scout|main|off` – Sprout Scout: alt looks for Sprouts, main farms them
+847	`!baocao` – send the Hop report now | `!vichop on|off` / `!sprouthop on|off` – Hop with 1 account
+848	`!server` – server info + join link | `!join <JobId>` – join that server
+849	`!blender [list|add <item> <amount>|clear|on|off]` – Blender queue
+850	`!update` – update to the newest version now
+851	`!amulet yes|no` – answer the open amulet window (yes = replace, no = keep)
+852	`!errors` – the last 10 script errors
+853	`!list [word]` – find switches, sliders and dropdowns (example `!list vicious`)
+854	`!value <name> <value>` – change a slider, dropdown or switch; separate several choices with commas, `none` to clear
+855	`!press <button name>` – press a menu button | `!type <box name> <text>` – type into a text box
+856	`!preset night|normal` – use the Night / Normal preset
+857	`!route blue|alt|reset` – change the Progression route (or paste JSON after `!route`)
+858	`!inv` – bees, Royal Jelly, Tickets, Treats, Stingers…
+859	`!stop` / `!stop off` – stop everything / resume
+860	`!stopall` – Autofarm + Progression off
+861	`!mode` – list saved modes | `!mode <name>` – switch to it | `!mode save <name>` – save the current settings | `!mode undo` – go back
+862	`!scout on|off` (alt) / `!main on|off` (main account) – Vic Scout: alt looks for Vicious, main joins to fight
+863	`!reload` – load the script again
+864	`!configs` / `!config <name>` – list / change config
+865	`!switch <switch name> on|off` – any switch in the menu (example `!switch Auto Kill Vicious Bee on`)
+866	`!set <section.key> <value>` / `!get <section.key>` – change/read the config (example `!set autofarm.fieldinterval 10`)
+867	`!rejoin` – rejoin the server | `!hop` – another server | `!leave` – leave the game
+868	Use: `!farm on` or `!farm off`
+869	Use: `!antilag on` or `!antilag off`
+870	Use: `!super on` or `!super off`
+871	Use: `!quests on` or `!quests off`
+872	Use: `!prog on` or `!prog off`
+873	✅ No errors logged
+874	**Last 10 errors:**\n```\n
+875	Use: `!switch <switch name> on|off`
+876	Use: `!field <field name>`
+877	Could not find the field `
+878	The script is starting, try again later
+879	Could not change to **
+880	**:
+881	🌻 Field changed to **
+882	Use: `!set section.key value` (example `!set autofarm.fieldinterval 10`)
+883	There is no setting `
+884	` is a
+885	, it cannot become a
+886	value
+887	**\n(some settings only apply after you turn the feature off and on)
+888	Use: `!get section.key` (example `!get autofarm.field1`)
+889	🔄 Rejoining the server…
+890	🔀 Changing server…
+891	👋 Leaving the game
+892	Atlas Premium: left by Discord command
+893	on/off
+894	number
+895	button → !press
+896	text box → !type
+897	pick several
+898	pick one
+899	Nothing contains `
+900	… and
+901	more, add a word to filter
+902	entries:**\n
+903	Use: `!value <name> <value>` (example `!value Walk Speed 45`, `!value Target Build Blue`)
+904	Could not find that, type `!list <word>` to search
+905	` needs a number
+907	\n⚠️ Not found:
+908	` is a switch, use on/off
+909	Error in `
+910	⌨️ Typed into `
+911	Use: `!press <button name>` (type `!list <word>` to find a button)
+912	buttons match, be more exact:\n
+913	Could not find the button `
+914	Error while pressing `
+915	🔘 Pressed `
+916	Use: `!type <box name> <text>` (type `!list <word>` to find a box)
+917	Could not find that text box, type `!list <word>` to search
+918	There is no Blender queue yet
+919	There is no item `
+920	➕ Added
+921	🗑️ Queue cleared
+922	Not ready yet
+923	Use: `!amulet yes` (replace) or `!amulet no` (keep)
+924	🔄 Updating to the newest version (waits until it is free, then rejoins this server)
+925	Could not get the new version from GitHub, try again later
+926	players\nJoin this server:
+927	\nOther accounts: `!acc <name> join
+928	Use: `!join <JobId>` (get the JobId with `!server`)
+929	Already in that server
+930	🚀 Joining server `
+931	Could not join:
+932	No Hop report yet
+933	Could not send the Hop report
+934	Use: `!vichop on` or `!vichop off`
+935	Use: `!sprouthop on` or `!sprouthop off`
+936	Use: `!sprout scout` | `!sprout main` | `!sprout off`
+937	No RBC stats yet
+940	Use: `!preset night` or `!preset normal`
+941	✅ Preset used: `
+942	↩️ Back to the default route
+943	Use: `!route blue` | `!route alt` | `!route reset` | `!route [json...]`
+944	The route JSON is not valid
+945	🗺️ Route loaded: `
+946	`. Start it with `!prog on`
+947	Use: `!acc <alt> !scout on|off`
+948	🔎 Scout is on: hopping servers for Vicious
+949	⛔ Scout is off
+950	Use: `!acc <main> !main on|off`
+951	⚔️ Main is on: waiting for the Scout to find Vicious
+952	⛔ Main is off
+953	⏹️ Autofarm and Auto Progression are off
+954	♻️ Loading the script again…
+955	Could not load the script, the running one is kept
+956	\nIn use: **
+957	Use: `!config <name>` (type `!configs` for the list)
+958	There is no config `
+959	📂 Changing to config **
+960	Use: `!stop` to stop everything, `!stop off` to resume
+961	Could not change it, another feature is running on its own
+962	⏹️ Everything is stopped. Type `!stop off` to resume
+963	▶️ Running again
+964	features on)
+965	Saved modes:\n
+966	\nUse: `!mode <name>`
+967	No modes saved yet. Save one with `!mode save <name>` or in the Home tab
+969	There is no command `!
+970	`, type `!help`
+971	⚠️ Error while running `!
+972	⚠️ Disconnected / kicked:
+973	📊 Regular report\n
+974	token / Channel ID / your ID is missing
+975	connected, listening for commands
+976	🟢 Online. Type `!help` for commands.
+977	error:
+978	listening for commands
+979	turned off
+980	Control from Discord
+981	Type commands in a Discord channel to control the script while you are away.\nType !help in the channel for the list.
+982	Paste the Bot Token here (stored separately)
+983	Token saved to
+984	Could not save the token (no writefile in this executor?)
+985	Your Discord ID
+986	Check for commands every (seconds)
+987	Regular report (minutes, 0 = off)
+988	Send a test
+989	Enter the token and the Channel ID first
+990	]** ✅ Atlas Premium is connected
+991	Sent, check the Discord channel
+992	Discord: not on
+993	The token is stored in
+994	, not in the config.
+996	server
+997	returned an error
+998	connection
+999	Web control: could not send data to the page (
+1000	has no image, fields:
+1001	Could not read beequip data:
+1002	Could not send the data
+1003	Data sent (
+1004	parts)
+1005	Confirmation is missing
+1006	Could not find the beequip (it may be on a bee or already changed)
+1007	Deleted the beequip in
+1008	Not ready (Progression has not started)
+1009	Slot C(
+1010	) has no bee
+1011	There is no bee type
+1012	cannot be rolled with Royal Jelly (event bee / Basic)
+1013	This slot has a gifted / mythic / event bee, so it will not be rolled over (protects good bees)
+1014	) to
+1015	This slot already has the right bee, pick a mutation to keep rolling
+1016	Web: rolling slot C(
+1017	) stopped before the right bee came (
+1018	no Royal Jelly left / got a rare bee
+1019	Web: slot C(
+1020	) became
+1021	, starting to roll the mutation
+1022	Web: changing slot C(
+1023	Scheduled a roll of slot C(
+1024	Started rolling a mutation for slot C(
+1025	, then the mutation
+1026	. Uses the Royal Jelly / Bitterberries in your bag.
+1027	Rolling stopped
+1028	(hidden)
+1029	bot token
+1030	passcode
+1031	secret code
+1032	Could not read the menu:
+1033	: error
+1034	Could not change \"
+1035	Turned ON
+1036	Turned OFF
+1037	Needs a number
+1038	: changed
+1039	settings
+1040	: already set
+1041	(picked)
+1042	(removed)
+1043	This entry is gone: \"
+1044	Pressed
+1045	This box needs a number
+1046	Typed into
+1047	Wrong hive slot
+1048	: slot
+1049	The window changed, please open it again
+1050	Saved
+1051	This is not supported yet
+1052	Menu sent
+1053	Could not send the menu
+1054	The menu just changed, the page was reloaded
+1055	Could not open the window:
+1056	The menu in the game just changed, the page was reloaded. Please press again.
+1057	This can only be changed in the game (for safety)
+1058	Could not load the script to run it again, nothing was changed. Try again later.
+1059	could not save the old settings
+1060	Could not write the config:
+1061	Copy settings
+1062	This tab has no settings to copy
+1063	Settings sent
+1064	Could not send the settings
+1065	The copied data is not valid
+1066	The script is starting, try again in 1 minute
+1067	A copy is in progress, wait for the script to run again
+1068	The settings are already the same
+1069	settings from
+1070	another account
+1071	, running the script again
+1072	There are no old settings to restore
+1073	The settings from before the copy are back, running the script again
+1074	The command \"
+1075	\" is not supported yet
+1076	Web control:
+1077	error
+1078	Open the page on a phone or another computer: it shows this whole menu so you can change everything while away.\nThe script must be running in the game. Anyone with the link (secret code) can control it, so do not share it.
+1079	Turn on web control
+1080	Web control
+1081	This executor cannot send web requests (request)
+1082	Copy the control link
+1083	Link copied. Open it in a browser.
+1084	Change the secret code (the old link stops working)
+1085	Code changed. Press Copy the control link for the new one.
+1087	Errors logged: 0
+1088	Copy errors
+1089	No errors yet
+1090	Copied
+1091	errors, paste them to whoever fixes the script
+1092	Open the file
+1093	in the workspace folder
+1094	Clear errors
+1095	Script error
+1096	Could not reach
+1097	No path found
+1098	Error
+1099	Stuck / could not reach
+1100	outside a field
+1101	⚠️ Atlas Premium error report •
+1102	Version
+1103	Location
+1104	Status
+1105	Latest log
+1106	Atlas Premium • turn off in Debug → Errors & Updates
+1107	Back-and-forth guard: staying in
+1108	for
+1109	more seconds (being pulled back and forth with
+1110	(4 times in
+1111	seconds). Movement calls:
+1112	Back-and-forth guard:
+1113	- staying in
+1114	for 2 minutes
+1115	Flying back and forth
+1116	Send errors / stuck reports to Discord
+1117	On a script error, a field that cannot be reached or flying back and forth, sends a short message to the Webhook (or the Discord bot).\nIncludes the version, location and last log lines. At most 15 per hour, the same error again only after 30 minutes.
+1118	Stop going back and forth between 2 fields
+1119	If you go A → B → A → B within about 2.5 minutes, stays in the current field for 2 minutes, logs it and reports to Discord.
+1120	Send a test error report
+1121	Test
+1122	This is a test message from the error reporter.
+1123	Test message sent to Discord
+1124	Could not send: enter a Webhook URL in the Webhook tab (or turn on Discord Control)
+1126	Version:
+1127	Update when there is a new version
+1128	When GitHub has a new version, waits for a free moment (no Vicious, RBC or Robo Repair)\nand rejoins this server to run it.
+1129	🔄 Updating Atlas Premium (rejoining the server)
+1130	Errors logged:
+1131	New version:
+1132	(run the script again)
+1133	There is a new version on GitHub, run the script again to update
+1134	🆕 There is a new Atlas Premium version on GitHub
+1135	, it updates at a free moment
+1136	, run the script again to update
+1138	This field is not unlocked yet
+1139	Already farming in
+1140	Changed to
+1141	Paused while farming materials
+1142	Best:
+1143	Trying again in
+1144	Pick at least 2 fields
+1145	Testing %d/%d: %s (%d%%)
+1146	Field finder
+1147	Not enough data, going back to
+1148	is the best:
+1149	No honey goal set
+1150	Goal:
+1151	• about
+1152	Honey goal
+1153	Reached
+1154	🎯 Honey goal reached
+1155	You have
+1156	honey (goal
+1157	\nFarming was turned off as set.
+1158	⚠️ Farming earns nothing
+1159	minutes without new pollen or honey.\nLocation:
+1160	Today: measuring...
+1161	Honey goal (example: 500M, 5B, 0 = off)
+1162	Could not read the number. Example: 500M, 1.5B, 2T
+1163	Set to
+1164	Goal turned off
+1165	Stop farming when the goal is reached
+1166	Today:
+1167	honey in
+1168	Last run (
+1169	No data from earlier days
+1170	Measure which field farms best
+1171	Adds up pollen and honey earned in each field and shows it per hour.\nA field needs 3 minutes of farming to be ranked.
+1172	Not enough data (farm each field for 3 minutes)
+1173	/hr (measured
+1174	min)
+1175	Go to the best field
+1176	Compare fields
+1177	Measure at least 2 fields, 3 minutes each.
+1178	Clear field data
+1179	Test fields and pick the best
+1180	Farms each chosen field in turn, then stays in the one that earns most.\nTurns off \"Change field by number of bees\". Changing the field yourself stops the test.
+1181	Fields to test
+1182	Time per field (minutes)
+1183	Test again after (hours)
+1184	Test again now
+1185	Measuring
+1186	Everything is stopped
+1187	Outside a field
+1188	honey/hr
+1189	, next to buy
+1190	honey, bag
+1191	Show a small HUD on screen
+1192	A small box: honey/hour, location, bag, next item, Farm and Stop buttons. Drag to move it.
+1193	Move the HUD to the left corner
+1194	📅 Daily report
+1195	🍯 Honey earned
+1196	📈 Average / hour
+1197	not enough data
+1198	⏱️ Script ran for
+1199	%d hr %d min
+1200	🌼 Time in fields
+1201	↔️ Last run
+1202	⚠️ Errors
+1203	🏆 Best field
+1204	Report when farming earns nothing
+1205	With Autofarm on and no new pollen or honey for too long, sends a message to Discord.\nAt most one every 30 minutes.
+1206	Report after standing still for (minutes)
+1207	Send a daily report
+1208	One message a day to the Webhook (or the Discord bot): honey earned, run time, best field, errors.
+1209	Hour to send (your device's clock)
+1210	Send today's report as a test
+1211	Daily report
+1212	Sent
+1213	Could not send: enter a Webhook URL in the Webhook tab or turn on Discord Control
+1214	Updated
+1215	Stop Everything is on, turn it off first
+1216	Farming turned on
+1217	Farming turned off
+1218	Could not change Stop Everything (another feature is running on its own)
+1219	Everything is stopped
+1220	Running again
+1222	With Autofarm on and no new pollen or honey for too long, frees itself.\nIn order: reset the character, run the script again, rejoin the game.
+1223	Free itself when honey stops rising
+1224	Does nothing during Stop, RBC, Ant Challenge, Scout or boss fights.
+1225	Act after standing still for (minutes)
+1226	Allow rejoining
+1227	Off: only resets the character and runs the script again.\nOn: if those two fail, rejoins, at most 3 times in 2 hours.
+1228	resetting the character
+1229	running the script again
+1230	rejoining the game
+1231	Unstuck helper:
+1232	Stop is on
+1233	Autofarm is off
+1234	settings are being copied
+1235	busy with something else
+1236	this account is a Scout
+1237	in RBC
+1238	in Ant Challenge
+1239	rejoining is not allowed by you
+1240	this executor cannot run the script again after rejoining
+1241	running the script again after a hop is turned off
+1242	in a private server
+1243	rejoined 3 times in 2 hours and still stuck
+1244	could not load the script
+1245	🛟 Farming stands still,
+1246	minutes without new pollen or honey.
+1247	Unstuck helper
+1248	Farming stands still,
+1249	(failed:
+1250	⚠️ Could not free itself
+1251	Reason:
+1252	could not rejoin the game
+1253	.\nTrying again in 30 minutes.
+1254	\nLast time:
+1255	Paused:
+1256	✅ Farming works again
+1257	Farming is going well
+1258	Could not fix it, trying again in
+1259	Paused: fighting monsters
+1260	Standing still %d / %d minutes
+1261	Unstuck helper failed:
+1263	This mode is broken
+1264	Settings are being copied, wait until it is done
+1265	A mode change is in progress, wait a moment
+1266	Error while changing mode:
+1267	turned on
+1268	, off
+1269	, adjusted
+1270	. Could not change:
+1271	and
+1272	more
+1273	The mode has no name
+1274	The name is too long, 24 letters at most
+1275	The menu is not ready, try again later
+1276	At most
+1277	modes, delete some first
+1278	This executor cannot write files
+1279	Saved mode
+1280	There is no mode \"
+1281	Mode
+1282	The mode has not been changed yet
+1283	Back to before the change:
+1284	Deleted mode
+1285	Set everything the way you like and give it a name, for example Night or Quests. Then press Use to switch to the whole set.
+1286	Name to save the current settings
+1287	features on
+1288	, just used
+1289	Use
+1290	Save again
+1291	Overwrite?
+1292	Delete
+1293	Delete?
+1294	Undo the last change
+1295	Loading...
+1296	features are on. Press one to open its tab.
+1297	No features are on.
+1298	The list of active features failed:
+1299	This account has no saved modes. Save one in the game: Home tab, Modes.
+1300	Modes sent
+1301	Could not send the modes
+1302	The mode name is missing
+1304	Off
+1305	Scout (alt searches)
+1306	Main (joins to fight)
+1307	waiting
+1308	seconds before hopping
+1309	changing server (
+1310	players)
+1311	changing to a random server
+1312	No writefile in this executor: turn on Discord Control so the Scout can tell the Main
+1313	searching servers…
+1314	does not match the filter, moving on
+1315	🐝 Found %sVicious Bee lvl %s in %s | VICSCOUT|%s|%s|%d|%s|%s
+1316	Found Vicious Bee, the Main was told
+1317	Vicious is here, waiting for the Main (not fighting)
+1318	waited over
+1319	seconds, moving on
+1320	Vicious was killed, moving on
+1321	no Vicious, moving on
+1322	joining the server with Vicious…
+1323	🚀 Main is joining the Vicious server (lvl
+1324	could not join (full?), waiting for the next report
+1325	alive
+1326	gone
+1327	Main – waiting for a Vicious report
+1328	Role
+1329	Alts pick Scout, the main account picks Main, same room name. Same computer: shared by file. Other computers: turn on \"Report over the network\".
+1330	Vic Scout: off
+1331	Room name (same on main and alts)
+1332	No room (all accounts in one group)
+1333	Scouts turn on Low graphics
+1334	An alt set to Scout (Vic or Sprout) turns on Low graphics to save power when many accounts run.
+1335	Report over the network (other computers, no Discord)
+1336	Use a room name of at least 4 letters (long and hard to guess), then turn it on again.
+1337	Main and alts on different computers tell each other through ntfy.sh using the room name.\nThis channel is public: anyone who knows the room name can read the server ID, so make it long and hard to guess (example: atlas_8f3k2q).
+1338	Lowest Vicious level
+1339	Highest Vicious level
+1340	Gifted Vicious only
+1341	Alt waits for the Main (seconds)
+1342	When a Scout finds Vicious it stays this many seconds so the Main can join.
+1343	Wait before hopping (seconds)
+1345	Main (joins to farm)
+1346	still there
+1347	🌱 Found Sprout **%s** in %s | SPROUTSCOUT|%s|%s|%s|%s
+1348	Found Sprout
+1349	, the Main was told
+1350	Sprout is here:
+1351	, waiting for the Main (not farming)
+1352	Sprout is gone, moving on
+1353	no wanted Sprout, moving on
+1354	joining the server with Sprout
+1355	🚀 Main is joining the Sprout server
+1356	Main – waiting for a Sprout report
+1357	Sprout role
+1358	Sprout types to report
+1359	Sprout Scout: off
+1360	Sprout room name (same on main and alts)
+1361	Report Sprouts over the network (other computers)
+1362	Main and alts on different computers tell each other through ntfy.sh using the room name.\nView online: ntfy.sh/kitcet_sprout_<room>.\nPublic channel: use a long name that is hard to guess.
+1364	** this session ·
+1365	/hr · +
+1366	since the last report
+1367	** · Farming since <t:
+1368	Nothing new yet
+1369	📊 Hourly Hop report
+1370	🌪️ Windy Bees met
+1371	🍯 Honey
+1372	🌱 Sprouts farmed
+1373	Atlas Premium • Session total • (+) since the last report
+1374	Searched **
+1375	** servers · found
+1376	Hop report: webhook failed
+1377	Could not send: enter a Webhook URL (Webhook tab) or turn on Discord Control
+1378	Atlas Premium: webhook failed
+1379	(have
+1380	** picked up:
+1381	Rare item report: webhook failed
+1382	Hourly Hop report
+1383	With Vicious Hop / Sprout Hop (or the Main role) on: sends an embed report\nVicious kills, Sprouts farmed by type, session loot (+ increase).\nUses the Webhook URL, or the Discord Control bot if there is none.
+1384	Report every (minutes)
+1385	Report rare pickups at once
+1386	Mythic, Diamond Egg, Star Jelly, Star Treat, Gifted, Legendary, Supreme, Neonberry, Spirit Petal…\nUses the Webhook URL or the Discord Control bot.
+1387	Send the report now
+1388	Start a new session
+1389	New session started
+1391	Main (main account)
+1392	Vicious Server Hop (1 account)
+1393	Vicious Hop: off
+1394	Sprout Server Hop (1 account)
+1395	Sprout Hop: off
+1396	After every server hop (Vicious/Sprout Hop, Scout, Main) Atlas Premium runs again by itself.\nAutoexec is fine too: only one copy runs per server.
+1397	Vicious Hop: running
+1398	Sprout Hop: running
+1400	Change server on high ping
+1401	When ping stays above the limit for the chosen minutes, moves to another server.\nNever during Vicious fights, RBC or Robo Repair.
+1402	Highest ping (ms)
+1403	For how long (minutes)
+1404	ms for too long, changing server
+1405	Schedule:
+1406	Turns ON inside the hours and OFF outside them.\nUses your device's clock. From = To means all day.
+1407	from (hour)
+1408	to (hour)
+1409	Leave the game after (hours, 0 = off)
+1410	Schedule: –
+1411	⏰ Schedule:
+1412	ON
+1413	OFF
+1414	Nothing scheduled
+1415	· leaving in %dh%02dm
+1416	⏰
+1417	hours are over, leaving the game
+1418	Atlas Premium: time is up (
+1419	hours)
+1420	✅ Pressed
+1421	in the confirmation window
+1422	✅ Picked
+1423	the new amulet
+1424	the old amulet
+1425	No amulet window is open
