@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b136" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b137" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- b136: câu ghép có sẵn 2 thứ tiếng, mặc định tiếng Anh
@@ -347,7 +347,7 @@ local cfg = {
 		kclobs = false,
 		kcsnow = false,
 		kcsnowfar = false,
-		kcsnowgap = 180,
+		kcsnowwait = 30,
 		farmcoconuts = true,
 		farmdupedtokens = true,
 		farmfireflies = false,
@@ -2631,7 +2631,7 @@ do
 		["Auto catch Lobs"] = "Auto bắt Lobs",
 		["Lobs are tokens thrown into the air. Touch them\nbefore they land to get them.\nThe script works out where they land and walks there.\nOnly in the field you are farming."] = "Lob là token bị ném lên trời, chạm trước\nkhi nó rơi xuống đất mới ăn được.\nScript tính chỗ rơi rồi đi bộ tới.\nChỉ bắt trong bãi đang farm.",
 		["Auto collect Snowflakes"] = "Auto nhặt Snowflake",
-		["Goes for Snowflakes in the field you farm\nbefore any other token. Walks only."] = "Thấy Snowflake trong bãi đang farm thì đi nhặt trước,\nhơn mọi token khác. Chỉ đi bộ.",
+		["Top priority: drops whatever it is picking up\nand goes for Snowflakes in the field you farm. Walks only."] = "Thấy Snowflake trong bãi đang farm thì đi nhặt trước,\nbỏ cả món đang đi lấy dở. Chỉ đi bộ.",
 		["Go to other fields for Snowflakes"] = "Qua bãi khác nhặt Snowflake",
 		["Walks to other unlocked fields for Snowflakes and comes back.\nCosts farming time. Needs Auto collect Snowflakes."] = "Thấy Snowflake ở bãi khác đã mở thì đi bộ qua nhặt rồi về.\nTốn thời gian farm mật. Cần bật Auto nhặt Snowflake.",
 		["Wait between trips (seconds)"] = "Nghỉ giữa 2 lần đi (giây)",
@@ -57287,6 +57287,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					return
 				end
 
+				if state.kcSnow and state.kcSnow.Want() then return true end
 				if state.kcLob and state.kcLob.count > 0 and state.kcLob.Pick(state.rbcCombat and state.rbcCombat.activeOptions) then return true end -- b133: có lob bắt kịp thì bỏ món đang đi lấy
 				if trackedKey ~= "petals" and state.rbcCombat and state.rbcCombat:PetalTarget(state.rbcCombat.activeOptions or {}) then return true end
 				if not ((object.Name == true or object.Parent) and (object.Name ~= true or not trackedKey or not (not hasId and not tracked[trackedKey][object] or not (not hasId or tracked[trackedKey][object.ID])))) then
@@ -57328,6 +57329,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				if not RunService.Heartbeat:Wait() then
 					return
 				else
+					if state.kcSnow and state.kcSnow.Want() then return true end
 					if not part.Parent or os.clock() - now > 3 or distanceTo(part.Position, true) < 2 then
 						break
 					end
@@ -57801,6 +57803,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				if not RunService.Heartbeat:Wait() then
 					return
 				else
+					if state.kcSnow and state.kcSnow.Want() then return true end
 					if os.clock() - now > 6 or not ((targetObject.Name == true or targetObject.Parent) and (targetObject.Name ~= true or tracked[trackedKey][targetObject.ID]) and (targetObject.Name == true or not (targetObject.Attachment.BillboardGuiBack.FrontCircle1.Rotation < 90))) then
 						break
 					end
@@ -59906,9 +59909,21 @@ end
 				end
 				return best, bestField
 			end
+			-- có Snowflake nhặt được ngay không? (các vòng đang đi nhặt món khác hỏi để bỏ dở mà nhường)
+			snow.Want = function()
+				if not cfg.autofarm.kcsnow or state.stop then return false end
+				local now = os.clock()
+				if snow.asked and now - snow.asked < 0.1 then return snow.want end
+				snow.asked, snow.want = now, false
+				local options = state.rbcCombat and state.rbcCombat.activeOptions or {}
+				local root = getRootPart()
+				if options.rbc or options.avoid or options.nowait or not root or not currentField or getFieldAt(root.Position) ~= currentField then return false end
+				snow.want = snow.Find(false) ~= nil
+				return snow.want
+			end
 			snow.Step = function(options)
 				options = options or {}
-				if not cfg.autofarm.kcsnow or options.rbc or options.avoid or options.nowait or options.combo then return false end
+				if not cfg.autofarm.kcsnow or options.rbc or options.avoid or options.nowait then return false end
 				local root = getRootPart()
 				if not root or not currentField or getFieldAt(root.Position) ~= currentField then return false end
 				local token = snow.Find(false)
@@ -59939,15 +59954,23 @@ end
 				if state.roboRepair and state.roboRepair:IsActive() or state.viciousHop and state.viciousHop:IsActive() or state.sproutHop and state.sproutHop:IsActive() then return end
 				local token, field = snow.Find(true)
 				if not token then return end
-				snow.due = os.clock() + math.max(60, tonumber(cfg.autofarm.kcsnowgap) or 180)
-				snow.bad[token] = os.clock() + 120 -- tới nơi mới bỏ dấu này
-				snow.text = _G.KcT("Going to ", "Đang qua ") .. field.Name .. _G.KcT(" for a Snowflake", " nhặt Snowflake")
-				setField(field.Name)
-				goToField()
-				snow.bad[token] = nil
-				local started = os.clock()
-				while os.clock() - started < 25 and snow.Step({}) do end
+				local wait = math.max(10, tonumber(cfg.autofarm.kcsnowwait) or 30)
+				snow.due = os.clock() + wait
+				snow.quiet = os.clock() + 240 -- đi nhặt tuyết là cố ý, đừng tính là chạy qua chạy lại
+				for _ = 1, 4 do -- bãi này xong mà bãi khác còn thì đi tiếp luôn, tối đa 4 bãi
+					snow.bad[token] = os.clock() + 120 -- tới nơi mới bỏ dấu này
+					snow.text = _G.KcT("Going to ", "Đang qua ") .. field.Name .. _G.KcT(" for a Snowflake", " nhặt Snowflake")
+					setField(field.Name)
+					goToField()
+					snow.bad[token] = nil
+					local started = os.clock()
+					while os.clock() - started < 25 and snow.Step({}) do end
+					token, field = snow.Find(true)
+					if not token or state.stop or not cfg.autofarm.kcsnowfar then break end
+				end
 				snow.text = nil
+				snow.due = os.clock() + wait
+				snow.quiet = os.clock() + 60
 			end
 			snow.Text = function()
 				if not cfg.autofarm.kcsnow then return "Off" end
@@ -59957,7 +59980,7 @@ end
 						if getFieldAt(token.Position) == currentField then here += 1 else far += 1 end
 					end
 				end
-				return (snow.text or _G.KcT("Watching for Snowflakes", "Đang canh Snowflake")) .. _G.KcT("\nCollected: ", "\nĐã nhặt: ") .. snow.got .. _G.KcT(" | in this field: ", " | trong bãi: ") .. here .. _G.KcT(" | elsewhere: ", " | chỗ khác: ") .. far
+				return (snow.text and os.clock() < (snow.quiet or 0) and snow.text or _G.KcT("Watching for Snowflakes", "Đang canh Snowflake")) .. _G.KcT("\nCollected: ", "\nĐã nhặt: ") .. snow.got .. _G.KcT(" | in this field: ", " | trong bãi: ") .. here .. _G.KcT(" | elsewhere: ", " | chỗ khác: ") .. far
 			end
 		end local kcOk, kcErr = pcall(kitcetSnowInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetSnowInit: ", "[KIT_CET] lỗi khởi tạo kitcetSnowInit: ") .. tostring(kcErr)) end end
 
@@ -59972,8 +59995,8 @@ end
             if state.rbcCombat:FocusRoundMech(options) then return end
 			if state.hiveProgression then state.hiveProgression:Materials() end
 			if state.rbcCombat:Retreat(options) then return end
+			if state.kcSnow and state.kcSnow.Step(options) then return end -- b137: Snowflake trước mọi thứ
 			if state.kcLob and state.kcLob.Step(options) then return end -- b133
-			if state.kcSnow and state.kcSnow.Step(options) then return end -- b136
 			if state.rbcCombat:CollectPetal(options) then return end
 			if state.rbcCombat:RecoverMovement(options) then return end
 			options.smileyprep = state.smiley:Find(options)
@@ -79490,7 +79513,7 @@ end
 						options.range = 40
 						farmStep(options)
 					end
-				else
+				elseif not (state.kcSnow and state.kcSnow.Step(options)) then
 					walkPattern()
 				end
 			else
@@ -88050,9 +88073,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					controls["Auto catch Lobs"] = lobs.AddSwitch("Auto catch Lobs", function(on) if state.kcLob then state.kcLob.Watch(on) end end, "autofarm", "kclobs", { Tooltip = "Lobs are tokens thrown into the air. Touch them\nbefore they land to get them.\nThe script works out where they land and walks there.\nOnly in the field you are farming." })
 					local lobLabel = lobs.AddLabel("Off")
 					local snows = state.kitcetBeesmasFolder("Collect Snowflakes", true)
-					controls["Auto collect Snowflakes"] = snows.AddSwitch("Auto collect Snowflakes", nil, "autofarm", "kcsnow", { Tooltip = "Goes for Snowflakes in the field you farm\nbefore any other token. Walks only." })
+					controls["Auto collect Snowflakes"] = snows.AddSwitch("Auto collect Snowflakes", nil, "autofarm", "kcsnow", { Tooltip = "Top priority: drops whatever it is picking up\nand goes for Snowflakes in the field you farm. Walks only." })
 					controls["Go to other fields for Snowflakes"] = snows.AddSwitch("Go to other fields for Snowflakes", function() if state.kcSnow then state.kcSnow.due = 0 end end, "autofarm", "kcsnowfar", { Tooltip = "Walks to other unlocked fields for Snowflakes and comes back.\nCosts farming time. Needs Auto collect Snowflakes." })
-					snows.AddSlider("Wait between trips (seconds)", nil, 60, 600, "autofarm", "kcsnowgap", { Left = true })
+					snows.AddSlider("Wait between trips (seconds)", nil, 10, 600, "autofarm", "kcsnowwait", { Left = true })
 					local snowLabel = snows.AddLabel("Off")
 					local function write(target, box, text)
 						if target.Text == text then return end
@@ -90091,6 +90114,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local hold = nil
 						state.kcPingPong = function(dest, label)
 							if not cfg.misc.kcpingpong or state.stop or typeof(dest) ~= "Vector3" then return end
+							if state.kcSnow and state.kcSnow.quiet and os.clock() < state.kcSnow.quiet then return end
 							local okF, from, to = pcall(function() return getFieldAt(getRootPart().Position), getFieldAt(dest) end)
 							if not okF or not from or not to or from == to then return end
 							local now = os.clock()
