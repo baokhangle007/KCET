@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b134" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b135" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -12,19 +12,28 @@ _G.KitcetXmasYear = function()
 	return t.month >= 10 and t.year or t.year - 1
 end
 
+-- b135: repo để riêng tư nên link không tải được. Có file atlas_kitcet.lua trong thư mục workspace của executor thì luôn dùng file đó.
+_G.KitcetGet = function(url)
+	local name = string.match(url, "/kitcet_cu%.lua$") and "kitcet_cu.lua" or "atlas_kitcet.lua"
+	local ok, src = pcall(function() return isfile and isfile(name) and readfile(name) end)
+	if ok and type(src) == "string" and #src > 1000 then return src end
+	return game:HttpGet(url)
+end
+
 -- KIT_CET: đoạn code chạy lại script sau khi nhảy server.
 -- Dùng bản lưu trong máy (kitcet_cache.lua, làm mới sau 30 phút) để khỏi tải 3 MB từ GitHub mỗi lần nhảy
 -- (nhiều acc tải liên tục sẽ bị GitHub chặn 429 -> loadstring trả nil -> "attempt to call a nil value").
 -- Tải hỏng thì thử lại 5 lần, vẫn hỏng thì báo lỗi rõ ràng thay vì lỗi nil.
 _G.KitcetReloadCode = function(url)
 	return 'if _G.KitcetQueuedRun or _G.loading or _G.atlas then return end _G.KitcetQueuedRun=true local U="' .. url .. '" local C="kitcet_cache.lua" local s,f '
-		.. 'pcall(function() if isfile and isfile(C) and isfile(C..".t") and os.time()-(tonumber(readfile(C..".t")) or 0)<1800 then s=readfile(C) end end) '
+		.. 'pcall(function() if isfile and isfile("atlas_kitcet.lua") then f=loadstring(readfile("atlas_kitcet.lua")) end end) '
+		.. 'pcall(function() if isfile and isfile(C) and isfile(C..".t") and os.time()-(tonumber(readfile(C..".t")) or 0)<1800 and not f then s=readfile(C) end end) '
 		.. 'if s then pcall(function() local v=game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/version.txt") v=type(v)=="string" and v:match("b%d+") if v and not s:sub(1,300):find(\'"\'..v..\'"\',1,true) then s=nil end end) end '
 		.. 'if s then f=loadstring(s) end '
 		.. 'if not f then for i=1,5 do local ok,r=pcall(game.HttpGet,game,U) '
 		.. 'if ok and type(r)=="string" then f=loadstring(r) if f then pcall(writefile,C,r) pcall(writefile,C..".t",tostring(os.time())) break end end '
 		.. 'task.wait(5*i) end end '
-		.. 'if f then f() else warn("KIT_CET: không tải được script từ GitHub (mạng/429), thử chạy lại sau") end'
+		.. 'if f then f() else warn("KIT_CET: không chạy lại được. Hãy để file atlas_kitcet.lua vào thư mục workspace của executor") end'
 end
 
 -- Xếp lịch chạy lại KIT_CET ở server mới (dùng cho Vicious/Sprout Server Hop 1 acc)
@@ -38,13 +47,13 @@ end
 -- KIT_CET b117: chạy lại script ngay trong server; tải hỏng thì thử lại rồi báo, không văng lỗi "attempt to call a nil value"
 _G.KitcetRunAgain = function()
 	for try = 1, 4 do
-		local ok, src = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua") end)
+		local ok, src = pcall(function() return _G.KitcetGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua") end)
 		local run = ok and type(src) == "string" and #src > 1000 and loadstring(src)
 		if run then run() return true end
 		task.wait(2 * try)
 	end
-	warn("[KIT_CET] không tải được script để chạy lại (mạng yếu hoặc GitHub bận)")
-	pcall(function() if _G.KitcetSay then _G.KitcetSay("Chạy lại script", "Không tải được script từ GitHub, thử lại sau một chút") end end)
+	warn("[KIT_CET] không chạy lại được, hãy để file atlas_kitcet.lua vào thư mục workspace của executor")
+	pcall(function() if _G.KitcetSay then _G.KitcetSay("Chạy lại script", "Để file atlas_kitcet.lua vào thư mục workspace của executor rồi thử lại") end end)
 	return false
 end
 
@@ -121,7 +130,7 @@ task.spawn(function()
 		game:GetService("StarterGui"):SetCore("SendNotification", { Title = "Atlas Premium", Text = "Giao diện mới bị lỗi, đang mở giao diện cũ", Duration = 8 })
 	end)
 	for try = 1, 4 do
-		local ok, src = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_cu.lua") end)
+		local ok, src = pcall(function() return _G.KitcetGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_cu.lua") end)
 		local run = ok and type(src) == "string" and #src > 1000 and loadstring(src)
 		if run then run() return end
 		task.wait(2 * try)
@@ -88679,7 +88688,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local function copyFile() return "atlas/" .. tostring(state.config) .. ".json" end
 					-- tải script trước, chắc chắn chạy lại được rồi mới ghi config
 					local function copyGhi(result, cmdId, message)
-						local okG, src = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua") end)
+						local okG, src = pcall(function() return _G.KitcetGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua") end)
 						local run = okG and type(src) == "string" and #src > 1000 and loadstring(src)
 						if not run then return false, "Không tải được script để chạy lại, chưa đổi gì. Thử lại sau." end
 						local backup = copyFile() .. ".chep.bak"
@@ -89689,7 +89698,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					return true
 				end
 				act[2] = function()
-					local ok, src = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua") end)
+					local ok, src = pcall(function() return _G.KitcetGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet.lua") end)
 					local run = ok and type(src) == "string" and #src > 1000 and loadstring(src)
 					if not run then return false, "không tải được script" end
 					saveConfig()
