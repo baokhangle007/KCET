@@ -15,3 +15,10 @@ Thấy Snowflake trong bãi đang farm thì đi nhặt trước,\nbỏ cả món
 Cần dạy 1 lần: bạn tự đổi 2 ong khác loại,\nkhác cột, khác hàng bằng Slot Swapper.	Teach it once: swap 2 bees of different types,\nin different columns and rows, with a Slot Swapper.
 .\nCách có: nhiệm vụ Bee Bear và Brown Bear, hộp quà Beesmas, hoặc mua bằng Ticket ở Mountain Top Shop.	.\nGet them from: Bee Bear and Brown Bear quests, Beesmas gift boxes, or the Mountain Top Shop (Tickets).
 \nGame trả lời: 	\nThe game answered: 
+[KIT_CET] lỗi khởi tạo kitcetCheckInit: 	[KIT_CET] failed to start kitcetCheckInit: 
+Có bản mới (trên GitHub hoặc file mới trong thư mục workspace) thì đợi lúc rảnh (không đánh Vicious, không RBC, không Robo Repair)\nrồi tự chạy bản mới.	When there is a new version (on GitHub or a new file in the workspace folder), waits for a free moment\n(no Vicious, RBC or Robo Repair) and runs it.
+🔄 Đang lên bản 	🔄 Updating to 
+Đã có bản 	Version 
+ trong máy	 is on this device
+, sẽ tự chạy lúc rảnh.	, it starts at a free moment.
+.\nChạy lại script để dùng.	.\nRun the script again to use it.

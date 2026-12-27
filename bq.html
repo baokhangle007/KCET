@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atlas Premium · Điều khiển</title>
+<title>Atlas Premium · Control</title>
 <style>
 :root{
   --bg:#121417;--panel:#1a1d21;--card:#20242a;--line:#2c3138;--ink:#e8eaed;--muted:#8b929b;
@@ -178,20 +178,20 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 </head>
 <body>
 <div class="top">
-  <h1>Atlas Premium · Điều khiển</h1>
-  <span class="pill demo" id="conn">Xem thử · dữ liệu mẫu</span>
+  <h1>Atlas Premium · Control</h1>
+  <span class="pill demo" id="conn">Preview · sample data</span>
   <span class="spacer"></span>
-  <span class="sub" id="acc">Acc: (chưa kết nối)</span>
-  <button class="btn" id="refresh" style="display:none" onclick="toast('Đang tải lại từ game...');sendCmd({a:'mget'},true);sendCmd({a:'get'},true)">Làm mới</button>
+  <span class="sub" id="acc">Account: (not connected)</span>
+  <button class="btn" id="refresh" style="display:none" onclick="toast('Reloading from the game...');sendCmd({a:'mget'},true);sendCmd({a:'get'},true)">Refresh</button>
 </div>
 <div class="toast" id="toast"><span id="toastText"></span><button onclick="hideToast()">✕</button></div>
 
-<div class="nav" id="nav"><button data-view="menu">Menu trong game</button><button data-view="farm">Bảng farm</button><button data-view="hive">Tổ ong</button></div>
+<div class="nav" id="nav"><button data-view="menu">In-game menu</button><button data-view="farm">Farm board</button><button data-view="hive">Hive</button></div>
 
 <div class="mwrap" id="vMenu">
   <div class="mside" id="mTabs"></div>
   <div style="min-width:0">
-    <div class="mtop"><div><h2 id="mName"></h2><div class="sub" id="mInfo"></div></div><input class="search" id="mSearch" placeholder="Tìm trong cả menu..."><button class="btn" id="mCopy">Chép sang acc khác</button></div>
+    <div class="mtop"><div><h2 id="mName"></h2><div class="sub" id="mInfo"></div></div><input class="search" id="mSearch" placeholder="Search the whole menu..."><button class="btn" id="mCopy">Copy to other accounts</button></div>
     <div class="folds" id="mFolds"></div>
   </div>
 </div>
@@ -204,21 +204,21 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
     <div class="fctl">
       <button class="btn" id="fFarm"></button>
       <button class="btn danger" id="fStop"></button>
-      <select id="fField" aria-label="Chọn field"></select>
-      <button class="btn" id="fGo">Chuyển field</button>
+      <select id="fField" aria-label="Pick a field"></select>
+      <button class="btn" id="fGo">Change field</button>
     </div>
   </div>
   <div class="panel">
-    <h2>Mật mỗi ngày</h2>
+    <h2>Honey per day</h2>
     <div class="bars" id="fBars"></div>
-    <div class="sect" style="margin-top:14px">FIELD KIẾM NHIỀU NHẤT</div>
+    <div class="sect" style="margin-top:14px">BEST FIELDS</div>
     <ol class="rank" id="fRank"></ol>
   </div>
   <div class="panel full">
-    <div class="fhead"><h2>Các acc của tôi</h2><span class="spacer"></span>
-      <button class="btn" id="aRefresh">Cập nhật</button><button class="btn" id="aMode">Đổi chế độ</button><button class="btn" id="aCopy">Chép cài đặt</button><button class="btn" id="aStop">Dừng tất cả</button><button class="btn" id="aRun">Chạy lại tất cả</button></div>
-    <div class="sub">Mở link của acc nào thì acc đó tự được lưu ở đây (chỉ lưu trên trình duyệt này). Acc khác: dán link rồi bấm Thêm.</div>
-    <div class="fctl" style="margin-top:10px"><input class="search" id="aLink" style="margin:0;flex:1 1 240px" placeholder="Dán link điều khiển của acc khác"><button class="btn" id="aAdd">Thêm</button></div>
+    <div class="fhead"><h2>My accounts</h2><span class="spacer"></span>
+      <button class="btn" id="aRefresh">Update</button><button class="btn" id="aMode">Change mode</button><button class="btn" id="aCopy">Copy settings</button><button class="btn" id="aStop">Stop all</button><button class="btn" id="aRun">Resume all</button></div>
+    <div class="sub">Opening an account's link saves it here (only in this browser). For other accounts, paste the link and press Add.</div>
+    <div class="fctl" style="margin-top:10px"><input class="search" id="aLink" style="margin:0;flex:1 1 240px" placeholder="Paste another account's control link"><button class="btn" id="aAdd">Add</button></div>
     <div class="accs" id="accs"></div>
   </div>
 </div>
@@ -226,16 +226,16 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div class="wrap" id="vHive">
   <div class="panel">
     <div class="hivehead">
-      <div><h2>Hive</h2><div class="sub">Lưới 5×10 · Bấm ô ong để xem / đổi ong</div></div>
-      <span class="count" id="eqCount">0/50 gắn</span>
+      <div><h2>Hive</h2><div class="sub">5×10 grid · Press a slot to see or change the bee</div></div>
+      <span class="count" id="eqCount">0/50 equipped</span>
     </div>
     <div class="hivebox"><div class="hive" id="hive"></div></div>
     <div class="legend">
-      <span><span class="dot" style="background:var(--green)"></span>Ong hợp lệ</span>
+      <span><span class="dot" style="background:var(--green)"></span>Suitable bee</span>
       <span><span class="dot" style="background:var(--yellow)"></span>Gifted</span>
       <span><span class="dot" style="border:2px solid var(--orange)"></span>Full wax 5/5</span>
     </div>
-    <div class="sect">KHO WAX HIỆN CÓ</div>
+    <div class="sect">WAX IN STOCK</div>
     <div class="waxinv" id="waxinv"></div>
   </div>
 
@@ -246,9 +246,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
         <button class="tab on" data-tab="case">Case</button>
         <button class="tab" data-tab="storage">Storage</button>
         <button class="tab" data-tab="inbox">Inbox</button>
-        <input class="search" id="search" placeholder="Tìm beequip hoặc chỉ số...">
+        <input class="search" id="search" placeholder="Search beequips or stats...">
       </div>
-      <div class="hint">Bấm thẻ Beequip để xem chi tiết.</div>
+      <div class="hint">Press a beequip card for details.</div>
       <div class="cards" id="cards"></div>
     </div>
   </div>
@@ -256,21 +256,21 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 
 <div class="modal" id="modal"><div class="mbox">
   <h3 id="mTitle"></h3><p id="mText"></p>
-  <div class="actions"><button class="btn" onclick="closeModal()">Huỷ</button><button class="btn primary" id="mOk">Xác nhận</button></div>
+  <div class="actions"><button class="btn" onclick="closeModal()">Cancel</button><button class="btn primary" id="mOk">Confirm</button></div>
 </div></div>
 
-<div class="modal" id="pick"><div class="mbox pick"><h3 id="pTitle"></h3><input type="text" id="pFind" placeholder="Tìm..."><div class="body" id="pBody"></div><div class="actions" id="pActs"></div></div></div>
+<div class="modal" id="pick"><div class="mbox pick"><h3 id="pTitle"></h3><input type="text" id="pFind" placeholder="Search..."><div class="body" id="pBody"></div><div class="actions" id="pActs"></div></div></div>
 
 <script>
 // ---------- dữ liệu mẫu (sau này thay bằng dữ liệu thật từ script trong game) ----------
 const BEES = {Bu:["Bumble Bee","#b48cf0"],Ta:["Tabby Bee","#b48cf0"],Ms:["Music Bee","#4fd8e6"],Bk:["Buoyant Bee","#f1c232"],Sh:["Shy Bee","#f1c232"],St:["Stubborn Bee","#e8e8e8"],Pr:["Precise Bee","#b48cf0"],Ph:["Photon Bee","#f1c232"],Fu:["Fuzzy Bee","#b48cf0"],Vi:["Vicious Bee","#ff6b6b"]};
 const WAX = [
-  {id:"soft",name:"Soft",icon:"🟧",count:17,note:"An toàn, tăng ít"},
-  {id:"hard",name:"Hard",icon:"🟥",count:9,note:"Tăng nhiều hơn, có thể giảm"},
-  {id:"caustic",name:"Caustic",icon:"🧪",count:3,note:"Rất mạnh, có thể mất chỉ số"},
-  {id:"swirled",name:"Swirled",icon:"🌀",count:5,note:"Đổi ngẫu nhiên chỉ số"},
-  {id:"debug",name:"Debug",icon:"💚",count:2,note:"Không tốn lượt wax"},
-  {id:"turp",name:"Turp",icon:"🧴",count:1,note:"XOÁ SẠCH wax đã gắn"},
+  {id:"soft",name:"Soft",icon:"🟧",count:17,note:"Safe, small gain"},
+  {id:"hard",name:"Hard",icon:"🟥",count:9,note:"Bigger gain, can go down"},
+  {id:"caustic",name:"Caustic",icon:"🧪",count:3,note:"Very strong, can lose stats"},
+  {id:"swirled",name:"Swirled",icon:"🌀",count:5,note:"Random stat change"},
+  {id:"debug",name:"Debug",icon:"💚",count:2,note:"Uses no wax slot"},
+  {id:"turp",name:"Turp",icon:"🧴",count:1,note:"REMOVES all wax"},
 ];
 let hive = []; // 50 ô
 const pattern = ["Bu","Ta","Bu","Ms","Ta","Bu","Bk","Ta","Sh","Ms","St","Bu","Pr","Ph","Fu","Ta","Bu","Ms","Bk","Vi"];
@@ -319,7 +319,7 @@ function renderHive(){
     w.innerHTML=`<div class="hex" style="background:${beeColor(h.type)}" title="${beeName(h.type)} ${posText(i)}">${beeShort(h.type)}<span class="lvl">${h.lvl}</span></div>`+(b?`<span class="bqicon ${b.wax.length>=5?"full":""}" title="${b.name}" style="overflow:hidden;font-size:${b.img?12:9}px;font-weight:800;color:#fff">${b.img?ic(b):initials(b.name)}</span>`:"");
     w.onclick=()=>clickSlot(i);el.appendChild(w);
   });
-  $("#eqCount").textContent=`${eq}/50 gắn`;
+  $("#eqCount").textContent=`${eq}/50 equipped`;
 }
 function renderWaxInv(){$("#waxinv").innerHTML=WAX.map(w=>`<span class="chip">${w.icon} ${w.name}: <b>${w.count}</b></span>`).join("")}
 const ROLLABLE=["Bomber","Brave","Bumble","Cool","Hasty","Looker","Rad","Rascal","Stubborn","Bubble","Bucko","Commander","Demo","Exhausted","Fire","Frosty","Honey","Rage","Riley","Shocked","Baby","Carpenter","Demon","Diamond","Lion","Music","Ninja","Shy","Buoyant","Fuzzy","Precise","Spicy","Tadpole","Vector"];
@@ -330,61 +330,61 @@ function renderBee(el){
   const prot=h.gifted;
   el.innerHTML=`
   <div class="dhead"><div class="bigicon" style="background:${beeColor(h.type)};color:#1b1b1b;font-weight:800">${beeShort(h.type)}</div>
-    <div><div class="dname">${h.gifted?"Gifted ":""}${beeName(h.type)}<span class="tag">Ô ${posText(i)}</span></div><div class="sub">Lvl ${h.lvl}${(h.muta&&h.muta.length)?" · Mutation: "+h.muta.join(", "):" · Chưa có mutation"}</div></div>
-    <button class="close" onclick="shownBee=null;renderAll()">Đóng</button></div>
+    <div><div class="dname">${h.gifted?"Gifted ":""}${beeName(h.type)}<span class="tag">Slot ${posText(i)}</span></div><div class="sub">Lvl ${h.lvl}${(h.muta&&h.muta.length)?" · Mutation: "+h.muta.join(", "):" · No mutation"}</div></div>
+    <button class="close" onclick="shownBee=null;renderAll()">Close</button></div>
   ${b?`<div class="box" style="display:flex;justify-content:space-between;align-items:center"><span style="display:flex;align-items:center;gap:8px">Beequip: <span class="cicon" style="width:30px;height:30px;overflow:hidden;padding:2px">${ic(b)}</span><b>${b.name}</b> · Wax ${b.wax.length}/5</span><button class="btn" onclick="shown=${b.id};shownBee=null;renderAll()">Xem beequip</button></div>`:""}
   <div class="box">
-    <h3>ĐỔI ONG Ở Ô NÀY</h3>
-    ${prot?`<div class="sub" style="color:var(--orange);margin-bottom:10px">Ô này đang là ong gifted: script sẽ không roll đè để tránh mất ong quý.</div>`:""}
+    <h3>CHANGE THE BEE IN THIS SLOT</h3>
+    ${prot?`<div class="sub" style="color:var(--orange);margin-bottom:10px">This slot has a gifted bee: the script will not roll over it.</div>`:""}
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-      <label class="sub">Ong muốn có</label>
-      <select id="rbBee" class="search" style="min-width:150px"><option value="">(giữ loại hiện tại)</option>${ROLLABLE.map(t=>`<option ${t===h.type?"selected":""}>${t}</option>`).join("")}</select>
+      <label class="sub">Bee you want</label>
+      <select id="rbBee" class="search" style="min-width:150px"><option value="">(keep the current type)</option>${ROLLABLE.map(t=>`<option ${t===h.type?"selected":""}>${t}</option>`).join("")}</select>
       <label class="chip"><input type="checkbox" id="rbGifted" ${h.gifted?"checked":""}> Gifted</label>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px">
       <label class="sub">Mutation</label>
-      <select id="rbMuta" class="search" style="min-width:190px" onchange="const m=MUTAS[this.value];$('#rbMin').value=m?m[1]:''"><option value="">(không roll mutation)</option>${Object.entries(MUTAS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("")}</select>
-      <label class="sub">Tối thiểu</label>
-      <input id="rbMin" class="search" style="min-width:90px;width:90px" type="number" step="any" placeholder="mức">
+      <select id="rbMuta" class="search" style="min-width:190px" onchange="const m=MUTAS[this.value];$('#rbMin').value=m?m[1]:''"><option value="">(no mutation roll)</option>${Object.entries(MUTAS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("")}</select>
+      <label class="sub">Minimum</label>
+      <input id="rbMin" class="search" style="min-width:90px;width:90px" type="number" step="any" placeholder="value">
     </div>
     <div class="actions">
-      <button class="btn primary" onclick="rollBee()">Roll tới khi đúng</button>
-      <button class="btn" onclick="sendCmd({a:'rollstop'})">Dừng roll</button>
+      <button class="btn primary" onclick="rollBee()">Roll until it matches</button>
+      <button class="btn" onclick="sendCmd({a:'rollstop'})">Stop rolling</button>
     </div>
-    <div class="sub" style="margin-top:8px">Roll ong dùng Royal Jelly, roll mutation dùng Bitterberry trong túi. Ong sự kiện và Basic không roll được.</div>
+    <div class="sub" style="margin-top:8px">Rolling bees uses Royal Jelly, rolling mutations uses Bitterberries. Event bees and Basic cannot be rolled.</div>
   </div>`;
 }
 function rollBee(){
   const h=hive[shownBee];const bee=$("#rbBee").value, gifted=$("#rbGifted").checked, muta=$("#rbMuta").value, min=parseFloat($("#rbMin").value);
-  if(!bee && !muta){toast("Chọn ong muốn có hoặc mutation.",true);return}
-  const what=(bee?`${gifted?"Gifted ":""}${bee} Bee`:"giữ loại ong")+(muta?` + mutation ${MUTAS[muta][0]} ≥ ${isNaN(min)?MUTAS[muta][1]:min}`:"");
-  confirmBox(`Roll ô ${posText(shownBee)} → ${what}?`,`Ong hiện tại (${h.gifted?"Gifted ":""}${beeName(h.type)}) sẽ bị thay. Royal Jelly / Bitterberry đã dùng không lấy lại được.`,()=>{
+  if(!bee && !muta){toast("Pick a bee or a mutation.",true);return}
+  const what=(bee?`${gifted?"Gifted ":""}${bee} Bee`:"keep the bee type")+(muta?` + mutation ${MUTAS[muta][0]} ≥ ${isNaN(min)?MUTAS[muta][1]:min}`:"");
+  confirmBox(`Roll slot ${posText(shownBee)} → ${what}?`,`The current bee (${h.gifted?"Gifted ":""}${beeName(h.type)}) will be replaced. Royal Jelly / Bitterberries spent cannot be returned.`,()=>{
     if(LIVE){sendCmd({a:"rollbee",x:h.col,y:h.row,bee:bee||h.type,gifted,muta:muta||null,mutamin:isNaN(min)?null:min,confirm:true});return}
-    toast(`Xem thử: sẽ roll ô ${posText(shownBee)} tới ${what}.`);
+    toast(`Preview: would roll slot ${posText(shownBee)} to ${what}.`);
   });
 }
 function renderDetail(){
   const el=$("#detail");if(shownBee!=null)return renderBee(el);const b=shown?bq(shown):null;
-  if(!b){el.innerHTML='<div class="empty-detail">Bấm một ô ong trên tổ để xem và đổi ong / roll mutation, hoặc bấm một beequip trong Case/Storage để xem.</div>';return}
+  if(!b){el.innerHTML='<div class="empty-detail">Press a hive slot to see and change the bee or roll a mutation, or press a beequip in Case/Storage.</div>';return}
   const s=slotOf(b);const where=s?`Hive ${posText(b.slot)} · ${beeName(s.type)}`:(b.where==="case"?"Trong Case":b.where==="storage"?"Trong Storage":"Trong Inbox");
   const full=b.wax.length>=5;
   el.innerHTML=`
   <div class="dhead"><div class="bigicon" style="overflow:hidden;padding:4px">${ic(b)}</div>
-    <div><div class="dname">${b.name}<span class="tag">${where}</span></div><div><span class="stars">${b.stars.toFixed(2)}★</span> <span class="sub">· Yêu cầu Lvl ${b.lvl}+</span></div></div>
-    <button class="close" onclick="shown=null;waxSel=null;renderAll()">Đóng</button></div>
+    <div><div class="dname">${b.name}<span class="tag">${where}</span></div><div><span class="stars">${b.stars.toFixed(2)}★</span> <span class="sub">· Needs Lvl ${b.lvl}+</span></div></div>
+    <button class="close" onclick="shown=null;waxSel=null;renderAll()">Close</button></div>
   <div class="two">
-    <div class="box"><h3>CHỈ SỐ & HIVE BONUS</h3>${b.stats.map(s=>`<div class="stat"><span>${s[0]}</span><b>${s[1]}</b></div>`).join("")}</div>
-    <div class="box"><h3>LỊCH SỬ WAX <span>${b.wax.length} / 5</span></h3><div class="slots">${
+    <div class="box"><h3>STATS & HIVE BONUS</h3>${b.stats.map(s=>`<div class="stat"><span>${s[0]}</span><b>${s[1]}</b></div>`).join("")}</div>
+    <div class="box"><h3>WAX HISTORY <span>${b.wax.length} / 5</span></h3><div class="slots">${
       [0,1,2,3,4].map(i=>{const x=b.wax[i];if(!x)return`<div class="slot">${i+1}</div>`;const w=WAX.find(w=>w.id===x.w)||{name:x.w,icon:WAXICON(x.w)};return`<div class="slot used" title="${w.name}">${w.icon}<span class="res ${x.ok?"ok":"bad"}">${x.ok?"✓":"✕"}</span></div>`}).join("")}</div></div>
   </div>
   <div>
-    ${off("wax")?"":`<div class="sect">GẮN WAX (${b.wax.length}/5)${s?" → "+posText(b.slot):""}</div>
+    ${off("wax")?"":`<div class="sect">APPLY WAX (${b.wax.length}/5)${s?" → "+posText(b.slot):""}</div>
     <div class="waxbtns">${WAX.map(w=>`<button class="wax ${waxSel===w.id?"on":""}" ${(w.count<1||(full&&!/turp/i.test(w.id)))?"disabled":""} title="${w.note}" onclick="waxSel='${w.id}';renderDetail()">${w.icon} ${w.name} <b>${w.count}</b></button>`).join("")}</div>`}
     <div class="actions">
-      ${off("wax")?"":`<button class="btn primary" ${(waxSel&&can("wax"))?"":"disabled"} onclick="applyWax()">${!can("wax")?"Gắn wax (chưa hỗ trợ)":waxSel?"Gắn "+WAX.find(w=>w.id===waxSel).name+" Wax":"Chọn loại wax"}</button>`}
-      ${s&&!off("unequip")?`<button class="btn"${na("unequip")} onclick="unequip()">Tháo khỏi ong${nat("unequip")}</button>`:""}
-      ${off("storage")?"":b.where!=="storage"?`<button class="btn"${na("storage")} onclick="toStorage()">Cất vào Storage${nat("storage")}</button>`:`<button class="btn"${na("case")} onclick="toCase()">Lấy ra Case${nat("case")}</button>`}
-      <button class="btn danger"${na("discard")} onclick="delBq()">Xoá Beequip${nat("discard")}</button>
+      ${off("wax")?"":`<button class="btn primary" ${(waxSel&&can("wax"))?"":"disabled"} onclick="applyWax()">${!can("wax")?"Apply wax (not supported yet)":waxSel?"Apply "+WAX.find(w=>w.id===waxSel).name+" Wax":"Pick a wax"}</button>`}
+      ${s&&!off("unequip")?`<button class="btn"${na("unequip")} onclick="unequip()">Take off the bee${nat("unequip")}</button>`:""}
+      ${off("storage")?"":b.where!=="storage"?`<button class="btn"${na("storage")} onclick="toStorage()">Move to Storage${nat("storage")}</button>`:`<button class="btn"${na("case")} onclick="toCase()">Move to Case${nat("case")}</button>`}
+      <button class="btn danger"${na("discard")} onclick="delBq()">Delete Beequip${nat("discard")}</button>
     </div>
   </div>`;
 }
@@ -396,7 +396,7 @@ function renderCards(){
     <div class="card ${picked===b.id||shown===b.id?"sel":""}" onclick="pickCard(${b.id})">
       <div class="crow"><div class="cicon" style="overflow:hidden;padding:3px">${ic(b)}</div><div><div class="cname">${b.name}</div><div><span class="stars">${b.stars}★</span> <span class="sub">· Lvl ${b.lvl}</span></div></div></div>
       <div class="badges"><span class="badge ${b.wax.length>=5?"full":""}">Wax ${b.wax.length}/5</span>${b.slot!=null?`<span class="badge pos">${posText(b.slot)}</span>`:""}${b.color?`<span class="badge color">${b.color}</span>`:""}</div>
-    </div>`).join(""):'<div class="sub">Không có beequip nào.</div>';
+    </div>`).join(""):'<div class="sub">No beequips.</div>';
 }
 function renderAll(){renderHive();renderWaxInv();renderDetail();renderCards()}
 
@@ -405,7 +405,7 @@ const KEY = (location.hash||"").slice(1).replace(/[^a-z0-9]/gi,"");
 const LIVE = KEY.length >= 20;
 // 2 máy chủ trung chuyển: trang gửi lệnh lên cả 2 và nghe cả 2, script trong game dùng cái nào cũng gặp
 const HOSTS = ["https://ntfy.adminforge.de","https://ntfy.hostux.net"];
-const putCmd = async (k,cmd)=>{const body=JSON.stringify(cmd),r=await Promise.allSettled(HOSTS.map(h=>fetch(h+"/kc_"+k+"_c",{method:"POST",body}).then(x=>{if(!x.ok)throw new Error("máy chủ báo "+x.status)})));if(!r.some(x=>x.status==="fulfilled"))throw r[0].reason};
+const putCmd = async (k,cmd)=>{const body=JSON.stringify(cmd),r=await Promise.allSettled(HOSTS.map(h=>fetch(h+"/kc_"+k+"_c",{method:"POST",body}).then(x=>{if(!x.ok)throw new Error("server answered "+x.status)})));if(!r.some(x=>x.status==="fulfilled"))throw r[0].reason};
 // tin dài hơn 4KB thì nằm trong tệp đính kèm
 const evText = async ev=>ev.attachment&&HOSTS.some(h=>String(ev.attachment.url).startsWith(h+"/file/"))?(await fetch(ev.attachment.url)).text():ev.message;
 async function readState(k,since){
@@ -420,10 +420,10 @@ let parts = {}, lastSnapT = 0, pending = {}, CAP = null;
 const can = a => !LIVE || !CAP || CAP.includes(a);
 // KIT_CET: tạm ẩn gắn wax / gắn-tháo beequip / Storage (chưa hỗ trợ)
 const off = a => ["wax","equip","unequip","storage","case"].includes(a);
-const na = a => can(a) ? "" : " disabled title=\"Chưa hỗ trợ: cần dò lệnh game bằng bq_spy.lua\"";
-const nat = a => can(a) ? "" : " (chưa hỗ trợ)";
+const na = a => can(a) ? "" : " disabled title=\"Not supported yet\"";
+const nat = a => can(a) ? "" : " (not supported yet)";
 const WAXICON = n => /soft/i.test(n)?"🟧":/hard/i.test(n)?"🟥":/caustic/i.test(n)?"🧪":/swirl/i.test(n)?"🌀":/debug/i.test(n)?"💚":/turp/i.test(n)?"🧴":"🕯️";
-const WAXNOTE = n => /soft/i.test(n)?"An toàn, tăng ít":/hard/i.test(n)?"Tăng nhiều hơn, có thể giảm":/caustic/i.test(n)?"Rất mạnh, có thể mất chỉ số":/swirl/i.test(n)?"Đổi ngẫu nhiên chỉ số":/debug/i.test(n)?"Không tốn lượt wax":/turp/i.test(n)?"XOÁ SẠCH wax đã gắn":"";
+const WAXNOTE = n => /soft/i.test(n)?"Safe, small gain":/hard/i.test(n)?"Bigger gain, can go down":/caustic/i.test(n)?"Very strong, can lose stats":/swirl/i.test(n)?"Random stat change":/debug/i.test(n)?"Uses no wax slot":/turp/i.test(n)?"REMOVES all wax":"";
 const BQICON = n => {n=(n||"").toLowerCase();const m=[["bottle cap","🧢"],["bandage","🩹"],["thimble","🧵"],["kazoo","🎺"],["bandana","🧣"],["top hat","🎩"],["beesmas","🎄"],["elf","🧝"],["reindeer","🦌"],["snowglobe","🔮"],["paper angel","👼"],["poinsettia","🌺"],["toy drum","🥁"],["smiley sticker","😊"],["single mitten","🧤"],["warm scarf","🧣"],["pinecone","🌲"],["peppermint","🍭"],["lei","🌸"],["camo","🌿"],["demon talisman","👹"],["charm bracelet","📿"],["autumn sunhat","👒"],["fuzzy bobble","🧶"],["pink shades","🕶️"],["sweatband","🎽"],["whistle","🎵"],["pine","🌲"],["poinsettia","🌺"],["paperclip","📎"],["hat","🎩"],["light","💡"],["horn","📯"],["ring","💍"],["tiara","👑"],["candy","🍬"],["bead","📿"],["camo","🌿"],["kazoo","🎺"],["pink","🎀"],["sweatband","🧢"],["thimble","🧵"],["whistle","🎵"],["charm","🍀"],["bottle","🍼"],["sock","🧦"],["feather","🪶"],["cap","🧢"],["lei","🌸"],["band","🎗️"],["bracelet","📿"],["earring","💎"],["glasses","👓"],["mask","🎭"]];for(const [k,v] of m)if(n.includes(k))return v;return "✨"};
 function beeColor(t){if(BEES[t])return BEES[t][1];let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h},55%,72%)`}
 function beeShort(t){return BEES[t]?t:String(t||"?").slice(0,2)}
@@ -432,8 +432,8 @@ function setConn(text,ok){const p=$("#conn");p.textContent=text;p.className="pil
 
 function applyState(st){
   lastSnapT = Date.now(); CAP = Array.isArray(st.cap) ? st.cap : null;
-  $("#acc").textContent = "Acc: "+(st.acc||"?")+" · cập nhật "+new Date((st.t||0)*1000).toLocaleTimeString();
-  setConn("Đã kết nối",true);
+  $("#acc").textContent = "Account: "+(st.acc||"?")+" · updated "+new Date((st.t||0)*1000).toLocaleTimeString();
+  setConn("Connected",true);
   hive = Array(50).fill(null); bqs = [];
   const byU = {}; let id = 1;
   for (const b of st.bq||[]) {
@@ -454,30 +454,30 @@ function applyState(st){
   renderAll(); renderFarm();
   if (!FARM && can("farmget")) sendCmd({a:"farmget"},true);
 }
-// ---------- Bảng farm: script gửi 1 tin nhỏ "F|{...}" ----------
+// ---------- Farm board: script gửi 1 tin nhỏ "F|{...}" ----------
 let FARM = LIVE ? null : {farm:true,stop:false,field:"Pine Tree Forest",at:"Pine Tree Forest",honey:1.25e9,rate:3.4e8,day:2.1e9,nxt:"Porcelain Dipper",fields:["Bamboo Field","Clover Field","Pine Tree Forest"],goal:5e9,hist:[["2026-12-16",9e8],["2026-12-17",1.4e9],["2026-12-18",1.1e9],["2026-12-19",1.9e9],["2026-12-20",1.6e9],["2026-12-21",2.4e9],["2026-12-22",2.1e9]],rank:[["Pine Tree Forest",5.1e8],["Bamboo Field",3.9e8]]};
 const shortN = n => {n=+n||0;for(const [v,s] of [[1e15,"Qd"],[1e12,"T"],[1e9,"B"],[1e6,"M"],[1e3,"K"]])if(n>=v)return (n/v).toFixed(2)+s;return String(Math.floor(n))};
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
-const stateOf=f=>f.stop?["Đang dừng","stop"]:f.farm?["Đang farm","run"]:["Farm đang tắt",""];
+const stateOf=f=>f.stop?["Stopped","stop"]:f.farm?["Farming","run"]:["Farming is off",""];
 let fieldSig="";
 function renderFarm(){
   const f=FARM, ready=!!f&&can("farmset");
   ["#fFarm","#fStop","#fGo","#fField"].forEach(s=>$(s).disabled=!ready);
-  $("#fFarm").textContent=f&&f.farm?"Tắt farm":"Bật farm";
-  $("#fStop").textContent=f&&f.stop?"Cho chạy lại":"Stop Everything";
-  const st=f?stateOf(f):[CAP&&!CAP.includes("farmset")?"Cần chạy bản b106 trở lên":"Chưa có dữ liệu",""];
+  $("#fFarm").textContent=f&&f.farm?"Stop farming":"Start farming";
+  $("#fStop").textContent=f&&f.stop?"Resume":"Stop Everything";
+  const st=f?stateOf(f):[CAP&&!CAP.includes("farmset")?"Needs version b106 or newer":"No data yet",""];
   $("#fState").textContent=st[0]; $("#fState").className="state "+st[1];
-  $("#fAge").textContent=f&&f.t?"cập nhật "+new Date(f.t*1000).toLocaleTimeString():"";
-  const tiles=f?[["Mật đang có",shortN(f.honey)],["Mật / giờ",f.rate>0?shortN(f.rate):"đang đo"],["Hôm nay",shortN(f.day)],["Đang ở",f.at||"ngoài field"],["Field đã chọn",f.field||"?"],...(f.nxt?[["Sắp mua",f.nxt]]:[])]:[["Mật đang có","-"],["Mật / giờ","-"],["Hôm nay","-"]];
+  $("#fAge").textContent=f&&f.t?"updated "+new Date(f.t*1000).toLocaleTimeString():"";
+  const tiles=f?[["Honey now",shortN(f.honey)],["Honey / hour",f.rate>0?shortN(f.rate):"measuring"],["Today",shortN(f.day)],["Location",f.at||"outside a field"],["Chosen field",f.field||"?"],...(f.nxt?[["Next to buy",f.nxt]]:[])]:[["Honey now","-"],["Honey / hour","-"],["Today","-"]];
   $("#fTiles").replaceChildren(...tiles.map(([k,v])=>{const d=el("div","tile");d.title=v;d.append(el("small","",k),el("b","",v));return d}));
   const g=$("#fGoal");g.replaceChildren();
-  if(f&&f.goal>0){const p=Math.min(1,f.honey/f.goal);g.append(el("div","sub",`Mục tiêu ${shortN(f.goal)}: ${Math.floor(p*100)}%`));const w=el("div","goal"),i=el("i");i.style.width=p*100+"%";w.append(i);g.append(w)}
+  if(f&&f.goal>0){const p=Math.min(1,f.honey/f.goal);g.append(el("div","sub",`Goal ${shortN(f.goal)}: ${Math.floor(p*100)}%`));const w=el("div","goal"),i=el("i");i.style.width=p*100+"%";w.append(i);g.append(w)}
   const list=f&&Array.isArray(f.fields)?f.fields:[], sig=list.join("|")+"#"+(f&&f.field);
   if(sig!==fieldSig){fieldSig=sig;$("#fField").replaceChildren(...list.map(n=>{const o=el("option","",n);o.value=n;o.selected=n===f.field;return o}))}
   const h=f&&Array.isArray(f.hist)?f.hist:[], max=Math.max(1,...h.map(x=>+x[1]||0));
-  $("#fBars").replaceChildren(...(h.length?h.map(([d,v])=>{const b=el("div","bar"),i=el("i");i.style.height=(+v||0)/max*70+"%";b.title=d+": "+shortN(v);b.append(el("span","",shortN(v)),i,el("span","",String(d).slice(8)+"/"+String(d).slice(5,7)));return b}):[el("div","sub","Chưa có dữ liệu (cần bản b108 trở lên)")]));
+  $("#fBars").replaceChildren(...(h.length?h.map(([d,v])=>{const b=el("div","bar"),i=el("i");i.style.height=(+v||0)/max*70+"%";b.title=d+": "+shortN(v);b.append(el("span","",shortN(v)),i,el("span","",String(d).slice(8)+"/"+String(d).slice(5,7)));return b}):[el("div","sub","No data yet (needs version b108 or newer)")]));
   const r=f&&Array.isArray(f.rank)?f.rank:[];
-  $("#fRank").replaceChildren(...(r.length?r.map(([n,v],i)=>{const li=el("li");li.append(el("span","",`${i+1}. ${n}`),el("b","",shortN(v)+"/giờ"));return li}):[el("li","sub","Mỗi field cần farm từ 3 phút")]));
+  $("#fRank").replaceChildren(...(r.length?r.map(([n,v],i)=>{const li=el("li");li.append(el("span","",`${i+1}. ${n}`),el("b","",shortN(v)+"/hr"));return li}):[el("li","sub","Farm each field for 3 minutes first")]));
 }
 
 // ---------- Nhiều acc: danh sách mã lưu trong trình duyệt này ----------
@@ -486,13 +486,13 @@ let ACCS=[]; try{ACCS=JSON.parse(localStorage.getItem(ACCKEY)||"[]").filter(a=>a
 const ASTATE={};
 if(!LIVE){ACCS=[{k:"demo1",n:"AccChinh"},{k:"demo2",n:"AccPhu"}];ASTATE.demo1={acc:"AccChinh",farm:true,stop:false,honey:1.25e9,rate:3.4e8,at:"Pine Tree Forest"};ASTATE.demo2={acc:"AccPhu",farm:true,stop:true,honey:4.1e7,rate:0,at:null}}
 function saveAccs(){if(LIVE)try{localStorage.setItem(ACCKEY,JSON.stringify(ACCS))}catch(e){}}
-function addAcc(k,n){const o=ACCS.find(a=>a.k===k);if(o){if(n)o.n=n}else ACCS.push({k,n:n||"Acc mới"});saveAccs()}
+function addAcc(k,n){const o=ACCS.find(a=>a.k===k);if(o){if(n)o.n=n}else ACCS.push({k,n:n||"New account"});saveAccs()}
 function renderAccs(){
   $("#accs").replaceChildren(...ACCS.map(a=>{
-    const s=ASTATE[a.k], c=el("div","accc"+(a.k===KEY?" me":"")), h=el("div","fhead"), st=s?stateOf(s):["Chưa trả lời",""];
+    const s=ASTATE[a.k], c=el("div","accc"+(a.k===KEY?" me":"")), h=el("div","fhead"), st=s?stateOf(s):["No answer yet",""];
     h.append(el("b","",s&&s.acc||a.n),el("span","state "+st[1],st[0])); c.append(h);
-    c.append(el("div","sub",s?`${shortN(s.honey)} mật · ${s.rate>0?shortN(s.rate)+"/giờ":"đang đo"} · ${s.at||"ngoài field"}`:"Script chưa chạy hoặc chưa bật điều khiển từ web"));
-    const x=el("div","actions"), b1=el("button","btn",s&&s.stop?"Chạy lại":"Dừng"), b2=el("button","btn","Mở"), b3=el("button","btn","Bỏ");
+    c.append(el("div","sub",s?`${shortN(s.honey)} honey · ${s.rate>0?shortN(s.rate)+"/hr":"measuring"} · ${s.at||"outside a field"}`:"The script is not running or web control is off"));
+    const x=el("div","actions"), b1=el("button","btn",s&&s.stop?"Resume":"Stop"), b2=el("button","btn","Open"), b3=el("button","btn","Remove");
     b1.disabled=!s; b1.onclick=()=>accStop([a],!s.stop);
     b2.disabled=a.k===KEY||!LIVE; b2.onclick=()=>{location.hash=a.k;location.reload()};
     b3.disabled=a.k===KEY; b3.onclick=()=>{ACCS=ACCS.filter(o=>o.k!==a.k);saveAccs();renderAccs()};
@@ -508,14 +508,14 @@ async function accPull(ask){
 }
 async function accStop(list,on){
   if(!LIVE){list.forEach(a=>ASTATE[a.k]&&(ASTATE[a.k].stop=on));renderAccs();return}
-  toast(on?"Đã gửi lệnh dừng, chờ game làm...":"Đã gửi lệnh chạy lại, chờ game làm...");
+  toast(on?"Stop command sent, waiting for the game...":"Resume command sent, waiting for the game...");
   await Promise.all(list.map(a=>accSend(a.k,{a:"stopset",on}))); setTimeout(()=>accPull(false),20000);
 }
-$("#aRefresh").onclick=()=>{toast("Đang hỏi các acc (khoảng 20 giây)...");accPull(true)};
-$("#aStop").onclick=()=>confirmBox("Dừng tất cả acc?","Bật Stop Everything trên mọi acc trong danh sách.",()=>accStop(ACCS,true));
+$("#aRefresh").onclick=()=>{toast("Asking the accounts (about 20 seconds)...");accPull(true)};
+$("#aStop").onclick=()=>confirmBox("Stop all accounts?","Turns on Stop Everything on every account in the list.",()=>accStop(ACCS,true));
 $("#aRun").onclick=()=>accStop(ACCS,false);
-$("#aAdd").onclick=()=>{const m=$("#aLink").value.trim().match(/(?:#|^)([a-z0-9]{20,64})$/i);if(!m){toast("Link không đúng. Lấy ở Webhook → Copy link điều khiển.",true);return}addAcc(m[1]);$("#aLink").value="";renderAccs();accPull(true)};
-// ---------- Chép cài đặt: hỏi acc đang mở lấy cài đặt, gửi sang từng acc đã chọn rồi chờ trả lời ----------
+$("#aAdd").onclick=()=>{const m=$("#aLink").value.trim().match(/(?:#|^)([a-z0-9]{20,64})$/i);if(!m){toast("The link is not valid. Get it in Webhook → Copy the control link.",true);return}addAcc(m[1]);$("#aLink").value="";renderAccs();accPull(true)};
+// ---------- Copy settings: hỏi acc đang mở lấy cài đặt, gửi sang từng acc đã chọn rồi chờ trả lời ----------
 let copyAsk=null, copyBusy=false;
 const newId=()=>Math.random().toString(36).slice(2,10), nap=ms=>new Promise(r=>setTimeout(r,ms));
 function askCopy(tabKey){return askAcc({a:"cfgget",...(tabKey?{tab:tabKey}:{})},{n:12})}
@@ -523,78 +523,78 @@ function askAcc(cmd,demo){
   if(!LIVE)return nap(600).then(()=>demo);
   return new Promise((done,no)=>{
     const id=newId(), end=(fn,v)=>{clearTimeout(t);copyAsk=null;fn(v)}, t=setTimeout(()=>end(no,new Error(NOREPLY)),45000);
-    copyAsk={id,done:d=>end(done,d),fail:m=>end(no,new Error(/chưa hỗ trợ/.test(m)?"Acc này đang chạy bản cũ, chạy lại script để lên bản mới.":m))};
-    putCmd(KEY,{...cmd,id}).catch(e=>copyAsk&&copyAsk.fail("Không gửi được lệnh: "+e.message));
+    copyAsk={id,done:d=>end(done,d),fail:m=>end(no,new Error(/chưa hỗ trợ|not supported/.test(m)?"This account runs an old version, run the script again to update.":m))};
+    putCmd(KEY,{...cmd,id}).catch(e=>copyAsk&&copyAsk.fail("Could not send the command: "+e.message));
   });
 }
 // gửi 1 lệnh cho nhiều acc; hỏi chung 1 lần cho mọi acc để máy chủ không chặn vì hỏi quá nhiều
 async function runOn(list,cmd,show){
-  if(!LIVE){for(const a of list){await nap(700);show(a,true,cmd.a==="cfgundo"?"Đã trả lại (xem thử)":cmd.a==="modeset"?"Chế độ "+cmd.n+": đã bật 6, tắt 3 mục (xem thử)":"Đã chép 12 mục (xem thử)")}return}
+  if(!LIVE){for(const a of list){await nap(700);show(a,true,cmd.a==="cfgundo"?"Restored (preview)":cmd.a==="modeset"?"Mode "+cmd.n+": 6 on, 3 off (preview)":"Copied 12 settings (preview)")}return}
   const wait=new Map(), start=Date.now();
-  await Promise.all(list.map(async a=>{const id=newId();try{await putCmd(a.k,{...cmd,id});wait.set(id,a);show(a,null,"Đã gửi, chờ acc trả lời...")}catch(e){show(a,false,"Không gửi được: "+e.message)}}));
+  await Promise.all(list.map(async a=>{const id=newId();try{await putCmd(a.k,{...cmd,id});wait.set(id,a);show(a,null,"Sent, waiting for the account...")}catch(e){show(a,false,"Could not send: "+e.message)}}));
   while(wait.size&&Date.now()-start<100000){
     await nap(8000);
     const topics=[...wait.values()].map(a=>"kc_"+a.k+"_s").join(",");
     await Promise.allSettled(HOSTS.map(async h=>{const r=await fetch(h+"/"+topics+"/json?poll=1&since=3m");if(!r.ok)return;
       for(const line of (await r.text()).split("\n")){let ev=null;try{ev=JSON.parse(line)}catch(e){continue}
         const m=ev.event==="message"&&!ev.attachment&&readReply(String(ev.message)), a=m&&wait.get(m.id);
-        if(a&&ev.topic==="kc_"+a.k+"_s"){wait.delete(m.id);show(a,m.ok,/chưa hỗ trợ/.test(m.msg)?"Acc này chạy bản cũ, chạy lại script để lên bản mới.":m.msg)}}}));
+        if(a&&ev.topic==="kc_"+a.k+"_s"){wait.delete(m.id);show(a,m.ok,/chưa hỗ trợ|not supported/.test(m.msg)?"This account runs an old version, run the script again to update.":m.msg)}}}));
   }
-  for(const a of wait.values())show(a,false,"Không trả lời. Script chưa chạy, chưa bật điều khiển từ web, hoặc còn bản cũ.");
+  for(const a of wait.values())show(a,false,"No answer. The script is not running, web control is off, or the version is old.");
 }
 function copyRun(title,list,work){
   const rows=new Map();
-  showPick(title,false,[["Đóng",closePick]]);
-  $("#pBody").replaceChildren(...list.map(a=>{const r=el("div","cprow"),s=el("div","res","Đang chuẩn bị...");r.append(el("b","",a.n),s);rows.set(a.k,s);return r}));
+  showPick(title,false,[["Close",closePick]]);
+  $("#pBody").replaceChildren(...list.map(a=>{const r=el("div","cprow"),s=el("div","res","Getting ready...");r.append(el("b","",a.n),s);rows.set(a.k,s);return r}));
   const show=(a,ok,msg)=>{const s=rows.get(a.k);s.textContent=msg;s.className="res"+(ok===null?"":ok?" good":" fail")};
   copyBusy=true;
   work(show).catch(e=>{list.forEach(a=>show(a,false,e.message));if(!$("#pick").classList.contains("show"))toast(e.message,true)}).finally(()=>{copyBusy=false});
 }
 function openCopy(){
-  if(copyBusy){toast("Đang chép dở, đợi chút.",true);return}
-  if(LIVE&&!MENU){toast("Chưa nhận được menu của acc này. Đợi trang kết nối xong rồi bấm lại.",true);return}
-  const others=ACCS.filter(a=>a.k!==(LIVE?KEY:"demo1")), from=MENU?MENU.acc:"acc này", tab=MENU&&MENU.tabs.find(t=>t.k===mTab), picked=new Set();
-  if(!others.length){showPick("Chép cài đặt",false,[["Đóng",closePick]]);$("#pBody").replaceChildren(el("div","empty","Chưa có acc nào khác. Vào Bảng farm, dán link điều khiển của acc kia vào ô Các acc của tôi rồi bấm Thêm."));return}
+  if(copyBusy){toast("A copy is in progress, wait a moment.",true);return}
+  if(LIVE&&!MENU){toast("The menu of this account has not arrived. Wait for the connection and press again.",true);return}
+  const others=ACCS.filter(a=>a.k!==(LIVE?KEY:"demo1")), from=MENU?MENU.acc:"this account", tab=MENU&&MENU.tabs.find(t=>t.k===mTab), picked=new Set();
+  if(!others.length){showPick("Copy settings",false,[["Close",closePick]]);$("#pBody").replaceChildren(el("div","empty","There are no other accounts. Open the Farm board, paste the other account's control link under My accounts and press Add."));return}
   let whole=!tab;
   const send=()=>{
     const list=others.filter(a=>picked.has(a.k)), key=whole?null:tab.k;
-    copyRun("Đang chép từ "+from,list,async show=>{
+    copyRun("Copying from "+from,list,async show=>{
       const d=await askCopy(key);
-      await runOn(list,{a:"cfgset",confirm:true,d},(a,ok,msg)=>{show(a,ok,msg);if(ok&&/đã chép/i.test(msg)){a.c=Date.now();saveAccs()}});
+      await runOn(list,{a:"cfgset",confirm:true,d},(a,ok,msg)=>{show(a,ok,msg);if(ok&&/đã chép|copied/i.test(msg)){a.c=Date.now();saveAccs()}});
     });
   };
-  const undo=a=>{closePick();confirmBox("Hoàn tác cho "+a.n+"?","Trả lại cài đặt như trước lần chép gần nhất. Những gì chỉnh trên acc đó sau khi chép sẽ mất. Script bên đó tự chạy lại.",()=>copyRun("Đang hoàn tác",[a],show=>runOn([a],{a:"cfgundo",confirm:true},(x,ok,msg)=>{show(x,ok,msg);if(ok){delete a.c;saveAccs()}})))};
-  showPick("Chép cài đặt từ "+from,false,[["Huỷ",closePick],["Chép",send,"primary"]]);
-  const go=$("#pActs").lastChild, upd=()=>{go.disabled=!picked.size;go.textContent=picked.size?`Chép sang ${picked.size} acc`:"Chọn acc để chép"};
+  const undo=a=>{closePick();confirmBox("Undo for "+a.n+"?","Goes back to the settings before the last copy. Changes made there after the copy are lost. The script there runs again by itself.",()=>copyRun("Undoing",[a],show=>runOn([a],{a:"cfgundo",confirm:true},(x,ok,msg)=>{show(x,ok,msg);if(ok){delete a.c;saveAccs()}})))};
+  showPick("Copy settings from "+from,false,[["Cancel",closePick],["Copy",send,"primary"]]);
+  const go=$("#pActs").lastChild, upd=()=>{go.disabled=!picked.size;go.textContent=picked.size?`Copy to ${picked.size} accounts`:"Pick accounts"};
   const radio=(name,on,val)=>{const l=el("label"),c=el("input");c.type="radio";c.name="cpw";c.checked=on;c.onchange=()=>whole=val;l.append(c,el("span","",name));return l};
-  $("#pBody").replaceChildren(el("h4","","Chép gì"),...(tab?[radio("Chỉ tab "+tab.n,true,false)]:[]),radio("Cả config",!tab,true),
-    el("h4","","Chép sang"),...others.map(a=>{const r=el("div","cprow"),l=el("label"),c=el("input");c.type="checkbox";c.onchange=()=>{c.checked?picked.add(a.k):picked.delete(a.k);upd()};l.append(c,el("span","",a.n));r.append(l);
-      if(a.c){const b=el("button","btn","Hoàn tác");b.onclick=()=>undo(a);r.append(b)}return r}),
-    el("p","sub","Acc nhận sẽ bật, tắt và chỉnh giống "+from+", rồi script tự chạy lại. Không chép webhook, Discord, vai trò Scout/Main, acc đang theo, Auto Alt và Auto Playbook."));
+  $("#pBody").replaceChildren(el("h4","","What to copy"),...(tab?[radio("Only the tab "+tab.n,true,false)]:[]),radio("The whole config",!tab,true),
+    el("h4","","Copy to"),...others.map(a=>{const r=el("div","cprow"),l=el("label"),c=el("input");c.type="checkbox";c.onchange=()=>{c.checked?picked.add(a.k):picked.delete(a.k);upd()};l.append(c,el("span","",a.n));r.append(l);
+      if(a.c){const b=el("button","btn","Undo");b.onclick=()=>undo(a);r.append(b)}return r}),
+    el("p","sub","The accounts get the same settings as "+from+", then the script runs again. Webhook, Discord, Scout/Main role, followed account, Auto Alt and Auto Playbook are not copied."));
   upd();
 }
 $("#mCopy").onclick=$("#aCopy").onclick=openCopy;
-// ---------- Đổi chế độ: lấy danh sách chế độ của acc đang mở, áp cho các acc đã chọn ----------
+// ---------- Change mode: lấy danh sách chế độ của acc đang mở, áp cho các acc đã chọn ----------
 async function openMode(){
-  if(copyBusy){toast("Đang làm dở việc trước, đợi chút.",true);return}
-  const me=LIVE?KEY:"demo1", all=ACCS.some(a=>a.k===me)?ACCS:[{k:me,n:"Acc đang mở"},...ACCS];
-  showPick("Đổi chế độ",false,[["Đóng",closePick]]);
+  if(copyBusy){toast("Still busy with the last job, wait a moment.",true);return}
+  const me=LIVE?KEY:"demo1", all=ACCS.some(a=>a.k===me)?ACCS:[{k:me,n:"Current account"},...ACCS];
+  showPick("Change mode",false,[["Close",closePick]]);
   const note=text=>{const e=el("div","empty",text);$("#pBody").replaceChildren(e);return e};
-  const mine=note("Đang hỏi các chế độ đã lưu (thường dưới 15 giây)..."), open=()=>mine.isConnected&&$("#pick").classList.contains("show");
+  const mine=note("Asking for the saved modes (usually under 15 seconds)..."), open=()=>mine.isConnected&&$("#pick").classList.contains("show");
   let d; copyBusy=true;
-  try{d=await askAcc({a:"modeget"},{modes:[{n:"Treo đêm",on:14,at:"22:10 21/12"},{n:"Làm quest",on:9,at:"08:30 22/12"}]})}
+  try{d=await askAcc({a:"modeget"},{modes:[{n:"Night",on:14,at:"22:10 21/12"},{n:"Quests",on:9,at:"08:30 22/12"}]})}
   catch(e){if(open())note(e.message);return}
   finally{copyBusy=false}
   if(!open())return;
-  if(!Array.isArray(d.modes)||!d.modes.length){note("Acc này chưa lưu chế độ nào. Trong game vào tab Home, mục Chế độ, đặt tên để lưu cài đặt hiện tại.");return}
+  if(!Array.isArray(d.modes)||!d.modes.length){note("This account has no saved modes. In the game open Home, Modes and give the current settings a name.");return}
   const modes=d.modes, picked=new Set(all.map(a=>a.k)); let mode=null;
   const send=()=>{const list=all.filter(a=>picked.has(a.k)),m=mode;
-    copyRun("Đang đổi sang "+m.n,list,show=>runOn(list,{a:"modeset",confirm:true,n:m.n,v:m.v},show))};
-  showPick("Đổi chế độ",false,[["Huỷ",closePick],["Đổi",send,"primary"]]);
-  const go=$("#pActs").lastChild, upd=()=>{go.disabled=!mode||!picked.size;go.textContent=!mode?"Chọn chế độ":picked.size?`Đổi ${picked.size} acc`:"Chọn acc"};
-  $("#pBody").replaceChildren(el("h4","","Chế độ"),...modes.map(m=>{const l=el("label"),c=el("input");c.type="radio";c.name="mdw";c.onchange=()=>{mode=m;upd()};l.append(c,el("span","",`${m.n} (${m.on||0} chức năng bật)`));return l}),
-    el("h4","","Áp dụng cho"),...all.map(a=>{const r=el("div","cprow"),l=el("label"),c=el("input");c.type="checkbox";c.checked=true;c.onchange=()=>{c.checked?picked.add(a.k):picked.delete(a.k);upd()};l.append(c,el("span","",a.n));r.append(l);return r}),
-    el("p","sub","Các acc đổi ngay, không phải chạy lại script. Muốn quay lại: trong game vào Home, Chế độ, bấm Hoàn tác. Lưu chế độ mới cũng ở đó."));
+    copyRun("Changing to "+m.n,list,show=>runOn(list,{a:"modeset",confirm:true,n:m.n,v:m.v},show))};
+  showPick("Change mode",false,[["Cancel",closePick],["Change",send,"primary"]]);
+  const go=$("#pActs").lastChild, upd=()=>{go.disabled=!mode||!picked.size;go.textContent=!mode?"Pick a mode":picked.size?`Change ${picked.size} accounts`:"Pick accounts"};
+  $("#pBody").replaceChildren(el("h4","","Mode"),...modes.map(m=>{const l=el("label"),c=el("input");c.type="radio";c.name="mdw";c.onchange=()=>{mode=m;upd()};l.append(c,el("span","",`${m.n} (${m.on||0} features on)`));return l}),
+    el("h4","","Use on"),...all.map(a=>{const r=el("div","cprow"),l=el("label"),c=el("input");c.type="checkbox";c.checked=true;c.onchange=()=>{c.checked?picked.add(a.k):picked.delete(a.k);upd()};l.append(c,el("span","",a.n));r.append(l);return r}),
+    el("p","sub","The accounts change at once, no need to run the script again. To go back: Home, Modes, Undo in the game. New modes are saved there too."));
   upd();
 }
 $("#aMode").onclick=openMode;
@@ -607,12 +607,12 @@ if(LIVE) setInterval(()=>{if(!document.hidden&&CAP&&CAP.includes("farmget"))send
 function onMsg(text){
   if (typeof text!=="string") return;
   if (text.startsWith("F|")) { try{FARM=JSON.parse(text.slice(2));ASTATE[KEY]=FARM;addAcc(KEY,FARM.acc);renderFarm();renderAccs()}catch(e){} return }
-  if (text.startsWith("M|")) { try{setMenu(JSON.parse(text.slice(2)))}catch(e){toast("Menu lỗi: "+e.message,true)} return }
+  if (text.startsWith("M|")) { try{setMenu(JSON.parse(text.slice(2)))}catch(e){toast("Menu error: "+e.message,true)} return }
   if (text.startsWith("V|")) { try{setValues(JSON.parse(text.slice(2)))}catch(e){} return }
   if (text.startsWith("S|")) {
     const m = text.match(/^S\|(\d+)\|(\d+)\|(\d+)\|([\s\S]*)$/); if(!m) return;
     const [_,snap,i,n,data]=m; (parts[snap] ||= {n:+n,got:{}}).got[+i]=data;
-    const p=parts[snap]; if (Object.keys(p.got).length===p.n){ let s=""; for(let k=1;k<=p.n;k++) s+=p.got[k]; delete parts[snap]; try{applyState(JSON.parse(s))}catch(e){toast("Dữ liệu lỗi: "+e.message,true)} }
+    const p=parts[snap]; if (Object.keys(p.got).length===p.n){ let s=""; for(let k=1;k<=p.n;k++) s+=p.got[k]; delete parts[snap]; try{applyState(JSON.parse(s))}catch(e){toast("Data error: "+e.message,true)} }
   } else if (text.startsWith("C|")||text.startsWith("D|")) {
     try{const d=JSON.parse(text.slice(2));if(copyAsk&&copyAsk.id===d.id)copyAsk.done(d)}catch(e){}
   } else if (text.startsWith("R|")) {
@@ -629,14 +629,14 @@ function readReply(text){
 async function sendCmd(cmd,quiet){
   if (!LIVE) return false;
   cmd.id = Math.random().toString(36).slice(2,10); pending[cmd.id]={i:cmd.i};
-  try { await putCmd(KEY,cmd); if(!quiet) toast("Đã gửi lệnh, chờ game làm (thường dưới 15 giây)..."); }
-  catch(e){ delete pending[cmd.id]; toast("Không gửi được lệnh: "+e.message,true); return false }
+  try { await putCmd(KEY,cmd); if(!quiet) toast("Command sent, waiting for the game (usually under 15 seconds)..."); }
+  catch(e){ delete pending[cmd.id]; toast("Could not send the command: "+e.message,true); return false }
   setTimeout(()=>{ if(pending[cmd.id]){ delete pending[cmd.id]; if(cmd.a==="mset"||cmd.a==="mopen"){waiting.delete(cmd.i);renderMenu()} if(!quiet) toast(NOREPLY,true) } },40000);
   return cmd.id;
 }
-const NOREPLY="Game chưa trả lời. Kiểm tra: script còn chạy (bản b111 trở lên) và đã bật 'Bật điều khiển từ web' trong tab Webhook.";
+const NOREPLY="The game has not answered. Check that the script is running (b111 or newer) and 'Turn on web control' is on in the Webhook tab.";
 async function startLive(){
-  setConn("Đang kết nối...",false); $("#refresh").style.display="";
+  setConn("Connecting...",false); $("#refresh").style.display="";
   hive=Array(50).fill(null); bqs=[]; WAX.length=0; renderAll();
   for(const h of HOSTS){
     const es=new EventSource(h+"/kc_"+KEY+"_s/sse");
@@ -644,18 +644,18 @@ async function startLive(){
   }
   try { for(const m of await readState(KEY,"10m")) onMsg(m) } catch(e){}
   sendCmd({a:"mget"},true); sendCmd({a:"get"},true);
-  setTimeout(()=>{ if(!heard) setConn("Chưa thấy game trả lời",false) },35000);
+  setTimeout(()=>{ if(!heard) setConn("No answer from the game yet",false) },35000);
 }
 
 // ---------- MENU TRONG GAME: script gửi nguyên menu "M|{...}", mỗi lần đổi trả lời "V|{...}" ----------
 let MENU=null, mTab=null, heard=false; const waiting=new Set(); let openBox=null;
-const DANGER=/xo[áa]|delete|reset|clear|leave|kick|tắt hết|mặc định|load config|import|hop now|roll|buy|start$/i;
+const DANGER=/xo[áa]|delete|remove|reset|clear|leave|kick|tắt hết|mặc định|everything off|machines off|default|load config|import|hop now|roll|buy|start$/i;
 const demoMenu={sid:"demo",acc:"AccMau",b:"b111",opts:[["Pine Tree Forest","Bamboo Field","Rose Field","Clover Field"],["Polar Bear","Brown Bear","Black Bear","Bucko Bee"],["Save Config"]],tabs:[
- {n:"Farming",k:"Farming",d:"Chọn field, cách farm, nhặt token",f:[
-  {id:1,n:"Farm Settings",i:[{id:1,k:"s",t:"Auto Farm",v:true},{id:2,k:"d",t:"Field",o:1,v:"Pine Tree Forest"},{id:3,k:"r",t:"Pattern Size",a:1,z:10,s:1,v:4},{id:4,k:"s",t:"Collect Tokens",v:true,p:"Tự nhặt token rơi trong field"}]},
-  {id:2,n:"So sánh field",i:[{id:5,k:"l",t:"",v:"1. Pine Tree Forest: 510M/giờ (đo 24 phút)"},{id:6,k:"b",t:"Chuyển sang field tốt nhất"},{id:7,k:"b",t:"Xoá số liệu field"}]}]},
- {n:"Quests",k:"Quests",d:"Chọn nhiệm vụ muốn làm",f:[{id:3,n:"Auto Quest",i:[{id:8,k:"s",t:"Auto Quest",v:false},{id:9,k:"d",m:1,t:"Quest Givers",o:2,v:["Polar Bear"]}]}]},
- {n:"Toys",k:"Toys",d:"Máy phát đồ, booster",f:[{id:4,n:"Materials",i:[{id:10,k:"s",t:"Auto Use Materials",v:true},{id:11,k:"m",t:"Configure Materials"},{id:12,k:"t",t:"Add Sticker"}]}]}]};
+ {n:"Farming",k:"Farming",d:"Fields, how to farm, tokens",f:[
+  {id:1,n:"Farm Settings",i:[{id:1,k:"s",t:"Auto Farm",v:true},{id:2,k:"d",t:"Field",o:1,v:"Pine Tree Forest"},{id:3,k:"r",t:"Pattern Size",a:1,z:10,s:1,v:4},{id:4,k:"s",t:"Collect Tokens",v:true,p:"Picks up tokens in the field"}]},
+  {id:2,n:"Compare fields",i:[{id:5,k:"l",t:"",v:"1. Pine Tree Forest: 510M/hr (measured 24 min)"},{id:6,k:"b",t:"Go to the best field"},{id:7,k:"b",t:"Clear field data"}]}]},
+ {n:"Quests",k:"Quests",d:"Pick the quests you want done",f:[{id:3,n:"Auto Quest",i:[{id:8,k:"s",t:"Auto Quest",v:false},{id:9,k:"d",m:1,t:"Quest Givers",o:2,v:["Polar Bear"]}]}]},
+ {n:"Toys",k:"Toys",d:"Dispensers, boosters",f:[{id:4,n:"Materials",i:[{id:10,k:"s",t:"Auto Use Materials",v:true},{id:11,k:"m",t:"Configure Materials"},{id:12,k:"t",t:"Add Sticker"}]}]}]};
 const allItems=()=>MENU?MENU.tabs.flatMap(t=>t.f.flatMap(f=>f.i.map(i=>({t,f,i})))):[];
 const lab=o=>Array.isArray(o)?o[1]:o, val=o=>Array.isArray(o)?o[0]:o;
 const optsOf=it=>MENU.opts[it.o-1]||[];
@@ -663,14 +663,14 @@ function setMenu(m){
   heard=true; for(const t of m.tabs)if(!Array.isArray(t.f))t.f=[];
   const old=MENU&&MENU.sid; MENU=m; if(old&&old!==m.sid)waiting.clear();
   if(!m.tabs.some(t=>t.k===mTab)){let s=null;try{s=localStorage.getItem("kitcet_tab")}catch(e){}mTab=m.tabs.some(t=>t.k===s)?s:(m.tabs[0]||{}).k}
-  if(LIVE){setConn("Đã kết nối",true);$("#acc").textContent="Acc: "+m.acc+" · bản "+m.b;addAcc(KEY,m.acc);renderAccs()}
+  if(LIVE){setConn("Connected",true);$("#acc").textContent="Account: "+m.acc+" · version "+m.b;addAcc(KEY,m.acc);renderAccs()}
   if(m.hue!=null)document.documentElement.style.setProperty("--blue",`hsl(${+m.hue} ${Math.max(45,+m.sat||65)}% 58%)`);
   renderMenu();
 }
 function setValues(d){
   heard=true;
   const mine=d.r&&pending[d.r.id];
-  if(MENU&&d.sid!==MENU.sid){if(mine){delete pending[d.r.id];waiting.clear();toast(d.r.msg||"Menu vừa đổi, đang tải lại",true)}sendCmd({a:"mget"},true);return}
+  if(MENU&&d.sid!==MENU.sid){if(mine){delete pending[d.r.id];waiting.clear();toast(d.r.msg||"The menu just changed, reloading",true)}sendCmd({a:"mget"},true);return}
   if(MENU){
     const tab=MENU.tabs.find(t=>t.k===d.tab), hid=new Set(Array.isArray(d.h)?d.h:[]), fh=new Set(Array.isArray(d.fh)?d.fh:[]);
     if(tab)for(const f of tab.f){f.h=fh.has(f.id);for(const i of f.i){if(d.v&&i.id in d.v)i.v=d.v[i.id];i.h=hid.has(i.id)}}
@@ -689,35 +689,35 @@ async function setItem(it,v,f){
 function demoSet(it,v,f){
   if(it.k==="d"&&it.m)for(const c of v.list){it.v=it.v.filter(x=>x!==c.o);if(c.on)it.v.push(c.o)}
   else if(["s","r","d"].includes(it.k))it.v=v;
-  toast(it.k==="b"?"Đã bấm "+it.t:"Đã lưu "+it.t+" (xem thử)");renderMenu();
+  toast(it.k==="b"?"Pressed "+it.t:"Saved "+it.t+" (preview)");renderMenu();
 }
-const ask=(it,go)=>DANGER.test(it.t)?confirmBox(it.t+"?","Việc này làm ngay trong game và có thể không hoàn tác được.",go):go();
+const ask=(it,go)=>DANGER.test(it.t)?confirmBox(it.t+"?","This happens in the game right away and may not be reversible.",go):go();
 // 1 ô điều khiển; set(v) gửi giá trị mới
 function control(it,set,opts){
   const c=el("div","it"+(waiting.has(it.id)?" wait":"")), nm=el("div","nm",it.t); if(it.p)nm.append(el("span","tip",it.p));
   if(it.k==="l"){c.className="it note";c.textContent=it.v||"";return c}
-  if(it.k==="s"){const b=el("button","sw");b.setAttribute("role","switch");b.setAttribute("aria-checked",it.v===true);b.setAttribute("aria-label",it.t||"Bật");
-    b.onclick=()=>{const go=()=>set(!(it.v===true));/điều khiển từ web/i.test(it.t)&&it.v===true?confirmBox("Tắt điều khiển từ web?","Tắt xong trang này không điều khiển được nữa, phải vào game bật lại.",go):go()};c.append(nm,b)}
+  if(it.k==="s"){const b=el("button","sw");b.setAttribute("role","switch");b.setAttribute("aria-checked",it.v===true);b.setAttribute("aria-label",it.t||"On");
+    b.onclick=()=>{const go=()=>set(!(it.v===true));/điều khiển từ web|web control/i.test(it.t)&&it.v===true?confirmBox("Turn off web control?","This page will stop working until you turn it on again in the game.",go):go()};c.append(nm,b)}
   else if(it.k==="r"){c.classList.add("col");const l=el("div","line"),a=el("input"),n=el("input");a.type="range";n.type="number";for(const x of [a,n]){x.min=it.a;x.max=it.z;x.step=it.s||1;x.value=it.v;x.setAttribute("aria-label",it.t)}
     a.oninput=()=>n.value=a.value;a.onchange=()=>set(+a.value);n.onchange=()=>{const v=Math.min(it.z,Math.max(it.a,+n.value||it.a));n.value=a.value=v;set(v)};l.append(a,n);c.append(nm,l)}
-  else if(it.k==="d"&&it.m){const on=Array.isArray(it.v)?it.v:[],b=el("button","btn multi",on.length?(on.length>2?`${on.length}/${opts.length} mục`:on.map(k=>lab(opts.find(o=>val(o)===k)||k)).join(", ")):"Chưa chọn");b.onclick=()=>pickMany(it,opts,set);c.append(nm,b)}
-  else if(it.k==="d"){const s=el("select");s.setAttribute("aria-label",it.t);if(!opts.some(o=>val(o)===String(it.v))){const o=el("option","",it.v?String(it.v):opts.length?"Chọn...":"(trống)");o.value="";o.selected=true;o.disabled=true;s.append(o)}
+  else if(it.k==="d"&&it.m){const on=Array.isArray(it.v)?it.v:[],b=el("button","btn multi",on.length?(on.length>2?`${on.length}/${opts.length} picked`:on.map(k=>lab(opts.find(o=>val(o)===k)||k)).join(", ")):"None");b.onclick=()=>pickMany(it,opts,set);c.append(nm,b)}
+  else if(it.k==="d"){const s=el("select");s.setAttribute("aria-label",it.t);if(!opts.some(o=>val(o)===String(it.v))){const o=el("option","",it.v?String(it.v):opts.length?"Pick...":"(empty)");o.value="";o.selected=true;o.disabled=true;s.append(o)}
     for(const x of opts){const o=el("option","",lab(x));o.value=val(x);o.selected=val(x)===String(it.v);s.append(o)}s.onchange=()=>set(s.value);c.append(nm,s)}
-  else if(it.k==="t"){c.classList.add("col");const l=el("div","line"),i=el("input"),b=el("button","btn","Gửi");i.type="text";i.maxLength=900;if(it.num)i.inputMode="decimal";i.setAttribute("aria-label",it.t);const go=()=>ask(it,()=>{set(i.value);i.value=""});b.onclick=go;i.onkeydown=e=>{if(e.key==="Enter")go()};l.append(i,b);c.append(nm,l)}
-  else if(it.k==="b"){const b=el("button","btn"+(DANGER.test(it.t)?" danger":""),"Bấm");b.setAttribute("aria-label","Bấm "+it.t);b.onclick=()=>ask(it,()=>set(true));c.append(nm,b)}
-  else{const b=el("button","btn","Mở");b.setAttribute("aria-label","Mở "+it.t);b.onclick=()=>openModal(it);c.append(nm,b)}
+  else if(it.k==="t"){c.classList.add("col");const l=el("div","line"),i=el("input"),b=el("button","btn","Send");i.type="text";i.maxLength=900;if(it.num)i.inputMode="decimal";i.setAttribute("aria-label",it.t);const go=()=>ask(it,()=>{set(i.value);i.value=""});b.onclick=go;i.onkeydown=e=>{if(e.key==="Enter")go()};l.append(i,b);c.append(nm,l)}
+  else if(it.k==="b"){const b=el("button","btn"+(DANGER.test(it.t)?" danger":""),"Press");b.setAttribute("aria-label","Press "+it.t);b.onclick=()=>ask(it,()=>set(true));c.append(nm,b)}
+  else{const b=el("button","btn","Open");b.setAttribute("aria-label","Open "+it.t);b.onclick=()=>openModal(it);c.append(nm,b)}
   if(waiting.has(it.id))c.querySelectorAll("button,input,select").forEach(x=>x.disabled=true);
   return c;
 }
 let drawn="";
 function renderMenu(force){
   const box=$("#mFolds"), q=$("#mSearch").value.trim().toLowerCase();
-  if(!MENU){$("#mTabs").replaceChildren();$("#mName").textContent="Menu trong game";$("#mInfo").textContent="";box.replaceChildren(el("div","empty",LIVE?"Đang chờ game gửi menu... Script phải là bản b111 trở lên và đã bật điều khiển từ web.":""));return}
+  if(!MENU){$("#mTabs").replaceChildren();$("#mName").textContent="In-game menu";$("#mInfo").textContent="";box.replaceChildren(el("div","empty",LIVE?"Waiting for the menu... The script must be b111 or newer with web control on.":""));return}
   // đang gõ / kéo dở thì không vẽ lại kẻo mất chữ
   const act=document.activeElement; if(!force&&act&&box.contains(act)&&(act.type==="text"||act.type==="number")&&act.value&&!waiting.size)return;
   $("#mTabs").replaceChildren(...MENU.tabs.map(t=>{const b=el("button",!q&&t.k===mTab?"on":"",t.n);b.onclick=()=>{mTab=t.k;$("#mSearch").value="";try{localStorage.setItem("kitcet_tab",t.k)}catch(e){}renderMenu(true);askValues()};return b}));
   const tab=MENU.tabs.find(t=>t.k===mTab), out=[];
-  $("#mName").textContent=q?"Kết quả tìm":tab?tab.n:""; $("#mInfo").textContent=q?"":tab&&tab.d||"";
+  $("#mName").textContent=q?"Search results":tab?tab.n:""; $("#mInfo").textContent=q?"":tab&&tab.d||"";
   for(const t of q?MENU.tabs:tab?[tab]:[])for(const f of t.f){
     if(f.h)continue;
     const items=f.i.filter(i=>!i.h&&(!q||(i.t+" "+f.n).toLowerCase().includes(q)&&i.k!=="l")); if(!items.length)continue;
@@ -725,7 +725,7 @@ function renderMenu(force){
     const key=t.k+"|"+f.n; d.open=!!q||!closed.has(key); d.ontoggle=()=>{if(!q)d.open?closed.delete(key):closed.add(key)};
     d.append(s,...items.map(i=>control(i,v=>setItem(i,v),i.k==="d"?optsOf(i):null))); out.push(d);
   }
-  box.replaceChildren(...(out.length?out:[el("div","empty",q?"Không thấy mục nào khớp.":"Tab này đang trống.")]));
+  box.replaceChildren(...(out.length?out:[el("div","empty",q?"Nothing matches.":"This tab is empty.")]));
 }
 const closed=new Set();
 $("#mSearch").oninput=()=>renderMenu(true);
@@ -736,7 +736,7 @@ function pickMany(it,opts,set){
   const back=openBox, was=new Set(it.v||[]), now=new Set(was);
   const done=()=>{closePick();if(back&&lastBox){openBox=back;showBox()}};
   const draw=()=>{const q=$("#pFind").value.toLowerCase();$("#pBody").replaceChildren(...opts.filter(o=>lab(o).toLowerCase().includes(q)).map(o=>{const l=el("label"),c=el("input");c.type="checkbox";c.checked=now.has(val(o));c.onchange=()=>c.checked?now.add(val(o)):now.delete(val(o));l.append(c,el("span","",lab(o)));return l}))};
-  showPick(it.t,opts.length>8,[["Chọn hết",()=>{opts.forEach(o=>now.add(val(o)));draw()}],["Bỏ hết",()=>{now.clear();draw()}],["Huỷ",done],["Lưu",()=>{const list=opts.map(val).filter(k=>was.has(k)!==now.has(k)).map(o=>({o,on:now.has(o)}));done();if(list.length)set({list})},"primary"]]);
+  showPick(it.t,opts.length>8,[["Pick all",()=>{opts.forEach(o=>now.add(val(o)));draw()}],["Clear all",()=>{now.clear();draw()}],["Cancel",done],["Save",()=>{const list=opts.map(val).filter(k=>was.has(k)!==now.has(k)).map(o=>({o,on:now.has(o)}));done();if(list.length)set({list})},"primary"]]);
   $("#pFind").oninput=draw; draw();
 }
 // ----- bảng con (Configure Materials, Mutations, Amulet, chọn ô ong) -----
@@ -749,12 +749,12 @@ async function openModal(it){
 function drawBox(d){lastBox={it:lastBox.it,rows:d.rows,hive:d.hive,v:d.v};if($("#pActs").childElementCount===1){const y=$("#pBody").scrollTop;showBox($("#pFind").value);$("#pBody").scrollTop=y}}
 function showBox(find){
   const {it,rows,hive:cells,v}=lastBox;
-  showPick(it.t,rows&&rows.length>6,[["Đóng",closePick]]); if(find)$("#pFind").value=find;
+  showPick(it.t,rows&&rows.length>6,[["Close",closePick]]); if(find)$("#pFind").value=find;
   const draw=()=>{const q=$("#pFind").value.toLowerCase(),b=$("#pBody");
-    if(cells){const g=el("div","hgrid");for(let y=1;y<=10;y++)for(let x=1;x<=5;x++){const c=(cells.length?cells:[]).find(c=>c.x===x&&c.y===y),k=x+","+y,e=el("button",v===k?"on":"",c?c.t.replace(/Bee$/,""):"-");e.title=`Ô ${k}`+(c?` · Lvl ${c.l}`:"");e.disabled=!c;e.onclick=()=>{closePick();setItem(it,k)};g.append(e)}b.replaceChildren(g);return}
-    if(!rows){b.replaceChildren(el("div","empty","Đang hỏi game..."));return}
+    if(cells){const g=el("div","hgrid");for(let y=1;y<=10;y++)for(let x=1;x<=5;x++){const c=(cells.length?cells:[]).find(c=>c.x===x&&c.y===y),k=x+","+y,e=el("button",v===k?"on":"",c?c.t.replace(/Bee$/,""):"-");e.title=`Slot ${k}`+(c?` · Lvl ${c.l}`:"");e.disabled=!c;e.onclick=()=>{closePick();setItem(it,k)};g.append(e)}b.replaceChildren(g);return}
+    if(!rows){b.replaceChildren(el("div","empty","Asking the game..."));return}
     b.replaceChildren(...(rows.length?rows:[]).map((r,ri)=>[r,ri]).filter(([r])=>r.n.toLowerCase().includes(q)).map(([r,ri])=>{const w=el("div","row"),fs=r.f.map((f,fi)=>control({...f,id:"x",t:f.n||r.n},x=>boxSet(f,ri+1,fi+1,x),f.o));if(r.f[0].n)w.append(el("b","",r.n));w.append(...fs);return w}));
-    if(!b.childElementCount)b.append(el("div","empty","Không có mục nào."))};
+    if(!b.childElementCount)b.append(el("div","empty","Nothing here."))};
   $("#pFind").oninput=draw; draw();
 }
 function boxSet(f,ri,fi,x){if(!f.m)f.v=x;else{const s=new Set(f.v);x.list.forEach(c=>c.on?s.add(c.o):s.delete(c.o));f.v=[...s]}const y=$("#pBody").scrollTop;showBox($("#pFind").value);$("#pBody").scrollTop=y;setItem(lastBox.it,x,[ri,fi])}
@@ -763,32 +763,32 @@ document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset
 if(LIVE)setInterval(()=>{if(!document.hidden&&!$("#vMenu").hidden)askValues()},60000);
 
 // ---------- thao tác: chế độ thật gửi lệnh vào game; chế độ xem thử chỉ đổi trên trang ----------
-function pickCard(id){const b=bq(id);shown=id;shownBee=null;waxSel=null;picked=(!off("equip")&&b.where==="case"&&b.slot==null)?id:null;if(picked)toast(`Đã chọn ${b.name}. Bấm một ô ong sáng xanh để gắn.`);renderAll()}
+function pickCard(id){const b=bq(id);shown=id;shownBee=null;waxSel=null;picked=(!off("equip")&&b.where==="case"&&b.slot==null)?id:null;if(picked)toast(`${b.name} picked. Press a green slot to equip it.`);renderAll()}
 function clickSlot(i){
   const h=hive[i];
   if(picked){const b=bq(picked);
-    if(h.bq){toast("Ô này đã có beequip, tháo ra trước.",true);return}
-    if(h.lvl<b.lvl){toast(`Ong cần Lvl ${b.lvl}+ (ong này Lvl ${h.lvl}).`,true);return}
-    if(LIVE){if(!can("equip")){toast("Gắn beequip lên ong chưa hỗ trợ (cần dò lệnh game bằng bq_spy.lua).",true);picked=null;renderAll();return}sendCmd({a:"equip",bq:b.u,x:h.col,y:h.row});picked=null;renderAll();return}
-    h.bq=b.id;b.slot=i;picked=null;toast(`Đã gắn ${b.name} lên ${beeName(h.type)} ${posText(i)}.`);renderAll();return}
+    if(h.bq){toast("This slot already has a beequip, take it off first.",true);return}
+    if(h.lvl<b.lvl){toast(`Needs a Lvl ${b.lvl}+ bee (this one is Lvl ${h.lvl}).`,true);return}
+    if(LIVE){if(!can("equip")){toast("Equipping beequips is not supported yet.",true);picked=null;renderAll();return}sendCmd({a:"equip",bq:b.u,x:h.col,y:h.row});picked=null;renderAll();return}
+    h.bq=b.id;b.slot=i;picked=null;toast(`${b.name} is on ${beeName(h.type)} ${posText(i)}.`);renderAll();return}
   shownBee=i;shown=null;waxSel=null;renderAll();
 }
 function applyWax(){
   const b=bq(shown),w=WAX.find(x=>x.id===waxSel);
-  confirmBox(`Gắn ${w.name} Wax lên ${b.name}?`,`${w.note}. Gắn wax KHÔNG hoàn tác được.`,()=>{
+  confirmBox(`Apply ${w.name} Wax to ${b.name}?`,`${w.note}. This cannot be undone.`,()=>{
     if(LIVE){sendCmd({a:"wax",bq:b.u,wax:w.id,confirm:true});waxSel=null;renderDetail();return}
     w.count--;
-    if(/turp/i.test(w.id)){b.wax=[];toast(`Đã xoá sạch wax trên ${b.name}.`)}
-    else if(/debug/i.test(w.id)){toast(`Debug Wax: ${b.name} đổi chỉ số, không tốn lượt.`)}
+    if(/turp/i.test(w.id)){b.wax=[];toast(`All wax removed from ${b.name}.`)}
+    else if(/debug/i.test(w.id)){toast(`Debug Wax: ${b.name} stats changed, no slot used.`)}
     else{const ok=Math.random()<({soft:.9,hard:.7,caustic:.4,swirled:1})[w.id];b.wax.push({w:w.id,ok});
       if(ok){b.stars=Math.min(5,+(b.stars+0.05).toFixed(2))}
-      toast(ok?`${w.name} Wax thành công trên ${b.name}.`:`${w.name} Wax thất bại trên ${b.name}.`,!ok)}
+      toast(ok?`${w.name} Wax worked on ${b.name}.`:`${w.name} Wax failed on ${b.name}.`,!ok)}
     waxSel=null;renderAll()});
 }
-function unequip(){const b=bq(shown);if(LIVE){sendCmd({a:"unequip",bq:b.u});return}const s=slotOf(b);if(s)s.bq=null;b.slot=null;toast(`Đã tháo ${b.name}.`);renderAll()}
-function toStorage(){const b=bq(shown);if(LIVE){sendCmd({a:"storage",bq:b.u});return}const s=slotOf(b);if(s)s.bq=null;b.slot=null;b.where="storage";toast(`Đã cất ${b.name} vào Storage.`);renderAll()}
-function toCase(){const b=bq(shown);if(LIVE){sendCmd({a:"case",bq:b.u});return}b.where="case";toast(`Đã lấy ${b.name} ra Case.`);renderAll()}
-function delBq(){const b=bq(shown);confirmBox(`Xoá ${b.name}?`,"Beequip bị xoá vĩnh viễn, không lấy lại được.",()=>{if(LIVE){sendCmd({a:"discard",bq:b.u,confirm:true});return}const s=slotOf(b);if(s)s.bq=null;bqs=bqs.filter(x=>x.id!==b.id);shown=null;toast(`Đã xoá ${b.name}.`);renderAll()})}
+function unequip(){const b=bq(shown);if(LIVE){sendCmd({a:"unequip",bq:b.u});return}const s=slotOf(b);if(s)s.bq=null;b.slot=null;toast(`${b.name} taken off.`);renderAll()}
+function toStorage(){const b=bq(shown);if(LIVE){sendCmd({a:"storage",bq:b.u});return}const s=slotOf(b);if(s)s.bq=null;b.slot=null;b.where="storage";toast(`${b.name} moved to Storage.`);renderAll()}
+function toCase(){const b=bq(shown);if(LIVE){sendCmd({a:"case",bq:b.u});return}b.where="case";toast(`${b.name} moved to Case.`);renderAll()}
+function delBq(){const b=bq(shown);confirmBox(`Delete ${b.name}?`,"The beequip is gone for good.",()=>{if(LIVE){sendCmd({a:"discard",bq:b.u,confirm:true});return}const s=slotOf(b);if(s)s.bq=null;bqs=bqs.filter(x=>x.id!==b.id);shown=null;toast(`${b.name} deleted.`);renderAll()})}
 
 document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{tab=t.dataset.tab;renderCards()});
 $("#search").oninput=renderCards;

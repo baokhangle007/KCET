@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b139" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b140" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -8113,7 +8113,7 @@ end))
 					switch2.Text = alwaysDelete and utf8.char(10003) or ""
 
 					if not itemConfig then
-						bqbuyconf[itemName] = { false, current, alwaysDelete }
+						bqbuyconf[itemName] = { false, 0, alwaysDelete }
 						itemConfig = bqbuyconf[itemName]
 					else
 						itemConfig[3] = alwaysDelete
@@ -46869,6 +46869,7 @@ do
 		list = {},
 		LocalFX = function(owner, effectName, effectData)
 			if state.kcLob and cfg.autofarm.kclobs then pcall(state.kcLob.FX, effectName, effectData) end
+			if state.kcCheck then pcall(state.kcCheck.FX, effectName, effectData) end
             if effectName=="MechsquitoShot" and state.rbcCombat then state.rbcCombat:TrackToxin(effectData) end
 			if effectName == "StarSaw" and (cfg.rbc.trackstarsaws or cfg.rbc.viewhitboxes) then
 				return true
@@ -56866,7 +56867,6 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
             local root = getRootPart()
             if not point or not root or not humanoid or humanoid.Health <= 0 then
                 tokenWalk = nil
-if targetObject and targetObject.Position then for _tb in pairs(tracked.tunnelbear or {}) do local _hrp=_tb:FindFirstChild("HumanoidRootPart") local _hum=_tb:FindFirstChild("Humanoid") if _hrp and (not _hum or _hum.Health>0) and (targetObject.Position-_hrp.Position).Magnitude<35 then logger.log("Skipping token near Tunnel Bear") return false end end end
                 tracked.tokenlink[token], tracked.tokens[token] = nil, nil
                 return false
             end
@@ -58760,6 +58760,7 @@ end
 				lob.names[name] = (lob.names[name] or 0) + 1
 			end
 			lob.Add = function(child)
+				if state.kcCheck then local seen = state.kcCheck.objects seen[child.Name] = (seen[child.Name] or 0) + 1 end
 				if lob.count >= 40 or lob.list[child] or SKIP[child.Name] then return end
 				local part = child:IsA("BasePart") and child or child:IsA("Model") and child:FindFirstChildWhichIsA("BasePart", true)
 				if not part or math.max(part.Size.X, part.Size.Y, part.Size.Z) > 12 then return end
@@ -61984,7 +61985,7 @@ end
 						v156 = string.gsub(string.gsub(text, "%(%d+ royal jell", ""), "%(rank", "")
 						v157 = string.match(v156, "%(([^)]+)%)")
 						if not v157 then
-							logger.warn(v156, color)
+							logger.warn(v156)
 							toySelf:KcLocked(name, v156)
 							return
 						end
@@ -62432,7 +62433,7 @@ end
 							v156 = string.gsub(string.gsub(text, "%(%d+ royal jell", ""), "%(rank", "")
 							v157 = string.match(v156, "%(([^)]+)%)")
 							if not v157 then
-								logger.warn(v156, color)
+								logger.warn(v156)
 								toySelf:KcLocked(name, v156)
 								return
 							end
@@ -64993,7 +64994,7 @@ do
 							end
 
 							if exitTo ~= 1 then
-								logger.warn(text, color)
+								logger.warn(text)
 								return
 							end
 
@@ -70429,7 +70430,7 @@ do
 								end
 
 								if not v134.Progress then
-									questData:Status("Debug:", v138 .. " / " .. v139, desc)
+									questData:Status("Debug:", v138 .. " / " .. v139)
 								end
 
 								questData:Status("Auto Quest: Feeding x" .. v140, match, "to bee at", v141.Col, v141.Row)
@@ -70509,7 +70510,7 @@ do
 								end
 
 								if not v134.Progress or not v134.Level then
-									questData:Status("Debug:", "lvl", v139, v137 .. " / " .. v138, desc)
+									questData:Status("Debug:", "lvl", v139, v137 .. " / " .. v138)
 								end
 
 								local col = v140.Col
@@ -70596,7 +70597,7 @@ do
 								end
 
 								if not v134.Progress then
-									questData:Status("Debug:", v137 .. " / " .. v138, desc)
+									questData:Status("Debug:", v137 .. " / " .. v138)
 								end
 
 								questData:Status("Auto Quest: Using Royal Jelly on bee at", v139.Col, v139.Row)
@@ -87270,6 +87271,190 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end)
 				end local kcOk, kcErr = pcall(kitcetComboInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetComboInit: " .. tostring(kcErr)) end end
 
+				do local function kitcetCheckInit()
+				-- ===== b140: phiếu khám - ghi tình trạng thật của các chức năng ra file trong máy (không gửi đi đâu) =====
+					local check = { log = {}, fx = {}, icons = {}, objects = {}, at = os.clock() }
+					state.kcCheck = check
+					local oldPrint = logger.print
+					logger.print = function(level, color3, ...)
+						local parts = {}
+						for i = 1, math.min(select("#", ...), 12) do parts[i] = tostring((select(i, ...))) end
+						local text = string.sub(string.gsub(table.concat(parts, " "), "[%c]", " "), 1, 220)
+						local last = check.log[#check.log]
+						if last and last.x == text then last.n += 1 last.t = os.date("%H:%M:%S") else
+							table.insert(check.log, { t = os.date("%H:%M:%S"), l = level, x = text, n = 1 })
+							if #check.log > 90 then table.remove(check.log, 1) end
+						end
+						return oldPrint(level, color3, ...)
+					end
+					-- hiệu ứng game gửi về: tên + các trường (chỉ ghi lần đầu gặp mỗi tên)
+					check.FX = function(name, data)
+						if type(name) ~= "string" then return end
+						local entry = check.fx[name]
+						if entry then entry.n += 1 return end
+						local keys = {}
+						if type(data) == "table" then
+							for key, value in pairs(data) do
+								if #keys < 16 then table.insert(keys, tostring(key) .. ":" .. typeof(value)) end
+							end
+							table.sort(keys)
+						end
+						check.fx[name] = { n = 1, k = table.concat(keys, " ") }
+					end
+					local function show(value, depth)
+						local kind = typeof(value)
+						if kind == "table" then
+							if depth <= 0 then return "{..}" end
+							local parts = {}
+							for key, item in pairs(value) do
+								if #parts >= 18 then table.insert(parts, "..") break end
+								table.insert(parts, tostring(key) .. "=" .. show(item, depth - 1))
+							end
+							return "{" .. table.concat(parts, ",") .. "}"
+						end
+						if kind == "string" then return "\"" .. string.sub(string.gsub(value, "[%c]", " "), 1, 90) .. "\"" end
+						if kind == "function" then return "fn" .. tostring((debug.info(value, "a"))) end
+						return string.sub(tostring(value), 1, 60)
+					end
+					local function names(folder, limit)
+						local count, list = {}, {}
+						for _, child in ipairs(folder:GetChildren()) do count[child.Name] = (count[child.Name] or 0) + 1 end
+						for name, n in pairs(count) do table.insert(list, name .. (n > 1 and "x" .. n or "")) end
+						table.sort(list)
+						return #list .. ": " .. table.concat(list, ", ", 1, math.min(#list, limit or 250))
+					end
+					local once = nil
+					local function gameFacts()
+						local out = {}
+						local function add(title, fn)
+							local ok, text = pcall(fn)
+							table.insert(out, title .. " " .. string.sub(ok and tostring(text) or "LOI " .. tostring(text), 1, 6000))
+						end
+						add("WORKSPACE", function() return names(workspace) end)
+						for _, name in ipairs({ "Toys", "NPCs", "Particles", "Monsters", "FlowerZones", "Runes", "Xmas", "Anomalies", "Decorations" }) do
+							if workspace:FindFirstChild(name) then add("WS." .. name, function() return names(workspace[name]) end) end
+						end
+						for _, name in ipairs({ "LocalFX", "Quests", "TokenTypes", "HiveComboSettings" }) do
+							if ReplicatedStorage:FindFirstChild(name) then add("RS." .. name, function() return names(ReplicatedStorage[name]) end) end
+						end
+						add("TASKTYPES", function() return names(ReplicatedStorage.Quests.TaskTypes) end)
+						add("LISTENERS", function() return names(ReplicatedStorage.ClientScripts.Listeners) end)
+						local combos
+						add("COMBO.HiveSize", function() combos = secureCall(require, ReplicatedStorage.HiveCombos) return show(table.pack(secureCall(combos.GetHiveSize)), 3) end)
+						add("COMBO.GetAll", function()
+							local all, n, parts = secureCall(combos.GetAll), 0, {}
+							for key, item in pairs(all) do n += 1 if n <= 4 then table.insert(parts, tostring(key) .. "=" .. show(item, 5)) end end
+							return n .. " | " .. table.concat(parts, " || ")
+						end)
+						add("COMBO.GetShapes", function()
+							local all, n, parts = secureCall(combos.GetShapes), 0, {}
+							for key, item in pairs(all) do n += 1 if n <= 4 then table.insert(parts, tostring(key) .. "=" .. show(item, 5)) end end
+							return n .. " | " .. table.concat(parts, " || ")
+						end)
+						add("COMBO.Height", function()
+							local parts = {}
+							for x = 1, 5 do for y = 1, 3 do table.insert(parts, x .. "," .. y .. "=" .. show(secureCall(combos.GetSlotHeight, x, y), 2)) end end
+							return table.concat(parts, " ")
+						end)
+						add("COMBO.Neighbors", function() return show(secureCall(combos.GetSlotNeighbors, 2, 2), 4) end)
+						add("COMBO.Resolve", function() return show(table.pack(secureCall(combos.Resolve, gameApi:Cache("Honeycomb"))), 5) end)
+						add("COMBO.FindAt", function() return show(table.pack(secureCall(combos.FindAt, gameApi:Cache("Honeycomb"), 1, 1)), 5) end)
+						add("SWAP.Check", function() return show(table.pack(secureCall(secureCall(require, ReplicatedStorage.SlotSwapper).Check, gameApi:Cache("Honeycomb"), 1, 1, 2, 2)), 4) end)
+						return table.concat(out, "\n")
+					end
+					check.Write = function()
+						if not writefile then return end
+						local out = { "Atlas Premium " .. tostring(_G.KitcetBuild) .. " | " .. os.date("%d/%m %H:%M:%S") .. " | chay " .. math.floor((os.clock() - check.at) / 60) .. " phut" }
+						local function add(title, fn)
+							local ok, text = pcall(fn)
+							table.insert(out, title .. " " .. string.sub(ok and tostring(text) or "LOI " .. tostring(text), 1, 5000))
+						end
+						add("FARM", function()
+							local field = getFieldAt(getRootPart().Position)
+							return "bat=" .. tostring(cfg.autofarm.enabled) .. " stop=" .. tostring(state.stop) .. " luong=" .. tostring(threads:Get("Autofarm") and coroutine.status(threads:Get("Autofarm"))) .. " chon=" .. tostring(cfg.autofarm.field1) .. " dang=" .. tostring(currentFieldName) .. " dung=" .. tostring(field and field.Name) .. " ws=" .. tostring(getHumanoid().WalkSpeed) .. " mat/h=" .. tostring(state.kcHoneyRate and math.floor(state.kcHoneyRate()))
+						end)
+						add("SNOW", function() return state.kcSnow.Text() end)
+						add("LOBS", function() return state.kcLob.Text() end)
+						add("COMBO", function() return state.kcCombo.status end)
+						add("STICK", function() return state.kcStickText end)
+						add("RESCUE", function() return state.kcRescueText end)
+						add("ICONS", function()
+							local list = {}
+							for icon, n in pairs(check.icons) do table.insert(list, icon .. "x" .. n) end
+							table.sort(list)
+							return table.concat(list, " ")
+						end)
+						add("OBJECTS", function()
+							local list = {}
+							for name, n in pairs(check.objects) do table.insert(list, name .. "x" .. n) end
+							table.sort(list)
+							return table.concat(list, ", ")
+						end)
+						add("FX", function()
+							local list = {}
+							for name, entry in pairs(check.fx) do table.insert(list, name .. "x" .. entry.n .. " [" .. entry.k .. "]") end
+							table.sort(list)
+							return "\n  " .. table.concat(list, "\n  ")
+						end)
+						add("QUESTS", function()
+							local lines, data = {}, gameApi:Cache()
+							for _, active in ipairs(data.Quests.Active) do
+								local quest = secureCall(gameApi.Quests.Get, nil, active.Name)
+								local progress = quest and secureCall(gameApi.Quests.Progress, nil, quest.Name, data)
+								table.insert(lines, "  # " .. tostring(active.Name) .. " | " .. tostring(quest and quest.NPC) .. " | " .. tostring(quest and quest.Theme))
+								for index, part in pairs(type(progress) == "table" and progress or {}) do
+									local item = state.kcTask(quest, index, data)
+									local fields = {}
+									for key, value in pairs(item) do if key ~= "Description" and #fields < 10 then table.insert(fields, tostring(key) .. "=" .. show(value, 2)) end end
+									table.insert(lines, "     " .. math.floor((type(part) == "table" and tonumber(part[1]) or 0) * 100) .. "% " .. tostring(item.Description) .. " | " .. table.concat(fields, " "))
+								end
+							end
+							return "\n" .. table.concat(lines, "\n")
+						end)
+						add("LOG", function()
+							local lines = {}
+							for _, item in ipairs(check.log) do table.insert(lines, "  " .. item.t .. " " .. tostring(item.l) .. (item.n > 1 and " x" .. item.n or "") .. " " .. item.x) end
+							return "\n" .. table.concat(lines, "\n")
+						end)
+						if isfile and isfile("kitcet_dev.txt") then
+							if not once then
+								once = gameFacts()
+								pcall(function()
+									local parts = {}
+									for key, value in pairs(gameApi:Cache()) do table.insert(parts, tostring(key) .. ":" .. type(value)) end
+									table.sort(parts)
+									once ..= "\nDATA " .. table.concat(parts, " ")
+									for key, value in pairs(gameApi:Cache()) do
+										local low = string.lower(tostring(key))
+										if string.find(low, "combo", 1, true) or string.find(low, "rune", 1, true) or string.find(low, "anomal", 1, true) or string.find(low, "xmas", 1, true) or string.find(low, "beesmas", 1, true) or string.find(low, "present", 1, true) then once ..= "\nDATA." .. tostring(key) .. " " .. string.sub(show(value, 4), 1, 3000) end
+									end
+								end)
+							end
+							table.insert(out, "=== GAME\n" .. once)
+						end
+						pcall(writefile, "kitcet_check_" .. localPlayer.Name .. ".txt", table.concat(out, "\n"))
+					end
+					local counted = setmetatable({}, { __mode = "k" })
+					task.spawn(function()
+						local nextWrite = os.clock() + 45
+						while cfg and state and state.kcCheck == check do
+							pcall(function()
+								for token in pairs(tracked.tokens) do
+									if not counted[token] then
+										counted[token] = true
+										local icon = token.Name == true and token.Icon
+										if not icon and token.Name ~= true then local decal = token:FindFirstChild("FrontDecal") icon = decal and decal.Texture end
+										icon = string.match(tostring(icon or "khong"), "%d+") or "khong"
+										check.icons[icon] = (check.icons[icon] or 0) + 1
+									end
+								end
+							end)
+							if os.clock() >= nextWrite then nextWrite = os.clock() + 120 pcall(check.Write) end
+							task.wait(3)
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetCheckInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetCheckInit: " .. tostring(kcErr)) end end
+
 				do local function kitcetPresetInit()
 				-- ===== KIT_CET: Preset nhanh =====
 					local function presetNotify(text)
@@ -89324,7 +89509,16 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					-- Dùng chung kết quả cho mọi acc trên máy, 10 phút mới hỏi GitHub 1 lần
 					-- (GitHub chỉ cho 60 lần/giờ; acc Scout nhảy server liên tục sẽ hết lượt)
 					local SHA_FILE = "kitcet_sha.json"
+					-- b140: chạy bằng file trong máy thì xem bản mới ở file kitcet_version.txt cạnh đó, không hỏi GitHub (repo riêng tư nên hỏi cũng lỗi)
+					local function localMode() return isfile and isfile("atlas_kitcet.lua") end
+					local function localVersion()
+						local ok, text = pcall(function() return isfile("kitcet_version.txt") and readfile("kitcet_version.txt") end)
+						local mine = tonumber(string.match(tostring(_G.KitcetBuild), "%d+"))
+						local new = ok and type(text) == "string" and tonumber(string.match(text, "b(%d+)"))
+						return new and mine and new > mine and "b" .. new or nil
+					end
 					local function latestSha()
+						if localMode() then return nil end
 						local cached = nil
 						pcall(function()
 							if isfile and isfile(SHA_FILE) then
@@ -89340,7 +89534,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						return sha
 					end
 					if type(cfg.kcupdate) ~= "table" then cfg.kcupdate = { auto = false } end
-					folder.AddSwitch("Tự cập nhật khi có bản mới", nil, "kcupdate", "auto", { Tooltip = "Có bản mới trên GitHub thì đợi lúc rảnh (không đánh Vicious, không RBC, không Robo Repair)\nrồi tự vào lại đúng server này để chạy bản mới." })
+					folder.AddSwitch("Tự cập nhật khi có bản mới", nil, "kcupdate", "auto", { Tooltip = "Có bản mới (trên GitHub hoặc file mới trong thư mục workspace) thì đợi lúc rảnh (không đánh Vicious, không RBC, không Robo Repair)\nrồi tự chạy bản mới." })
 					local function busyNow()
 						if state.viciousHop and state.viciousHop.fighting then return true end
 						if state.roboRepair and state.roboRepair:IsActive() then return true end
@@ -89365,7 +89559,26 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						pcall(function() TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, localPlayer) end)
 					end
 					-- Cập nhật ngay (lệnh !update): lấy mã bản mới nhất, bỏ qua bộ nhớ dùng chung
+					local function runLocal(version)
+						local ok, src = pcall(readfile, "atlas_kitcet.lua")
+						if not ok or type(src) ~= "string" or not string.find(string.sub(src, 1, 1500), "\"" .. version .. "\"", 1, true) or not loadstring(src) then return false end -- chép chưa xong thì để lần sau
+						local deadline = os.clock() + 1800
+						while busyNow() and os.clock() < deadline do task.wait(10) end
+						if not cfg or not state then return true end
+						if state.stop then _G.KitcetGiuStop = true end
+						saveConfig(true)
+						if state.kitcetDcSend then pcall(state.kitcetDcSend, "🔄 Đang lên bản " .. version) end
+						_G.AtlasByBlubRequestedConfig = tostring(state.config) .. ".json"
+						task.delay(1, _G.KitcetRunAgain)
+						return true
+					end
 					state.kcForceUpdate = function()
+						if localMode() then
+							local version = localVersion()
+							if not version then return false end
+							task.spawn(runLocal, version)
+							return true
+						end
 						pcall(function() if delfile and isfile and isfile(SHA_FILE) then delfile(SHA_FILE) end end)
 						local sha = latestSha()
 						if not sha then return false end
@@ -89380,7 +89593,17 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						while cfg do
 							for _ = 1, 60 do
 								task.wait(30)
+								if not cfg or not state then return end
 								pcall(function() errLabel.Text = "Lỗi đã ghi: " .. #errors end)
+								local version = localMode() and localVersion()
+								if version then
+									if not notified then
+										notified = true
+										pcall(function() updLabel.Text = "Có bản mới: " .. version .. " (chạy lại script)" end)
+										pcall(ui.Notify, "Atlas Premium", "Đã có bản " .. version .. " trong máy" .. (cfg.kcupdate.auto and ", sẽ tự chạy lúc rảnh." or ".\nChạy lại script để dùng."))
+									end
+									if cfg.kcupdate.auto and runLocal(version) then return end
+								end
 							end
 							local sha = latestSha()
 							if startSha and sha and sha ~= startSha and not notified then

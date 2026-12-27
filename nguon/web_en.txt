@@ -1,0 +1,216 @@
+Atlas Premium · Điều khiển	Atlas Premium · Control
+Xem thử · dữ liệu mẫu	Preview · sample data
+Acc: (chưa kết nối)	Account: (not connected)
+Đang tải lại từ game...	Reloading from the game...
+Làm mới	Refresh
+Menu trong game	In-game menu
+Bảng farm	Farm board
+Tổ ong	Hive
+Tìm trong cả menu...	Search the whole menu...
+Chép sang acc khác	Copy to other accounts
+Chọn field, cách farm, nhặt token	Fields, how to farm, tokens
+aria-label="Chọn field"	aria-label="Pick a field"
+Chuyển field	Change field
+Mật mỗi ngày	Honey per day
+FIELD KIẾM NHIỀU NHẤT	BEST FIELDS
+Các acc của tôi rồi bấm Thêm	My accounts and press Add
+Các acc của tôi	My accounts
+>Cập nhật<	>Update<
+Đổi chế độ	Change mode
+Chép cài đặt từ 	Copy settings from 
+Chép cài đặt	Copy settings
+Dừng tất cả acc?	Stop all accounts?
+Dừng tất cả	Stop all
+Chạy lại tất cả	Resume all
+Mở link của acc nào thì acc đó tự được lưu ở đây (chỉ lưu trên trình duyệt này). Acc khác: dán link rồi bấm Thêm.	Opening an account's link saves it here (only in this browser). For other accounts, paste the link and press Add.
+Dán link điều khiển của acc khác	Paste another account's control link
+id="aAdd">Thêm	id="aAdd">Add
+Lưới 5×10 · Bấm ô ong để xem / đổi ong	5×10 grid · Press a slot to see or change the bee
+0/50 gắn	0/50 equipped
+}/50 gắn	}/50 equipped
+Ong hợp lệ	Suitable bee
+KHO WAX HIỆN CÓ	WAX IN STOCK
+Tìm beequip hoặc chỉ số...	Search beequips or stats...
+Bấm thẻ Beequip để xem chi tiết.	Press a beequip card for details.
+Huỷ	Cancel
+Xác nhận	Confirm
+placeholder="Tìm..."	placeholder="Search..."
+An toàn, tăng ít	Safe, small gain
+Tăng nhiều hơn, có thể giảm	Bigger gain, can go down
+Rất mạnh, có thể mất chỉ số	Very strong, can lose stats
+Đổi ngẫu nhiên chỉ số	Random stat change
+Không tốn lượt wax	Uses no wax slot
+XOÁ SẠCH wax đã gắn	REMOVES all wax
+>Ô ${posText(i)}	>Slot ${posText(i)}
+Chưa có mutation	No mutation
+>Đóng<	>Close<
+"Đóng"	"Close"
+ĐỔI ONG Ở Ô NÀY	CHANGE THE BEE IN THIS SLOT
+Ô này đang là ong gifted: script sẽ không roll đè để tránh mất ong quý.	This slot has a gifted bee: the script will not roll over it.
+Ong muốn có	Bee you want
+(giữ loại hiện tại)	(keep the current type)
+(không roll mutation)	(no mutation roll)
+Tối thiểu	Minimum
+placeholder="mức"	placeholder="value"
+Roll tới khi đúng	Roll until it matches
+Dừng roll	Stop rolling
+Roll ong dùng Royal Jelly, roll mutation dùng Bitterberry trong túi. Ong sự kiện và Basic không roll được.	Rolling bees uses Royal Jelly, rolling mutations uses Bitterberries. Event bees and Basic cannot be rolled.
+Chọn ong muốn có hoặc mutation.	Pick a bee or a mutation.
+giữ loại ong	keep the bee type
+`Roll ô ${	`Roll slot ${
+Ong hiện tại (	The current bee (
+) sẽ bị thay. Royal Jelly / Bitterberry đã dùng không lấy lại được.	) will be replaced. Royal Jelly / Bitterberries spent cannot be returned.
+Xem thử: sẽ roll ô ${posText(shownBee)} tới ${what}.	Preview: would roll slot ${posText(shownBee)} to ${what}.
+Bấm một ô ong trên tổ để xem và đổi ong / roll mutation, hoặc bấm một beequip trong Case/Storage để xem.	Press a hive slot to see and change the bee or roll a mutation, or press a beequip in Case/Storage.
+Yêu cầu Lvl	Needs Lvl
+CHỈ SỐ & HIVE BONUS	STATS & HIVE BONUS
+LỊCH SỬ WAX	WAX HISTORY
+GẮN WAX (	APPLY WAX (
+Gắn wax (chưa hỗ trợ)	Apply wax (not supported yet)
+"Gắn "+WAX	"Apply "+WAX
+Chọn loại wax	Pick a wax
+Tháo khỏi ong	Take off the bee
+Cất vào Storage	Move to Storage
+Lấy ra Case	Move to Case
+Xoá Beequip	Delete Beequip
+Không có beequip nào.	No beequips.
+máy chủ báo 	server answered 
+Chưa hỗ trợ: cần dò lệnh game bằng bq_spy.lua	Not supported yet
+" (chưa hỗ trợ)"	" (not supported yet)"
+"Acc: "+(st.acc||"?")+" · cập nhật "	"Account: "+(st.acc||"?")+" · updated "
+"cập nhật "	"updated "
+Đã kết nối	Connected
+["Đang dừng","stop"]	["Stopped","stop"]
+["Đang farm","run"]	["Farming","run"]
+Farm đang tắt	Farming is off
+Tắt farm	Stop farming
+Bật farm	Start farming
+Cho chạy lại	Resume
+Cần chạy bản b106 trở lên	Needs version b106 or newer
+Chưa có dữ liệu (cần bản b108 trở lên)	No data yet (needs version b108 or newer)
+Chưa có dữ liệu	No data yet
+Mật đang có	Honey now
+Mật / giờ	Honey / hour
+đang đo	measuring
+Hôm nay	Today
+"Đang ở"	"Location"
+ngoài field	outside a field
+Field đã chọn	Chosen field
+Sắp mua	Next to buy
+Mục tiêu ${	Goal ${
+/giờ	/hr
+Mỗi field cần farm từ 3 phút	Farm each field for 3 minutes first
+"Acc mới"	"New account"
+Chưa trả lời	No answer yet
+} mật · ${	} honey · ${
+Script chưa chạy hoặc chưa bật điều khiển từ web	The script is not running or web control is off
+s&&s.stop?"Chạy lại":"Dừng"	s&&s.stop?"Resume":"Stop"
+"btn","Mở"	"btn","Open"
+"btn","Bỏ"	"btn","Remove"
+Đã gửi lệnh dừng, chờ game làm...	Stop command sent, waiting for the game...
+Đã gửi lệnh chạy lại, chờ game làm...	Resume command sent, waiting for the game...
+Đang hỏi các acc (khoảng 20 giây)...	Asking the accounts (about 20 seconds)...
+Bật Stop Everything trên mọi acc trong danh sách.	Turns on Stop Everything on every account in the list.
+Link không đúng. Lấy ở Webhook → Copy link điều khiển.	The link is not valid. Get it in Webhook → Copy the control link.
+/chưa hỗ trợ/.test	/chưa hỗ trợ|not supported/.test
+Acc này đang chạy bản cũ, chạy lại script để lên bản mới.	This account runs an old version, run the script again to update.
+Acc này chạy bản cũ, chạy lại script để lên bản mới.	This account runs an old version, run the script again to update.
+Không gửi được lệnh: 	Could not send the command: 
+Đã trả lại (xem thử)	Restored (preview)
+"Chế độ "+cmd.n+": đã bật 6, tắt 3 mục (xem thử)"	"Mode "+cmd.n+": 6 on, 3 off (preview)"
+Đã chép 12 mục (xem thử)	Copied 12 settings (preview)
+Đã gửi, chờ acc trả lời...	Sent, waiting for the account...
+Không gửi được: 	Could not send: 
+Không trả lời. Script chưa chạy, chưa bật điều khiển từ web, hoặc còn bản cũ.	No answer. The script is not running, web control is off, or the version is old.
+Đang chuẩn bị...	Getting ready...
+Đang chép dở, đợi chút.	A copy is in progress, wait a moment.
+Chưa nhận được menu của acc này. Đợi trang kết nối xong rồi bấm lại.	The menu of this account has not arrived. Wait for the connection and press again.
+"acc này"	"this account"
+Chưa có acc nào khác. Vào Bảng farm, dán link điều khiển của acc kia vào ô 	There are no other accounts. Open the Farm board, paste the other account's control link under 
+Đang chép từ 	Copying from 
+/đã chép/i	/đã chép|copied/i
+"Hoàn tác cho "	"Undo for "
+Trả lại cài đặt như trước lần chép gần nhất. Những gì chỉnh trên acc đó sau khi chép sẽ mất. Script bên đó tự chạy lại.	Goes back to the settings before the last copy. Changes made there after the copy are lost. The script there runs again by itself.
+Đang hoàn tác	Undoing
+["Chép",	["Copy",
+`Chép sang ${picked.size} acc`	`Copy to ${picked.size} accounts`
+Chọn acc để chép	Pick accounts
+Chép gì	What to copy
+"Chỉ tab "	"Only the tab "
+Cả config	The whole config
+"Chép sang"	"Copy to"
+"Hoàn tác"	"Undo"
+Acc nhận sẽ bật, tắt và chỉnh giống 	The accounts get the same settings as 
+, rồi script tự chạy lại. Không chép webhook, Discord, vai trò Scout/Main, acc đang theo, Auto Alt và Auto Playbook.	, then the script runs again. Webhook, Discord, Scout/Main role, followed account, Auto Alt and Auto Playbook are not copied.
+Đang làm dở việc trước, đợi chút.	Still busy with the last job, wait a moment.
+Acc đang mở	Current account
+Đang hỏi các chế độ đã lưu (thường dưới 15 giây)...	Asking for the saved modes (usually under 15 seconds)...
+Treo đêm	Night
+Làm quest	Quests
+Acc này chưa lưu chế độ nào. Trong game vào tab Home, mục Chế độ, đặt tên để lưu cài đặt hiện tại.	This account has no saved modes. In the game open Home, Modes and give the current settings a name.
+Đang đổi sang 	Changing to 
+["Đổi",	["Change",
+Chọn chế độ	Pick a mode
+`Đổi ${picked.size} acc`	`Change ${picked.size} accounts`
+"Chọn acc"	"Pick accounts"
+"h4","","Chế độ"	"h4","","Mode"
+ chức năng bật)	 features on)
+Áp dụng cho	Use on
+Các acc đổi ngay, không phải chạy lại script. Muốn quay lại: trong game vào Home, Chế độ, bấm Hoàn tác. Lưu chế độ mới cũng ở đó.	The accounts change at once, no need to run the script again. To go back: Home, Modes, Undo in the game. New modes are saved there too.
+Menu lỗi: 	Menu error: 
+Dữ liệu lỗi: 	Data error: 
+Đã gửi lệnh, chờ game làm (thường dưới 15 giây)...	Command sent, waiting for the game (usually under 15 seconds)...
+Game chưa trả lời. Kiểm tra: script còn chạy (bản b111 trở lên) và đã bật 'Bật điều khiển từ web' trong tab Webhook.	The game has not answered. Check that the script is running (b111 or newer) and 'Turn on web control' is on in the Webhook tab.
+Đang kết nối...	Connecting...
+Chưa thấy game trả lời	No answer from the game yet
+/xo[áa]|delete|reset|clear|leave|kick|tắt hết|mặc định|load config|import|hop now|roll|buy|start$/i	/xo[áa]|delete|remove|reset|clear|leave|kick|tắt hết|mặc định|everything off|machines off|default|load config|import|hop now|roll|buy|start$/i
+Tự nhặt token rơi trong field	Picks up tokens in the field
+So sánh field	Compare fields
+(đo 24 phút)	(measured 24 min)
+Chuyển sang field tốt nhất	Go to the best field
+Xoá số liệu field	Clear field data
+Chọn nhiệm vụ muốn làm	Pick the quests you want done
+Máy phát đồ, booster	Dispensers, boosters
+"Acc: "+m.acc+" · bản "	"Account: "+m.acc+" · version "
+Menu vừa đổi, đang tải lại	The menu just changed, reloading
+"Đã bấm "+it.t:"Đã lưu "+it.t+" (xem thử)"	"Pressed "+it.t:"Saved "+it.t+" (preview)"
+Việc này làm ngay trong game và có thể không hoàn tác được.	This happens in the game right away and may not be reversible.
+it.t||"Bật"	it.t||"On"
+/điều khiển từ web/i	/điều khiển từ web|web control/i
+Tắt điều khiển từ web?	Turn off web control?
+Tắt xong trang này không điều khiển được nữa, phải vào game bật lại.	This page will stop working until you turn it on again in the game.
+}/${opts.length} mục`	}/${opts.length} picked`
+"Chưa chọn"	"None"
+"Chọn..."	"Pick..."
+"(trống)"	"(empty)"
+"btn","Gửi"	"btn","Send"
+"Bấm");b.set	"Press");b.set
+"Bấm "+it.t	"Press "+it.t
+"Mở "+it.t	"Open "+it.t
+Đang chờ game gửi menu... Script phải là bản b111 trở lên và đã bật điều khiển từ web.	Waiting for the menu... The script must be b111 or newer with web control on.
+Kết quả tìm	Search results
+Không thấy mục nào khớp.	Nothing matches.
+Tab này đang trống.	This tab is empty.
+Chọn hết	Pick all
+Bỏ hết	Clear all
+["Lưu",	["Save",
+`Ô ${k}`	`Slot ${k}`
+Đang hỏi game...	Asking the game...
+Không có mục nào.	Nothing here.
+`Đã chọn ${b.name}. Bấm một ô ong sáng xanh để gắn.`	`${b.name} picked. Press a green slot to equip it.`
+Ô này đã có beequip, tháo ra trước.	This slot already has a beequip, take it off first.
+`Ong cần Lvl ${b.lvl}+ (ong này Lvl ${h.lvl}).`	`Needs a Lvl ${b.lvl}+ bee (this one is Lvl ${h.lvl}).`
+Gắn beequip lên ong chưa hỗ trợ (cần dò lệnh game bằng bq_spy.lua).	Equipping beequips is not supported yet.
+`Đã gắn ${b.name} lên ${	`${b.name} is on ${
+`Gắn ${w.name} Wax lên ${b.name}?`	`Apply ${w.name} Wax to ${b.name}?`
+Gắn wax KHÔNG hoàn tác được.	This cannot be undone.
+`Đã xoá sạch wax trên ${b.name}.`	`All wax removed from ${b.name}.`
+đổi chỉ số, không tốn lượt.	stats changed, no slot used.
+Wax thành công trên	Wax worked on
+Wax thất bại trên	Wax failed on
+`Đã tháo ${b.name}.`	`${b.name} taken off.`
+`Đã cất ${b.name} vào Storage.`	`${b.name} moved to Storage.`
+`Đã lấy ${b.name} ra Case.`	`${b.name} moved to Case.`
+`Xoá ${b.name}?`	`Delete ${b.name}?`
+Beequip bị xoá vĩnh viễn, không lấy lại được.	The beequip is gone for good.
+`Đã xoá ${b.name}.`	`${b.name} deleted.`

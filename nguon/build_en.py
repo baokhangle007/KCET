@@ -52,7 +52,7 @@ r=r.replace(a,a+'	_G.KcLangVi = lang == "vi"\n')
 # gia tri da luu bang tieng Viet trong config -> tieng Anh
 a='	if type(c.vars)=="table" and c.vars.walkspeed~=nil'; assert r.count(a)==1
 VAL=json.load(open('en_values.json',encoding='utf-8'))
-r=r.replace(a,'	if not self.kcEn then self.kcEn={%s} end\n	local function kcSwap(node,depth) for key,value in pairs(node) do if type(value)=="string" and self.kcEn[value] then node[key]=self.kcEn[value] elseif type(value)=="table" and depth<4 then kcSwap(value,depth+1) end end end\n	kcSwap(c,0)\n'%','.join('["%s"]="%s"'%(v,M[v]) for v in VAL)+a)
+r=r.replace(a,'	if not self.kcEn then self.kcEn={%s} end\n	local function kcSwap(node,depth) local moved for key,value in pairs(node) do if type(value)=="string" and self.kcEn[value] then node[key]=self.kcEn[value] elseif type(value)=="table" and depth<4 then kcSwap(value,depth+1) end if type(key)=="string" and self.kcEn[key] then moved=moved or {} moved[key]=self.kcEn[key] end end if moved then for old,new in pairs(moved) do if node[new]==nil then node[new]=node[old] end node[old]=nil end end end\n	kcSwap(c,0)\n'%','.join('["%s"]="%s"'%(v,M[v]) for v in VAL)+a)
 open(out,'w',encoding='utf-8',newline='\n').write(r)
 json.dump(M,open('en_map.json','w',encoding='utf-8'),ensure_ascii=False)
 from collections import Counter
