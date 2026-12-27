@@ -12,3 +12,4 @@ Qua bãi khác nhặt Snowflake	Go to other fields for Snowflakes
 Thấy Snowflake ở bãi khác đã mở thì đi bộ qua nhặt rồi về.\nTốn thời gian farm mật. Cần bật Auto nhặt Snowflake.	Walks to other unlocked fields for Snowflakes and comes back.\nCosts farming time. Needs Auto collect Snowflakes.
 Nghỉ giữa 2 lần đi (giây)	Wait between trips (seconds)
 Thấy Snowflake trong bãi đang farm thì đi nhặt trước,\nbỏ cả món đang đi lấy dở. Chỉ đi bộ.	Top priority: drops whatever it is picking up\nand goes for Snowflakes in the field you farm. Walks only.
+Cần dạy 1 lần: bạn tự đổi 2 ong khác loại,\nkhác cột, khác hàng bằng Slot Swapper.	Teach it once: swap 2 bees of different types,\nin different columns and rows, with a Slot Swapper.

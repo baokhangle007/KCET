@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b137" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b138" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- b136: câu ghép có sẵn 2 thứ tiếng, mặc định tiếng Anh
@@ -2622,6 +2622,7 @@ do
 		["Hive Combo failed:"] = "Hive Combo lỗi:",
 		["Auto Hive Combo"] = "Auto xếp Hive Combo",
 		["Watching for quests that need a combo"] = "Đang canh nhiệm vụ cần combo",
+		["Teach it once: swap 2 bees of different types,\nin different columns and rows, with a Slot Swapper."] = "Cần dạy 1 lần: bạn tự đổi 2 ong khác loại,\nkhác cột, khác hàng bằng Slot Swapper.",
 		["When a quest needs a combo, goes to the hive and swaps bees\nto make it. Costs Slot Swappers (1 per swap).\nOnly swaps bees you have, never rolls,\nnever breaks your other combos."] = "Nhiệm vụ cần combo nào thì script về tổ đổi chỗ ong\ncho ra combo đó. Tốn Slot Swapper (1 lần đổi 1 cái).\nChỉ đổi chỗ ong có sẵn, không roll ong,\nkhông phá combo khác đang có.",
 		["Learn again"] = "Học lại",
 		["The old way is forgotten. Turn on Auto Hive Combo and\nswap 2 bees of different types with a Slot Swapper."] = "Đã quên cách cũ. Bật Auto xếp Hive Combo rồi\ntự đổi 2 ong khác loại bằng Slot Swapper.",
@@ -79704,8 +79705,8 @@ ScreenGui.Destroying:Connect(function()
 		restorefunction(k)
 	end
 
-	for _, uiPart in pairs(uiParts) do
-		uiPart:Destroy()
+	for _, uiPart in pairs(uiParts) do -- b138: trong bảng này có cả hàm; trước đây gặp hàm là lỗi, phần dọn phía dưới không chạy nên bản cũ vẫn còn sống
+		if typeof(uiPart) == "Instance" then pcall(function() uiPart:Destroy() end) end
 	end
 
 	if state.platform then
@@ -79728,7 +79729,7 @@ ScreenGui.Destroying:Connect(function()
 	ui = nil
 	logger = nil
 	mobileToggleButton = nil
-	_G.atlas = nil
+	if _G.atlas == ScreenGui then _G.atlas = nil end -- bản mới đã chạy thì không đụng vào
 end)
 
 connections:Add("robloxmenu", getService("GuiService").MenuOpened:Connect(function()
@@ -87870,6 +87871,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 						if not hits then
 							swap.hint = _G.KcT("Saw you swap 2 bees but could not understand the game's command", "Thấy bạn đổi 2 ong nhưng chưa hiểu lệnh của game") .. (#names > 0 and " (" .. table.concat(names, ", ", 1, math.min(#names, 5)) .. ")" or "") .. _G.KcT(". Send a screenshot of this line.", ". Chụp dòng này gửi mình.")
+							task.spawn(swap.Info, "khong hieu lenh")
 							return
 						end
 						if swap.maybe and swap.maybe.name == hitCall.name then
@@ -87887,6 +87889,68 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						pcall(function() writefile(SWAP_FILE, HttpService:JSONEncode(swap.how)) end)
 						logger.log(_G.KcT("Hive Combo: learned how to swap bees (", "Hive Combo: đã học cách đổi ong (") .. hitCall.name .. ")")
 						pcall(ui.Notify, "Hive Combo", "Learned how to swap bees.\nFrom now on combos are arranged when a quest needs them.")
+					end
+					-- b138: tự dò trong game xem lệnh đổi ong tên gì, ghi ra kitcet_swap_info.txt (chỉ tên lệnh và tên hàm của game, không có gì riêng tư)
+					swap.Info = function(why)
+						if not writefile or swap.scanning then return end
+						swap.scanning = true
+						local out = { "Atlas Premium " .. tostring(_G.KitcetBuild) .. " | " .. os.date("%d/%m %H:%M:%S") .. " | " .. tostring(why) }
+						local function add(text) if #out < 900 then table.insert(out, string.sub((string.gsub(tostring(text), "[%c]", " ")), 1, 700)) end end
+						pcall(function()
+							local names = {}
+							for _, child in ipairs(gameApi.Events:GetChildren()) do table.insert(names, child.Name .. (child:IsA("RemoteFunction") and "(F)" or "")) end
+							table.sort(names)
+							add("EVENTS " .. #names)
+							for i = 1, #names, 12 do add("  " .. table.concat(names, ", ", i, math.min(i + 11, #names))) end
+						end)
+						pcall(function()
+							for i, item in ipairs(ReplicatedStorage:GetDescendants()) do
+								local low = string.lower(item.Name)
+								if string.find(low, "swap", 1, true) or string.find(low, "combo", 1, true) or string.find(low, "honeycomb", 1, true) then add("OBJ " .. item.ClassName .. " " .. item:GetFullName()) end
+								if i % 3000 == 0 then task.wait() end
+							end
+						end)
+						pcall(function()
+							for key, amount in pairs(gameApi:Cache("Eggs") or {}) do
+								if string.find(string.lower(tostring(key)), "swap", 1, true) then add("ITEM " .. tostring(key) .. " = " .. tostring(amount)) end
+							end
+						end)
+						local consts = getconstants or debug.getconstants
+						if getgc and consts then
+							local mine = debug.info(1, "s")
+							local seen = 0
+							local ok, err = pcall(function()
+								for i, fn in ipairs(getgc(false)) do
+									if type(fn) == "function" and debug.info(fn, "s") ~= "[C]" and debug.info(fn, "s") ~= mine then
+										local okC, list = pcall(consts, fn)
+										if okC and type(list) == "table" then
+											local hit, parts = false, {}
+											for index, value in pairs(list) do
+												if type(value) == "string" then
+													if string.find(string.lower(value), "swap", 1, true) then hit = true end
+													if #parts < 90 then table.insert(parts, string.sub(value, 1, 40)) end
+												elseif type(value) == "number" and #parts < 90 then
+													table.insert(parts, tostring(value))
+												end
+											end
+											if hit and seen < 60 then
+												seen += 1
+												add("FN " .. tostring(debug.info(fn, "s")) .. ":" .. tostring(debug.info(fn, "l")) .. " " .. tostring(debug.info(fn, "n")) .. " a" .. tostring((debug.info(fn, "a"))) .. " | " .. table.concat(parts, " ; "))
+											end
+										end
+									end
+									if i % 1500 == 0 then task.wait() end
+								end
+							end)
+							add("GC " .. seen .. (ok and "" or " loi " .. tostring(err)))
+						else
+							add("GC khong co getgc / getconstants")
+						end
+						for _, call in ipairs(swap.calls) do
+							add("CALL " .. call.name .. " | so: " .. table.concat(call.nums, ",") .. " | " .. (call.nodes and #call.nodes .. " tham so" or "kieu la"))
+						end
+						pcall(writefile, "kitcet_swap_info.txt", table.concat(out, "\n"))
+						swap.scanning = nil
 					end
 					swap.Build = function(a, b)
 						local how, roles, index = swap.how, {}, 0
@@ -88046,6 +88110,10 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						if not swap.how and hookfunction and isfunctionhooked then
 							local ok, err = pcall(state.kcHookCalls)
 							if not ok then swap.hint = _G.KcT("Could not listen to the game's commands: ", "Không nghe được lệnh của game: ") .. string.sub(tostring(err), 1, 80) end
+						end
+						if not swap.how then
+							task.delay(8, function() if cfg and cfg.hive.kccombo and not swap.how then swap.Info("bat cong tac") end end)
+							pcall(ui.Notify, "Hive Combo", "Teach it once: swap 2 bees of different types,\nin different columns and rows, with a Slot Swapper.")
 						end
 					end, "hive", "kccombo", { Tooltip = "When a quest needs a combo, goes to the hive and swaps bees\nto make it. Costs Slot Swappers (1 per swap).\nOnly swaps bees you have, never rolls,\nnever breaks your other combos." })
 					autoLabel = folder.AddLabel("Off")
