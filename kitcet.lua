@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween) và chỉnh tốc độ đi; đổi thành false là có lại như cũ
-_G.KitcetBuild = "b132" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b133" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -332,6 +332,7 @@ local cfg = {
 		farmblooms = false,
 		farmpetals = true,
 		farmbubbles = false,
+		kclobs = false,
 		farmcoconuts = true,
 		farmdupedtokens = true,
 		farmfireflies = false,
@@ -5569,7 +5570,7 @@ end))
 			Planters = "planter", ["Planter Timers"] = "clock", Nectar = "drop", ["Monthly Rewards"] = "month",
 			Toys = "toys", Miscellaneous = "star", Boosters = "bolt", Dispensers = "vend", ["Memory Match"] = "cards", ["Wind Shrine"] = "windy", Materials = "gem", Stickers = "sticker", Progression = "up", ["Hàng chờ Blender"] = "blender",
 			["Tính đồ & farm để chế"] = "find", ["Dapper Bear Shop"] = "shop", ["Nectar Condenser"] = "flask", ["Auto Moon Amulet"] = "moon", ["Auto Star Amulet"] = "star", Hive = "hive",
-			["Nhiệm vụ Beesmas"] = "tree", ["Tiến độ Beesmas"] = "month", ["Đổi mật Beesmas"] = "coin", ["Máy & Đồ Beesmas"] = "snow", ["Gummy Beacon"] = "beacon", ["Quái Beesmas"] = "skull",
+			["Nhiệm vụ Beesmas"] = "tree", ["Tiến độ Beesmas"] = "month", ["Hive Combo"] = "hive", ["Tự bắt Lobs"] = "star", ["Đổi mật Beesmas"] = "coin", ["Máy & Đồ Beesmas"] = "snow", ["Gummy Beacon"] = "beacon", ["Quái Beesmas"] = "skull",
 			["Robo Bear Challenge"] = "robot", ["RBC Optimization"] = "bolt", ["Upgrade Settings"] = "up", ["Equipment Settings"] = "wrench", ["Amulet Settings"] = "medal", ["Smart Farming and RBC"] = "farm", ["Combat Tracking"] = "sword",
 			["Thống kê RBC"] = "screen", ["Ưu tiên bee theo round"] = "cycle", ["Cloud Vial Materials"] = "flask", ["Quest Preferences By Round"] = "quest",
 			Webhook = "chat", ["Webhook Settings"] = "gear", ["Graph Settings"] = "up", ["Dashboard Settings"] = "screen", ["Discord Control"] = "robot", ["Điều khiển từ web (cả menu)"] = "globe", ["Báo cáo cuối ngày + cảnh báo"] = "month",
@@ -9335,8 +9336,10 @@ end))
 		for _, entry in ipairs({
 			{ "Nhiệm vụ Beesmas", false },
 			{ "Tiến độ Beesmas", false },
+			{ "Hive Combo", false },
 			{ "Đổi mật Beesmas", false },
 			{ "Máy & Đồ Beesmas", true },
+			{ "Tự bắt Lobs", true },
 			{ "Gummy Beacon", true },
 			{ "Quái Beesmas", true },
 		}) do
@@ -46847,6 +46850,7 @@ do
 		},
 		list = {},
 		LocalFX = function(owner, effectName, effectData)
+			if state.kcLob and cfg.autofarm.kclobs then pcall(state.kcLob.FX, effectName, effectData) end
             if effectName=="MechsquitoShot" and state.rbcCombat then state.rbcCombat:TrackToxin(effectData) end
 			if effectName == "StarSaw" and (cfg.rbc.trackstarsaws or cfg.rbc.viewhitboxes) then
 				return true
@@ -56299,6 +56303,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					return
 				end
 
+				if state.kcLob and state.kcLob.count > 0 and state.kcLob.Pick(state.rbcCombat and state.rbcCombat.activeOptions) then return true end -- b133: có lob bắt kịp thì bỏ món đang đi lấy
 				if trackedKey ~= "petals" and state.rbcCombat and state.rbcCombat:PetalTarget(state.rbcCombat.activeOptions or {}) then return true end
 				if not ((object.Name == true or object.Parent) and (object.Name ~= true or not trackedKey or not (not hasId and not tracked[trackedKey][object] or not (not hasId or tracked[trackedKey][object.ID])))) then
 					break
@@ -58668,6 +58673,175 @@ do
 	end
 end
 
+		-- ===== b133: tự bắt lobs (token bị ném lên trời, phải chạm trước khi rơi xuống đất) =====
+		-- Game chưa công bố tên vật thể nên nhận ra bằng ĐƯỜNG BAY: bay lên rồi rơi theo hình vòng cung. Chỉ đi bộ tới chỗ rơi.
+		do local function kitcetLobInit()
+			local lob = { list = {}, count = 0, seen = 0, touched = 0, names = {} }
+			state.kcLob = lob
+			local SKIP = { WarningDisk = true, AreaRing = true, Bubble = true, Crosshair = true, ["Guiding Star"] = true, PetalPart = true, PollenHealthBar = true, StickBugTotem = true, Spinner = true, Gust = true, TornadoInstance = true, Triangle = true, DustBunnyInstance = true, Grenade = true, Camera = true, Terrain = true }
+			local function flat(a, b) return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude end
+			local function drop(key)
+				if lob.list[key] then lob.list[key] = nil lob.count -= 1 end
+			end
+			lob.Drop = drop
+			local function note(entry, name)
+				if entry.ok then return end
+				entry.ok = true
+				lob.seen += 1
+				lob.names[name] = (lob.names[name] or 0) + 1
+			end
+			lob.Add = function(child)
+				if lob.count >= 40 or lob.list[child] or SKIP[child.Name] then return end
+				local part = child:IsA("BasePart") and child or child:IsA("Model") and child:FindFirstChildWhichIsA("BasePart", true)
+				if not part or math.max(part.Size.X, part.Size.Y, part.Size.Z) > 12 then return end
+				lob.list[child] = { part = part, born = os.clock(), s = {} }
+				lob.count += 1
+			end
+			-- hiệu ứng game gửi về có chữ "Lob" trong tên: đọc thẳng chỗ rơi nếu có
+			lob.FX = function(name, data)
+				if type(name) ~= "string" or not string.find(name, "Lob", 1, true) or type(data) ~= "table" then return end
+				local owner = data.Player or data.Owner or data.PID or data.UserId
+				if owner ~= nil and owner ~= localPlayer and owner ~= localPlayer.UserId and owner ~= localPlayer.Name then return end
+				local goal, dur
+				for key, value in pairs(data) do
+					local low = string.lower(tostring(key))
+					if typeof(value) == "Vector3" and (string.find(low, "goal", 1, true) or string.find(low, "end", 1, true) or string.find(low, "land", 1, true) or string.find(low, "dest", 1, true) or low == "pos2") then goal = value end
+					if type(value) == "number" and string.find(low, "dur", 1, true) and value > 0 and value < 15 then dur = value end
+				end
+				if not goal or lob.count >= 40 then return end
+				local entry = { point = goal, born = os.clock(), land = os.clock() + (dur or 1.5) }
+				lob.list[entry] = entry
+				lob.count += 1
+				note(entry, name)
+			end
+			-- đọc vị trí, tính đường bay
+			lob.Sample = function(now)
+				for key, entry in pairs(lob.list) do
+					if entry.point then
+						if now > entry.land + 0.2 then drop(key) end
+					elseif not key.Parent or not entry.part.Parent or now - entry.born > 9 then
+						if entry.ok and entry.near and now - entry.near < 0.35 then lob.touched += 1 end
+						drop(key)
+					else
+						local pos, s = entry.part.Position, entry.s
+						local last = s[#s]
+						if not last or now - last.t >= 0.03 then
+							if last and #s >= 2 and last.p.Y < s[#s - 1].p.Y - 0.05 and pos.Y > last.p.Y + 0.05 then table.clear(s) end -- vừa nảy: tính lại từ đầu
+							table.insert(s, { t = now, p = pos })
+							if #s > 12 then table.remove(s, 1) end
+						end
+						local a, c = s[1], s[#s]
+						entry.fly = nil
+						if a and c.t - a.t >= 0.12 and #s >= 4 then
+							local b = s[math.ceil(#s / 2)]
+							local v1 = (b.p.Y - a.p.Y) / (b.t - a.t)
+							local v2 = (c.p.Y - b.p.Y) / (c.t - b.t)
+							local g = 2 * (v2 - v1) / (c.t - a.t)
+							local side = flat(c.p, a.p) / (c.t - a.t)
+							if g < -12 and g > -600 and side < 160 then
+								local vy = v2 + g * (c.t - b.t) / 2
+								if v1 > 2 then entry.up = true end -- phải có lúc bay lên, để không nhầm sao băng / dừa rơi
+								if entry.up then
+									note(entry, tostring(key.Name))
+									entry.fly = { t = c.t, p = c.p, vy = vy, g = g, vx = (c.p.X - a.p.X) / (c.t - a.t), vz = (c.p.Z - a.p.Z) / (c.t - a.t) }
+								end
+							elseif not entry.ok and now - entry.born > 0.8 then
+								drop(key)
+							end
+						elseif not entry.ok and now - entry.born > 1.2 then
+							drop(key)
+						end
+					end
+				end
+			end
+			-- chỗ đứng và lúc lob rơi tới tầm người
+			lob.Land = function(entry, height, now)
+				if entry.point then return entry.point, entry.land - now end
+				local f = entry.fly
+				if not f then return end
+				local drops = f.p.Y - height
+				local t = 0
+				if drops > 0 or f.vy > 0 then
+					local d = f.vy * f.vy - 2 * f.g * drops
+					if d < 0 then return end
+					t = (-f.vy - math.sqrt(d)) / f.g
+				end
+				return Vector3.new(f.p.X + f.vx * t, height, f.p.Z + f.vz * t), t - (now - f.t)
+			end
+			lob.Pick = function(options)
+				options = options or {}
+				if not cfg.autofarm.kclobs or lob.count == 0 or options.rbc or options.avoid or options.nowait or options.combo or not currentField then return end
+				local root, humanoid = getRootPart(), getHumanoid()
+				if not root or not humanoid or humanoid.Health <= 0 or getFieldAt(root.Position) ~= currentField then return end
+				local now, best, bestTime = os.clock(), nil, nil
+				for key, entry in pairs(lob.list) do
+					if entry.ok and not (entry.skip and entry.skip > now) then
+						local point, t = lob.Land(entry, root.Position.Y + 1, now)
+						if point and t > -0.1 and getFieldAt(point) == currentField and (flat(point, root.Position) - 4) / math.max(humanoid.WalkSpeed, 1) <= t + 0.25 and (not bestTime or t < bestTime) then
+							best, bestTime = key, t
+						end
+					end
+				end
+				return best
+			end
+			lob.Step = function(options)
+				local key = lob.Pick(options)
+				if not key then return false end
+				local entry, started, lostAt = lob.list[key], os.clock(), nil
+				while lob.list[key] == entry and not state.stop and cfg.autofarm.kclobs and os.clock() - started < 4 do
+					local root, humanoid = getRootPart(), getHumanoid()
+					if not root or not humanoid or humanoid.Health <= 0 then break end
+					local now = os.clock()
+					local point, t = lob.Land(entry, root.Position.Y + 1, now)
+					if point then
+						lostAt = nil
+						if getFieldAt(point) ~= currentField or (flat(point, root.Position) - 4) / math.max(humanoid.WalkSpeed, 1) > t + 0.6 then break end
+						humanoid:MoveTo(Vector3.new(point.X, root.Position.Y, point.Z))
+					else
+						lostAt = lostAt or now
+						if now - lostAt > 0.4 then break end -- vừa nảy, đợi tính lại đường bay
+					end
+					local where = entry.point or entry.part and entry.part.Position
+					if where and flat(where, root.Position) < 5 and (entry.point or math.abs(where.Y - root.Position.Y) < 7) then
+						entry.near = now
+						if entry.point and now >= entry.land - 0.05 then lob.touched += 1 drop(key) break end
+					end
+					if not RunService.Heartbeat:Wait() then break end
+				end
+				if lob.list[key] == entry then entry.skip = os.clock() + 0.5 end
+				return true
+			end
+			lob.Text = function()
+				if not cfg.autofarm.kclobs then return "Đang tắt" end
+				if lob.seen == 0 then return "Đang canh, chưa thấy lob nào.\nLob chủ yếu có từ Hive Combo, xem mục Hive Combo để xếp." end
+				local names = {}
+				for name, n in pairs(lob.names) do table.insert(names, { name, n }) end
+				table.sort(names, function(a, b) return a[2] > b[2] end)
+				for i, item in ipairs(names) do names[i] = item[1] .. " x" .. item[2] end
+				return "Thấy " .. lob.seen .. " lob, chạm được " .. lob.touched .. "\nLoại: " .. table.concat(names, ", ", 1, math.min(#names, 4))
+			end
+			lob.Watch = function(on)
+				for i = 1, 4 do connections:Cancel("kclob" .. i) end
+				connections:Cancel("kclobtick")
+				table.clear(lob.list)
+				lob.count = 0
+				if not on then return end
+				for i, holder in pairs({ workspace:FindFirstChild("Particles") or false, workspace:FindFirstChild("Collectibles") or false, workspace.CurrentCamera or false, workspace }) do
+					if holder then
+						pcall(function()
+							connections:Add("kclob" .. i, holder.ChildAdded:Connect(function(child)
+								pcall(lob.Add, child)
+							end))
+						end)
+					end
+				end
+				connections:Add("kclobtick", RunService.Heartbeat:Connect(function()
+					if lob.count > 0 then pcall(lob.Sample, os.clock()) end
+				end))
+				if hookfunction and newcclosure and isfunctionhooked then pcall(function() state.rbcCombat:EnsureFX() end) end
+			end
+		end local kcOk, kcErr = pcall(kitcetLobInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetLobInit: " .. tostring(kcErr)) end end
+
 		farmStep = function(options)
 			if state.tunnelFighting then return end
             state.rbcCombat.farmingTick=os.clock();state.rbcCombat.farmingOptions=options
@@ -58679,6 +58853,7 @@ end
             if state.rbcCombat:FocusRoundMech(options) then return end
 			if state.hiveProgression then state.hiveProgression:Materials() end
 			if state.rbcCombat:Retreat(options) then return end
+			if state.kcLob and state.kcLob.Step(options) then return end -- b133
 			if state.rbcCombat:CollectPetal(options) then return end
 			if state.rbcCombat:RecoverMovement(options) then return end
 			options.smileyprep = state.smiley:Find(options)
@@ -86009,7 +86184,7 @@ Are you sure you want to enable it?]])
 								end
 							end
 							if quests == 0 then return "Chưa nhận nhiệm vụ Beesmas nào.\nBật Auto Nhiệm vụ Beesmas để script tự đi nhận." end
-							if manual > 0 then table.insert(lines, "Việc ghi (bạn làm) script chưa tự làm được: ghép combo ong, minigame ở bãi, đưa sticker.") end
+							if manual > 0 then table.insert(lines, "Việc ghi (bạn làm) script chưa tự làm được: ghép combo ong (xem chỗ xếp ở mục Hive Combo), minigame ở bãi, đưa sticker.") end
 							return table.concat(lines, "\n")
 						end
 						task.spawn(function()
@@ -86033,6 +86208,441 @@ Are you sure you want to enable it?]])
 						end)
 					end
 				end local kcOk, kcErr = pcall(kitcetBeesmasInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetBeesmasInit: " .. tostring(kcErr)) end end -- tách hàm riêng: tránh giới hạn 200 biến local của Luau
+
+				do local function kitcetComboInit()
+				-- ===== b133: Hive Combo - xem tổ đang có combo nào, xếp ong vào ô nào để ra combo =====
+				-- Hình xếp và thưởng đọc theo danh sách 204 combo ngày 25/12/2026 (bssmeta.org, mixante). Script chỉ chỉ chỗ, không tự đổi ong.
+					local RAW = [==[Battle Momentum|Stinger x5||04-Hasty02-Ninja00-Lion|Haste grants +2% Bee Attack Speed per stack
+Jugglers|Atomic Treat||04-Bomber02-Puppy00-Bomber|+1 Lob Bounce; Fetch lobs Buzz Bomb
+Detonation Team|Micro-Converter x5||01-Commander12-Demo10-Bomber|+1 Max Bomb Combo Stacks
+Honey Fountain|Oil x3||03-Carpenter12-Stubborn10-Honey|Honey Marks lob Honey Gift when first activated
+Colors Of The World Unite|Super Smoothie||01-Crimson12-Demo10-Lion21-Cobalt|Red and Blue Pulse each lob a Colorless Pulse; +25% Pulse Pollen; +25% Instant Pulse Conversion
+Mythic Trio|Super Smoothie||00-Tadpole11-Vector20-Spicy|+5% Mythic Bee Pollen
+Snowball Fighters|Blue Extract x3||01-Bumble10-Frosty21-Ninja|+20% chance for Blue Bomb to lob Blue Bomb
+Molotovers|Loaded Dice||00-Rascal11-Demo20-Demon|+20% chance for Red Bomb to lob Red Bomb
+Limit Breakers|Glitter||02-Diamond00-Windy11-Shy|+1 Max Color Boost Stacks
+Locked In|Tropical Drink||02-Looker11-Photon20-Precise|+1 Max Focus Stacks
+Flow State|Purple Potion|Energy|00+Music11+Commander22+Looker|+10% Focus Duration
+Cat Nap|Night Bell||03+Stubborn01+Exhausted10+Tabby|+25% Tabby Bee Pollen; Tabby Love lobs 2 Inspires
+Malice|Stinger x10||02-Demon00-Vicious13-Demon|+25% Unique Instant Bomb Conversion
+Rare Squad|Star Jelly||01-Brave10-Cool21-Stubborn30-Rad41-Looker|+20% Rare Bee Pollen
+Epic Squad|Star Jelly||01-Bubble10-Riley21-Honey30-Bucko41-Fire|+20% Epic Bee Pollen
+Legendary Squad|Star Jelly||01-Music10-Lion21-Baby30-Ninja41-Carpenter|+20% Legendary Bee Pollen
+Basic Squad|Star Jelly||01-Basic10-Basic21-Basic30-Basic41-Basic|+20% Basic Bee Pollen
+Gummy Force|Glue x3||03+Commander01+Precise14+Bomber10+Gummy|+5% Honey Per Goo; Bombs lob Globs
+The Radicals|Red Extract x3||04-Rad02-Rad00-Rad11-Riley|+1 Max Red Boost Stacks
+The Non-Chalanters|Blue Extract x3||03-Bucko14-Cool12-Cool10-Cool|+1 Max Blue Boost Stacks
+Hot Potato|Red Extract x3||02+Demon00+Fire13+Fuzzy11+Demon|Fuzz Bombs lob Inferno
+Ray Of Light|Glue x2||04-Fuzzy02+Photon00-Fuzzy|Beamstorm fully Pollinates hit flowers
+The Observed|Oil x2||02-Basic00-Looker11-Looker|+10% Critical Power
+The Defenders|Stinger x5||01-Brave12-Basic10-Brave|+2 Rare Bee Attack
+Peekaboo|Field Dice x5||00-Shocked11-Baby22-Looker|Baby Love lobs Buzz Bomb
+Traffic Jam|Strawberry x50||01-Rage12-Stubborn10-Stubborn|+1 Max Rage Stacks
+Hot Air Balloon|Red Balloon x3||03+Demon01+Fire10-Buoyant21+Fire|Balloons over Flames lob 1 Buzz Bomb every 5 seconds; x1.2 Hive Balloon Convert Rate
+The Infants|Star Jelly||04+Puppy02+Tadpole00+Baby|+10% Baby Love Duration
+The Synthesizers|Micro-Converter x5||00-Digital13-Music11-Music24-Cool|+20% Melody Duration
+Triangle Trap|Stinger x10||03-Vector12-Vicious10-Vector23-Vector|Enemies caught in a Triangulate are Impaled
+Pyronado|Atomic Treat||03-Demon12-Windy10-Fire23-Spicy|Flames hit by Tornado lob Red Bombs
+Explosively Cool|Blue Extract x2||00-Cool11-Bomber20-Cool|+10% chance for Blue Boost to lob Buzz Bomb
+Call of The Pride|Smooth Dice x3||02-Lion11-Tabby20-Lion|Scratch causes every Lion Bee to lob a Buzz Bomb+
+Tis The Season|Snowflake x10||01+Frosty12+Frosty10+Festive21+Frosty|Festive Gift lobs Snowflakes (during Beesmas Only)
+Wish Upon A Star|Glitter||02+Music00+Music13+Music|Melody has a 25% chance to spawn a Shooting Star
+Timmy's Wish|Star Jelly||03+Lion12+Lion10+Lion|Lion Bees have a 10% chance to spawn a Shooting Star when gathering
+Wishful Wealth|Honeysuckle x50||02+Honey11+Honey20+Honey|Honey Gifts spawns a Shooting Star
+Fervent Wish|Caustic Wax|Ability Rate|02+Fire00+Spicy13+Diamond22+Spicy|+10% Dark Flame Pollen; Dark Flames have a 5% chance to summon a Shooting Star when spawned
+Floating Wish|Black Balloon|Ability Rate|04+Tadpole00+Buoyant13+Bumble11+Shocked|+10% Capacity; Hitting a Balloon with a Tidal Wave spawns a Shooting Star
+Leader's Wish|Glue x3||03+Carpenter01+Bucko10+Commander23+Lion21+Riley|x1.2 Tool Pollen; Every 40th Collector Swing spawns a Shooting Star
+Chubby Cheeks|Blue Extract x3||00+Bumble11+Bumble20+Bumble|+25% Capacity
+Mischief Maker|Red Balloon||02-Rascal00-Rascal11-Rascal|+1 Lob Bounce; Defeating an enemy on a field lobs a Red Bomb
+Swift Scooper|Oil x3||00-Hasty13-Hasty11-Hasty|+10% Collector Speed
+Crater Conversion|Enzymes x5||01-Exhausted10-Demo21-Exhausted30-Demo|+50% Unique Instant Buzz Bomb Conversion
+Myth-O-Logy|Super Smoothie||03-Precise01-Tadpole14-Fuzzy10-Vector23-Buoyant21-Spicy|x1.1 Capacity; Mythic Bees have a 5% chance to lob copies of their ability when spawning an Ability Token
+Traitor|Hard Wax x3||00-Demon11-Riley22-Bubble|Bubbles have a 10% chance to lob Red Bomb
+Cayennester|Red Balloon x3||04-Spicy02-Bumble00-Spicy|x1.1 Red Field Capacity
+Tough Crowd|Stinger x5||02-Looker11-Commander20-Rage|Focus has a 20% chance to lob Rage
+Microboosters|Field Dice x3||00-Cool11-Basic20-Rad|+5% Pollen
+Bumble Buddies|Pink Balloon x3||01-Bumble10-Basic21-Bumble|+10% Capacity
+Sillies|Jelly Beans x5||02-Rascal11-Basic22-Bumble20-Bubble|+25% Capacity
+TNT Time|Oil x3||00-Bomber13-Bomber11-Demo|+20% Bomb Pollen
+Red Handed|Red Extract x3||02-Bumble00-Shy11-Shy|+20% Red Field Capacity
+Big Jug|Tropical Drink||02-Carpenter11-Bumble20-Bomber|+20% White Field Capacity
+Flower Power|Bloom Shaker x3||02+Shy00+Fuzzy11+Baby22+Fuzzy20+Shy|Blooms may summon a Shooting Star. Chance increases with Bloom level.
+Teddy Toss|Jelly Beans x10||01+Shy12+Exhausted10+Bear21+Baby|Bear Morph lobs Inspire
+Furry Frenzy|Bloom Shaker||01-Fuzzy10-Bear21-Lion|+20% chance for Buzz Bomb to lob Buzz Bomb
+Frisbee Team|Atomic Treat||01-Bucko10-Commander21-Puppy|+20% chance for Blue Boost to lob Buzz Bomb
+Big Snowman|Soft Wax x3||01-Looker12-Frosty10-Frosty|+20% Blue Field Capacity
+Hateful Heart|Micro-Converter x5||01-Bumble12-Demon10-Demon|+20% Red Field Capacity
+Secret Assault|Stinger x5||03-Ninja01-Ninja10-Ninja|Ninja Bees have a 50% chance to lob Blue Bomb when gathering
+Unbelievable Bloat|Pink Balloon x3||01-Shocked12-Bumble10-Bumble21-Shocked|+20% Capacity
+Sensei's Speed|Stinger x5||01-Brave10-Ninja21-Brave|+100% Brave Bee Attack Speed; +25% Brave Bee Movespeed; +2 Brave Bee Attack
+Unexpected Surprise|White Balloon|Critical Chance|00+Shy11-Buoyant20+Shocked|+20% Capacity; Bombs have a 0.5% chance to lob Inspire
+Inciner-Hate|Micro-Converter x5||04-Demon02-Demon00-Photon|+20% Unique Instant Conversion
+Soda Sippers|Refreshing Vial|Convert Amount|02-Bubble00-Stubborn13-Fuzzy|+5% Refreshing Nectar
+Pre-Workout|Invigorating Vial|Attack|03-Fuzzy12-Rage10-Lion|+5% Invigorating Nectar
+Meal Replacement|Satisfying Vial|Convert Amount|03-Rad01-Honey10-Fuzzy|+5% Satisfying Nectar
+Brilliant Blend|Motivating Vial|Ability Rate|00-Fuzzy13-Commander11-Diamond|+5% Motivating Nectar
+Sleepy-Time Tea|Night Bell|Convert Amount|00-Baby13-Exhausted11-Fuzzy|+5% Comforting Nectar
+Nectar Of The Gods|Nectar Shower Vial|Convert Amount|01+Shy10+Fuzzy21+Shy|+5% Nectar
+King Of Fighters|Stinger x10|Attack|04+Brave02+Rage00+Lion|+1 Bee Attack
+Red Team Go!|Blue Extract x3||00-Rad11-Rascal20-Riley|+15% Red Pollen
+Blue Team Go!|Blue Extract x3||01-Bucko10-Bumble21-Cool|+15% Blue Pollen
+The Undyed|Gumdrops x5||00-Hasty11-Brave20-Bomber|+10% White Pollen
+The Handsome|Honeysuckle x25||00-Honey11-Honey22-Honey|Honey Gift has a 75% chance to lob Honey Gift
+Red Riches|Red Balloon x3|Convert Amount|02-Diamond11-Diamond20-Riley|+10% Red Pollen; +10% Honey From Tokens; Honey Gift lobs Red Boost
+Crystal Snowballs|Glitter|Convert Amount|02-Diamond00-Diamond11-Frosty|+10% Convert Rate; +10% Blue Pollen; Honey Gift lobs Blue Bomb+
+Winds Of Wealth|Glitter||04+Honey02+Windy00+Diamond|Honey Gift lobs White Boost
+Hot Shot|Red Extract x3||02-Demon11-Crimson20-Precise|+5% Critical Power; +15% Unique Instant Red Conversion
+Stuck In Our Ways|Glue||00-Stubborn11-Demo22-Stubborn|Pollen Marks lob Buzz Bomb+ when first activated
+Popular Pupil|Blue Extract x3||02-Cool11-Cool20-Cobalt|+20% Instant Blue Bomb Conversion
+My Mixtape|Red Balloon x3||02-Spicy00-Fire13-Music|Melody has a 5% chance to lob Inferno
+Chain Of Stars|Star Jelly||01+Diamond10+Basic21+Photon30+Rad|Inspire has a 25% chance to spawn a Shooting Star
+Happy Cat|Atomic Treat||01+Tabby12+Rascal10+Fuzzy|Scratch Pollinates flowers; Scratch lobs Inspire
+Emboldening Song|Whirligig x5||02-Buoyant00-Bumble13-Music|Melody grants +25% Capacity
+Normies|Field Dice x5||08-Hasty06-Stubborn04-Bomber02-Bumble00-Brave|+10% Pollen; +10% Capacity
+Forest Fire|Hard Wax x3||01-Demon10-Bear21-Fire|Bear Morphs grant +25% Unique Instant Conversion; Bear Morph grants +25% Flame Pollen
+Hyper Pop|Pink Balloon x5|Energy|02+Tadpole00+Stubborn13+Music|+10% Bubble Pollen; Melody spawns 2 Bubbles on the field
+Melting Malice|Hard Wax x3||00+Demon11+Demon20+Demon|+20% Unique Instant Conversion
+Red Buds|Bloom Shaker||04-Riley02-Rad00-Shy|Blooms lob Red Boost
+Blue Buds|Bloom Shaker||04-Bucko02-Bumble00-Shy|Blooms lob Blue Bomb+
+Buzz Buds|Bloom Shaker||00-Shy13-Shocked11-Demo|Blooms lob Buzz Bomb+
+Sip Of Life|Ticket Planter|Gather Amount|00+Shy11+Gummy20+Shy|+5% Honey Per Goo; Bees have a 10% chance to lob Inspire when sipping from Planters
+The Three Kings|Pineapple x100||02-Lion00-Lion11-Lion|+10% Pollen; +10% Capacity
+Safari|Field Dice x5||00-Hasty11-Looker20-Shocked31-Lion|+10% Pollen
+Little Legion|Stinger x5||03-Stubborn12-Brave10-Hasty23-Bomber|+1 Bee Attack
+Epic Winners|Star Jelly||01+Frosty10+Commander21+Honey30+Exhausted41+Rage|Epic Bees have a 5% chance to lob Inspire when gathering
+Prairie Dogs|Atomic Treat||04-Looker02-Commander00-Puppy|Fetch lobs Focus
+Tri-Top Triad|Purple Potion||01+Bucko10+Vector21+Riley|Triangulates spawn a Shooting Star for every Red or Blue Boost they collect
+Courage|Stinger x5||01-Brave12-Brave10-Brave21-Brave|+4 Brave Bee Attack
+Lucky Stars|Star Jelly||01+Diamond12+Festive10+Baby21+Honey|+10% Loot Luck
+Rock Star|Star Jelly|Critical Chance|04+Buoyant02+Spicy00+Vector15+Music13+Music|Melody grants +25% Super-Crit Power; Melody has a 50% chance to spawn a Shooting Star
+Baby Hate|Stinger x5|Convert Amount|01-Demon12-Baby10-Demon|Baby Love grants +25% Unique Instant Conversion
+Melting Point|Soft Wax x5|Convert Amount|00-Frosty11-Honey22-Demon|+20% Unique Instant Conversion
+Evapor-Hate|Micro-Converter x5||02-Cool11-Demon20-Bucko|Blue Boost grants +5% Unique Instant Conversion per Stack
+Fusion Bomb|Swirled Wax||01-Bubble10-Bomber21-Fire|+20% Unique Instant Bomb Conversion; +20% Bomb Pollen
+Lickity Split|Black Balloon||00-Bomber11-Tadpole22-Demo33-Buoyant|+25% Unique Instant Bomb Conversion; Frogs lob Buzz Bomb+ when they lick a Balloon
+Demo Derby|Field Dice x5||01-Demo14-Hasty12-Demo10-Hasty|Haste lobs Buzz Bomb
+Distraction|Field Dice x5||04-Demo02-Demo00-Looker13-Looker|Focus lobs Buzz Bomb
+Brave Bomber|Field Dice x5||03-Brave01-Demo12-Demo10-Brave|Brave Bee lobs Buzz Bomb+ when Gathering
+Buzzble Buddies|Field Dice x5||02-Demo00-Bubble13-Bubble11-Demo|Bubbles have a 5% chance to lob Buzz Bomb+
+Red Faction|Red Extract x5||03+Precise01+Riley10+Rad|+1 Max Red Boost Stacks
+Static Fur|Glue x3|Gather Amount|02-Lion11-Fuzzy20-Basic|+25% Bee Gather Pollen; +25% Instant Bee Gather Conversion
+Quick Converters|Enzymes x5|Convert Amount|04-Brave02-Diamond00-Honey|x1.1 Convert Rate
+Bloat Buddies|Blue Extract x3||02-Shocked11-Bumble20-Bubble|+20% Capacity
+Viscous Bee|Stinger x10|Attack|00-Honey11-Vicious22-Honey|+1 Blue Bee Attack; Honey Mark lobs Blue Bomb+
+Money Mark|Honeysuckle x10||04-Honey02-Stubborn00-Honey|Pollen Marks lob Honey Gift when first activated
+Detonation Marks|Micro-Converter x5||03-Demo01-Honey12-Bomber10-Carpenter|Marks lob Buzz Bomb when first activated
+The Diligent|Micro-Converter x5|Gather Amount|04-Fuzzy02-Demon00-Vector|+50% Unique Instant Bee Gather Conversion
+Getting Revenge|Stinger x10||02-Precise00-Vector11-Bucko|+15% White Pollen; +15% Red Pollen; +5% Unique Instant Conversion; -30% Blue Pollen
+Chain Of Command|Tropical Drink||00+Commander11+Shocked22+Commander|Token Links lob Buzz Bomb
+Anger Unmanagement|Stinger x5|Attack|04-Rage02-Looker00-Rage|Rage grants +10% Critical Power per stack
+The Furious|Hard Wax x3|Critical Chance|01+Precise12+Rage10+Rage|Rage grants +1% Super Crit Chance per stack
+Candlestack|Red Balloon||04-Fire02-Fire00-Fire|Bomb Combo grants +10% Flame Pollen per stack
+Better Off Alone|Star Jelly||00+Diamond11+Lion20+Demon|+5% Pollen; +5% Red Pollen; +5% White Pollen; +5% Blue Pollen; +5% Capacity; +5% Convert Rate; +5% Convert Rate At Hive; +5% Honey At Hive; +5% Honey From Tokens; +5% Unique Instant Conversion
+Imploders|Field Dice x5||01-Bubble12-Hasty10-Commander|+10% Bomb Pollen; +10% Bubble Pollen
+Tri-Toss|Loaded Dice||02-Demo00-Vector11-Commander|+10% White Pollen; Buzz Bombs collected with Triangulate lob Buzz Bomb+
+Goo Unit|Gumdrops x25||02-Honey11-Brave20-Gummy|+5% Honey Per Goo; +5% Honey From Tokens
+Bounce Brigade|Jelly Beans x5||02-Buoyant00-Demo13-Bomber11-Precise|+2 Lob Bounces; +20% Lob Pollen
+Boundary Bouncers|Jelly Beans x5||00-Rascal11-Carpenter22-Exhausted|+1 Lob Field Boundary Bounce; +20% Lob Pollen
+The Pluckers|Pink Balloon x5||00+Shy13-Tadpole11-Tadpole24+Stubborn|+10% Bubble Pollen; Catching a Bloom Petal spawns a Bubble on the field
+Super Rangers|Super Smoothie||00+Crimson11+Photon20+Cobalt|Photon Bee learns Colorless Pulse; Colorless Pulse lobs Red and Blue Pulse; +25% Instant Pulse Conversion
+Big Brothers|Stinger x5||00+Ninja11+Baby22+Brave|+10% Pollen; +10% Bee Attack
+Feel The Force|Micro-Converter x5|Gather Amount|03-Lion12-Bomber10-Ninja|+25% Bomb Pollen; +25% Unique Instant Bomb Conversion
+The Kindlers|Red Balloon x3|Gather Amount|00+Shy13+Carpenter11+Fire|Catching a Bloom Petal has a 50% chance to spawn a Flame on the field
+Rest Azured|Night Bell|Gather Amount|04-Ninja02-Diamond00-Exhausted|+10% Blue Pollen; +10% Blue Bomb Pollen; +10% Bee Energy
+Spelunky Pup|Atomic Treat||01-Honey10-Puppy21-Rascal|Puppy Love lobs Treats
+Petals in the Wind|Bloom Shaker||03+Fuzzy01+Shy10+Windy|Blooms have a 5%-75% chance to lob White Boost. Chance increases with Bloom Level.
+Natural Disaster|Stinger x5||03-Demo12-Demon10-Windy|Tornado lobs Buzz Bombs+
+Brilliant Bombs|Glitter||01+Demo12+Bucko10+Diamond|+10% Blue Pollen; +10% Bomb Pollen; Honey Gift lobs Buzz Bomb+
+Flames of Fury|Red Balloon x3|Critical Chance|01+Spicy10+Rage21+Spicy|+10% Flame Pollen; Inferno lobs Rage; Rage grants +10% Flame Pollen per stack
+Bet It All On Boosts|Atomic Treat|Ability Rate|03+Riley12+Hasty10+Honey23+Bucko|+3 Max Color Boost Stacks; x0.5 Color Boost duration
+Fleeting Focus|Whirligig x5|Ability Rate|03-Baby12-Looker10-Hasty|+2 Max Focus Stacks; x0.5 Focus Duration
+The Sprinters|Whirligig x5|Ability Rate|03-Shy01-Ninja10-Hasty|+2 Max Haste Stacks; x0.5 Haste Duration
+Tenuous Collaboration|Purple Potion||01-Bucko12-Cool10-Rad21-Riley|Color Boosts grant +1% Pollen per stack; x0.75 Color Boost Duration
+Boosted Bombs|Smooth Dice x3|Ability Rate|00-Bucko11-Demo20-Riley|+10% Bomb Pollen; Buzz Bombs have a 25-75% chance to lob Red or Blue Boost at random. Chance scales with bee lvl.
+Balloon Barrage|Whirligig x5|Gather Amount|02-Bomber11-Buoyant20-Exhausted|+10% Bomb Pollen; +10% Lob Pollen; Hitting a Balloon with a Tidal Wave always lobs a Buzz Bomb+
+Epic Jugglers|Loaded Dice|Ability Rate|06-Shocked04-Frosty02-Exhausted00-Commander|+10% Lob Pollen; +10% Unique Lob Instant Conversion; +100% Epic Bee Ability Rate; Epic Bees lob Abilities instead of making Ability Tokens
+Gotta Go Fast|Oil x3|Movespeed|02-Hasty11-Ninja20-Lion|+1% Bee Movespeed; +5% Bee Attack Speed
+Blitzkrieg Pop|Black Balloon|Movespeed|02-Demo00-Precise13-Tadpole11-Ninja22-Hasty|Haste lobs Buzz Bomb; Haste spawns a Bubble on the Field
+Fast Fetchers|Oil x3|Movespeed|00-Hasty11-Puppy22-Demo|+50% Lob Pollen; +25% Lob Speed
+Tiny Dancers|Tropical Drink|Gather Amount|00-Precise11-Baby22-Bomber|+50% Lob Pollen; -40% Lob Size
+Rascal Traps|Bloom Shaker||02-Rascal00-Shy11-Basic|+1 Lob Field Boundary Bounce; +10% Red Bomb Pollen; Blooms lob Red Bomb
+Bluems|Bloom Shaker||01-Basic12-Cool10-Shy|Blooms lob Blue Boost
+Honey Buds|Enzymes x3||00-Shy13-Stubborn11-Honey|+10% Honey From Tokens; Blooms lob Honey Gift
+Duping Dippers|Caustic Wax|Ability Rate|01-Digital12-Basic10-Shy|Bees lob one of their abilities when sipping from a Planter
+Cosmic Coconuts|Coconut x10||04+Looker02+Fuzzy00+Carpenter|Catching a Coconut has a 50% chance to spawn a Shooting Star
+Lobbing Links|Whirligig x5||00-Rage13-Exhausted11-Music20-Shocked|Token Link lobs Buzz Bomb
+Blunter Gatherers|Blue Extract x3|Gather Amount|02-Cool11-Fuzzy20-Bubble|+10% Blue Pollen; +10% Bee Gather Pollen; +5% Blue Bee Attack
+Hive Hustle|Enzymes x3|Convert Amount|01-Honey12-Festive10-Basic|x1.2 Convert Rate at Hive
+Loose Tooth|Stinger x10|Critical Chance|01-Shocked12-Lion10-Lion|+1 Lion Bee Attack; Lion Bee has a tiny chance to lob a Stinger when attacking (increases with bee lvl)
+Extra Oomphers|Hard Wax x2||02+Ninja00+Rascal11+Frosty|+25% Bomb Pollen
+Liquid Gold|Oil x2||03+Diamond12+Tadpole10+Honey|+1 Lob Field Boundary Bounce; Golden Bubbles lob Honey Gift
+Leafy Landmines|Jelly Beans x3||02-Bomber00-Looker11-Rascal|Leaves lob Buzz Bomb+
+Blue Barrage|Blue Extract x3|Gather Amount|04-Buoyant02-Demo00-Buoyant|+10% Bomb Pollen; +10% Blue Bomb Pollen; Balloons lobs Blue Bomb when hit by a Lob
+Instant Gratification|Caustic Wax|Instant Conversion|01+Honey12+Vector10+Precise21+Demon|+10% White Pollen; +10% Unique Instant Conversion; +10% Honey From Instant Conversion
+Pentamarks|Loaded Dice|Gather Amount|02+Vector00+Stubborn11+Basic22+Hasty20+Vector|+5% Mark Ability Pollen; Catching 5 or more Marks in a Triangulate spawns a Shooting Star
+Frog's Farewell|Swirled Wax|Gather Amount|03-Tadpole01-Tadpole12-Tadpole10-Bomber|+10% Bubble Pollen; +10% Bomb Pollen; Frogs lob Blue Bomb+ when they despawn; Gifted Frogs have a 5% chance to lob Inspire when they despawn
+Greyscale|Tropical Drink||00-Brave11-Vector22-Shy|+10% White Pollen; +10% White Field Capacity; +10% Bomb Pollen
+Bullies|Stinger x5|Attack|01-Rascal10-Baby21-Rascal|x1.2 Bomb Pollen; +10% Unique Instant Conversion; +10% Bee Attack; -25% Baby Love Duration
+Yellow Magic Orchestra|Enzymes x3||02-Hasty00-Honey13-Music|Melody grants +25% Honey From Tokens; Melody has a 25% chance to lob Honey Gift
+Walk On The Wild Side|Caustic Wax||04+Vicious02+Lion00+Spicy15+Music13+Ninja|x1.2 Capacity; Haste grants x1.05 Pollen per Stack; x0.5 Haste Duration
+Forever Young|Swirled Wax|Ability Rate|03+Basic14+Baby12+Basic10+Diamond23+Basic|Gifted Basic Bees with Ability Rate Mutations lob Inspire when gathering; x0.75 Pollen; x0.75 Inspire Duration; x0.75 Lob Size
+Boom, Boom, Boom, Boom!!|Black Balloon||03+Commander12-Buoyant21+Bomber30+Demo|+10% Bomb Pollen; +10% Unique Instant Bomb Conversion; Bombs lob small copies of themselves
+Puddle Buddies|Blue Extract x3||00-Bumble11-Bubble22-Tadpole33-Cool|+10% Blue Field Capacity; +10% Blue Pollen
+Knock On Wood|Coconut x10||03-Carpenter12-Commander10-Basic|+10% Bomb Pollen; Catching a Coconut lobs a Buzz Bomb+
+Furry Friends|Smooth Dice||00-Tabby11-Bear20-Puppy|+10% Event Bee Pollen; +10% Capacity
+Wish Upon a Mark|Glitter||06+Stubborn04+Shocked02+Cool00+Carpenter|+10% White Pollen; Standing in a Mark for 5 seconds spawns a Shooting Star
+Sprout Slayers|Magic Bean x3|Gather Amount|04-Looker02-Riley00-Lion|+10% Bee Gather Pollen; x2 Damage to Sprouts
+I Want My Honey And I Want It Now|Enzymes x3|Convert Amount|01+Honey12+Stubborn10+Diamond21+Gummy|+10% Honey From Tokens; x1.2 Convert Rate
+Fighter Jet|White Balloon|Movespeed|00+Vector15+Commander13+Carpenter11+Precise20+Vector|+10% White Pollen; +10% White Field Capacity; +10% Unique Instant Conversion; Triangulates lob Buzz Bomb+
+Trampoline|Coconut x10||04-Vector02-Demo00-Vector|+1 Lob Field Boundary Bounce; +10% Triangulate Pollen; Lobs bounce off of Triangulates
+True Blue|Blue Extract x3||02-Diamond00-Frosty13-Cool11-Bucko22-Ninja20-Bubble|+10% Blue Pollen; +10% Blue Bomb Pollen; +10% Blue Field Capacity
+Bubblegum Grenades|Glue||01-Bubble12+Stubborn10-Gummy21-Demo|+5% Honey Per Goo; Bubbles popped over Goo are empowered. They consume the Goo to collect more pollen, lob a Buzz Bomb+, and deal damage to nearby enemies.
+Degunkulation|Glue x2|Ability Rate|02+Vector00+Vector13+Honey|+10% White Pollen; Triangulates consume Goo to gain between x1.1-x2 Pollen
+On The Mark|Glue x3||02+Carpenter11+Carpenter20+Fuzzy|Hitting a Mark with a Petal Shuriken, Gummyball, or Tidal Wave lobs Buzz Bomb
+The Accelerators|Purple Potion||00+Rad11+Hasty20+Cool|Color Boosts grant an additional 10% Pollen of their color per stack; x0.5 Color Boost Duration
+Fleeting Tune|Oil x2||02-Hasty00-Exhausted13-Music|Melody grants an additional +50% Critical Power; x0.5 Melody Duration
+The Overclockers|Robo Pass||04+Hasty02+Digital00+Ninja|x2 Duped Ability Pollen; +50% Unique Instant Duped Ability Conversion; x0.5 Duped Ability Token Duration
+Aphid Hunters|Stinger x5||02-Looker00-Lion11-Commander|+5% Bee Attack; x2 Damage to Aphids; Aphids drop a Stinger
+White Out|Glue x2|Instant Conversion|00-Vector11-Fuzzy22-Bomber|+20% Unique Instant Triangulate Conversion; +20% Unique Instant Bomb Conversion; Catching a lobbed Bomb has a 5% chance to lob White Boost
+Out Of Reach|Atomic Treat||03+Shocked01+Exhausted10+Rage|+25% Lob Pollen; Token Link no longer collects Tokens; Token Link lobs Buzz Bomb+ twice
+Fertile Fields|Glitter|Gather Amount|03-Basic12-Bear21-Festive30-Fuzzy|+1 Max Field Boost Stacks
+Double Time|Jelly Beans x5||01+Stubborn12+Looker10+Digital|All Ability Tokens have a 10% chance to lob copies of themselves; x0.5 Ability Token Lifespan
+Reaction Time|Whirligig x10||01+Looker12+Stubborn10+Bucko21+Hasty|x1.25 Capacity; x0.5 Ability Token Lifespan
+Shuriken Shards|Blue Extract x3||02+Ninja11+Bubble20+Ninja|Popping a Bubble with a Petal Shuriken or Tidal Wave lobs a Blue Bomb
+The Main Event|Super Smoothie||03-Gummy01-Tabby14-Bear10-Photon23-Festive21-Puppy|x1.05 Event Bee Pollen; x1.05 Bee Gather Pollen; x1.05 Capacity; x1.05 Convert Rate
+Bleached Boosters|Tropical Drink||02+Lion00+Bomber13+Fuzzy11+Baby22+Carpenter|x1.05 White Pollen; x1.05 Bomb Pollen; x1.05 Coconut Field Pollen
+Culling Polygons|Micro-Converter x5|Energy|01-Spicy10-Vector21-Bubble|+20% Triangulate Pollen; Every Flame or Bubble caught in a Triangulate is consumed to lob a Buzz Bomb+
+Lobflation|White Balloon||03-Buoyant01-Honey10-Buoyant|+10% Capacity; +25% Lob Size
+Cool Catchers|Jelly Beans x3||03-Puppy12-Cool10-Frosty|+1 Lob Bounce; +10% Lob Size; -10% Lob Speed
+Dazzling Drain|Glitter||00+Buoyant11+Diamond22+Vector33+Diamond|x1.05 Convert Rate; Diamond Drain lobs 3 Blue Bomb+; Diamond Drain lobs 3 Buzz Bomb+; Diamond Drain lobs 3 Inspires
+Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+2 Max Pollen Mark Stacks; +2 Max Honey Mark Stacks; x0.75 Pollen Mark Duration; x0.75 Honey Mark Duration]==]
+					local hc = { list = {}, byName = {} }
+					state.kcCombo = hc
+					for line in string.gmatch(RAW, "[^\n]+") do
+						local f = string.split(line, "|")
+						local combo = { name = f[1], reward = f[2], muta = f[3], text = f[5], cells = {} }
+						for x, y, g, kind in string.gmatch(f[4], "(%d)(%d)([+-])(%a+)") do
+							table.insert(combo.cells, { x = tonumber(x), y = tonumber(y), gifted = g == "+", kind = kind })
+						end
+						table.insert(hc.list, combo)
+						hc.byName[combo.name] = combo
+					end
+					local QUEST = { { "Leafy Landmines", "Dapper Bear" }, { "Red Team Go!", "Riley Bee" }, { "Mischief Maker", "Riley Bee" }, { "Explosively Cool", "Bucko Bee" }, { "Blue Team Go!", "Bucko Bee" }, { "The Handsome", "Honey Bee" }, { "Goo Unit", "Gummy Bear" }, { "Bubblegum Grenades", "Gummy Bear" } }
+					local function gifted(bee) return type(bee.Traits) == "table" and table.find(bee.Traits, "Gifted") ~= nil end
+					local function fits(want, bee) return bee and bee.Type == want.kind and (not want.gifted or gifted(bee)) end
+
+					-- Đọc vị trí thật của từng ô tổ: cột đếm từ trái (khi đứng nhìn vào tổ), hàng đếm từ dưới lên
+					hc.Grid = function()
+						local cells = state.hive and state.hive:FindFirstChild("Cells")
+						if not cells then return end
+						local all, center, n = {}, Vector3.new(0, 0, 0), 0
+						for x = 1, 5 do for y = 1, 10 do
+							local model = cells:FindFirstChild("C" .. x .. "," .. y)
+							if model then
+								local pos = model:IsA("BasePart") and model.Position or model:GetPivot().Position
+								table.insert(all, { x = x, y = y, pos = pos })
+								center += pos
+								n += 1
+							end
+						end end
+						if n < 15 then return end
+						center = center / n
+						local stand = localPlayer.SpawnPos.Value.Position
+						local look = Vector3.new(center.X - stand.X, 0, center.Z - stand.Z)
+						if look.Magnitude < 0.5 then return end
+						local right = look.Unit:Cross(Vector3.new(0, 1, 0))
+						local cols, low = {}, math.huge
+						for _, cell in ipairs(all) do
+							cols[cell.x] = cols[cell.x] or { x = cell.x, sum = 0, cells = {} }
+							local col = cols[cell.x]
+							col.sum += (cell.pos - center):Dot(right)
+							table.insert(col.cells, cell)
+							low = math.min(low, cell.pos.Y)
+						end
+						local order, gaps = {}, {}
+						for _, col in pairs(cols) do
+							col.u = col.sum / #col.cells
+							table.sort(col.cells, function(a, b) return a.pos.Y < b.pos.Y end)
+							for i = 2, #col.cells do table.insert(gaps, col.cells[i].pos.Y - col.cells[i - 1].pos.Y) end
+							table.insert(order, col)
+						end
+						table.sort(order, function(a, b) return a.u < b.u end)
+						table.sort(gaps)
+						local half = (gaps[math.ceil(#gaps / 2)] or 0) / 2
+						if half < 0.05 or #order < 2 or order[2].u - order[1].u < 0.05 then return end
+						local honeycomb = gameApi:Cache("Honeycomb") or {}
+						local grid, list = {}, {}
+						for u, col in ipairs(order) do
+							for row, cell in ipairs(col.cells) do
+								cell.u, cell.row, cell.v = u, row, math.round((cell.pos.Y - low) / half)
+								local bee = honeycomb["x" .. cell.x] and honeycomb["x" .. cell.x]["y" .. cell.y]
+								cell.bee = type(bee) == "table" and type(bee.Type) == "string" and bee or nil
+								grid[u * 100 + cell.v] = cell
+								table.insert(list, cell)
+							end
+						end
+						return { at = grid, list = list }
+					end
+					local function each(grid, combo, visit)
+						for _, base in ipairs(grid.list) do
+							local spots, first = {}, combo.cells[1]
+							for i, want in ipairs(combo.cells) do
+								local cell = grid.at[(base.u + want.x - first.x) * 100 + base.v - (want.y - first.y)]
+								if not cell or not cell.bee then spots = nil break end
+								spots[i] = cell
+							end
+							if spots then visit(spots) end
+						end
+					end
+					hc.Active = function(grid)
+						local found, used = {}, {}
+						for _, combo in ipairs(hc.list) do
+							each(grid, combo, function(spots)
+								for i, want in ipairs(combo.cells) do if not fits(want, spots[i].bee) then return end end
+								if not found[combo.name] then
+									found[combo.name] = spots
+									for _, cell in ipairs(spots) do used[cell] = combo.name end
+								end
+							end)
+						end
+						return found, used
+					end
+					-- Cách xếp ít việc nhất: ô đúng rồi thì để yên, ong có sẵn thì đổi chỗ, không có thì phải kiếm thêm
+					hc.Plan = function(grid, combo, used)
+						local best
+						each(grid, combo, function(spots)
+							local taken, moves, need, score = {}, {}, 0, 0
+							local held = {} -- ong nằm ở ô nào sau từng lần đổi
+							local function at(cell) return held[cell] or cell.bee end
+							for i, want in ipairs(combo.cells) do if fits(want, spots[i].bee) then taken[spots[i]] = true end end
+							for i, want in ipairs(combo.cells) do
+								local cell = spots[i]
+								if fits(want, at(cell)) then
+									taken[cell] = true
+									moves[i] = { cell = cell, want = want, ok = true }
+								else
+									local from
+									for _, other in ipairs(grid.list) do
+										if not taken[other] and other ~= cell and fits(want, at(other)) and (not from or (gifted(at(from)) and not gifted(at(other)) and not want.gifted) or (used[from] and not used[other])) then from = other end
+									end
+									local before = at(cell)
+									taken[cell] = true
+									if from then held[from], held[cell] = before, at(from) score += 1 + (used[from] and 4 or 0) else
+										need += 1
+										local p = state.hiveProgression
+										score += 10 + (p and p:Protected(before) and 25 or 0)
+									end
+									score += used[cell] and 4 or 0
+									moves[i] = { cell = cell, want = want, from = from, before = before }
+								end
+							end
+							if not best or score < best.score then best = { score = score, need = need, moves = moves } end
+						end)
+						return best
+					end
+					local function place(cell) return "cột " .. cell.u .. " hàng " .. cell.row end
+					local function title(bee) return (gifted(bee) and "Gifted " or "") .. bee.Type end
+					hc.Describe = function(combo, plan, who)
+						local lines = { combo.name .. (who and " (nhiệm vụ " .. who .. ")" or "") }
+						if combo.text ~= "" then table.insert(lines, "   " .. combo.text) end
+						table.insert(lines, "   Thưởng lần đầu: " .. combo.reward .. (combo.muta ~= "" and ". Ong phải có mutation " .. combo.muta or ""))
+						if not plan then
+							table.insert(lines, "   Tổ chưa đủ ô để xếp hình này")
+						else
+							for _, move in ipairs(plan.moves) do
+								local want = (move.want.gifted and "Gifted " or "") .. move.want.kind
+								table.insert(lines, "   " .. place(move.cell) .. ": " .. want .. (move.ok and " (đúng rồi)" or move.from and " (đang là " .. title(move.before) .. ", đổi với ong ở " .. place(move.from) .. ")" or " (đang là " .. title(move.before) .. ", tổ CHƯA CÓ ong " .. want .. ")"))
+							end
+						end
+						return table.concat(lines, "\n")
+					end
+					local VIEWS = { "Combo cho nhiệm vụ Beesmas", "Dễ xếp nhất với tổ này", "Tìm theo tên" }
+					hc.view, hc.find = VIEWS[1], ""
+					hc.Text = function()
+						local grid = hc.Grid()
+						if not grid then return "Chưa đọc được ô tổ. Lại gần tổ của bạn rồi chờ vài giây." end
+						local active, used = hc.Active(grid)
+						local names = {}
+						for name in pairs(active) do table.insert(names, name .. (hc.byName[name].muta ~= "" and " (nếu đủ mutation " .. hc.byName[name].muta .. ")" or "")) end
+						table.sort(names)
+						local lines = { #names == 0 and "Tổ đang chưa có combo nào." or "Tổ đang có: " .. table.concat(names, ", "), "" }
+						if hc.view == VIEWS[1] then
+							for _, item in ipairs(QUEST) do
+								local combo = hc.byName[item[1]]
+								table.insert(lines, active[combo.name] and combo.name .. " (nhiệm vụ " .. item[2] .. "): đang có trong tổ" or hc.Describe(combo, hc.Plan(grid, combo, used), item[2]))
+							end
+						elseif hc.view == VIEWS[2] then
+							local rows = {}
+							for i, combo in ipairs(hc.list) do
+								if not active[combo.name] and combo.muta == "" then
+									local plan = hc.Plan(grid, combo, used)
+									if plan and plan.need == 0 then table.insert(rows, { combo, plan }) end
+								end
+								if i % 25 == 0 then task.wait() end
+							end
+							table.sort(rows, function(a, b) return a[2].score < b[2].score or a[2].score == b[2].score and a[1].name < b[1].name end)
+							table.insert(lines, #rows == 0 and "Chưa có combo nào đủ ong sẵn trong tổ." or "Có " .. #rows .. " combo chỉ cần đổi chỗ ong. Dễ nhất:")
+							for i = 1, math.min(#rows, 6) do table.insert(lines, hc.Describe(rows[i][1], rows[i][2])) end
+						else
+							local key, shown, total = string.lower(hc.find), 0, 0
+							if key == "" then
+								table.insert(lines, "Gõ tên combo hoặc tên ong vào ô tìm, ví dụ: goo, rascal, lob")
+							else
+								for _, combo in ipairs(hc.list) do
+									local hay = combo.name .. " " .. combo.text .. " " .. combo.reward
+									for _, cell in ipairs(combo.cells) do hay ..= " " .. cell.kind end
+									if string.find(string.lower(hay), key, 1, true) then
+										total += 1
+										if shown < 6 then shown += 1 table.insert(lines, hc.Describe(combo, hc.Plan(grid, combo, used))) end
+									end
+								end
+								table.insert(lines, total == 0 and "Không thấy combo nào có chữ \"" .. hc.find .. "\"" or total > shown and "Còn " .. (total - shown) .. " combo nữa, gõ rõ hơn để thấy" or "")
+							end
+						end
+						return table.concat(lines, "\n")
+					end
+
+					local folder = state.kitcetBeesmasFolder("Hive Combo")
+					folder.AddLabel("Script chỉ chỗ xếp, bạn tự đổi ong bằng Slot Swapper. Cột đếm từ trái, hàng đếm từ dưới lên.")
+					local again = true
+					local label
+					local views
+					views = folder.AddDropdown("Xem", VIEWS, nil, function(choice)
+						if type(choice) == "string" and table.find(VIEWS, choice) then hc.view = choice again = true end
+					end)
+					pcall(views.Set, VIEWS[1])
+					folder.AddTextBox("Tìm combo", function(text)
+						hc.find = string.sub(tostring(text or ""), 1, 40)
+						if hc.find ~= "" then hc.view = VIEWS[3] pcall(views.Set, VIEWS[3]) end
+						again = true
+					end, "", true)
+					label = folder.AddLabel("Đang đọc tổ ong...")
+					local lobs = state.kitcetBeesmasFolder("Tự bắt Lobs", true)
+					controls["Auto bắt Lobs"] = lobs.AddSwitch("Auto bắt Lobs", function(on) if state.kcLob then state.kcLob.Watch(on) end end, "autofarm", "kclobs", { Tooltip = "Lob là token bị ném lên trời, chạm trước\nkhi nó rơi xuống đất mới ăn được.\nScript tính chỗ rơi rồi đi bộ tới.\nChỉ bắt trong bãi đang farm." })
+					local lobLabel = lobs.AddLabel("Đang tắt")
+					local function write(target, box, text)
+						if target.Text == text then return end
+						target.Text = text
+						task.wait(0.1)
+						pcall(function()
+							local _, rows = string.gsub(text, "\n", "")
+							target.Size = UDim2.new(1, -6, 0, math.max(math.ceil(target.TextBounds.Y), (rows + 1) * 15, 17))
+							box.Refresh()
+						end)
+					end
+					task.spawn(function()
+						local due = 0
+						while cfg and state and label.Parent do
+							if state.kcLob then write(lobLabel, lobs, state.kcLob.Text()) end
+							if label.Visible and (again or os.clock() > due) then
+								again, due = false, os.clock() + 15
+								local ok, text = pcall(hc.Text)
+								write(label, folder, ok and text or "Chưa đọc được tổ, sẽ thử lại.")
+							end
+							task.wait(1)
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetComboInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetComboInit: " .. tostring(kcErr)) end end
 
 				do local function kitcetPresetInit()
 				-- ===== KIT_CET: Preset nhanh =====
