@@ -13,3 +13,5 @@ Thấy Snowflake ở bãi khác đã mở thì đi bộ qua nhặt rồi về.\n
 Nghỉ giữa 2 lần đi (giây)	Wait between trips (seconds)
 Thấy Snowflake trong bãi đang farm thì đi nhặt trước,\nbỏ cả món đang đi lấy dở. Chỉ đi bộ.	Top priority: drops whatever it is picking up\nand goes for Snowflakes in the field you farm. Walks only.
 Cần dạy 1 lần: bạn tự đổi 2 ong khác loại,\nkhác cột, khác hàng bằng Slot Swapper.	Teach it once: swap 2 bees of different types,\nin different columns and rows, with a Slot Swapper.
+.\nCách có: nhiệm vụ Bee Bear và Brown Bear, hộp quà Beesmas, hoặc mua bằng Ticket ở Mountain Top Shop.	.\nGet them from: Bee Bear and Brown Bear quests, Beesmas gift boxes, or the Mountain Top Shop (Tickets).
+\nGame trả lời: 	\nThe game answered: 

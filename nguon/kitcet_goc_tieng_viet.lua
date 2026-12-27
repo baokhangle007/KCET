@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b138" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b139" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- KIT_CET: đã bỏ chế độ giao diện cũ, luôn dùng giao diện mới
@@ -85963,6 +85963,7 @@ Are you sure you want to enable it?]])
 					while cfg and state do
 						frames = 0
 						task.wait(2)
+						if not cfg or not state then break end
 						perf.fps = math.floor(frames / 2 + 0.5)
 						pcall(function() perf.ram = math.floor(Stats:GetTotalMemoryUsageMb()) end)
 						pcall(function() perf.ping = math.floor(localPlayer:GetNetworkPing() * 1000) end)
@@ -86864,6 +86865,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							local data = HttpService:JSONDecode(readfile(SWAP_FILE))
 							if type(data) == "table" and type(data.event) == "string" and type(data.args) == "table" and type(data.at) == "table" and #data.at == 4 and LAYOUTS[data.layout] then swap.how = data end
 						end)
+						if not swap.how and not swap.noReal and gameApi.Events:FindFirstChild("SwapHiveSlots") then swap.how = { real = true } end
 					end
 					swap.Hear = function(call)
 						if swap.how or not cfg.hive.kccombo then return end
@@ -86948,6 +86950,29 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								if string.find(string.lower(tostring(key)), "swap", 1, true) then add("ITEM " .. tostring(key) .. " = " .. tostring(amount)) end
 							end
 						end)
+						pcall(function()
+							for _, name in ipairs({ "HiveCombos", "SlotSwapper", "HiveReach", "HoneycombTools" }) do
+								local module = ReplicatedStorage:FindFirstChild(name)
+								local loaded = module and secureCall(require, module)
+								if type(loaded) == "table" then
+									for key, value in pairs(loaded) do
+										local extra = type(value) == "function" and "a" .. tostring((debug.info(value, "a"))) or type(value) ~= "table" and tostring(value) or ""
+										if type(value) == "table" then
+											local parts = {}
+											for k2, v2 in pairs(value) do
+												if #parts < 8 then
+													local inner = {}
+													if type(v2) == "table" then for k3, v3 in pairs(v2) do if #inner < 14 then table.insert(inner, tostring(k3) .. "=" .. tostring(v3)) end end end
+													table.insert(parts, tostring(k2) .. ":" .. (type(v2) == "table" and "{" .. table.concat(inner, ",") .. "}" or tostring(v2)))
+												end
+											end
+											extra = table.concat(parts, " ")
+										end
+										add("MOD " .. name .. "." .. tostring(key) .. " " .. type(value) .. " " .. extra)
+									end
+								end
+							end
+						end)
 						local consts = getconstants or debug.getconstants
 						if getgc and consts then
 							local mine = debug.info(1, "s")
@@ -87001,9 +87026,46 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 						return 0
 					end
+					-- b139: lệnh thật của game (dò được trong máy bạn): SwapHiveSlots(cột 1, hàng 1, cột 2, hàng 2). Game trả lại số Slot Swapper còn và tổ mới.
+					swap.Real = function(a, b)
+						local result = table.pack(pcall(function() return gameApi:Event("SwapHiveSlots", a.x, a.y, b.x, b.y) end))
+						local reply, counted, fresh = {}, false, false
+						for i = 2, result.n do
+							local value = result[i]
+							if type(value) == "table" then
+								local hive = type(value.Honeycomb) == "table" and value.Honeycomb or type(value.x1) == "table" and value or nil
+								if hive then gameApi:CacheSet("Honeycomb", hive) fresh = true end
+								local keys = {}
+								for key in pairs(value) do if #keys < 6 then table.insert(keys, tostring(key)) end end
+								table.insert(reply, "{" .. table.concat(keys, ",") .. "}")
+							else
+								if type(value) == "number" and not counted then
+									counted = true
+									for key, amount in pairs(gameApi:Cache("Eggs") or {}) do
+										if string.find(string.lower((string.gsub(tostring(key), "[%s%-_]", ""))), "slotswapper", 1, true) and value >= 0 and value <= amount then gameApi:CacheSet({ "Eggs", key }, value) break end
+									end
+								end
+								table.insert(reply, string.sub(tostring(value), 1, 80))
+							end
+						end
+						swap.reply = table.concat(reply, " ; ")
+						if not fresh then task.wait(0.5) pcall(function() gameApi:CacheUpdate() end) end -- game không trả tổ mới thì hỏi lại server
+					end
 					swap.Do = function(a, b)
 						local before = snapshot()
 						local ida, idb = a.x * 100 + a.y, b.x * 100 + b.y
+						if swap.how.real then
+							swap.Real(a, b)
+							local after = snapshot()
+							if after[ida] == before[idb] and after[idb] == before[ida] then return true end
+							task.wait(2)
+							pcall(function() gameApi:CacheUpdate() end)
+							after = snapshot()
+							if after[ida] == before[idb] and after[idb] == before[ida] then return true end
+							swap.noReal, swap.how = true, nil
+							task.spawn(swap.Info, "SwapHiveSlots khong duoc, game tra loi: " .. tostring(swap.reply))
+							return false
+						end
 						if type(swap.how.item) == "string" then gameApi:Event("PlayerActivesCommand", { Name = swap.how.item }) task.wait(0.6) end
 						local args = swap.Build(a, b)
 						gameApi:Event(swap.how.event, table.unpack(args, 1, args.n))
@@ -87093,7 +87155,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						for _, move in ipairs(plan.moves) do if move.from then table.insert(moves, move) end end
 						local have = swap.Count()
 						if have < #moves then
-							table.insert(notes, 1, pick.name .. ": cần " .. #moves .. " Slot Swapper, bạn đang có " .. have)
+							table.insert(notes, 1, pick.name .. ": cần " .. #moves .. " Slot Swapper, bạn đang có " .. have .. ".\nCách có: nhiệm vụ Bee Bear và Brown Bear, hộp quà Beesmas, hoặc mua bằng Ticket ở Mountain Top Shop.")
 							hc.Say(table.concat(notes, "\n"))
 							return
 						end
@@ -87106,7 +87168,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							hc.Say("Đang xếp " .. pick.name .. " (" .. i .. "/" .. #moves .. ")")
 							if not swap.Do(move.cell, move.from) then
 								hc.broken = true
-								hc.Say("Đổi ong không thành công nên đã dừng, không thử lại. Gạt tắt rồi bật lại để thử, hoặc bấm Học lại.")
+								hc.Say("Đổi ong không thành công nên đã dừng, không thử lại. Gạt tắt rồi bật lại để thử, hoặc bấm Học lại." .. (swap.reply and "\nGame trả lời: " .. swap.reply or ""))
 								logger.warn("Hive Combo: đổi ong " .. place(move.cell) .. " với " .. place(move.from) .. " không thành công, đã dừng")
 								return
 							end
@@ -87136,7 +87198,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local folder = state.kitcetBeesmasFolder("Hive Combo")
 					local autoLabel
 					controls["Auto xếp Hive Combo"] = folder.AddSwitch("Auto xếp Hive Combo", function(on)
-						hc.broken, hc.due, swap.last = nil, 0, nil
+						hc.broken, hc.due, swap.last, swap.noReal = nil, 0, nil, nil
 						if not on then hc.Say("Đang tắt") return end
 						swap.Load()
 						hc.Say("Đang canh nhiệm vụ cần combo")
@@ -87144,8 +87206,8 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							local ok, err = pcall(state.kcHookCalls)
 							if not ok then swap.hint = "Không nghe được lệnh của game: " .. string.sub(tostring(err), 1, 80) end
 						end
+						task.delay(8, function() if cfg and cfg.hive.kccombo then swap.Info("bat cong tac") end end)
 						if not swap.how then
-							task.delay(8, function() if cfg and cfg.hive.kccombo and not swap.how then swap.Info("bat cong tac") end end)
 							pcall(ui.Notify, "Hive Combo", "Cần dạy 1 lần: bạn tự đổi 2 ong khác loại,\nkhác cột, khác hàng bằng Slot Swapper.")
 						end
 					end, "hive", "kccombo", { Tooltip = "Nhiệm vụ cần combo nào thì script về tổ đổi chỗ ong\ncho ra combo đó. Tốn Slot Swapper (1 lần đổi 1 cái).\nChỉ đổi chỗ ong có sẵn, không roll ong,\nkhông phá combo khác đang có." })
