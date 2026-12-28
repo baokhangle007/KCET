@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b172"
+_G.KitcetBuild = "b173"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -60953,6 +60953,7 @@ end
 end
 local n = (miss and miss.n or 0) + 1
 local rest = n == 1 and 60 or n == 2 and 300 or 900
+if n == 2 and state.kcLog then state.kcLog.Add("The game refused to plant " .. planterName .. " in " .. tostring(fieldName), _G.KcT("The game refused to plant ", "Game không cho đặt ") .. planterName .. " (" .. tostring(fieldName) .. ")") end
 state.kcPlantMiss[planterName] = { n = n, untilT = os.clock() + rest, field = fieldName }
 logger.warn("Could not plant " .. planterName .. " in " .. tostring(fieldName) .. ", trying again in " .. rest // 60 .. " min")
 end
@@ -63122,6 +63123,7 @@ if try and now < try.pause then return true end
 local n = try and now - try.pause < 600 and try.n + 1 or 1
 local rest = ({ 45, 180, 600, 1200 })[n] or 2400
 state.kcToyTry[name] = { n = n, pause = now + rest }
+if n == 3 and state.kcLog then state.kcLog.Add(name .. " does not respond, trying less often", name .. _G.KcT(" does not respond, trying less often", " không phản hồi, sẽ thử thưa hơn")) end
 if n >= 3 then logger.warn(name .. " does not respond, trying again in " .. rest // 60 .. " min") end
 return false
 end
@@ -75341,6 +75343,18 @@ local e = progression.kcRetry[key]
 local n = e and math.min(e.n + 1, 7) or 1
 progression.kcRetry[key] = { n = n, at = os.clock() + math.min(20 * 2 ^ (n - 1), 1200) }
 end,
+
+KcHasEvent = function(progression, data, bee)
+if progression.kcEventGot and progression.kcEventGot[bee] then return true end
+if type(data) ~= "table" then return true end
+if type(data.Eggs) == "table" and (tonumber(data.Eggs[bee .. "Bee"]) or 0) > 0 then return true end
+for _, column in pairs(type(data.Honeycomb) == "table" and data.Honeycomb or {}) do
+for _, cell in pairs(type(column) == "table" and column or {}) do
+if type(cell) == "table" and cell.Type == bee then return true end
+end
+end
+return false
+end,
 KcDone = function(progression, key)
 if progression.kcRetry then progression.kcRetry[key] = nil end
 end,
@@ -75363,7 +75377,26 @@ if not saved then return not hasPick or table.find(list, current) ~= nil end
 return si == nil or bi > si
 end,
 
+
+KcDenied = function(progression)
+return progression.kcDenyUntil ~= nil and os.clock() < progression.kcDenyUntil
+end,
 Purchase = function(progression, package)
+local bought = progression:KcPurchase(package)
+if bought then
+progression.kcDeny, progression.kcDenyRest = 0, nil
+elseif not state.stop then
+progression.kcDeny = (progression.kcDeny or 0) + 1
+if progression.kcDeny >= 3 then
+progression.kcDeny = 0
+progression.kcDenyRest = math.min((progression.kcDenyRest or 300) * 2, 2400)
+progression.kcDenyUntil = os.clock() + progression.kcDenyRest
+logger.warn("The shop refused 3 times in a row, no shopping for " .. progression.kcDenyRest // 60 .. " min")
+end
+end
+return bought
+end,
+KcPurchase = function(progression, package)
 local function observed(data)
 if package.Category == "HiveSlot" then
 return tonumber(data.Totals and data.Totals.Purchases and data.Totals.Purchases.HiveSlots) or 0
@@ -75412,6 +75445,8 @@ repeat
 gameApi:CacheUpdate()
 if observed(gameApi:Cache()) > before then
 progression.pendingPurchase = nil
+
+if state.kcJob then state.kcJob.trips = nil end
 progression.time = nil
 return true
 end
@@ -76302,7 +76337,7 @@ if progression:KcShouldSave(kcHold, kcPrice, value, state.kcHoneyRate and state.
 continue
 end
 end
-if progression:KcWaiting("go " .. tostring(name)) then continue end
+if progression:KcDenied() or progression:KcWaiting("go " .. tostring(name)) then continue end
 logger.log("Purchasing", nextItem)
 local ok = nil
 
@@ -76378,7 +76413,7 @@ local eggPurchases = (totals.Purchases and totals.Purchases.Eggs) or {}
 local eggsReceived = totals.EggsReceived or {}
 
 for _, eventBee in ipairs(data2) do
-if not eggPurchases[eventBee .. "Bee"] and not eggsReceived[eventBee .. "Bee"] and remoteData.event[eventBee] and not progression:KcWaiting("event " .. eventBee) then
+if not eggPurchases[eventBee .. "Bee"] and not eggsReceived[eventBee .. "Bee"] and not progression:KcHasEvent(playerData, eventBee) and remoteData.event[eventBee] and not progression:KcWaiting("event " .. eventBee) then
 if eventBee == "Vicious" then
 if ((playerData.Eggs and playerData.Eggs.Stinger) or 0) >= 250 then
 local label = "Vicious Bee Claimer"
@@ -76429,13 +76464,15 @@ end
 end
 elseif not ticketBlocked then
 local purchasePackage = { Category = "Eggs", Type = eventBee .. "Bee", Amount = 1 }
-if gameApi:CanBuy(playerData, nil, purchasePackage) then
+if not progression:KcDenied() and gameApi:CanBuy(playerData, nil, purchasePackage) then
 logger.log("Buying", eventBee, "Bee Egg")
 progression:KcTry("event " .. eventBee)
 goTo(locations.EventShop, "Event Egg Shop")
 task.wait(0.25)
 if progression:Purchase(purchasePackage) then
 progression:KcDone("event " .. eventBee)
+progression.kcEventGot = progression.kcEventGot or {}
+progression.kcEventGot[eventBee] = true
 playerData = gameApi:CacheUpdate() or playerData
 else
 ticketBlocked = true
@@ -79547,12 +79584,15 @@ logger.warn(name .. " went to " .. to .. " again and again, resting for " .. mat
 return
 end
 if result[1] then
-guard.fails, guard.untilAt = 0, nil
+
+if not guard.lastErr or os.clock() - guard.lastErr > 60 then guard.fails = 0 end
+guard.untilAt = nil
 return table.unpack(result, 2, result.n)
 end
 local err = tostring(result[2])
 if not state or err == "return" or string.find(err, "invalid key to 'next'", 1, true) then error(result[2], 0) end
 guard.fails += 1
+guard.lastErr = os.clock()
 guard.err = string.sub(err, 1, 200)
 if guard.fails >= 3 then
 guard.rests = math.min(guard.rests + 1, 5)
@@ -92106,7 +92146,7 @@ if farm and not cfg.autofarm.autodig then add("Auto Dig is off, you collect much
 if farm and not state.stop and not cfg.rbc.enabled and state.kcHoneyRate and os.clock() - team.startedAt > 600 and state.kcHoneyRate() <= 0 then add("No new honey for a while.", "Đã lâu không có thêm mật.") end
 if cfg.autofarm.kcsnowfar and not cfg.autofarm.kcsnow then add("\"Go to other fields for Snowflakes\" needs \"Auto collect Snowflakes\".", "\"Qua bãi khác nhặt Snowflake\" cần bật thêm \"Auto nhặt Snowflake\".") end
 for name, guard in pairs(state.kcGuards or {}) do
-if guard.untilAt and os.clock() < guard.untilAt then add(name .. " keeps failing and is skipped for now. Farming goes on.", name .. " bị lỗi liên tục nên đang tạm bỏ qua. Farm vẫn chạy.") end
+if guard.untilAt and os.clock() < guard.untilAt then add(string.gsub(name, "^Machine ", "") .. " keeps failing and is skipped for now. Farming goes on.", name .. " bị lỗi liên tục nên đang tạm bỏ qua. Farm vẫn chạy.") end
 end
 for _, trip in ipairs(state.kcTripTop and state.kcTripTop() or {}) do
 if trip.n >= 10 and trip.to ~= "Hive" and trip.to ~= currentFieldName and not availableFields[trip.to] then
@@ -92395,7 +92435,8 @@ end
 for name, guard in pairs(state.kcGuards or {}) do
 if guard.untilAt and guard.untilAt ~= rested[name] and guard.untilAt > os.clock() then
 rested[name] = guard.untilAt
-log.Add(name .. " paused, it did not work", "Tạm nghỉ " .. name .. " vì không làm được")
+local short_ = string.gsub(name, "^Machine ", "")
+log.Add(short_ .. " paused, it did not work", "Tạm nghỉ " .. short_ .. " vì không làm được")
 end
 end
 if state.kcSafeUntil and state.kcSafeUntil ~= safeAt then

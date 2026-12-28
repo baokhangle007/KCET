@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b172" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b173" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -59989,7 +59989,7 @@ end
 				end
 				local n = (miss and miss.n or 0) + 1
 				local rest = n == 1 and 60 or n == 2 and 300 or 900
-				if n == 2 and state.kcLog then state.kcLog.Add("The game refused to plant " .. planterName .. " in " .. tostring(fieldName), "Game không cho đặt " .. planterName .. " ở " .. tostring(fieldName)) end
+				if n == 2 and state.kcLog then state.kcLog.Add("The game refused to plant " .. planterName .. " in " .. tostring(fieldName), _G.KcT("The game refused to plant ", "Game không cho đặt ") .. planterName .. " (" .. tostring(fieldName) .. ")") end
 				state.kcPlantMiss[planterName] = { n = n, untilT = os.clock() + rest, field = fieldName }
 				logger.warn("Could not plant " .. planterName .. " in " .. tostring(fieldName) .. ", trying again in " .. rest // 60 .. " min")
 			end
@@ -62159,7 +62159,7 @@ end
 			local n = try and now - try.pause < 600 and try.n + 1 or 1
 			local rest = ({ 45, 180, 600, 1200 })[n] or 2400
 			state.kcToyTry[name] = { n = n, pause = now + rest }
-			if n == 3 and state.kcLog then state.kcLog.Add(name .. " does not respond, trying less often", name .. " không phản hồi, sẽ thử thưa hơn") end
+			if n == 3 and state.kcLog then state.kcLog.Add(name .. " does not respond, trying less often", name .. _G.KcT(" does not respond, trying less often", " không phản hồi, sẽ thử thưa hơn")) end
 			if n >= 3 then logger.warn(name .. " does not respond, trying again in " .. rest // 60 .. " min") end
 			return false
 		end
@@ -74379,6 +74379,18 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
             local n = e and math.min(e.n + 1, 7) or 1
             progression.kcRetry[key] = { n = n, at = os.clock() + math.min(20 * 2 ^ (n - 1), 1200) }
         end,
+        -- b173: khoá an toàn cho Ticket: trứng đã có trong túi, ong đã ở trong tổ, hoặc đã mua trong phiên này thì không mua nữa
+        KcHasEvent = function(progression, data, bee)
+            if progression.kcEventGot and progression.kcEventGot[bee] then return true end
+            if type(data) ~= "table" then return true end
+            if type(data.Eggs) == "table" and (tonumber(data.Eggs[bee .. "Bee"]) or 0) > 0 then return true end
+            for _, column in pairs(type(data.Honeycomb) == "table" and data.Honeycomb or {}) do
+                for _, cell in pairs(type(column) == "table" and column or {}) do
+                    if type(cell) == "table" and cell.Type == bee then return true end
+                end
+            end
+            return false
+        end,
         KcDone = function(progression, key)
             if progression.kcRetry then progression.kcRetry[key] = nil end
         end,
@@ -74401,7 +74413,26 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
             return si == nil or bi > si
         end,
 
+        -- b173: game từ chối 3 lần liền (bất kể món gì) thì ngưng đi mua 10 -> 20 -> 40 phút
+        KcDenied = function(progression)
+            return progression.kcDenyUntil ~= nil and os.clock() < progression.kcDenyUntil
+        end,
         Purchase = function(progression, package)
+            local bought = progression:KcPurchase(package)
+            if bought then
+                progression.kcDeny, progression.kcDenyRest = 0, nil
+            elseif not state.stop then
+                progression.kcDeny = (progression.kcDeny or 0) + 1
+                if progression.kcDeny >= 3 then
+                    progression.kcDeny = 0
+                    progression.kcDenyRest = math.min((progression.kcDenyRest or 300) * 2, 2400)
+                    progression.kcDenyUntil = os.clock() + progression.kcDenyRest
+                    logger.warn("The shop refused 3 times in a row, no shopping for " .. progression.kcDenyRest // 60 .. " min")
+                end
+            end
+            return bought
+        end,
+        KcPurchase = function(progression, package)
             local function observed(data)
                 if package.Category == "HiveSlot" then
                     return tonumber(data.Totals and data.Totals.Purchases and data.Totals.Purchases.HiveSlots) or 0
@@ -74450,6 +74481,8 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
                 gameApi:CacheUpdate()
                 if observed(gameApi:Cache()) > before then
                     progression.pendingPurchase = nil
+                    -- b173: mua được là có tiến triển, không tính là chạy vòng vòng (acc mới mua liền nhiều món ở 1 cửa hàng)
+                    if state.kcJob then state.kcJob.trips = nil end
                     progression.time = nil
                     return true
                 end
@@ -75340,7 +75373,7 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 											continue
 										end
 									end
-									if progression:KcWaiting("go " .. tostring(name)) then continue end
+									if progression:KcDenied() or progression:KcWaiting("go " .. tostring(name)) then continue end
 									logger.log("Purchasing", nextItem)
 									local ok = nil
 
@@ -75416,7 +75449,7 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 					local eggsReceived = totals.EggsReceived or {}
 
 					for _, eventBee in ipairs(data2) do
-						if not eggPurchases[eventBee .. "Bee"] and not eggsReceived[eventBee .. "Bee"] and remoteData.event[eventBee] and not progression:KcWaiting("event " .. eventBee) then
+						if not eggPurchases[eventBee .. "Bee"] and not eggsReceived[eventBee .. "Bee"] and not progression:KcHasEvent(playerData, eventBee) and remoteData.event[eventBee] and not progression:KcWaiting("event " .. eventBee) then
 							if eventBee == "Vicious" then
 								if ((playerData.Eggs and playerData.Eggs.Stinger) or 0) >= 250 then
 									local label = "Vicious Bee Claimer"
@@ -75467,13 +75500,15 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 								end
 							elseif not ticketBlocked then
 								local purchasePackage = { Category = "Eggs", Type = eventBee .. "Bee", Amount = 1 }
-								if gameApi:CanBuy(playerData, nil, purchasePackage) then
+								if not progression:KcDenied() and gameApi:CanBuy(playerData, nil, purchasePackage) then
 									logger.log("Buying", eventBee, "Bee Egg")
 									progression:KcTry("event " .. eventBee)
 									goTo(locations.EventShop, "Event Egg Shop")
 									task.wait(0.25)
 									if progression:Purchase(purchasePackage) then
 										progression:KcDone("event " .. eventBee)
+										progression.kcEventGot = progression.kcEventGot or {}
+										progression.kcEventGot[eventBee] = true
 										playerData = gameApi:CacheUpdate() or playerData
 									else
 										ticketBlocked = true
@@ -78585,12 +78620,15 @@ end
 			return
 		end
 		if result[1] then
-			guard.fails, guard.untilAt = 0, nil
+			-- b173: chỉ xoá bộ đếm lỗi khi đã êm hơn 1 phút (lỗi xen kẽ với lượt bỏ qua thì vẫn tính là lỗi liên tục)
+			if not guard.lastErr or os.clock() - guard.lastErr > 60 then guard.fails = 0 end
+			guard.untilAt = nil
 			return table.unpack(result, 2, result.n)
 		end
 		local err = tostring(result[2])
 		if not state or err == "return" or string.find(err, "invalid key to 'next'", 1, true) then error(result[2], 0) end -- "return" là cách script tự quay lại đầu vòng, không phải lỗi
 		guard.fails += 1
+		guard.lastErr = os.clock()
 		guard.err = string.sub(err, 1, 200)
 		if guard.fails >= 3 then
 			guard.rests = math.min(guard.rests + 1, 5)
