@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b176" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b177" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -64052,6 +64052,7 @@ end
 						useItems({ Skip = true, Enzymes = true })
 					end
 
+					if buffs.CoolBreeze then state.kcBreezeN = 0 end
 					if not (not cfg.beesmas.coolbreeze or buffs.CoolBreeze) then
 						local ok = not cache.Materials.snowflake
 
@@ -64060,6 +64061,17 @@ end
 							ok = not not (os.time() - snowflake > 3)
 						end
 
+						-- b177: dùng 3 cái liền mà không thấy Cool Breeze thì ngừng 10 phút
+						if ok and state.kcBreezeStop and os.clock() < state.kcBreezeStop then ok = false end
+						if ok then
+							local recent = state.kcBreezeAt and os.clock() - state.kcBreezeAt < 400
+							state.kcBreezeN = recent and (state.kcBreezeN or 0) + 1 or 1
+							state.kcBreezeAt = os.clock()
+							if state.kcBreezeN > 3 then
+								ok, state.kcBreezeN, state.kcBreezeStop = false, 0, os.clock() + 600
+								logger.warn("Cool Breeze did not start, not using Snowflakes for 10 min")
+							end
+						end
 						if ok then
 							if inventory:Use("Snowflake", true) then
 								cache.Materials.snowflake = os.time()

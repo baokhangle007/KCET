@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b176"
+_G.KitcetBuild = "b177"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -65016,6 +65016,7 @@ if not (not cfg.convert.convertHiveBalloon or not cfg.convert.useEnzymesBalloon 
 useItems({ Skip = true, Enzymes = true })
 end
 
+if buffs.CoolBreeze then state.kcBreezeN = 0 end
 if not (not cfg.beesmas.coolbreeze or buffs.CoolBreeze) then
 local ok = not cache.Materials.snowflake
 
@@ -65024,6 +65025,17 @@ local snowflake = cache.Materials.snowflake
 ok = not not (os.time() - snowflake > 3)
 end
 
+
+if ok and state.kcBreezeStop and os.clock() < state.kcBreezeStop then ok = false end
+if ok then
+local recent = state.kcBreezeAt and os.clock() - state.kcBreezeAt < 400
+state.kcBreezeN = recent and (state.kcBreezeN or 0) + 1 or 1
+state.kcBreezeAt = os.clock()
+if state.kcBreezeN > 3 then
+ok, state.kcBreezeN, state.kcBreezeStop = false, 0, os.clock() + 600
+logger.warn("Cool Breeze did not start, not using Snowflakes for 10 min")
+end
+end
 if ok then
 if inventory:Use("Snowflake", true) then
 cache.Materials.snowflake = os.time()
