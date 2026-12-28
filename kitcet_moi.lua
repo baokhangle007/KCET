@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b190"
+_G.KitcetBuild = "b191"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -72349,6 +72349,13 @@ table.insert(data, { Type = "Farm", Type2 = "Item", Field = spot, Description = 
 end
 end
 
+if not v140.Type and v139.Type == "Collect Tokens" and autoquest.kcitems ~= false then
+local spot = state.kcItemField((string.gsub(tostring(v139.Tag), " ", "")))
+if spot then
+table.insert(data, { Type = "Farm", Type2 = "Item", Field = spot, Description = tostring(v139.Description), Title = v136.Name })
+end
+end
+
 if v140.Type then
 local description = v139.Description
 
@@ -93907,14 +93914,31 @@ local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n)
 
 advice.Need = function()
 local need = { hints = {} }
-if cfg.beesmas and cfg.beesmas.kitcetquests and cfg.autoquest.enabled then
+if cfg.autoquest.enabled then
+local xmasOn = cfg.beesmas and cfg.beesmas.kitcetquests
 local data = gameApi:Cache()
 for _, active in ipairs(data and data.Quests and data.Quests.Active or {}) do
 local quest = secureCall(gameApi.Quests.Get, nil, active.Name)
-local progress = quest and not quest.Hidden and quest.Theme == "Xmas" and secureCall(gameApi.Quests.Progress, nil, quest.Name, data)
+
+local xmas = quest and quest.Theme == "Xmas"
+local key = quest and string.lower((string.gsub(tostring(quest.NPC), " ", "")))
+if key == "blackbear" and quest.Repeatable then key = "blackbear2" end
+local mine = quest and not quest.Hidden and (xmas and xmasOn or not xmas and cfg.autoquest[key])
+local progress = mine and secureCall(gameApi.Quests.Progress, nil, quest.Name, data)
 for index, part in pairs(type(progress) == "table" and progress or {}) do
 if type(part) == "table" and (tonumber(part[1]) or 0) < 1 then
 local text = string.lower(state.kcTask(quest, index, data).Description)
+if string.find(text, "leaves", 1, true) or string.find(text, "sparkles", 1, true) then need.leaves = true end
+if string.find(text, "fireflies", 1, true) then need.fire = true end
+if string.find(text, "defeat", 1, true) then
+local combat = cfg.combat
+if string.find(text, "king beetle", 1, true) and not combat.killkingbeetle then need.hints.king = true end
+if string.find(text, "tunnel bear", 1, true) and not combat.killtunnelbear then need.hints.tunnel = true end
+if string.find(text, "coconut crab", 1, true) and not combat.killcrab then need.hints.crab = true end
+if string.find(text, "mondo chick", 1, true) and not combat.killmondochick then need.hints.mondo = true end
+if string.find(text, "vicious bee", 1, true) and not combat.killvicious then need.hints.vicious = true end
+end
+if not xmas then continue end
 if string.find(text, "snowflake", 1, true) and string.find(text, "collect", 1, true) then need.snow = true end
 if string.find(text, "%f[%a]lobs?%f[%A]") then
 if string.find(text, "bounce", 1, true) then need.bounce = true else need.lobs = true end
@@ -93955,7 +93979,10 @@ if hint and os.clock() - hint.at < 120 and not cfg.autoquest.kcuseitems then
 add('A quest wants you to use ' .. tostring(hint.item) .. '. Quests > Quest Settings > "Use items for quests" does it for you.', 'Có nhiệm vụ cần dùng ' .. tostring(hint.item) .. '. Bật Quests > Quest Settings > "Dùng đồ để làm nhiệm vụ" để tự làm.')
 end
 local miss = state.kcNeed and state.kcNeed.hints or {}
-if miss.vicious then add("A Beesmas quest needs Vicious Bees. Combat > Auto Kill Vicious Bee is off.", "Có nhiệm vụ Beesmas cần Vicious Bee mà Auto Kill Vicious Bee đang tắt (tab Combat).") end
+for _, boss in ipairs({ { "king", "King Beetle", "Auto Kill King Beetle" }, { "tunnel", "Tunnel Bear", "Auto Kill Tunnel Bear" }, { "crab", "Coconut Crab", "Auto Kill Coconut Crab" }, { "mondo", "Mondo Chick", "Auto Kill Mondo Chick" } }) do
+if miss[boss[1]] then add("A quest needs " .. boss[2] .. ". Combat > " .. boss[3] .. " is off.", "Có nhiệm vụ cần " .. boss[2] .. " mà " .. boss[3] .. " đang tắt (tab Combat).") end
+end
+if miss.vicious then add("A quest needs Vicious Bees. Combat > Auto Kill Vicious Bee is off.", "Có nhiệm vụ cần Vicious Bee mà Auto Kill Vicious Bee đang tắt (tab Combat).") end
 if miss.windy then add("A Beesmas quest needs Windy Bee tokens. Combat > Auto Kill Windy Bee is off.", "Có nhiệm vụ Beesmas cần token Windy Bee mà Auto Kill Windy Bee đang tắt (tab Combat).") end
 if miss.puff then add("A Beesmas quest needs Puffshrooms. Turn on Puffshrooms or the Puffshrooms quest option.", "Có nhiệm vụ Beesmas cần nấm Puffshroom mà bạn đang tắt mục nấm.") end
 if miss.nectar then add("A Beesmas quest needs nectar. Auto Planters is off.", "Có nhiệm vụ Beesmas cần Nectar mà Auto Planters đang tắt.") end
