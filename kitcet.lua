@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b168"
+_G.KitcetBuild = "b169"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -48777,7 +48777,8 @@ end
 if questionBox.Visible then
 local yesButton2 = questionBox.Box.YesButton
 
-while questionBox.Visible do
+local kcSince = os.clock()
+while questionBox.Visible and os.clock() - kcSince < 10 do
 input:pressButton(yesButton2, true, true)
 end
 end
@@ -48984,7 +48985,8 @@ end
 if rewardsPopUp.Visible then
 local noButton = rewardsPopUp.NoButton
 
-while rewardsPopUp.Visible do
+local kcSince = os.clock()
+while rewardsPopUp.Visible and os.clock() - kcSince < 10 do
 input:pressButton(noButton, true, true)
 end
 end
@@ -49035,7 +49037,8 @@ end
 if windShrineGui.Visible then
 local cancelButton = windShrineGui.Box.CancelButton
 
-while windShrineGui.Visible do
+local kcSince = os.clock()
+while windShrineGui.Visible and os.clock() - kcSince < 10 do
 input:pressButton(cancelButton, true, true)
 end
 
@@ -49065,7 +49068,8 @@ local rpUserTime = rpVis and os.clock() - (state.kcPopupSince or os.clock()) < 6
 if questionBox.Visible and not kcKeepQuestion and not (rpUserTime or (state and state.kcAmuletHold and os.clock() < state.kcAmuletHold)) then
 local noButton = questionBox.Box.NoButton
 
-while questionBox.Visible do
+local kcSince = os.clock()
+while questionBox.Visible and os.clock() - kcSince < 10 do
 input:pressButton(noButton, true, true)
 end
 end
@@ -49073,7 +49077,8 @@ end
 if quantityBox.Visible then
 local cancelButton = quantityBox.Box.CancelButton
 
-while quantityBox.Visible do
+local kcSince = os.clock()
+while quantityBox.Visible and os.clock() - kcSince < 10 do
 input:pressButton(cancelButton, true, true)
 end
 end
@@ -63107,25 +63112,15 @@ end
 
 state.kcToyPause = function(name)
 if name == "Ant Pass Dispenser" or name == "Robo Pass Dispenser" or string.find(name, "Portal") then return false end
+
 state.kcToyTry = state.kcToyTry or {}
-local try = state.kcToyTry[name] or { n = 0, from = os.clock(), rest = 0 }
-state.kcToyTry[name] = try
-if try.pause then
-if os.clock() < try.pause then return true end
-try.pause = nil
-end
-if os.clock() - try.from > 600 then
-if try.n < 4 and not try.rested then try.rest = 0 end
-try.n, try.from, try.rested = 0, os.clock(), nil
-end
-try.n += 1
-if try.n > (try.rested and 1 or 4) then
-try.rest = math.min(math.max(try.rest * 2, 600), 2400)
-try.n, try.pause, try.rested = 0, os.clock() + try.rest, true
-try.from = try.pause
-logger.warn(name .. " does not respond, trying again in " .. try.rest // 60 .. " min")
-return true
-end
+local now = os.clock()
+local try = state.kcToyTry[name]
+if try and now < try.pause then return true end
+local n = try and now - try.pause < 600 and try.n + 1 or 1
+local rest = ({ 45, 180, 600, 1200 })[n] or 2400
+state.kcToyTry[name] = { n = n, pause = now + rest }
+if n >= 3 then logger.warn(name .. " does not respond, trying again in " .. rest // 60 .. " min") end
 return false
 end
 toyUse.Do = function(toySelf, name, ...)
@@ -63506,7 +63501,8 @@ if string.find(name, "Memory Match") then
 minigameLayer = gameGui.MinigameLayer
 now5 = os.clock()
 
-while os.clock() - now5 < 2 do
+while os.clock() - now5 < 4 do
+RunService.Heartbeat:Wait()
 if minigameLayer.Visible then
 for _, child in ipairs(minigameLayer:GetChildren()) do
 GuiGrid = child:FindFirstChild("GuiGrid")
@@ -63948,7 +63944,8 @@ if string.find(name, "Memory Match") then
 minigameLayer = gameGui.MinigameLayer
 now5 = os.clock()
 
-while os.clock() - now5 < 2 do
+while os.clock() - now5 < 4 do
+RunService.Heartbeat:Wait()
 if minigameLayer.Visible then
 for _, child in ipairs(minigameLayer:GetChildren()) do
 GuiGrid = child:FindFirstChild("GuiGrid")
