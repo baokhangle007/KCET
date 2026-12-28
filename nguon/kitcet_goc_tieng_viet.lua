@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b165" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b166" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -79174,9 +79174,17 @@ end
 				state.kcRoboWaitLog = os.clock()
 				logger.log(mainPlr and ("Alt Robo: chờ " .. mainName .. " vào một field") or ("Alt Robo: không thấy acc main \"" .. mainName .. "\" trong server này"))
 			end
+			-- b166: chờ quá 1 phút mà chưa thấy acc main vào bãi nào thì tự farm bãi của mình, thấy main là theo ngay
+			state.kcRoboAlone = state.kcRoboAlone or os.clock()
+			if os.clock() - state.kcRoboAlone > 60 then
+				reportStatus(1)
+				state.kcSafeStep()
+				return
+			end
 			task.wait(1)
 			return
 		end
+		state.kcRoboAlone = nil
 
 		setField(state.kcRoboField)
 		reportStatus(1, currentFieldName)
@@ -91086,6 +91094,14 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							table.sort(names)
 							if #names > 0 then add("The game changed (" .. table.concat(names, ", ") .. "). Features that need this are off until the script is updated.", "Game đã thay đổi (" .. table.concat(names, ", ") .. "). Chức năng dùng tới phần này tạm nghỉ cho tới khi script được cập nhật.") end
 							if weak then add("This executor lacks some functions, so quest talking or planters may not work.", "Executor này thiếu vài hàm nên trả nhiệm vụ hoặc planter có thể không chạy.") end
+						end
+						if cfg.misc and cfg.misc.kcrobo and cfg.autofarm.enabled then
+							local main = tostring(cfg.misc.kcrobomain or "None")
+							if main == "" or main == "None" then
+								add("Alt Robo is on but no main account is picked. Farming > Alt Robo > Main account.", "Đang bật Alt Robo nhưng chưa chọn acc main. Farming > Alt Robo > Acc main.")
+							elseif not getService("Players"):FindFirstChild(main) then
+								add("Alt Robo: " .. main .. " is not in this server, so this account farms on its own.", "Alt Robo: không thấy " .. main .. " trong server này nên acc này tự farm.")
+							end
 						end
 						if (state.kcHiveMiss or 0) >= 20 then add("Your hive does not turn pollen into honey. Rejoin the game to fix it.", "Tổ ong không đổi phấn thành mật. Vào lại game để sửa.") end
 						if state.kcSafeUntil and os.clock() < state.kcSafeUntil then add("Something in the farm loop is broken, so only basic farming runs for now. Use Debug > Copy health report.", "Vòng farm đang bị lỗi nên tạm chỉ farm cơ bản. Dùng Debug > Copy phiếu khám.") end

@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b165"
+_G.KitcetBuild = "b166"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -80138,9 +80138,17 @@ if os.clock() - (state.kcRoboWaitLog or 0) > 15 then
 state.kcRoboWaitLog = os.clock()
 logger.log(mainPlr and (_G.KcT("Alt Robo: waiting for ", "Alt Robo: chờ ") .. mainName .. _G.KcT(" to enter a field", " vào một field")) or (_G.KcT("Alt Robo: main account \"", "Alt Robo: không thấy acc main \"") .. mainName .. _G.KcT("\" is not in this server", "\" trong server này")))
 end
+
+state.kcRoboAlone = state.kcRoboAlone or os.clock()
+if os.clock() - state.kcRoboAlone > 60 then
+reportStatus(1)
+state.kcSafeStep()
+return
+end
 task.wait(1)
 return
 end
+state.kcRoboAlone = nil
 
 setField(state.kcRoboField)
 reportStatus(1, currentFieldName)
@@ -92050,6 +92058,14 @@ for name in pairs(gameApi.kcMissing) do if name ~= "getupvalue" and name ~= "get
 table.sort(names)
 if #names > 0 then add("The game changed (" .. table.concat(names, ", ") .. "). Features that need this are off until the script is updated.", "Game đã thay đổi (" .. table.concat(names, ", ") .. "). Chức năng dùng tới phần này tạm nghỉ cho tới khi script được cập nhật.") end
 if weak then add("This executor lacks some functions, so quest talking or planters may not work.", "Executor này thiếu vài hàm nên trả nhiệm vụ hoặc planter có thể không chạy.") end
+end
+if cfg.misc and cfg.misc.kcrobo and cfg.autofarm.enabled then
+local main = tostring(cfg.misc.kcrobomain or "None")
+if main == "" or main == "None" then
+add("Alt Robo is on but no main account is picked. Farming > Alt Robo > Main account.", "Đang bật Alt Robo nhưng chưa chọn acc main. Farming > Alt Robo > Acc main.")
+elseif not getService("Players"):FindFirstChild(main) then
+add("Alt Robo: " .. main .. " is not in this server, so this account farms on its own.", "Alt Robo: không thấy " .. main .. " trong server này nên acc này tự farm.")
+end
 end
 if (state.kcHiveMiss or 0) >= 20 then add("Your hive does not turn pollen into honey. Rejoin the game to fix it.", "Tổ ong không đổi phấn thành mật. Vào lại game để sửa.") end
 if state.kcSafeUntil and os.clock() < state.kcSafeUntil then add("Something in the farm loop is broken, so only basic farming runs for now. Use Debug > Copy health report.", "Vòng farm đang bị lỗi nên tạm chỉ farm cơ bản. Dùng Debug > Copy phiếu khám.") end
