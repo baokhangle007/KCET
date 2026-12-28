@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b191"
+_G.KitcetBuild = "b192"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -3798,6 +3798,7 @@ local viDict = {
 ["Use Rune Shards for anomaly quests"] = "Dùng Rune Shards cho nhiệm vụ anomaly",
 ["Rune Shards to keep"] = "Rune Shards giữ lại",
 ["Starts an anomaly on the field right after converting, once every 4 minutes, only while a Beesmas quest needs one."] = "Đổi mật xong thì bật anomaly ngay tại bãi, 4 phút 1 lần, chỉ khi nhiệm vụ Beesmas đang cần.",
+["What's new"] = "Có gì mới",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -6848,7 +6849,7 @@ coin = { b = { { 0, 0, 29, 29, 15 }, { 0, 0, 5, 15, 1, 0, true } }, m = { { 0, 0
 }
 for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 local pick = {
-["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["Suggestions"] = "star", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 ["Anti Lag"] = "bolt", ["Less RAM (phone)"] = "phone",
 ["Alt auto farm + gear up"] = "follow", ["Items to buy (Atlas Premium route)"] = "shop", ["Quests to do"] = "quest", ["Make your own item list"] = "wrench", ["Use Silver / Basic Eggs on the hive"] = "egg",
 ["Menu colors (advanced)"] = "paint", ["Main color"] = "drop", ["Menu style"] = "screen", ["Menu background image"] = "photo", ["Home tab image"] = "camera",
@@ -93903,6 +93904,43 @@ task.wait(5)
 end
 end)
 end local kcOk, kcErr = pcall(kitcetCatalogInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetCatalogInit: ", "[KIT_CET] lỗi khởi tạo kitcetCatalogInit: ") .. tostring(kcErr)) end end
+
+do local function kitcetNewsInit()
+
+local T = _G.KcT
+local NEWS = {
+{ "Runes and anomalies are played for you", "Tự bấm rune và chơi anomaly", "Runes & Anomalies" },
+{ "Buy from Bee Bear's Catalog when affordable", "Tự mua trong Catalog của Bee Bear khi đủ", "Bee Bear's Catalog" },
+{ "Open gift boxes that are ready", "Tự đi mở hộp quà", "Gift Boxes" },
+{ "Discover new hive combos for their first reward", "Khám phá dần Hive Combo để lấy quà lần đầu", "Hive Combo" },
+{ "Choose which quest givers come first", "Chọn NPC làm nhiệm vụ trước", "Quest Settings" },
+{ "Hidden stickers without flying", "Nhặt sticker ẩn bằng cách đi bộ", "Stickers" },
+{ "Start with the menu closed", "Mở script thì để menu đóng sẵn", "Settings" },
+}
+local function open(name)
+for _, f in ipairs(uiParts.kcMenu and uiParts.kcMenu.folders or {}) do
+if f.name == name and f.kcSec and f.tabOn() and not f.hid() then
+uiParts.kcShell.open(f.tab, f.kcSec)
+return true
+end
+end
+pcall(ui.Notify, T("What's new", "Có gì mới"), T("That section is hidden right now.", "Mục này đang ẩn."))
+end
+state.kcNews = { list = NEWS, open = open }
+local folder = controls.home.AddFolder("What's new")
+folder.AddLabel(T("Everything here starts turned off. Press one to open it.", "Mọi thứ ở đây mặc định đang tắt. Bấm để mở đúng mục."))
+for _, item in ipairs(NEWS) do folder.AddButton(T(item[1], item[2]), function() open(item[3]) end, 300) end
+if cfg.kcnews ~= "b192" then
+local first = cfg.kcnews == nil and not cfg.autofarm.enabled
+cfg.kcnews = "b192"
+if not first then
+task.delay(14, function()
+if state and state.kcNews then pcall(ui.Notify, T("What's new", "Có gì mới"), T("New Beesmas features were added.\nSee Home > What's new.", "Đã thêm tính năng Beesmas mới.\nXem ở Home > Có gì mới.")) end
+end)
+end
+end
+end local kcOk, kcErr = pcall(kitcetNewsInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetNewsInit: ", "[KIT_CET] lỗi khởi tạo kitcetNewsInit: ") .. tostring(kcErr)) end end
+
 
 
 do local function kitcetAdviceInit()
