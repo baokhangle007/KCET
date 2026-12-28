@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b161" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b162" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1489,8 +1489,13 @@ gameApi.SetupSecureCall = function()
 				q = true
 			end, ...)
 
+			local began = os.clock()
 			while not q do
 				task.wait()
+				if os.clock() - began > 30 then
+					threads.list[myThreadId] = nil
+					error("game did not answer", 0)
+				end
 			end
 
 			threads.list[myThreadId] = nil
@@ -1504,44 +1509,59 @@ gameApi.SetupSecureCall = function()
 	end
 end
 
+-- b162: trước đây game chỉ cần đổi 1 trong 27 phần này là cả script không chạy ("executor is not supported").
+-- Giờ thiếu phần nào thì chỉ chức năng dùng phần đó nghỉ, còn lại vẫn chạy.
 gameApi.Setup = function(api)
-	api.Events = ReplicatedStorage.Events
-	api.Badges = require(ReplicatedStorage.Badges)
-	api.ItemPackages = require(ReplicatedStorage.ItemPackages)
-	api.ClientStatCache = require(ReplicatedStorage.ClientStatCache)
-	api.CyclingShopTools = require(ReplicatedStorage.ShopTools.CyclingShopTools)
-	api.StickerStack = require(ReplicatedStorage.StickerStack)
-	api.Quests = require(ReplicatedStorage.Quests)
-	api.BuffTile = require(ReplicatedStorage.Gui.TileDisplay.BuffTile).GetBuffTile
-	api.MemoryMatch = require(ReplicatedStorage.Gui.MemoryMatch).RegisterTileSelected
-	api.LocalCollect = require(ReplicatedStorage.Collectors.LocalCollect).Run
-	api.LocalPlanters = require(ReplicatedStorage.LocalPlanters).CheckForNearbyHarvestablePlanters
-	api.MemoryMatchManager = require(ReplicatedStorage.MemoryMatchManager).SetActiveGame
-	api.ClientMonsterTools = require(ReplicatedStorage.ClientMonsterTools).GetSpawnerCooldown
-	api.RoboBearGuiClose = require(ReplicatedStorage.Gui.RoboBearGui).ClosePromptBox
-	api.GateManager = require(ReplicatedStorage.GateManager).UpdateGateColors
-	api.Blender = require(ReplicatedStorage.BlenderRecipes).Get
-	api.EggTypes = require(ReplicatedStorage.EggTypes).GetTypes
-	api.StatReqs = require(ReplicatedStorage.StatReqs).Check
-	api.BeeMutations = require(ReplicatedStorage.BeeStats.BeeMutations)
-	api.Amulets = require(game.ReplicatedStorage.Amulets).ModsDescription
-	api.StatModifiers = require(ReplicatedStorage.StatModifiers).Description
-	api.BeeStatMods = require(ReplicatedStorage.BeeStats.BeeStatMods).GetType
-	api.WaxTypes = require(game.ReplicatedStorage.WaxTypes).ByID
-	local activatables = ReplicatedStorage.Activatables
-	api.Hives = require(activatables.Hives).ButtonEffect
-	api.NPCs = require(activatables.NPCs).ButtonEffect
-	api.Shops = require(activatables.Shops).ButtonEffect
-	api.Toys = require(activatables.Toys).ButtonEffect
-	api.ToysText = require(activatables.Toys).ButtonText
-	secureCall(api.LocalCollect)
-
-	if type(debug.getupvalue(api.LocalPlanters, 1)) ~= "table" then
-		error("debug.getupvalue failed")
+	local missing = {}
+	local function opt(name, get)
+		local ok, value = pcall(get)
+		if ok and value ~= nil then api[name] = value else missing[name] = string.sub(tostring(value), 1, 120) end
 	end
+	api.kcSetupTry = (api.kcSetupTry or 0) + 1
+	api.Events = ReplicatedStorage.Events
+	opt("Badges", function() return require(ReplicatedStorage.Badges) end)
+	opt("ItemPackages", function() return require(ReplicatedStorage.ItemPackages) end)
+	api.ClientStatCache = require(ReplicatedStorage.ClientStatCache)
+	opt("CyclingShopTools", function() return require(ReplicatedStorage.ShopTools.CyclingShopTools) end)
+	opt("StickerStack", function() return require(ReplicatedStorage.StickerStack) end)
+	opt("Quests", function() return require(ReplicatedStorage.Quests) end)
+	opt("BuffTile", function() return require(ReplicatedStorage.Gui.TileDisplay.BuffTile).GetBuffTile end)
+	opt("MemoryMatch", function() return require(ReplicatedStorage.Gui.MemoryMatch).RegisterTileSelected end)
+	opt("LocalCollect", function() return require(ReplicatedStorage.Collectors.LocalCollect).Run end)
+	opt("LocalPlanters", function() return require(ReplicatedStorage.LocalPlanters).CheckForNearbyHarvestablePlanters end)
+	opt("MemoryMatchManager", function() return require(ReplicatedStorage.MemoryMatchManager).SetActiveGame end)
+	opt("ClientMonsterTools", function() return require(ReplicatedStorage.ClientMonsterTools).GetSpawnerCooldown end)
+	opt("RoboBearGuiClose", function() return require(ReplicatedStorage.Gui.RoboBearGui).ClosePromptBox end)
+	opt("GateManager", function() return require(ReplicatedStorage.GateManager).UpdateGateColors end)
+	opt("Blender", function() return require(ReplicatedStorage.BlenderRecipes).Get end)
+	opt("EggTypes", function() return require(ReplicatedStorage.EggTypes).GetTypes end)
+	opt("StatReqs", function() return require(ReplicatedStorage.StatReqs).Check end)
+	opt("BeeMutations", function() return require(ReplicatedStorage.BeeStats.BeeMutations) end)
+	opt("Amulets", function() return require(game.ReplicatedStorage.Amulets).ModsDescription end)
+	opt("StatModifiers", function() return require(ReplicatedStorage.StatModifiers).Description end)
+	opt("BeeStatMods", function() return require(ReplicatedStorage.BeeStats.BeeStatMods).GetType end)
+	opt("WaxTypes", function() return require(game.ReplicatedStorage.WaxTypes).ByID end)
+	local activatables = ReplicatedStorage:FindFirstChild("Activatables")
+	opt("Hives", function() return require(activatables.Hives).ButtonEffect end)
+	opt("NPCs", function() return require(activatables.NPCs).ButtonEffect end)
+	opt("Shops", function() return require(activatables.Shops).ButtonEffect end)
+	opt("Toys", function() return require(activatables.Toys).ButtonEffect end)
+	opt("ToysText", function() return require(activatables.Toys).ButtonText end)
+	if next(missing) and api.kcSetupTry < 5 then error("retry") end -- có thể game chưa tải xong, thử lại vài lần trước
+	pcall(secureCall, api.LocalCollect)
 
-	if not getconnections(gameGui.Dialog.ButtonOverlay.MouseButton1Click)[1].Function then
-		error("getconnections failed")
+	if not (debug.getupvalue and type(select(2, pcall(debug.getupvalue, api.LocalPlanters, 1))) == "table") then
+		if api.kcSetupTry < 5 then error("debug.getupvalue failed") end
+		missing.getupvalue = "executor"
+	end
+	local okC, handler = pcall(function() return getconnections(gameGui.Dialog.ButtonOverlay.MouseButton1Click)[1].Function end)
+	if not (okC and handler) then
+		if api.kcSetupTry < 5 then error("getconnections failed") end
+		missing.getconnections = "executor"
+	end
+	if next(missing) then
+		api.kcMissing = missing
+		for name, why in pairs(missing) do warn("[KIT_CET] game part missing: " .. name .. " (" .. why .. ")") end
 	end
 end
 
@@ -1579,9 +1599,29 @@ gameApi.Event = function(api, eventName, ...)
 		return nil
 	end
  if state.dev then state.dev:Record("Action",eventName) end
-	local remote = api.Events[eventName]
+	local remote = api.Events:FindFirstChild(eventName)
+	if not remote then
+		api.kcNoEvent = api.kcNoEvent or {}
+		if not api.kcNoEvent[eventName] then
+			api.kcNoEvent[eventName] = true
+			warn("[KIT_CET] game event missing: " .. tostring(eventName))
+		end
+		return nil
+	end
+
 	if not remote:IsA("RemoteEvent") then
-		return remote:InvokeServer(...)
+		-- b162: server không trả lời thì chờ tối đa 15 giây (trước đây chờ mãi, nhân vật đứng im luôn)
+		local args, result = table.pack(...), nil
+		task.spawn(function() result = table.pack(pcall(remote.InvokeServer, remote, table.unpack(args, 1, args.n))) end)
+		local began = os.clock()
+		while not result and os.clock() - began < 15 do task.wait() end
+		if not result then
+			api.kcNoAnswer = (api.kcNoAnswer or 0) + 1
+			if api.kcNoAnswer <= 5 then warn("[KIT_CET] server did not answer: " .. tostring(eventName)) end
+			return nil
+		end
+		if not result[1] then error(result[2], 0) end
+		return table.unpack(result, 2, result.n)
 	end
 	return remote:FireServer(...)
 end
@@ -80673,7 +80713,7 @@ end
 local setupAttempts = 0
 
 while not (not (setupAttempts < 5) or not (not pcall(gameApi.SetupSecureCall) or not pcall(gameApi.Setup, gameApi))) do
-	task.wait(0.1)
+	task.wait(0.4)
 	setupAttempts += 1
 end
 
@@ -88965,6 +89005,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						add("GUARD", function()
 							local list = {}
 							if state.kcSafeWhy then table.insert(list, "FARM AN TOAN: " .. state.kcSafeWhy) end
+							for name, why in pairs(gameApi.kcMissing or {}) do table.insert(list, "THIEU " .. name .. ": " .. why) end
+							for name in pairs(gameApi.kcNoEvent or {}) do table.insert(list, "THIEU EVENT " .. name) end
+							if gameApi.kcNoAnswer then table.insert(list, "SERVER KHONG TRA LOI x" .. gameApi.kcNoAnswer) end
 							for name, info in pairs(state.kcRevived or {}) do table.insert(list, "NEN " .. tostring(name) .. " x" .. info.n .. ": " .. info.why) end
 							for name, guard in pairs(state.kcGuards or {}) do if guard.err then table.insert(list, name .. (guard.untilAt and " (nghi)" or "") .. ": " .. guard.err) end end
 							return table.concat(list, " || ")
@@ -91928,6 +91971,13 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 						for name, miss in pairs(state.kcPlantMiss or {}) do
 							if miss.n >= 2 then add("The game refuses to plant " .. name .. " in " .. tostring(miss.field) .. ". Pick another field for it.", "Game không cho đặt " .. name .. " ở " .. tostring(miss.field) .. ". Chọn bãi khác cho nó.") break end
+						end
+						if gameApi.kcMissing then
+							local names, weak = {}, gameApi.kcMissing.getupvalue or gameApi.kcMissing.getconnections
+							for name in pairs(gameApi.kcMissing) do if name ~= "getupvalue" and name ~= "getconnections" then table.insert(names, name) end end
+							table.sort(names)
+							if #names > 0 then add("The game changed (" .. table.concat(names, ", ") .. "). Features that need this are off until the script is updated.", "Game đã thay đổi (" .. table.concat(names, ", ") .. "). Chức năng dùng tới phần này tạm nghỉ cho tới khi script được cập nhật.") end
+							if weak then add("This executor lacks some functions, so quest talking or planters may not work.", "Executor này thiếu vài hàm nên trả nhiệm vụ hoặc planter có thể không chạy.") end
 						end
 						if (state.kcHiveMiss or 0) >= 20 then add("Your hive does not turn pollen into honey. Rejoin the game to fix it.", "Tổ ong không đổi phấn thành mật. Vào lại game để sửa.") end
 						if state.kcSafeUntil and os.clock() < state.kcSafeUntil then add("Something in the farm loop is broken, so only basic farming runs for now. Use Debug > Copy health report.", "Vòng farm đang bị lỗi nên tạm chỉ farm cơ bản. Dùng Debug > Copy phiếu khám.") end
