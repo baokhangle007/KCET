@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b209"
+_G.KitcetBuild = "b210"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -95118,6 +95118,21 @@ local count = 0
 for key, amount in pairs(eggs) do if string.find(tostring(key), "Planter$") and (tonumber(amount) or 0) > 0 then count += 1 end end
 if count > 0 then add("You own planters but Auto Planters is off (Planters tab). They give nectar and items while you farm.", "Bạn có chậu mà Auto Planters đang tắt (tab Planters). Chậu cho nectar và đồ trong lúc farm.") end
 end
+if cfg.toys.enabled and not cfg.toys.wealthclock then
+local any = false
+for _, on in pairs(cfg.dispensers or {}) do if on == true then any = true end end
+if not any then add('Auto Toys is on but no machine is chosen, so free Tickets, passes and Treats are missed. Press "Turn on the free basics".', 'Auto Toys đang bật mà chưa chọn máy nào nên bỏ lỡ Ticket, vé kiến, vé robot, Treat miễn phí. Bấm "Bật các mục miễn phí".') end
+end
+if not cfg.autofarm.badgesclaim and gameApi.Badges then
+local ready, data = 0, gameApi:Cache()
+pcall(function()
+for name in pairs(secureCall(gameApi.Badges.GetSets) or {}) do
+local info = secureCall(gameApi.Badges.GetSetData, name, data)
+if info and info.NextTier and info.PercentProgress == 1 then ready += 1 end
+end
+end)
+if ready > 0 then add(ready .. ' badges are ready to claim. They give Tickets and bonuses. Press "Turn on the free basics".', "Có " .. ready .. ' huy hiệu nhận được rồi, cho Ticket và chỉ số. Bấm "Bật các mục miễn phí".') end
+end
 if not cfg.toys.enabled then add("Auto Toys is off, free items from dispensers are missed (Toys tab).", "Auto Toys đang tắt nên bỏ lỡ đồ miễn phí từ các máy (tab Toys).") end
 if state.beesmas then
 local b, on = cfg.beesmas or {}, 0
@@ -95167,6 +95182,16 @@ want(not cfg.convert.convertHoney, "Convert Honey")
 want(not cfg.autofarm.autodig, "Auto Dig")
 want(not cfg.autofarm.autosprinkler, "Auto Sprinkler")
 want(not cfg.toys.enabled, "Auto Toys")
+
+local machines, bees = cfg.dispensers or {}, tonumber(state.bees) or 0
+want(not cfg.toys.wealthclock, "Auto Wealth Clock")
+want(not machines.honey, "Auto Honey Dispenser")
+want(bees >= 5 and not machines.blueberry, "Auto Blueberry Dispenser")
+want(bees >= 5 and not machines.strawberry, "Auto Strawberry Dispenser")
+want(bees >= 10 and not machines.treat, "Auto Treat Dispenser")
+want(bees >= 15 and not machines.antpass, "Auto Ant Pass Dispenser")
+want(bees >= 30 and not machines.robopass, "Auto Robo Pass Dispenser")
+want(not cfg.autofarm.badgesclaim, "Auto Claim Badges")
 want(not cfg.misc.autorejoin2, "Auto Rejoin")
 want(not cfg.autoquest.enabled, "Auto Quest")
 if state.beesmas then
