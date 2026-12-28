@@ -37,3 +37,4 @@ Bản mới bị lỗi, đang mở bản dự phòng	The new version failed, ope
 [KIT_CET] lỗi khởi tạo kitcetNewsInit: 	[KIT_CET] failed to start kitcetNewsInit: 
 [KIT_CET] lỗi khởi tạo kitcetInboxInit: 	[KIT_CET] failed to start kitcetInboxInit: 
 [KIT_CET] lỗi khởi tạo kitcetFeedInit: 	[KIT_CET] failed to start kitcetFeedInit: 
+[KIT_CET] lỗi khởi tạo kitcetSelfInit: 	[KIT_CET] failed to start kitcetSelfInit: 

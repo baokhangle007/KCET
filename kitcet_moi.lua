@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b206"
+_G.KitcetBuild = "b207"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1167,6 +1167,10 @@ satisfying = { "Pumpkin Patch", "Pineapple Patch", "Sunflower Field" },
 motivating = { "Rose Field", "Spider Field", "Stump Field", "Mushroom Field" },
 timers = {},
 planters = {
+["Paper Planter"] = {
+GrowthFields = {},
+NectarTypes = { satisfying = 0.75, comforting = 0.75, invigorating = 0.75, refreshing = 0.75, motivating = 0.75 },
+},
 ["Plastic Planter"] = {
 GrowthFields = {},
 NectarTypes = { satisfying = 1, comforting = 1, invigorating = 1, refreshing = 1, motivating = 1 },
@@ -3840,6 +3844,8 @@ local viDict = {
 ["At the hive, feeds Treats, Sunflower Seeds, Strawberries, Blueberries and Pineapples above the amount you keep. Fruit goes first to bees that like it and are not gifted yet: double bond and a chance to become gifted."] = "Khi về tổ, cho ong ăn Treat, Sunflower Seed, Strawberry, Blueberry, Pineapple vượt quá số giữ lại. Trái cây ưu tiên ong thích món đó mà chưa Gifted: gấp đôi điểm gắn bó và có thể ra Gifted.",
 ["Feed Moon Charms too"] = "Cho ăn cả Moon Charm",
 ["250 bond each. At least 250 are always kept for Moon Amulets."] = "Mỗi cái 250 điểm gắn bó. Luôn giữ ít nhất 250 cái để làm Moon Amulet.",
+["Check this account"] = "Kiểm tra acc này",
+["Check now"] = "Kiểm tra ngay",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -90785,6 +90791,7 @@ end
 end
 return "\n" .. table.concat(lines, "\n")
 end)
+add("SELF", function() return "\n" .. (state.kcSelf and state.kcSelf.Text() or "") end)
 add("LOG", function()
 local lines = {}
 for _, item in ipairs(check.log) do table.insert(lines, "  " .. item.t .. " " .. tostring(item.l) .. (item.n > 1 and " x" .. item.n or "") .. " " .. item.x) end
@@ -94523,6 +94530,115 @@ task.wait(5)
 end
 end)
 end local kcOk, kcErr = pcall(kitcetCatalogInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetCatalogInit: ", "[KIT_CET] lỗi khởi tạo kitcetCatalogInit: ") .. tostring(kcErr)) end end
+
+do local function kitcetSelfInit()
+
+local T = _G.KcT
+local EVENTS = { "BeequipEvent", "BlenderCommand", "ConstructHiveCellFromEgg", "ItemPackageEvent", "PlanterModelCollect", "PlayerActivesCommand", "PromoCodeEvent", "RoboBearRoundStart", "RoboBearQuestSelect", "RoboBearBeeSelect", "RoboBearUpgradeSelect", "StickerClaimFromInbox", "SwapHiveSlots", "ToolCollect" }
+local function count(list) local n = 0 for _ in pairs(type(list) == "table" and list or {}) do n += 1 end return n end
+local CHECKS = {
+{ T("Game parts", "Thành phần game"), function()
+local lost = {}
+for name in pairs(gameApi.kcMissing or {}) do table.insert(lost, name) end
+table.sort(lost)
+return #lost == 0, #lost == 0 and T("all found", "đủ") or T("missing: ", "thiếu: ") .. table.concat(lost, ", ")
+end },
+{ T("Game commands", "Lệnh game"), function()
+local lost = {}
+for _, name in ipairs(EVENTS) do if not gameApi.Events:FindFirstChild(name) then table.insert(lost, name) end end
+return #lost == 0, #lost == 0 and #EVENTS .. T(" found", " lệnh đủ") or T("missing: ", "thiếu: ") .. table.concat(lost, ", ")
+end },
+{ "Executor", function()
+local lost = {}
+for name, fn in pairs({ firesignal = firesignal or false, fireclickdetector = fireclickdetector or false, getconnections = getconnections or false, writefile = writefile or false, setthreadidentity = setthreadidentity or false, http = http_request or request or false }) do if not fn then table.insert(lost, name) end end
+table.sort(lost)
+return #lost == 0, #lost == 0 and T("full support", "hỗ trợ đủ") or T("no ", "không có ") .. table.concat(lost, ", ")
+end },
+{ T("Hive", "Tổ ong"), function()
+local bees = 0
+for _, column in pairs(gameApi:Cache("Honeycomb") or {}) do for _, bee in pairs(type(column) == "table" and column or {}) do if type(bee) == "table" and bee.Type and bee.Type ~= "Empty" then bees += 1 end end end
+return state.hive ~= nil and bees > 0, state.hive and bees .. T(" bees read", " ong") or T("no hive claimed", "chưa nhận tổ")
+end },
+{ T("Walking to the hive", "Đường về tổ"), function()
+local ok, gap = pcall(distanceTo, localPlayer.SpawnPos.Value.Position, true)
+return ok, ok and math.floor(gap) .. T(" studs away", " stud") or tostring(gap)
+end },
+{ T("Parachute", "Dù"), function()
+local name = gameApi:Cache("EquippedParachute")
+local good = name == "Glider" or name == "Parachute"
+return good or "look", good and name or T("none, so the Red Cannon is not used", "chưa có nên không dùng Red Cannon")
+end },
+{ "Red Cannon", function()
+local toy = workspace.Toys:FindFirstChild("Red Cannon")
+if not toy then return false, T("not in the map", "không thấy trong map") end
+local flights = state.kcFlights
+return cfg.vars.cannon and true or "look", (cfg.vars.cannon and T("on", "đang bật") or T("off", "đang tắt")) .. (flights and T(", flights ", ", đã bay ") .. flights.n .. T(", missed ", ", trượt ") .. flights.miss or "")
+end },
+{ "Stick Bug", function()
+local npc = workspace.NPCs:FindFirstChild("Stick Bug")
+if not npc or not npc:FindFirstChild("Platform") then return false, T("not in the map", "không thấy trong map") end
+local spot = npc.Platform.Position
+local text = { math.floor(spot.X) .. "," .. math.floor(spot.Y) .. "," .. math.floor(spot.Z) }
+local good = true
+if state.kcTranslator.Has("StickBugTranslated") == false then good = "look" table.insert(text, state.kcTranslator.Bag() > 0 and T("has a Translator to hand over", "có Translator chưa đưa") or T("needs a Translator", "cần Translator")) end
+if state.kcHighSpot(spot) then
+local plan, why = state.kcHopPlan(spot)
+if not plan then good = "look" end
+table.insert(text, plan and T("reachable by cannon", "lên được bằng pháo") or tostring(why))
+end
+local freeAt = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
+local wait = type(freeAt) == "number" and 129600 - (workspace:GetServerTimeNow() - freeAt) or 0
+table.insert(text, wait > 0 and T("free entry in ", "lượt miễn phí sau ") .. math.ceil(wait / 3600) .. "h" or T("free entry ready", "có lượt miễn phí"))
+return good, table.concat(text, ", ")
+end },
+{ T("Quests", "Nhiệm vụ"), function()
+local data = gameApi:Cache()
+local active, read = data.Quests and data.Quests.Active or {}, 0
+for _, one in ipairs(active) do
+local quest = secureCall(gameApi.Quests.Get, nil, one.Name)
+if quest and type(secureCall(gameApi.Quests.Progress, nil, quest.Name, data)) == "table" then read += 1 end
+end
+return read == #active or "look", read .. "/" .. #active .. T(" read", " đọc được")
+end },
+{ T("Inbox", "Hộp thư"), function()
+local data = gameApi:Cache()
+local stickers, gear = data.Stickers, data.Beequips
+if type(stickers) ~= "table" or type(gear) ~= "table" then return false, T("cannot be read", "không đọc được") end
+local waiting = count(stickers.Inbox) + count(gear.Inbox)
+return waiting == 0 or "look", waiting .. T(" waiting, book ", " món chờ, sổ ") .. count(stickers.Book) .. "/" .. tostring(stickers.BookSize) .. T(", storage ", ", kho ") .. count(gear.Storage) .. "/" .. tostring(gear.StorageSize)
+end },
+{ "Slot Swapper", function()
+local eggs = gameApi:Cache("Eggs") or {}
+return true, (tonumber(eggs["Slot-Swapper"]) or 0) .. T(" owned", " cái")
+end },
+{ T("Farming", "Đang farm"), function()
+local field = getFieldAt(getRootPart().Position)
+return true, (state.stop and T("stopped", "đang dừng") or cfg.autofarm.enabled and T("on", "đang bật") or T("off", "đang tắt")) .. ", " .. tostring(field and field.Name or T("outside a field", "ngoài bãi")) .. ", " .. math.floor(1 / math.max(0.001, RunService.Heartbeat:Wait() or 0.016)) .. " FPS"
+end },
+}
+local self = {}
+state.kcSelf = self
+self.Text = function()
+local lines, bad = {}, 0
+for _, one in ipairs(CHECKS) do
+local ok, good, text = pcall(one[2])
+if not ok then good, text = false, string.sub(tostring(good), 1, 110) end
+if good == false then bad += 1 end
+table.insert(lines, (good == true and "OK   " or good == false and T("BAD  ", "HỎNG ") or T("LOOK ", "XEM  ")) .. one[1] .. ": " .. tostring(text))
+end
+return table.concat(lines, "\n"), bad
+end
+local folder = controls.home.AddFolder("Check this account")
+local label = folder.AddLabel(T("Tests what works for this account in this game.", "Xem thứ gì chạy được, thứ gì thiếu ở acc này."))
+folder.AddButton("Check now", function()
+local text, bad = self.Text()
+label.Text = text
+local copied = setclipboard and pcall(setclipboard, "Atlas Premium " .. tostring(_G.KitcetBuild) .. "\n" .. text)
+ui.Notify(T("Check", "Kiểm tra"), (bad == 0 and T("Nothing is broken.", "Không có gì hỏng.") or bad .. T(" problems found.", " chỗ hỏng.")) .. (copied and T("\nThe result was copied, you can paste it.", "\nĐã chép kết quả, bạn dán đi đâu cũng được.") or ""))
+end, 130)
+end local kcOk, kcErr = pcall(kitcetSelfInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetSelfInit: ", "[KIT_CET] lỗi khởi tạo kitcetSelfInit: ") .. tostring(kcErr)) end end
+
+
 
 do local function kitcetFeedInit()
 
