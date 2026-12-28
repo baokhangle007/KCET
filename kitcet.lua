@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b162" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b163" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -199,6 +199,26 @@ do
 		end
 		RunService.Heartbeat:Wait()
 	end
+end
+
+-- b163: máy yếu tải chậm thì chờ thêm (tối đa 8 giây); game bỏ hẳn thư mục nào thì tạo thư mục trống ở máy mình để menu vẫn mở được
+do
+	local tries, absent = 0, nil
+	repeat
+		absent = {}
+		for _, name in ipairs({ "Toys", "MonsterSpawners", "Planters", "Monsters", "Particles", "Clouds", "PlayerFlames", "Gates", "FlowerZones", "ServerTime" }) do
+			if not workspace:FindFirstChild(name) then table.insert(absent, name) end
+		end
+		tries += 1
+		if #absent > 0 then task.wait(0.25) end
+	until #absent == 0 or tries > 32
+	for _, name in ipairs(absent) do
+		warn("[KIT_CET] game folder missing: " .. name)
+		local stand = Instance.new(name == "ServerTime" and "NumberValue" or "Folder")
+		stand.Name = name
+		stand.Parent = workspace
+	end
+	_G.KitcetAbsent = absent
 end
 
 local userIdFlags = {
@@ -1559,6 +1579,7 @@ gameApi.Setup = function(api)
 		if api.kcSetupTry < 5 then error("getconnections failed") end
 		missing.getconnections = "executor"
 	end
+	for _, name in ipairs(_G.KitcetAbsent or {}) do missing["workspace." .. name] = "workspace" end
 	if next(missing) then
 		api.kcMissing = missing
 		for name, why in pairs(missing) do warn("[KIT_CET] game part missing: " .. name .. " (" .. why .. ")") end
@@ -11505,7 +11526,7 @@ end))
 				connections:Cancel("dupedtokens2")
 			end
 		else
-			local DupedTokens = workspace.Camera:FindFirstChild("DupedTokens")
+			local DupedTokens = (workspace:FindFirstChild("Camera") or workspace.CurrentCamera):FindFirstChild("DupedTokens")
 			if not DupedTokens then
 				return
 			end
@@ -49134,7 +49155,8 @@ do
 		if not cfg then
 			return
 		end
-		state.hive = localPlayer.Honeycomb.Value
+		local kcComb = localPlayer:FindFirstChild("Honeycomb")
+		state.hive = kcComb and kcComb.Value or nil
 		refreshProgressionGates()
 	end
 
@@ -85831,7 +85853,7 @@ Are you sure you want to enable it?]])
 								end)
 
 								tokenFilter.list[y.Uncharge] = true
-								local P = workspace.Camera:FindFirstChild("DupedTokens")
+								local P = (workspace:FindFirstChild("Camera") or workspace.CurrentCamera):FindFirstChild("DupedTokens")
 
 								if P then
 									P:Destroy()
