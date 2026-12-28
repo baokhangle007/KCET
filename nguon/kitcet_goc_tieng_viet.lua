@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b149" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b150" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -349,6 +349,7 @@ local cfg = {
 		kcsnow = false,
 		kcsnowfar = false,
 		kcsnowwait = 30,
+		kcsnowafter = false,
 		farmcoconuts = true,
 		farmdupedtokens = true,
 		farmfireflies = false,
@@ -2072,6 +2073,8 @@ end
 local i18n
 do
 	local viDict = {
+		["Other fields only right after converting"] = "Chỉ qua bãi khác lúc vừa đổi mật xong",
+		["Visits other fields only on the way back from the hive.\nMuch less honey is lost, a few Snowflakes are missed."] = "Chỉ ghé bãi khác trên đường từ tổ về.\nMất ít mật hơn nhiều, bỏ lỡ một ít tuyết.",
 		["Copy health report"] = "Copy phiếu khám",
 		["Show"] = "Xem",
 		["Main account"] = "Acc chính",
@@ -9434,7 +9437,20 @@ end))
 
 	setField = function(fieldName)
 		if currentFieldName ~= fieldName then
-			currentField = workspace.FlowerZones[fieldName]
+			-- b150: tên bãi không có trong game (đổi tên, cài đặt cũ...) thì giữ bãi đang farm, không làm sập vòng farm
+			local zone = type(fieldName) == "string" and workspace.FlowerZones:FindFirstChild(fieldName)
+			if not zone then
+				if state.kcLogOnce then state.kcLogOnce("Field not found:", tostring(fieldName)) end
+				if currentField then return end
+				zone = workspace.FlowerZones:FindFirstChild("Dandelion Field")
+				if zone then fieldName = "Dandelion Field" end
+				for name in pairs(zone and {} or availableFields) do
+					zone = workspace.FlowerZones:FindFirstChild(name)
+					if zone then fieldName = name break end
+				end
+				if not zone then return end
+			end
+			currentField = zone
 			position = currentField.Position
 			currentFieldName = fieldName
 			local x = currentField.Size.X
@@ -59084,12 +59100,16 @@ end
 			snow.Trip = function()
 				if not snow.On() or not snow.Far() or state.stop or os.clock() < (snow.due or 0) then return end
 				if state.roboRepair and state.roboRepair:IsActive() or state.viciousHop and state.viciousHop:IsActive() or state.sproutHop and state.sproutHop:IsActive() then return end
+				-- b150: tự bật vì nhiệm vụ (hoặc bạn chọn tiết kiệm) thì chỉ ghé bãi khác lúc vừa đổi mật xong, vì đằng nào cũng đang đi đường
+				local thrifty = cfg.autofarm.kcsnowafter or not cfg.autofarm.kcsnowfar
+				if thrifty and (not state.kcConvertedAt or os.clock() - state.kcConvertedAt > 20) then return end
 				local token, field = snow.Find(true)
 				if not token then return end
+				if thrifty then state.kcConvertedAt = nil end
 				local wait = math.max(10, tonumber(cfg.autofarm.kcsnowwait) or 30)
 				snow.due = os.clock() + wait
 				snow.quiet = os.clock() + 240 -- đi nhặt tuyết là cố ý, đừng tính là chạy qua chạy lại
-				for _ = 1, 4 do -- bãi này xong mà bãi khác còn thì đi tiếp luôn, tối đa 4 bãi
+				for _ = 1, thrifty and 2 or 4 do -- bãi này xong mà bãi khác còn thì đi tiếp luôn, tối đa 4 bãi (tiết kiệm: 2)
 					snow.bad[token] = os.clock() + 120 -- tới nơi mới bỏ dấu này
 					snow.text = "Đang qua " .. field.Name .. " nhặt Snowflake"
 					setField(field.Name)
@@ -61838,7 +61858,12 @@ end
 			return true
 		end
 
-		toyUse.Do = function(toySelf, name, v141)
+		-- b150: mỗi máy tính lỗi riêng, một máy hỏng không kéo theo các máy khác
+		toyUse.Do = function(toySelf, name, ...)
+			if not state.kcGuard then return toySelf:KcDo(name, ...) end
+			return state.kcGuard("Machine " .. tostring(name), toySelf.KcDo, toySelf, name, ...)
+		end
+		toyUse.KcDo = function(toySelf, name, v141)
 			if kcXmasToys[name] then
 				if not workspace.Toys:FindFirstChild(name) then
 					toySelf.time[name] = os.clock()
@@ -63764,6 +63789,7 @@ end
 					local honey = localPlayer.CoreStats.Honey.Value
 					if honey ~= last then last, lastAt = honey, os.clock() end
 				end
+				state.kcConvertedAt = os.clock()
 				state.kcConvertSaved = (state.kcConvertSaved or 0) + math.max(0, 5 - (os.clock() - started))
 			end
 			state.conversions = state.conversions + 1
@@ -66377,7 +66403,7 @@ do
 			local bees = state.bees
 
 			if cfg.stickbug.enabled and not (state.roboRepair and state.roboRepair:IsActive()) then
-				stickBugChallenge()
+				state.kcGuard("Stick Bug", stickBugChallenge)
 			end
 
 			if (combat.killkingbeetle or (state.roboRepair and state.roboRepair.forceKing)) and not (state.roboRepair and state.roboRepair:IsActive() and not state.roboRepair.forceKing) and (not combat.babylove or buffs.BabyLove) then
@@ -78119,9 +78145,35 @@ do
  end
 end
 
+	-- b150: một chức năng phụ bị lỗi (vd game vừa cập nhật) thì chỉ chức năng đó bị bỏ qua, farm vẫn chạy.
+	-- Trước đây lỗi ở bất kỳ đâu trong vòng farm là cả vòng dừng lại, nhân vật đứng im mãi.
+	state.kcGuards = {}
+	state.kcGuard = function(name, fn, ...)
+		local guard = state.kcGuards[name]
+		if not guard then guard = { fails = 0, rests = 0 } state.kcGuards[name] = guard end
+		if guard.untilAt and os.clock() < guard.untilAt then return end
+		local result = table.pack(pcall(fn, ...))
+		if result[1] then
+			guard.fails, guard.untilAt = 0, nil
+			return table.unpack(result, 2, result.n)
+		end
+		local err = tostring(result[2])
+		if not state or err == "return" or string.find(err, "invalid key to 'next'", 1, true) then error(result[2], 0) end -- "return" là cách script tự quay lại đầu vòng, không phải lỗi
+		guard.fails += 1
+		guard.err = string.sub(err, 1, 200)
+		if guard.fails >= 3 then
+			guard.rests = math.min(guard.rests + 1, 5)
+			local rest = math.min(300 * 2 ^ (guard.rests - 1), 3600)
+			guard.fails, guard.untilAt = 0, os.clock() + rest
+			logger.warn(name .. " keeps failing, skipped for " .. math.floor(rest / 60) .. " minutes:", guard.err)
+		else
+			logger.warn(name .. ":", guard.err)
+		end
+	end
+
 	local function v134()
 		if cfg.beesmas.roboparty and not (state.roboRepair and state.roboRepair:IsActive()) then
-			doRoboParty()
+			state.kcGuard("Robo Party", doRoboParty)
 		end
 
 		if cfg.autofarm.farmmeteorshowers and not (state.roboRepair and state.roboRepair:IsActive()) then
@@ -78144,7 +78196,7 @@ end
 					end
 
 					if cfg.combat.avoidmobs then
-						getAggroMobs()
+						state.kcGuard("Avoid Mobs", getAggroMobs)
 					end
 
 					if object then
@@ -78167,11 +78219,11 @@ end
 		end
 
 		if not (not cfg.toys.enabled or not cfg.boosters.enabled2 or not cfg.boosters.allowed) then
-			pickBoostedField(nil, true)
+			state.kcGuard("Field Boosters", pickBoostedField, nil, true)
 		end
 
 		if cfg.puffshrooms.enabled and not (state.roboRepair and state.roboRepair:IsActive() and not state.roboRepair.puffNeeded) then
-			farmPuffshroom()
+			state.kcGuard("Puffshrooms", farmPuffshroom)
 		end
 
 		local autofarm = cfg.autofarm
@@ -78179,23 +78231,23 @@ end
 
 		if (not autofarm.autopopstar or not buffs["Pop Star Aura"] and not buffs["Tidal Surge"]) and (not autofarm.autoscorchingstar or not buffs["Scorching Star Aura"]) and (not autofarm.autogummystar or not buffs["Gummy Star Aura"]) then
 			if not (not autofarm.farmfireflies or not (Lighting.ClockTime >= 19 or not not (Lighting.ClockTime <= 5))) then
-				nightMemoryMatch()
+				state.kcGuard("Fireflies", nightMemoryMatch)
 			end
 
 			if cfg.sprouts.enabled and not (state.roboRepair and state.roboRepair:IsActive()) then
-				farmSprouts()
+				state.kcGuard("Sprouts", farmSprouts)
 			end
 
-            if state.kcSnow then state.kcSnow.Trip() end -- b136: qua bãi khác nhặt Snowflake
+            if state.kcSnow then state.kcGuard("Snowflakes", state.kcSnow.Trip) end -- b136: qua bãi khác nhặt Snowflake
             if state.kcComboTick and not (state.roboRepair and state.roboRepair:IsActive()) then state.kcComboTick() end -- b134: xếp Hive Combo cho nhiệm vụ
             if state.kcEggTick then state.kcEggTick(true) end -- KIT_CET: dùng trứng nâng ong chung luồng với farm (hết giành nhau di chuyển)
-            if toys.prog and not (state.roboRepair and state.roboRepair:IsActive()) and not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) then remoteData:Handle() end
+            if toys.prog and not (state.roboRepair and state.roboRepair:IsActive()) and not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) then state.kcGuard("Progression", remoteData.Handle, remoteData) end
 
             -- KIT_CET b112: tính đồ & farm để chế (đang chế dở thì hàng chờ Blender nhường)
-            if state.kcCraft and not (state.roboRepair and state.roboRepair:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) and not (state.sproutHop and state.sproutHop:IsActive()) then state.kcCraft:Handle() end
+            if state.kcCraft and not (state.roboRepair and state.roboRepair:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) and not (state.sproutHop and state.sproutHop:IsActive()) then state.kcGuard("Craft planner", state.kcCraft.Handle, state.kcCraft) end
 
             -- KIT_CET: Hàng chờ Blender
-            if not state.kcCraftBusy and state.kcBlender and cfg.blenderq and cfg.blenderq.enabled and not (state.roboRepair and state.roboRepair:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) then state.kcBlender:Handle() end
+            if not state.kcCraftBusy and state.kcBlender and cfg.blenderq and cfg.blenderq.enabled and not (state.roboRepair and state.roboRepair:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) then state.kcGuard("Blender queue", state.kcBlender.Handle, state.kcBlender) end
 
 			local interrupt = toys.interrupt or state.conversions >= toys.conversions
 			local intwhitelist = toys.intwhitelist
@@ -78204,22 +78256,22 @@ end
 				if toys.enabled then
 
 					if toys.wealthclock then
-						toyUse:Do("Wealth Clock")
+						state.kcGuard("Wealth Clock", toyUse.Do, toyUse, "Wealth Clock")
 					end
 				end
 			else
 				if not (not interrupt and not intwhitelist.Combat) then
-					v128()
+					state.kcGuard("Monsters", v128)
 				end
 
 
 
 				if not (not cfg.planters.enabled or not interrupt and not intwhitelist.Planters) and not (state.roboRepair and state.roboRepair:IsActive()) then
-					planterRewards()
+					state.kcGuard("Planters", planterRewards)
 				end
 
 				if not (not toys.enabled or not interrupt and not intwhitelist.Toys) then
-					useDispensers()
+					state.kcGuard("Dispensers", useDispensers)
 				end
 
 				if interrupt then
@@ -78232,7 +78284,7 @@ end
 			reportStatus(1)
 
 			if not (not cfg.combat.snail or not (state.bees >= 15)) and not (state.roboRepair and state.roboRepair:IsActive()) then
-				killStumpSnail()
+				state.kcGuard("Stump Snail", killStumpSnail)
 			end
 
 			if not (not cfg.convert.autoHoneyMask and not cfg.combat.demonmask or not (cfg.vars.movement == "Tween" or cfg.convert.defaultMask ~= "Demon Mask")) then
@@ -78430,7 +78482,7 @@ end
 				end
 
 				if cfg.autoquest.enabled or cfg.autoquest.roborepair then
-					v129(options)
+					state.kcGuard("Quests", v129, options)
 				end
 
 				if not (not cfg.beesmas.gummybeacon or not tracked.gummybeacon or not (not cfg.beesmas.gummybeacon3 or not cfg.beesmas.gummybeacon3[tracked.gummybeacon])) then
@@ -78468,7 +78520,7 @@ end
 					end
 
 					if not ((not toys.enabled or not cfg.boosters.enabled2 or not cfg.boosters.allowed) and not toys.farmwinds) then
-						pickBoostedField()
+						state.kcGuard("Field Boosters", pickBoostedField)
 					end
 				end
 			else
@@ -78487,7 +78539,7 @@ end
 				end
 
 				if cfg.autoquest.enabled or cfg.autoquest.roborepair then
-					v129(options)
+					state.kcGuard("Quests", v129, options)
 				end
 			end
 
@@ -78538,7 +78590,7 @@ end
 			end
 
 			if currentFieldName == "Stump Field" then
-				killStumpSnail(true)
+				state.kcGuard("Stump Snail", killStumpSnail, true)
 			end
 
             if state.roboRepair and state.roboRepair:IsActive() and state.roboRepair.farmField then setField(state.roboRepair.farmField) end
@@ -78549,7 +78601,7 @@ end
 
 			if currentFieldName ~= "Mountain Top Field" or not tracked.mondo then
 				if cfg.combat.avoidmobs then
-					getAggroMobs()
+					state.kcGuard("Avoid Mobs", getAggroMobs)
 				end
 
 				if cfg.combat.killAphid then
@@ -78592,11 +78644,11 @@ end
 				end
 
 				if not (not autofarm.autosprinkler or farmState.field == currentFieldName) then
-					farmState:Handle()
+					state.kcGuard("Sprinkler", farmState.Handle, farmState)
 				end
 
 				if not (not cfg.toys.materials and not options.gooquest) then
-					useItems({ Gumdrops = options.gooquest })
+					state.kcGuard("Materials", useItems, { Gumdrops = options.gooquest })
 				end
 
 				if cfg.face.shiftlock then
@@ -78768,11 +78820,11 @@ end
 		goToField()
 
 		if cfg.autofarm.autosprinkler and farmState.field ~= currentFieldName then
-			farmState:Handle()
+			state.kcGuard("Sprinkler", farmState.Handle, farmState)
 		end
 
 		if cfg.combat.avoidmobs then
-			getAggroMobs()
+			state.kcGuard("Avoid Mobs", getAggroMobs)
 		end
 
 		local opts = { loot = true }
@@ -78804,18 +78856,18 @@ end
 					if not (state.roboRepair and state.roboRepair:IsActive()) and not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) and (state.hiveProgression.treasureQueued or not state.amuletProgression:Step()) then state.hiveProgression:Step() end
 					if not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) and not (state.roboRepair and state.roboRepair:IsActive() and not state.roboRepair.puffNeeded) and puffChase.findOverride() then
 						closePopups()
-						farmPuffshroom()
+						state.kcGuard("Puffshrooms", farmPuffshroom)
 					end
 
 					if cfg.rbc.enabled and not (state.roboRepair and state.roboRepair:IsActive()) then
-						rbcAmuletCheck()
+						state.kcGuard("RBC", rbcAmuletCheck)
 					end
 
 					closePopups()
 
 					local viciousFighting = state.viciousHop and state.viciousHop:IsActive() and state.viciousHop.fighting
 					if viciousFighting or (not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive())) then
-						v127()
+						state.kcGuard("Bosses", v127)
 						v134()
 					end
 				end)
@@ -87522,6 +87574,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local snows = state.kitcetBeesmasFolder("Nhặt Snowflake", true)
 					controls["Auto nhặt Snowflake"] = snows.AddSwitch("Auto nhặt Snowflake", nil, "autofarm", "kcsnow", { Tooltip = "Thấy Snowflake trong bãi đang farm thì đi nhặt trước,\nbỏ cả món đang đi lấy dở. Chỉ đi bộ." })
 					controls["Qua bãi khác nhặt Snowflake"] = snows.AddSwitch("Qua bãi khác nhặt Snowflake", function() if state.kcSnow then state.kcSnow.due = 0 end end, "autofarm", "kcsnowfar", { Tooltip = "Thấy Snowflake ở bãi khác đã mở thì đi bộ qua nhặt rồi về.\nTốn thời gian farm mật. Cần bật Auto nhặt Snowflake." })
+					snows.AddSwitch("Other fields only right after converting", nil, "autofarm", "kcsnowafter", { Tooltip = "Visits other fields only on the way back from the hive.\nMuch less honey is lost, a few Snowflakes are missed." })
 					snows.AddSlider("Nghỉ giữa 2 lần đi (giây)", nil, 10, 600, "autofarm", "kcsnowwait", { Left = true })
 					local snowLabel = snows.AddLabel("Đang tắt")
 					local function write(target, box, text)
@@ -87658,6 +87711,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						add("SNOW", function() return state.kcSnow.Text() end)
 						add("LOBS", function() return state.kcLob.Text() end)
 						add("COMBO", function() return state.kcCombo.status end)
+						add("GUARD", function()
+							local list = {}
+							for name, guard in pairs(state.kcGuards or {}) do if guard.err then table.insert(list, name .. (guard.untilAt and " (nghi)" or "") .. ": " .. guard.err) end end
+							return table.concat(list, " || ")
+						end)
 						add("CONVERT", function() return "lan=" .. tostring(state.conversions) .. " bot cho=" .. math.floor(state.kcConvertSaved or 0) .. "s" end)
 						add("PICK", function() local p = state.kcPick return p.mode .. (p.locked and " (chot)" or "") .. " a=" .. math.floor(p.a.n) .. "/" .. math.floor(p.a.miss) .. " b=" .. p.b.n .. "/" .. p.b.miss end)
 						add("STICK", function() return state.kcStickText end)
@@ -90591,6 +90649,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						if farm and not cfg.autofarm.autodig then add("Auto Dig is off, you collect much less pollen.", "Auto Dig đang tắt, thu được ít phấn hơn nhiều.") end
 						if farm and not state.stop and not cfg.rbc.enabled and state.kcHoneyRate and os.clock() - team.startedAt > 600 and state.kcHoneyRate() <= 0 then add("No new honey for a while.", "Đã lâu không có thêm mật.") end
 						if cfg.autofarm.kcsnowfar and not cfg.autofarm.kcsnow then add("\"Go to other fields for Snowflakes\" needs \"Auto collect Snowflakes\".", "\"Qua bãi khác nhặt Snowflake\" cần bật thêm \"Auto nhặt Snowflake\".") end
+						for name, guard in pairs(state.kcGuards or {}) do
+							if guard.untilAt and os.clock() < guard.untilAt then add(name .. " keeps failing and is skipped for now. Farming goes on.", name .. " bị lỗi liên tục nên đang tạm bỏ qua. Farm vẫn chạy.") end
+						end
 						if cfg.hive.kccombo and state.kcCombo and state.kcCombo.broken then add("Auto Hive Combo stopped after a failed swap.", "Auto xếp Hive Combo đã dừng vì đổi ong không được.") end
 						if cfg.antilag.tokens then add("Hide Tokens is on, some tokens can be missed.", "Đang bật ẩn token, có thể nhặt sót.") end
 						if cfg.webhook.enabled and (cfg.webhook.url or "") == "" then add("Webhook is on but has no URL.", "Webhook bật nhưng chưa có link.") end
