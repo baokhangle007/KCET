@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b197" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b198" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1038,6 +1038,7 @@ local cfg = {
 		stackmethod = "Tickets",
 		stackselect = false,
 		discardstickers = false,
+		kcinbox = true,
 		discardselect = false,
 		stickerprinter = false,
 		printereggs = false,
@@ -1578,6 +1579,7 @@ gameApi.Setup = function(api)
 	api.ClientStatCache = require(ReplicatedStorage.ClientStatCache)
 	opt("CyclingShopTools", function() return require(ReplicatedStorage.ShopTools.CyclingShopTools) end)
 	opt("StickerStack", function() return require(ReplicatedStorage.StickerStack) end)
+	opt("Stickers", function() return require(ReplicatedStorage.Stickers) end)
 	opt("Quests", function() return require(ReplicatedStorage.Quests) end)
 	opt("BuffTile", function() return require(ReplicatedStorage.Gui.TileDisplay.BuffTile).GetBuffTile end)
 	opt("MemoryMatch", function() return require(ReplicatedStorage.Gui.MemoryMatch).RegisterTileSelected end)
@@ -1647,11 +1649,25 @@ gameApi.CacheSet = function(api, ...)
 	return secureCall(api.ClientStatCache.Set, nil, ...)
 end
 
+local kcFeedItems = { Treat = true, SunflowerSeed = true, Strawberry = true, Blueberry = true, Pineapple = true, Bitterberry = true, Neonberry = true, MoonCharm = true, GingerbreadBear = true, AtomicTreat = true }
 gameApi.Event = function(api, eventName, ...)
 	-- KIT_CET: Stop Everything bật thì chặn mua đồ / ấp trứng / cho ăn ô ong (trừ khi chính chức năng tự bật Stop đang chạy)
 	if state and state.stop and (eventName == "ItemPackageEvent" or eventName == "ConstructHiveCellFromEgg") and not (threads.kcExclusive and threads.kcExclusive()) then
 		pcall(logger.warn, "Stop Everything đang bật: chặn lệnh " .. tostring(eventName))
 		return nil
+	end
+	-- b198: game huỷ Robo Bear Challenge nếu ấp trứng hoặc đổi ong giữa trận
+	if eventName == "ConstructHiveCellFromEgg" and not kcFeedItems[tostring((select(3, ...)))] then
+		local ok, busyRbc = pcall(function() local robo = api:Cache("RoboChallenges") return type(robo) == "table" and robo.ActiveChallenge ~= nil end)
+		if ok and busyRbc then
+			api.kcRbcSince = api.kcRbcSince or os.clock()
+			if os.clock() - api.kcRbcSince < 5400 then
+				if not api.kcRbcSaid or os.clock() - api.kcRbcSaid > 60 then api.kcRbcSaid = os.clock() pcall(logger.warn, "Robo Bear Challenge is running: hatching waits, it would end the challenge") end
+				return nil
+			end
+		else
+			api.kcRbcSince = nil
+		end
 	end
  if state.dev then state.dev:Record("Action",eventName) end
 	local remote = api.Events:FindFirstChild(eventName)
@@ -2850,6 +2866,8 @@ do
 		["Takes the Presents in your bag to each character once. They give Gingerbread Bears, items and buffs back."] = "Mang Present trong túi tới từng nhân vật, mỗi người 1 lần. Họ tặng lại Gingerbread Bear, đồ và buff.",
 		["Walks to Stick Bug and starts the challenge with your free entry, every 36 hours."] = "Đi bộ tới Stick Bug và mở trận bằng lượt miễn phí, 36 giờ 1 lần.",
 		["Costs 50 Tickets each time the free entry is not ready."] = "Tốn 50 Ticket mỗi lần khi lượt miễn phí chưa hồi.",
+		["Save stickers and beequips from the inbox"] = "Tự cất sticker và beequip trong hộp thư",
+		["Things that arrive when your Sticker Book or Beequip Storage is full wait in the inbox and are deleted after 2 days. This moves them as soon as there is room."] = "Đồ nhận lúc sổ sticker hoặc kho beequip đầy sẽ nằm trong hộp thư và bị xoá sau 2 ngày. Công tắc này chuyển ra ngay khi có chỗ trống.",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -73574,7 +73592,7 @@ end
 
 					for _, child in ipairs(questSelectScreen.ButtonFrame:GetChildren()) do
 						if string.find(child.Name, "Button") then
-							local rewardText = string.match(child.RewardLbl.Text, "%d+")
+							local rewardText = tonumber(string.match(child.RewardLbl.Text, "%d+")) or 0
 							local taskTexts = {}
 
 							for _, child2 in ipairs(child:GetChildren()) do
@@ -82514,6 +82532,7 @@ which bees and get all 3 targets if
 				local windShrineFolder = toys.AddFolder("Wind Shrine")
 				local Materials = toys.AddFolder("Materials")
 				local Stickers = toys.AddFolder("Stickers")
+				state.kcStickerFolder = Stickers
 				local conversionsSlider = nil
 				local whitelistDropdown = nil
 				controls["Auto Toys"] = Toys.AddSwitch("Auto Toys", nil, "toys", "enabled")
@@ -93182,6 +93201,133 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						end
 					end)
 				end local kcOk, kcErr = pcall(kitcetCatalogInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetCatalogInit: " .. tostring(kcErr)) end end
+
+				do local function kitcetInboxInit()
+				-- ===== b198: cất sticker và beequip trong hộp thư trước khi bị mất (game xoá đồ trong hộp thư sau 2 ngày) =====
+					local T = _G.KcT
+					local LIFE = 172800
+					local box = { saved = 0, fails = 0, due = os.clock() + 45, warned = 0 }
+					state.kcInbox = box
+					local function hours(seconds) seconds = math.max(0, seconds) return seconds >= 3600 and math.floor(seconds / 3600) .. T(" h", " giờ") or math.max(1, math.floor(seconds / 60)) .. T(" min", " phút") end
+					local function osNow() return workspace:GetServerTimeNow() end
+					-- xếp thứ tự: voucher + skin trước, rồi loại chưa có trong sổ, rồi cái sắp hết hạn
+					box.Stickers = function(data)
+						local stickers = data.Stickers
+						if type(stickers) ~= "table" or type(stickers.Inbox) ~= "table" or type(stickers.Book) ~= "table" then return nil end
+						local own, rows = {}, {}
+						for _, file in ipairs(stickers.Book) do local name = secureCall(file.GetTypeName, file) if name then own[name] = true end end
+						for _, file in ipairs(stickers.Inbox) do
+							local name = secureCall(file.GetTypeName, file)
+							if name and not (cfg.toys.discardstickers and cfg.toys.discardselect and cfg.toys.discardselect[name]) then
+								local kind = file.GetCosmeticType and secureCall(file.GetCosmeticType, file)
+								local added = file.GetInboxAddedTime and tonumber(secureCall(file.GetInboxAddedTime, file)) or 0
+								table.insert(rows, { file = file, name = name, rank = kind and kind ~= "Sticker" and 0 or not own[name] and 1 or 2, left = added > 0 and added + LIFE - osNow() or LIFE })
+							end
+						end
+						table.sort(rows, function(a, b) return a.rank < b.rank or a.rank == b.rank and a.left < b.left end)
+						return rows, (tonumber(stickers.BookSize) or 16) - #stickers.Book
+					end
+					box.Beequips = function(data)
+						local list = data.Beequips
+						if type(list) ~= "table" or type(list.Inbox) ~= "table" or type(list.Storage) ~= "table" then return nil end
+						local rows = {}
+						for _, file in ipairs(list.Inbox) do
+							local def = secureCall(file.GetTypeDef, file)
+							local rule = def and cfg.misc.bqdel2 and cfg.misc.bqdelconf and cfg.misc.bqdelconf[def.DisplayName]
+							if def and not (rule and rule[1]) then
+								table.insert(rows, { file = file, name = def.DisplayName or def.Name or "Beequip", rank = -(tonumber(file.Q) or 0), left = tonumber(file.IT) and file.IT + LIFE - osNow() or LIFE })
+							end
+						end
+						table.sort(rows, function(a, b) return a.rank < b.rank end)
+						return rows, math.min(tonumber(list.StorageSize) or 10, 100) - #list.Storage
+					end
+					box.Save = function(kind, rows, free)
+						local moved = 0
+						for _, row in ipairs(rows) do
+							if free - moved < 1 or moved >= 10 or state.stop or not cfg.toys.kcinbox then break end
+							if kind == "sticker" then
+								-- loại trùng: chừa 2 ô trống cho sticker mới, trừ khi sắp hết hạn
+								if row.rank == 2 and free - moved <= 2 and row.left > 21600 then break end
+								local data = gameApi:Cache()
+								local index = secureCall(gameApi.Stickers.PlayerStatsToFirstEmptyBookIndex, data)
+								if not index or not secureCall(gameApi.Stickers.MoveStickerFromInboxToBook, data, row.file, index) then break end
+								gameApi:Event("StickerClaimFromInbox", row.file)
+							else
+								gameApi:Event("BeequipEvent", "Keep", { BeequipIDs = row.file.IDs })
+							end
+							moved += 1
+							table.insert(box.names, row.name)
+							task.wait(0.6)
+						end
+						return moved
+					end
+					box.Run = function()
+						local data = gameApi:Cache()
+						if type(data) ~= "table" then return end
+						box.names = {}
+						local stickers, bookFree = box.Stickers(data)
+						local gear, gearFree = box.Beequips(data)
+						local before = (stickers and #stickers or 0) + (gear and #gear or 0)
+						local moved = 0
+						if stickers and #stickers > 0 and bookFree > 0 and gameApi.Stickers then moved += box.Save("sticker", stickers, bookFree) end
+						if gear and #gear > 0 and gearFree > 0 then moved += box.Save("beequip", gear, gearFree) end
+						if moved > 0 then
+							local names = table.concat(box.names, ", ", 1, math.min(3, #box.names)) .. (#box.names > 3 and "..." or "")
+							task.wait(1.5)
+							gameApi:CacheUpdate()
+							data = gameApi:Cache()
+							stickers, bookFree = box.Stickers(data)
+							gear, gearFree = box.Beequips(data)
+							local kept = before - ((stickers and #stickers or 0) + (gear and #gear or 0))
+							if kept > 0 then
+								box.saved, box.fails = box.saved + kept, 0
+								if state.kcLog then pcall(state.kcLog.Add, "Saved from the inbox: " .. names, "Đã cất từ hộp thư: " .. names) end
+							else
+								box.fails += 1 -- game không nhận: nghỉ lâu dần
+							end
+						end
+						box.left, box.free, box.gearLeft, box.gearFree, box.soon = stickers and #stickers or 0, bookFree, gear and #gear or 0, gearFree, nil
+						for _, rows in ipairs({ stickers or {}, gear or {} }) do
+							for _, row in ipairs(rows) do if row.left > 0 and (not box.soon or row.left < box.soon) then box.soon = row.left end end
+						end
+						local full = box.left > 0 and (bookFree or 1) < 1 or box.gearLeft > 0 and (gearFree or 1) < 1
+						if full and box.soon and box.soon < 43200 and os.clock() - box.warned > 21600 or full and box.warned == 0 then
+							box.warned = os.clock()
+							local what = {}
+							if box.left > 0 and (bookFree or 1) < 1 then table.insert(what, T("Sticker Book is full: ", "Sổ sticker đầy: ") .. box.left .. T(" stickers waiting", " sticker đang chờ")) end
+							if box.gearLeft > 0 and (gearFree or 1) < 1 then table.insert(what, T("Beequip Storage is full: ", "Kho beequip đầy: ") .. box.gearLeft .. T(" waiting", " cái đang chờ")) end
+							pcall(ui.Notify, T("Inbox", "Hộp thư"), table.concat(what, "\n") .. "\n" .. T("First one is lost in ", "Cái đầu tiên bị mất sau ") .. hours(box.soon or LIFE))
+						end
+						return moved
+					end
+					box.Text = function()
+						if not cfg.toys.kcinbox then return T("Off", "Đang tắt") end
+						if not box.left then return T("Checking the inbox soon", "Sắp xem hộp thư") end
+						local lines = { T("Saved this session: ", "Đã cất lần chạy này: ") .. box.saved }
+						if box.left + box.gearLeft == 0 then table.insert(lines, T("Nothing is waiting in the inbox", "Hộp thư không còn gì chờ")) return table.concat(lines, "\n") end
+						if box.left > 0 then table.insert(lines, T("Stickers waiting: ", "Sticker đang chờ: ") .. box.left .. T(" | free book slots: ", " | ô trống trong sổ: ") .. math.max(0, box.free or 0)) end
+						if box.gearLeft > 0 then table.insert(lines, T("Beequips waiting: ", "Beequip đang chờ: ") .. box.gearLeft .. T(" | free storage: ", " | kho còn trống: ") .. math.max(0, box.gearFree or 0)) end
+						if box.soon then table.insert(lines, T("First one is lost in ", "Cái đầu tiên bị mất sau ") .. hours(box.soon)) end
+						if box.fails > 0 then table.insert(lines, T("The game did not accept the last try", "Game chưa nhận ở lần thử trước")) end
+						return table.concat(lines, "\n")
+					end
+					local folder = state.kcStickerFolder
+					folder.AddSwitch("Save stickers and beequips from the inbox", function(on) if on then box.due, box.fails = os.clock() + 2, 0 end end, "toys", "kcinbox", { Tooltip = "Things that arrive when your Sticker Book or Beequip Storage is full wait in the inbox and are deleted after 2 days. This moves them as soon as there is room." })
+					local label = folder.AddLabel(box.Text())
+					threads:Add("kcInbox", function()
+						while state and cfg do
+							if cfg.toys.kcinbox and not state.stop and os.clock() >= box.due then
+								box.due = os.clock() + math.min(300 * 2 ^ box.fails, 3600)
+								local ok, err = pcall(box.Run)
+								if not ok and logger then logger.warn("Inbox:", string.sub(tostring(err), 1, 140)) box.fails += 1 end
+							end
+							label.Text = box.Text()
+							task.wait(5)
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetInboxInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetInboxInit: " .. tostring(kcErr)) end end
+
+
 
 				do local function kitcetNewsInit()
 				-- ===== b192: có gì mới - bấm là nhảy tới đúng mục =====
