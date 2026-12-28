@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b219"
+_G.KitcetBuild = "b220"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -352,6 +352,7 @@ pbpurchase=true,pbquests=true,pbcombat=true,pbtoys=true,pbhive=true,pbplanters=t
 },
 vars = {
 antislide = true,
+kcskip = false,
 playerdensity = 2,
 walkspeedenabled = false,
 walkspeed = 45,
@@ -3855,6 +3856,8 @@ local viDict = {
 ["Use spare boosts while farming"] = "Dùng đồ buff thừa lúc farm",
 ["Boosts to keep of each"] = "Giữ lại mỗi món buff",
 ["Keeps Oil, Enzymes, Glue and the extract that suits your hive colour active while farming, 10 minutes each. Stops at the amount you keep."] = "Lúc farm luôn có Oil, Enzymes, Glue và Extract hợp màu ong, mỗi món 10 phút. Tới số giữ lại thì ngừng.",
+["Respawn to skip long walks"] = "Hồi sinh để khỏi đi bộ xa",
+["Before a long walk, checks if respawning at the hive and going from there is at least 4 seconds faster. Never during challenges."] = "Trước khi đi xa, tính xem hồi sinh về tổ rồi đi từ đó có nhanh hơn ít nhất 4 giây không. Không dùng lúc đang trong thử thách.",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -13475,6 +13478,29 @@ end
 return out
 end
 
+
+state.kcPathTime = function(path, from)
+local speed, total, at = math.max(16, tonumber(getHumanoid().WalkSpeed) or 16), 0, from
+local slow = gameApi:Cache("EquippedParachute") == "Parachute"
+for _, step in ipairs(path) do
+local gap = Vector3.new(step.Position.X - at.X, 0, step.Position.Z - at.Z).Magnitude
+if kcCannonOpen[step.Label] then total += kcCannonOpen[step.Label] + 2 + gap * 0.6 / (slow and 30 or 70)
+elseif step.Label == "" or step.Label == "Jump" or step.Label == "Jump1" then total += gap / speed
+else total += 5 end
+at = step.Position
+end
+return total
+end
+state.kcWorthReset = function(path, from, to, cannon)
+if not cfg.vars.kcskip or state.stop or state.kcResetAt and os.clock() - state.kcResetAt < 25 then return false end
+if _G.KitcetShown(gameGui.RBChallenge) or buffs and buffs.AntChallenge or state.kcStickBattle and state.kcStickBattle() then return false end
+local home = localPlayer.SpawnPos.Value.Position
+local now = state.kcPathTime(path, from)
+local again = (state.kcRespawnTime or 6) + 1.5
+if now < again + 4 then return false end
+local other = findPath(home, to, cannon)
+return other ~= nil and now - again - state.kcPathTime(other, home) > 4
+end
 local function travelTo(to, stepLabel, noCannon)
 threads.KcHold(stepLabel)
 if getHumanoid().Health == 0 then
@@ -13486,6 +13512,18 @@ state.break1 = nil
 local cannon = cfg.vars.cannon and not noCannon or false
 if cannon and state.kcCannonCheck then pcall(state.kcCannonCheck) end
 local path = findPath(getRootPart().Position, to, cannon)
+
+if path and cfg.vars.kcskip then
+local ok, worth = pcall(state.kcWorthReset, path, getRootPart().Position, to, cannon)
+if ok and worth then
+logger.log("Respawning at the hive, faster than walking", stepLabel and "(" .. stepLabel .. ")" or nil)
+state.kcResetAt = os.clock()
+state.kcSelfDie = os.clock(); getHumanoid().Health = 0
+localPlayer.CharacterAdded:Wait()
+task.wait(1)
+path = findPath(getRootPart().Position, to, cannon)
+end
+end
 
 if not path and cfg.vars.kcpath ~= false and state.kcClear and state.kcClear(getRootPart().Position, to) then
 path = { { Position = to, Label = "" } }
@@ -86602,6 +86640,7 @@ end, "vars", "jumpshortcuts")
 Movement.AddSwitch("Smart pathfinding", nil, "vars", "kcpath", { Tooltip = "Takes shortcuts when the way is clear; jumps, dodges or goes around when stuck. Does not depend on FPS. Off = walks like the old Atlas." })
 
 controls["Use Red Cannon"] = cannonSwitch
+controls["Respawn to skip long walks"] = Movement.AddSwitch("Respawn to skip long walks", nil, "vars", "kcskip", { Tooltip = "Before a long walk, checks if respawning at the hive and going from there is at least 4 seconds faster. Never during challenges." })
 local walkSpeedSlider = nil
 local multiplierSlider = nil
 
@@ -95370,6 +95409,7 @@ want((wear == "Glider" or wear == "Parachute") and not cfg.vars.cannon, "Use Red
 want(bees >= 20 and not cfg.stickbug.enabled, "Auto Stick Bug")
 want(bees >= 20 and cfg.stickbug.enabled and not cfg.stickbug.spawn, "Auto Spawn")
 want(not cfg.convert.resetWhenConverting, "Reset When Converting")
+want(not cfg.vars.kcskip, "Respawn to skip long walks")
 want(not cfg.toys.hiddenstickers, "Auto Collect Hidden Stickers")
 if quests then
 for _, one in ipairs(QUESTS) do want(bees >= one[3] and not cfg.autoquest[one[2]], one[1]) end
