@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b198" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b200" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2864,10 +2864,12 @@ do
 		["What's new"] = "Có gì mới",
 		["Give Presents to characters"] = "Tặng Present cho các nhân vật",
 		["Takes the Presents in your bag to each character once. They give Gingerbread Bears, items and buffs back."] = "Mang Present trong túi tới từng nhân vật, mỗi người 1 lần. Họ tặng lại Gingerbread Bear, đồ và buff.",
-		["Walks to Stick Bug and starts the challenge with your free entry, every 36 hours."] = "Đi bộ tới Stick Bug và mở trận bằng lượt miễn phí, 36 giờ 1 lần.",
+		["Uses the Red Cannon and your Parachute or Glider to land next to Stick Bug, then starts the challenge with your free entry, every 36 hours."] = "Dùng Red Cannon và Parachute hoặc Glider để đáp xuống cạnh Stick Bug, rồi mở trận bằng lượt miễn phí, 36 giờ 1 lần.",
 		["Costs 50 Tickets each time the free entry is not ready."] = "Tốn 50 Ticket mỗi lần khi lượt miễn phí chưa hồi.",
 		["Save stickers and beequips from the inbox"] = "Tự cất sticker và beequip trong hộp thư",
 		["Things that arrive when your Sticker Book or Beequip Storage is full wait in the inbox and are deleted after 2 days. This moves them as soon as there is room."] = "Đồ nhận lúc sổ sticker hoặc kho beequip đầy sẽ nằm trong hộp thư và bị xoá sau 2 ngày. Công tắc này chuyển ra ngay khi có chỗ trống.",
+		["Redeem all codes"] = "Nhập hết code quà",
+		["Codes"] = "Code quà",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -12648,6 +12650,97 @@ do
 		end
 	end
 
+	do
+	-- b199: chỗ cao không có đường đi bộ (Stick Bug đứng trên nấm cao): bắn Red Cannon, mở dù lái về phía đó rồi thả xuống.
+	-- Số liệu của game: dù bay theo hướng mặt { tốc độ ngang, tốc độ rơi }. Quỹ đạo pháo tính ngược từ các đường pháo có sẵn.
+	local kcGliders = { Parachute = { 30, 14 }, Glider = { 70, 24 } }
+	local kcCannonSpeed = Vector3.new(128, 290, -222)
+	state.kcHighSpot = function(target)
+		if not workspace.Toys:FindFirstChild("Red Cannon") then return false end
+		local gap, node = math.huge, nil
+		for _, point in pairs(pathNodes) do
+			local d = (point - target).Magnitude
+			if d < gap then gap, node = d, point end
+		end
+		return node ~= nil and gap > 16 and target.Y - node.Y > 14
+	end
+	state.kcHopPlan = function(target)
+		local name = gameApi:Cache("EquippedParachute")
+		local glider = kcGliders[name]
+		if not glider then return nil, _G.KcT("It is too high to walk to. Buy a Parachute or a Glider so the script can get there.", "Chỗ này cao, không đi bộ lên được. Cần mua Parachute hoặc Glider thì script mới lên được.") end
+		local from = workspace.Toys["Red Cannon"].Platform.Position
+		for t = 0.5, 2.6, 0.1 do
+			local x, z = from.X + kcCannonSpeed.X * t, from.Z + kcCannonSpeed.Z * t
+			local y = from.Y + 2 + kcCannonSpeed.Y * t - 98.1 * t * t
+			if y - target.Y - 12 > glider[2] / glider[1] * math.sqrt((x - target.X) ^ 2 + (z - target.Z) ^ 2) then return name, glider end
+		end
+		return nil, _G.KcT("It is too high and too far from the Red Cannon.", "Chỗ này cao và quá xa Red Cannon.")
+	end
+	state.kcHopFlight = function(target, name, glider)
+		local root, human = getRootPart(), getHumanoid()
+		local startY, began = root.Position.Y, os.clock()
+		local moved, pressed, closedAt, still, lastY, launched = 0, 0, nil, nil, startY, false
+		local function open() return localPlayer.Character and localPlayer.Character:FindFirstChild(name) ~= nil end
+		while os.clock() - began < 25 and human.Health > 0 and not state.stop do
+			RunService.Heartbeat:Wait()
+			local now, pos = os.clock(), getRootPart().Position
+			local d = math.sqrt((pos.X - target.X) ^ 2 + (pos.Z - target.Z) ^ 2)
+			local high = pos.Y - target.Y
+			if pos.Y - startY > 25 then launched = true end
+			if not launched and now - began > 2 then return false, "cannon" end
+			if now - moved > 0.1 then
+				moved = now
+				human:MoveTo(Vector3.new(target.X, pos.Y, target.Z))
+			end
+			if math.abs(pos.Y - lastY) < 0.02 then
+				still = still or now
+				if launched and now - still > 0.3 then break end -- đã đứng yên trên mặt đất
+			else
+				still = nil
+			end
+			lastY = pos.Y
+			if launched and now - pressed > 0.6 then
+				local up = open()
+				if up and d < 9 then
+					pressed, closedAt = now, now -- tới ngay trên đầu: đóng dù, rơi thẳng xuống
+					input.pressKey(Enum.KeyCode.Space)
+				elseif not up and d > 9 and high > 6 + glider[2] / glider[1] * d and not (closedAt and d < 25) then
+					pressed = now
+					input.pressKey(Enum.KeyCode.Space)
+					input.pressKey(Enum.KeyCode.Space)
+				end
+			end
+		end
+		if human.Health <= 0 or state.stop then return false, "stopped" end
+		local pos = getRootPart().Position
+		local off = math.sqrt((pos.X - target.X) ^ 2 + (pos.Z - target.Z) ^ 2)
+		if off > 12 and math.abs(pos.Y - target.Y) < 10 then walkTo(target, true, 6) end
+		return distanceTo(target) <= 13, "missed"
+	end
+	state.kcHop = function(target, label)
+		state.kcHopRest = state.kcHopRest or {}
+		local key = math.floor(target.X / 8) .. "|" .. math.floor(target.Z / 8)
+		if os.clock() < (state.kcHopRest[key] or 0) then return false end
+		local name, glider = state.kcHopPlan(target)
+		state.kcHopWhy = not name and glider or nil
+		if not name then state.kcHopRest[key] = os.clock() + 600 return false end
+		for try = 1, 2 do
+			local cannon = workspace.Toys["Red Cannon"].Platform.Position
+			if distanceTo(cannon) > 10 then travelTo(cannon, "Red Cannon", true) end
+			if distanceTo(cannon) > 14 or state.stop or getHumanoid().Health <= 0 then break end
+			logger.log("Using the Red Cannon to reach", label or "a high place")
+			useToyAt("Red Cannon", "Fire the Red Cannon")
+			local ok, why = state.kcHopFlight(target, name, glider)
+			if ok then return true end
+			state.kcHopWhy = why == "cannon" and _G.KcT("The Red Cannon did not fire.", "Red Cannon không bắn.") or _G.KcT("Missed the landing spot.", "Bay lên nhưng đáp trượt.")
+			if state.stop or getHumanoid().Health <= 0 then break end
+		end
+		state.kcHopRest[key] = os.clock() + 1200
+		return false
+	end
+
+	end
+	local kcHopDone = false
 	goTo = function(target, label, gentleTween)
 		if state.kcPingPong then state.kcPingPong(target, label) end -- KIT_CET: chống bay qua bay lại
 		threads.KcHold(label)
@@ -12668,8 +12761,11 @@ do
 			end
 
 			if cfg.vars.movement ~= "Tween" then
-				travelTo(target, label)
-				if distanceTo(target) > 10 and getHumanoid().Health > 0 and not state.stop then -- KIT_CET: đi bộ kẹt -> bay thẳng
+				kcHopDone = false
+				local kcHopped = state.kcHighSpot(target) and state.kcHop(target, label) -- b199: chỗ cao: pháo + dù
+				kcHopDone = kcHopped
+				if not kcHopped then travelTo(target, label) end
+				if not kcHopped and distanceTo(target) > 10 and getHumanoid().Health > 0 and not state.stop then -- KIT_CET: đi bộ kẹt -> bay thẳng
 					if _G.KitcetNoFly then
 						logger.log("Đi bộ bị kẹt" .. (label and (" (" .. tostring(label) .. ")") or "") .. ", thử đường khác")
 						kcWalkAgain(target, label, function() return distanceTo(target) <= 10 end)
@@ -12684,7 +12780,7 @@ do
 				tweenTo(target, gentleTween)
 			end
 
-			if distanceTo(target) > 10 then
+			if distanceTo(target) > (kcHopDone and 13 or 10) then
 				error("return", 0)
 			else
 				state.stopface = nil
@@ -48185,7 +48281,8 @@ do
 				secureCall(incrementDialogue.Invoke, incrementDialogue)
 				RunService.Heartbeat:Wait()
 			else
-				input:pressButton(pickFirstOption and optionFrame.Option1 or optionFrame.Option3.Visible and optionFrame.Option3 or optionFrame.Option2.Visible and optionFrame.Option2 or optionFrame.Option1, true, true)
+				local give = state.kcTranslator and state.kcTranslator.Option(optionFrame) -- b200: đưa Translator thay vì bấm Leave
+				input:pressButton(give or pickFirstOption and optionFrame.Option1 or optionFrame.Option3.Visible and optionFrame.Option3 or optionFrame.Option2.Visible and optionFrame.Option2 or optionFrame.Option1, true, true)
 			end
 		end
 	end
@@ -65898,11 +65995,66 @@ do
 		state.kcStickStatus("Hết trận")
 	end
 
-	-- b197: tự mở trận: đi bộ tới Stick Bug, chọn lượt miễn phí (hoặc trả Ticket nếu bạn bật)
+	-- b200: Riley Bee, Bucko Bee, Stick Bug chỉ nói chuyện sau khi được đưa Translator (Science Bear thưởng 3 cái, đúng 3 nhân vật)
+	do
+		local tr = { rest = {}, given = 0 }
+		state.kcTranslator = tr
+		tr.Has = function(flag)
+			local flags = gameApi:Cache("Flags")
+			if type(flags) ~= "table" then return nil end
+			for _, one in pairs(flags) do if one == flag then return true end end
+			return false
+		end
+		tr.Bag = function() local eggs = gameApi:Cache("Eggs") return type(eggs) == "table" and tonumber(eggs.Translator) or 0 end
+		tr.Option = function(frame)
+			for i = 1, 3 do
+				local option = frame:FindFirstChild("Option" .. i)
+				if option and option.Visible and string.find(string.lower(tostring(option.Text)), "give translator", 1, true) and (tonumber(option.TextTransparency) or 0) < 0.3 then return option end
+			end
+			return nil
+		end
+		tr.Trip = function()
+			if state.stop or not state.kcConvertedAt or os.clock() - state.kcConvertedAt > 20 or tr.Bag() < 1 then return end
+			for _, one in ipairs({ { "Riley Bee", "RileyBeeTranslated", cfg.autoquest.enabled and cfg.autoquest.rileybee }, { "Bucko Bee", "BuckoBeeTranslated", cfg.autoquest.enabled and cfg.autoquest.buckobee } }) do
+				local npc = one[3] and workspace.NPCs:FindFirstChild(one[1])
+				if npc and npc:FindFirstChild("Platform") and tr.Has(one[2]) == false and (tr.rest[one[1]] or 0) < os.clock() then
+					tr.rest[one[1]] = os.clock() + 1800
+					state.kcConvertedAt = nil
+					logger.log("Taking a Translator to", one[1])
+					if state.kcSnow then state.kcSnow.quiet = os.clock() + 240 end
+					local ok, err = pcall(goTo, npc.Platform.Position, one[1])
+					state.stopface = nil
+					if not ok and err ~= "return" then error(err, 0) end
+					if distanceTo(npc.Platform.Position) < 14 then
+						local dialog = gameGui.Dialog
+						secureCall(gameApi.NPCs, localPlayer, npc)
+						local since = os.clock()
+						while not dialog.Visible and os.clock() - since < 2 do RunService.Heartbeat:Wait() end
+						if dialog.Visible then skipDialog(dialog) end
+						task.wait(1)
+						pcall(function() gameApi:CacheUpdate() end)
+						if tr.Has(one[2]) then
+							tr.given += 1
+							local said = _G.KcT("Gave a Translator to ", "Đã đưa Translator cho ") .. one[1]
+							if state.kcLog then pcall(state.kcLog.Add, said, said) end
+						end
+					end
+					return
+				end
+			end
+		end
+	end
+	-- b197: tự mở trận: tới Stick Bug, chọn lượt miễn phí (hoặc trả Ticket nếu bạn bật)
 	state.kcStickReady = function()
 		if not cfg.stickbug.spawn or os.clock() < (state.kcStickOpenAt or 0) then return false end
 		local npc = workspace.NPCs:FindFirstChild("Stick Bug")
 		if not npc or not npc:FindFirstChild("Platform") then return false end
+		if state.kcTranslator.Has("StickBugTranslated") == false then
+			if state.kcTranslator.Bag() > 0 then return "translator" end
+			state.kcStickHold = os.clock() + 60
+			state.kcStickStatus(_G.KcT("Stick Bug needs a Translator first. Science Bear gives them for his quests.", "Stick Bug cần Translator trước. Làm nhiệm vụ Science Bear để có."))
+			return false
+		end
 		local freeAt = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
 		if type(freeAt) ~= "number" or workspace:GetServerTimeNow() - freeAt >= 129600 then return "free" end
 		local eggs = gameApi:Cache("Eggs")
@@ -65914,7 +66066,7 @@ do
 		if not how then return false end
 		local npc = workspace.NPCs["Stick Bug"]
 		state.kcStickOpenAt = os.clock() + 900
-		state.kcStickStatus(_G.KcT("Walking to Stick Bug to start the challenge", "Đang đi tới Stick Bug để mở trận"))
+		state.kcStickStatus(_G.KcT("Going to Stick Bug to start the challenge", "Đang tới chỗ Stick Bug để mở trận"))
 		reportStatus(3)
 		if state.kcSnow then state.kcSnow.quiet = os.clock() + 240 end
 		local ok, err = pcall(goTo, npc.Platform.Position, "Stick Bug")
@@ -65929,7 +66081,7 @@ do
 			return false
 		end
 		if distanceTo(npc.Platform.Position) > 14 then
-			return miss(_G.KcT("Could not walk up to Stick Bug. Talk to it yourself, the script then fights.", "Không đi bộ lên chỗ Stick Bug được. Bạn tự lên nói chuyện, script sẽ đánh."))
+			return miss(state.kcHopWhy and "Stick Bug: " .. state.kcHopWhy or _G.KcT("Could not walk up to Stick Bug. Talk to it yourself, the script then fights.", "Không đi bộ lên chỗ Stick Bug được. Bạn tự lên nói chuyện, script sẽ đánh."))
 		end
 		local dialog = gameGui.Dialog
 		secureCall(gameApi.NPCs, localPlayer, npc)
@@ -65956,6 +66108,7 @@ do
 						end
 					end
 				end
+				start = start or how == "translator" and state.kcTranslator.Option(dialog.OptionFrame) or nil
 				if start then started = true end
 				if start or talk or last then input:pressButton(start or talk or last, true, true) end
 			else
@@ -65963,6 +66116,15 @@ do
 				secureCall(nextLine.Invoke, nextLine)
 			end
 			RunService.Heartbeat:Wait()
+		end
+		if how == "translator" and started then
+			task.wait(1)
+			pcall(function() gameApi:CacheUpdate() end)
+			if state.kcTranslator.Has("StickBugTranslated") then
+				state.kcStickOpenAt = os.clock() + 3 -- nói chuyện lại ngay để mở trận
+				state.kcStickStatus(_G.KcT("Gave the Translator to Stick Bug", "Đã đưa Translator cho Stick Bug"))
+				return false
+			end
 		end
 		since = os.clock()
 		while not state.kcStickBattle() and os.clock() - since < 8 do RunService.Heartbeat:Wait() end
@@ -73097,9 +73259,9 @@ do
 			Fuzzy = 17,
 		},
 		whitebees = { Digital = 1, Tabby = 2, Bear = 3, Photon = 4, Gummy = 5, Vector = 6 },
-		cogupgrades = { "Botnet", "Credit", "RAM", "Subscribe", "beeBay", "Stack Overflow" },
-		smartBlue = {"Botnet", "Credit", "RAM", "Subscribe", "VPN", "Nullify", "Homepage", "Sharpen", "Blue Screen", "Commit", "Equalize", "Expansion", "Multithread", "Outsource", "Router", "Saturate", "Virus", "Bandwidth", "Base-15", "beeBay", "Demarcate", "F5", "Inject", "Invert", "Proxy", "Refactor", "Respec: Red", "RGB", "Synchronize", "Torrent", "Virtual Pet", "Bluetooth", "Bruteforce", "Corrupt", "Fluid Simulation", "Optimize", "Overclock", "Pseudo-RNG", "Reboot", "The Cloud", "Wifi"},
-		smartRed = {"Botnet", "Credit", "RAM", "Subscribe", "VPN", "Nullify", "Homepage", "Overfit: Red", "Sharpen", "Equalize", "Expansion", "Multithread", "Outsource", "Router", "SSD: Red", "Virus", "Bandwidth", "Base-15", "beeBay", "Demarcate", "F5", "Inject", "Invert", "Proxy", "Refactor", "Respec: Blue", "RGB", "Synchronize", "Torrent", "Virtual Pet", "Bruteforce", "Corrupt", "Fluid Simulation", "Optimize", "Overclock", "Pseudo-RNG", "Reboot", "The Cloud", "Wifi"},
+		cogupgrades = { "Botnet", "Credit", "RAM", "Subscribe", "Monetize", "beeBay", "Stack Overflow" },
+		smartBlue = {"Botnet", "Credit", "RAM", "Subscribe", "Monetize", "VPN", "Multi-Core", "Autocomplete", "Nullify", "Homepage", "Sharpen", "Blue Screen", "Commit", "Equalize", "DDoS", "Expansion", "Multithread", "Outsource", "Router", "Saturate", "Virus", "Bandwidth", "Base-15", "beeBay", "Demarcate", "F5", "Inject", "Invert", "Proxy", "Refactor", "Respec: Red", "RGB", "Synchronize", "Torrent", "Virtual Pet", "Bluetooth", "Bruteforce", "Corrupt", "Fluid Simulation", "Optimize", "Overclock", "Pseudo-RNG", "Reboot", "The Cloud", "Wifi"},
+		smartRed = {"Botnet", "Credit", "RAM", "Subscribe", "Monetize", "VPN", "Multi-Core", "Autocomplete", "Nullify", "Homepage", "Overfit: Red", "Sharpen", "Equalize", "DDoS", "Expansion", "Multithread", "Outsource", "Router", "SSD: Red", "Virus", "Bandwidth", "Base-15", "beeBay", "Demarcate", "F5", "Inject", "Invert", "Proxy", "Refactor", "Respec: Blue", "RGB", "Synchronize", "Torrent", "Virtual Pet", "Bruteforce", "Corrupt", "Fluid Simulation", "Optimize", "Overclock", "Pseudo-RNG", "Reboot", "The Cloud", "Wifi"},
 		smartCaps = { Homepage = 5, Sharpen = 6, ["Overfit: Red"] = 5 },
 		upgrades = {},
 		bluepollen = { "Blue Pollen", "Blue Flowers" },
@@ -76436,7 +76598,7 @@ table.sort(blenderQueue, function(x, y) local xb = table.find(progression.items.
 				if type(cfg.toys) == "table" and type(cfg.toys.route) == "table" then
 					for _, item in ipairs(cfg.toys.route) do addItem(item) end
 				end
-				for _, c in ipairs({ "38217", "BeesBuzz123", "BopMaster", "Connoisseur", "Crawlers", "Nectar", "Roof", "Wax", "FOURtunate", "15MMembers", "FrogFix" }) do add(c, 0) end
+				for _, c in ipairs({ "38217", "BeesBuzz123", "BopMaster", "Connoisseur", "Crawlers", "Nectar", "Roof", "Wax", "FOURtunate", "15MMembers", "FrogFix", "PeppermintReboot", "LatePresents", "10mMembers", "777" }) do add(c, 0) end
 				add("ClubBean", 15)
 				add("ThreeBeeVee", 35)
 			end
@@ -79697,6 +79859,7 @@ end
 
             if state.kcGift and state.kcGift.Trip then state.kcGuard("Gift Boxes", state.kcGift.Trip) end -- b186
             if state.kcGift and state.kcGift.GiveTrip then state.kcGuard("Presents", state.kcGift.GiveTrip) end -- b194
+            if state.kcTranslator then state.kcGuard("Translator", state.kcTranslator.Trip) end -- b200
             if state.kcRune then state.kcGuard("Runes", state.kcRune.Trip) end -- b182
             if state.kcSnow then state.kcGuard("Snowflakes", state.kcSnow.Trip) end -- b136: qua bãi khác nhặt Snowflake
             if state.kcComboTick and not (state.roboRepair and state.roboRepair:IsActive()) then state.kcComboTick() end -- b134: xếp Hive Combo cho nhiệm vụ
@@ -82027,7 +82190,7 @@ which bees and get all 3 targets if
 				local circleSwitch = stickBugFolder.AddSwitch("Tween In Circle", nil, "stickbug", "circle", { Tooltip = "This is to avoid sticknymphs launching\nup and killing you" })
 				stickBugFolder.AddSwitch("Destroy Totems", nil, "stickbug", "totem")
 				stickBugFolder.AddSwitch("Collect Loot", nil, "stickbug", "loot")
-				local spawnSwitch = stickBugFolder.AddSwitch("Auto Spawn", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil end, "stickbug", "spawn", { Tooltip = "Walks to Stick Bug and starts the challenge with your free entry, every 36 hours." })
+				local spawnSwitch = stickBugFolder.AddSwitch("Auto Spawn", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil end, "stickbug", "spawn", { Tooltip = "Uses the Red Cannon and your Parachute or Glider to land next to Stick Bug, then starts the challenge with your free entry, every 36 hours." })
 				local ticketSwitch = stickBugFolder.AddSwitch("Use Tickets", nil, "stickbug", "tickets", { Tooltip = "Costs 50 Tickets each time the free entry is not ready." })
 				local maintainSwitch = stickBugFolder.AddSwitch("Maintain Nymph Blessing", nil, "stickbug", "maintain")
 				if _G.KitcetNoFly then
@@ -82532,7 +82695,7 @@ which bees and get all 3 targets if
 				local windShrineFolder = toys.AddFolder("Wind Shrine")
 				local Materials = toys.AddFolder("Materials")
 				local Stickers = toys.AddFolder("Stickers")
-				state.kcStickerFolder = Stickers
+				state.kcStickerFolder, state.kcToysTab = Stickers, toys
 				local conversionsSlider = nil
 				local whitelistDropdown = nil
 				controls["Auto Toys"] = Toys.AddSwitch("Auto Toys", nil, "toys", "enabled")
@@ -84782,6 +84945,10 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 					"Stack Overflow",
 					"The Cloud",
 					"Wifi",
+					"Autocomplete",
+					"DDoS",
+					"Monetize",
+					"Multi-Core",
 				}, 135, "RBC Upgrades")
 
 				rbcUpgradeFolder.Toggle(true, true)
@@ -93310,6 +93477,29 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						if box.soon then table.insert(lines, T("First one is lost in ", "Cái đầu tiên bị mất sau ") .. hours(box.soon)) end
 						if box.fails > 0 then table.insert(lines, T("The game did not accept the last try", "Game chưa nhận ở lần thử trước")) end
 						return table.concat(lines, "\n")
+					end
+					-- b199: nhập hết code quà, không cần bật Auto Progression
+					if state.kcToysTab and state.kcRedeemCodes then
+						local codes = state.kcToysTab.AddFolder("Codes")
+						local working
+						codes.AddLabel(T("Uses every known code this account has not used yet. Some codes start a timed boost, so press it when you are ready to farm.", "Nhập mọi code mà acc này chưa dùng. Có code cho buff tính giờ, nên bấm lúc bạn sắp farm."))
+						codes.AddButton("Redeem all codes", function()
+							if working then return end
+							working = true
+							task.spawn(function()
+								local function used() local list, n = gameApi:Cache("Codes"), 0 for _ in pairs(type(list) == "table" and list or {}) do n += 1 end return n end
+								local before, keep = used(), cfg.toys.kccodes
+								cfg.toys.kccodes = nil
+								state.kcCodeTried, state.kcCodesAt = {}, nil
+								local ok, err = pcall(state.kcRedeemCodes, gameApi:Cache())
+								cfg.toys.kccodes = keep
+								task.wait(1)
+								pcall(function() gameApi:CacheUpdate() end)
+								local got = used() - before
+								ui.Notify(T("Codes", "Code quà"), not ok and tostring(err) or got > 0 and got .. T(" new codes accepted", " code mới đã nhận") or T("No new code was accepted. This account may have used them all.", "Không có code mới nào được nhận. Có thể acc này đã dùng hết."))
+								working = nil
+							end)
+						end, 180)
 					end
 					local folder = state.kcStickerFolder
 					folder.AddSwitch("Save stickers and beequips from the inbox", function(on) if on then box.due, box.fails = os.clock() + 2, 0 end end, "toys", "kcinbox", { Tooltip = "Things that arrive when your Sticker Book or Beequip Storage is full wait in the inbox and are deleted after 2 days. This moves them as soon as there is room." })
