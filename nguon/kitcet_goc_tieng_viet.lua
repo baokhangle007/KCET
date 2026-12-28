@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b212" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b213" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2889,6 +2889,8 @@ do
 		["Set up for honey"] = "Cài để kiếm mật",
 		["Set up for quests and growth"] = "Cài để làm nhiệm vụ, lên cấp",
 		["Undo the set up"] = "Hoàn tác",
+		["Spare eggs and Star Jellies"] = "Trứng và Star Jelly thừa",
+		["Use them on my weakest bees"] = "Dùng lên ong yếu nhất",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -85778,6 +85780,7 @@ do
  view.AddButton("Cancel Target Roll",function() p.editTarget=nil;p:Status("Target roll cancelled") end)
  local levels=tab.AddFolder("Auto Level Up",true)
  state.kcLevelFolder=levels
+ state.kcProgTab=tab
  levels.AddSwitch("Auto Level Up",nil,"progression","autolevel")
  levels.AddSlider("Preferred Hive Level",nil,1,25,"progression","level",{Left=true})
  levels.AddSwitch("New Bees Catch Up To Hive",nil,"progression","catchup",{Tooltip="Newly occupied slots catch up to the highest existing bee level, within your treat budget."})
@@ -94025,6 +94028,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Stick Bug: starts the challenge by itself", "Stick Bug: tự lên nấm mở trận", "Stick Bug Challenge" },
 						{ "One button sets up the whole account", "1 nút cài đặt giúp cả acc", "Set up this account" },
 						{ "Find the best field for your hive", "Tìm bãi tốt nhất cho tổ của bạn", "Suggestions" },
+						{ "Use spare eggs on your weakest bees", "Dùng trứng thừa lên ong yếu nhất", "Spare eggs and Star Jellies" },
 						{ "Feed spare treats and fruit to your bees", "Cho ong ăn Treat và trái cây thừa", "Auto Level Up" },
 						{ "Redeem every code with one button", "Nhập hết code quà bằng 1 nút", "Codes" },
 						{ "Stickers and beequips are saved from the inbox", "Tự cất sticker và beequip trong hộp thư", "Stickers" },
@@ -94049,16 +94053,130 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					local folder = controls.home.AddFolder("What's new")
 					folder.AddLabel(T("Press one to open its section. Almost everything starts turned off.", "Bấm để mở đúng mục. Hầu hết mặc định đang tắt."))
 					for _, item in ipairs(NEWS) do folder.AddButton(T(item[1], item[2]), function() open(item[3]) end, 300) end
-					if cfg.kcnews ~= "b206" then
+					if cfg.kcnews ~= "b213" then
 						local first = cfg.kcnews == nil and not cfg.autofarm.enabled
-						cfg.kcnews = "b206"
+						cfg.kcnews = "b213"
 						if not first then
 							task.delay(14, function()
-								if state and state.kcNews then pcall(ui.Notify, T("What's new", "Có gì mới"), T("New features were added.\nSee Home > What's new.", "Đã thêm tính năng mới.\nXem ở Home > Có gì mới.")) end
+								if state and state.kcNews then pcall(ui.Notify, T("What's new", "Có gì mới"), T("New: one button sets up this account for you.\nHome > Set up this account.", "Mới: 1 nút cài đặt giúp cả acc.\nHome > Cài đặt giúp tôi.")) end
 							end)
 						end
 					end
 				end local kcOk, kcErr = pcall(kitcetNewsInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetNewsInit: " .. tostring(kcErr)) end end
+
+
+
+				do local function kitcetEggsInit()
+				-- ===== b213: dùng trứng tốt và Star Jelly thừa lên ong yếu nhất. Không hoàn tác được nên luôn liệt kê trước, bấm 2 lần mới làm =====
+					local T = _G.KcT
+					local p = state.hiveProgression
+					local RANK = { Common = 0, Rare = 1, Epic = 2, Legendary = 3, Mythic = 4, Event = 9 }
+					-- { món, tên, chỉ dùng cho ong từ bậc này trở xuống }
+					local ITEMS = { { "Mythic", "Mythic Egg", 3 }, { "Star", "Star Egg", 2 }, { "Diamond", "Diamond Egg", 2 }, { "Gold", "Gold Egg", 1 }, { "StarJelly", "Star Jelly", 1 } }
+					local better = { rank = {} }
+					state.kcEggs = better
+					better.Rank = function(kind)
+						local r = better.rank[kind]
+						if r == nil then
+							local def = gameApi.BeeTypes and secureCall(gameApi.BeeTypes.Get, gameApi.BeeTypes, kind)
+							r = type(def) == "table" and RANK[def.Rarity] or false
+							better.rank[kind] = r
+						end
+						return r or nil
+					end
+					better.Plan = function()
+						local data = gameApi:Cache()
+						local eggs, cells = data.Eggs or {}, p:Cells(data.Honeycomb)
+						local kinds, combo, open = {}, {}, {}
+						for _, cell in ipairs(cells) do kinds[cell.bee.Type] = (kinds[cell.bee.Type] or 0) + 1 end
+						pcall(function()
+							local hc = state.kcCombo
+							local grid = hc and hc.Grid()
+							for _, spots in pairs(grid and hc.Active(grid) or {}) do for _, spot in ipairs(spots) do combo[spot.x .. "," .. spot.y] = true end end
+						end)
+						for _, cell in ipairs(cells) do
+							local rank = better.Rank(cell.bee.Type)
+							if rank and rank <= 3 and not p:Protected(cell.bee) and not combo[cell.x .. "," .. cell.y] and not (type(cell.bee.Equips) == "table" and #cell.bee.Equips > 0) then
+								table.insert(open, { cell = cell, rank = rank, twin = kinds[cell.bee.Type] > 1 and 0 or 1, lvl = tonumber(cell.bee.Lvl) or 1 })
+							end
+						end
+						-- yếu nhất trước: bậc thấp, loại bị trùng, cấp thấp
+						table.sort(open, function(a, b)
+							if a.rank ~= b.rank then return a.rank < b.rank end
+							if a.twin ~= b.twin then return a.twin < b.twin end
+							if a.lvl ~= b.lvl then return a.lvl < b.lvl end
+							return a.cell.id < b.cell.id
+						end)
+						local plan = {}
+						for _, item in ipairs(ITEMS) do
+							local have = tonumber(eggs[item[1]]) or 0
+							if item[1] == "Diamond" and not p:HasDiamondMask(data) then have -= 5 end -- để dành 5 trứng mua Diamond Mask
+							for i = 1, #open do
+								if have < 1 or #plan >= 12 then break end
+								local one = open[i]
+								if one and not one.used and one.rank <= item[3] then
+									one.used = true
+									have -= 1
+									table.insert(plan, { item = item[1], label = item[2], cell = one.cell, kind = one.cell.bee.Type, lvl = one.lvl })
+								end
+							end
+						end
+						return plan
+					end
+					better.Run = function(plan)
+						local done, lines = 0, {}
+						for _, step in ipairs(plan) do
+							if state.stop or getHumanoid().Health <= 0 then break end
+							local live = gameApi:Cache("Honeycomb")
+							local bee = live and live["x" .. step.cell.x] and live["x" .. step.cell.x]["y" .. step.cell.y]
+							if bee and bee.Type == step.kind and not p:Protected(bee) and p:CellAction(step.cell, step.item, 1, { allowOccupied = true, allowStarEgg = true }) then
+								done += 1
+								task.wait(0.6)
+								local now = gameApi:Cache("Honeycomb")
+								local fresh = now and now["x" .. step.cell.x] and now["x" .. step.cell.x]["y" .. step.cell.y]
+								local text = step.kind .. " > " .. (fresh and ((p:Gifted(fresh) and "Gifted " or "") .. tostring(fresh.Type)) or "?")
+								table.insert(lines, text)
+								if state.kcLog then pcall(state.kcLog.Add, step.label .. ": " .. text, step.label .. ": " .. text) end
+							else
+								break
+							end
+						end
+						return done, lines
+					end
+					local folder = state.kcProgTab.AddFolder("Spare eggs and Star Jellies", true)
+					folder.AddLabel(T("Uses Mythic, Star, Diamond and Gold Eggs and Star Jellies on your weakest bees. Gifted, Mythic and event bees, bees with a Beequip and bees in an active combo are never touched.", "Dùng trứng Mythic, Star, Diamond, Gold và Star Jelly lên ong yếu nhất. Không đụng ong Gifted, Mythic, ong sự kiện, ong đeo Beequip và ong đang trong combo."))
+					local label = folder.AddLabel("...")
+					local ready
+					local function show(plan)
+						local lines = {}
+						for i, step in ipairs(plan) do
+							if i > 8 then table.insert(lines, "+" .. #plan - 8) break end
+							table.insert(lines, step.label .. " > " .. step.kind .. " (" .. T("level ", "cấp ") .. step.lvl .. ", " .. step.cell.id .. ")")
+						end
+						return table.concat(lines, "\n")
+					end
+					folder.AddButton("Use them on my weakest bees", function()
+						if ready and os.clock() - ready.at < 15 then
+							local plan = ready.plan
+							ready = nil
+							task.spawn(function()
+								local ok, done, lines = pcall(better.Run, plan)
+								label.Text = ok and T("Used ", "Đã dùng ") .. done .. "/" .. #plan .. "\n" .. table.concat(lines, "\n") or tostring(done)
+								ui.Notify(T("Eggs", "Trứng"), label.Text)
+							end)
+							return
+						end
+						local ok, plan = pcall(better.Plan)
+						if not ok or #plan == 0 then
+							label.Text = ok and T("No good egg is spare, or no weak bee is left to replace.", "Không có trứng tốt dư, hoặc không còn ong yếu để thay.") or tostring(plan)
+							ui.Notify(T("Eggs", "Trứng"), label.Text)
+							return
+						end
+						ready = { at = os.clock(), plan = plan }
+						label.Text = show(plan)
+						ui.Notify(T("Eggs", "Trứng"), T("These bees will be replaced, this cannot be undone:\n", "Các ong này sẽ bị thay, không hoàn tác được:\n") .. label.Text .. T("\nPress again to do it.", "\nBấm lần nữa để làm."))
+					end, 210)
+				end local kcOk, kcErr = pcall(kitcetEggsInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetEggsInit: " .. tostring(kcErr)) end end
 
 
 
@@ -94279,7 +94397,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						for _, egg in ipairs({ { "Mythic", "Mythic" }, { "Star", "Star" }, { "Diamond", "Diamond" }, { "Gold", "Gold" }, { "Silver", "Silver" } }) do
 							if have(egg[1]) > 0 then table.insert(unused, have(egg[1]) .. " " .. egg[2]) end
 						end
-						if #unused > 0 then add("Unused eggs: " .. table.concat(unused, ", ") .. ". Use them on your weakest bees.", "Trứng chưa dùng: " .. table.concat(unused, ", ") .. ". Dùng lên con ong yếu nhất.") end
+						if #unused > 0 then add("Unused eggs: " .. table.concat(unused, ", ") .. ". Progression > Spare eggs and Star Jellies uses them on your weakest bees.", "Trứng chưa dùng: " .. table.concat(unused, ", ") .. ". Progression > Trứng và Star Jelly thừa sẽ dùng lên ong yếu nhất.") end
 						if have("RoyalJelly") >= 50 and not cfg.toys.prog then add(short(have("RoyalJelly")) .. " Royal Jelly in the bag. Toys > Hive > Auto Royal Jelly rolls the bee you pick.", short(have("RoyalJelly")) .. " Royal Jelly trong túi. Toys > Hive > Auto Royal Jelly sẽ roll con ong bạn chọn.") end
 						if have("Bitterberry") >= 300 then add(short(have("Bitterberry")) .. " Bitterberries in the bag. Toys > Hive > Auto Mutations rolls better mutations.", short(have("Bitterberry")) .. " Bitterberry trong túi. Toys > Hive > Auto Mutations sẽ roll mutation tốt hơn.") end
 						if not cfg.planters.enabled then
