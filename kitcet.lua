@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b178"
+_G.KitcetBuild = "b179"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -60015,13 +60015,18 @@ end
 
 
 do local function kitcetLobInit()
-local lob = { list = {}, count = 0, seen = 0, touched = 0, names = {} }
+local lob = { list = {}, count = 0, seen = 0, touched = 0, bounced = 0, names = {}, byId = {} }
 state.kcLob = lob
 lob.On = function() return cfg.autofarm.kclobs or state.kcNeed and state.kcNeed.lobs or false end
 local SKIP = { WarningDisk = true, AreaRing = true, Bubble = true, Crosshair = true, ["Guiding Star"] = true, PetalPart = true, PollenHealthBar = true, StickBugTotem = true, Spinner = true, Gust = true, TornadoInstance = true, Triangle = true, DustBunnyInstance = true, Grenade = true, Camera = true, Terrain = true }
 local function flat(a, b) return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude end
 local function drop(key)
-if lob.list[key] then lob.list[key] = nil lob.count -= 1 end
+local entry = lob.list[key]
+if entry then
+lob.list[key] = nil
+lob.count -= 1
+if entry.id ~= nil and lob.byId[entry.id] == key then lob.byId[entry.id] = nil end
+end
 end
 lob.Drop = drop
 local function note(entry, name)
@@ -60033,33 +60038,61 @@ end
 lob.Add = function(child)
 if state.kcCheck then local seen = state.kcCheck.objects seen[child.Name] = (seen[child.Name] or 0) + 1 end
 if lob.count >= 40 or lob.list[child] or SKIP[child.Name] then return end
+if lob.fxAt and os.clock() - lob.fxAt < 10 then return end
 local part = child:IsA("BasePart") and child or child:IsA("Model") and child:FindFirstChildWhichIsA("BasePart", true)
 if not part or math.max(part.Size.X, part.Size.Y, part.Size.Z) > 12 then return end
 lob.list[child] = { part = part, born = os.clock(), s = {} }
 lob.count += 1
 end
 
-lob.FX = function(name, data)
-if type(name) ~= "string" or not string.find(name, "Lob", 1, true) or type(data) ~= "table" then return end
-local owner = data.Player or data.Owner or data.PID or data.UserId
-if owner ~= nil and owner ~= localPlayer and owner ~= localPlayer.UserId and owner ~= localPlayer.Name then return end
-local goal, dur
-for key, value in pairs(data) do
-local low = string.lower(tostring(key))
-if typeof(value) == "Vector3" and (string.find(low, "goal", 1, true) or string.find(low, "end", 1, true) or string.find(low, "land", 1, true) or string.find(low, "dest", 1, true) or low == "pos2") then goal = value end
-if type(value) == "number" and string.find(low, "dur", 1, true) and value > 0 and value < 15 then dur = value end
+local FLIGHT = 2
+local function serverAge(startTime)
+local ok, now = pcall(function() return workspace:GetServerTimeNow() end)
+if not ok or type(startTime) ~= "number" then return 0 end
+return math.clamp(now - startTime, 0, 10)
 end
-if not goal or lob.count >= 40 then return end
-local entry = { point = goal, born = os.clock(), land = os.clock() + (dur or 1.5) }
+local function track(id, entry)
+local old = id ~= nil and lob.byId[id]
+if old then entry.ok, entry.skip = lob.list[old] and lob.list[old].ok, nil drop(old) end
+if lob.count >= 40 then return end
+entry.id, entry.fx, entry.born = id, true, os.clock()
 lob.list[entry] = entry
 lob.count += 1
-note(entry, name)
+if id ~= nil then lob.byId[id] = entry end
+note(entry, "Lob")
+end
+lob.FX = function(name, data)
+if type(name) ~= "string" or not string.find(name, "Lob", 1, true) or type(data) ~= "table" then return end
+if not lob.fxAt then for key, entry in pairs(lob.list) do if not entry.fx then drop(key) end end end
+lob.fxAt = os.clock()
+if data.Caught ~= nil then
+local key = lob.byId[data.Caught]
+if data.By == localPlayer.UserId then lob.touched += 1 end
+if key then drop(key) end
+return
+end
+if data.Bounce ~= nil then
+lob.bounced += 1
+if typeof(data.Pos) ~= "Vector3" or typeof(data.Velocity) ~= "Vector3" or type(data.Gravity) ~= "number" or data.Gravity == 0 then return end
+local at = os.clock() - serverAge(data.StartTime)
+track(data.Bounce, { fly = { t = at, p = data.Pos, vy = data.Velocity.Y, g = -math.abs(data.Gravity), vx = data.Velocity.X, vz = data.Velocity.Z } })
+return
+end
+if typeof(data.Goal) ~= "Vector3" then return end
+local flight = type(data.FlightTime) == "number" and data.FlightTime > 0 and data.FlightTime < 15 and data.FlightTime or FLIGHT
+local left = flight - serverAge(data.StartTime)
+if left > 0 then track(data.ID, { point = data.Goal, land = os.clock() + left }) end
 end
 
 lob.Sample = function(now)
 for key, entry in pairs(lob.list) do
 if entry.point then
-if now > entry.land + 0.2 then drop(key) end
+if now > entry.land + 0.3 then drop(key) end
+elseif entry.fx then
+
+local root = getRootPart()
+local _, left = lob.Land(entry, root and root.Position.Y + 1 or entry.fly.p.Y, now)
+if now - entry.born > 9 or (left or -1) < -0.3 then drop(key) end
 elseif not key.Parent or not entry.part.Parent or now - entry.born > 9 then
 if entry.ok and entry.near and now - entry.near < 0.35 then lob.touched += 1 end
 drop(key)
@@ -60118,7 +60151,7 @@ local now, best, bestTime = os.clock(), nil, nil
 for key, entry in pairs(lob.list) do
 if entry.ok and not (entry.skip and entry.skip > now) then
 local point, t = lob.Land(entry, root.Position.Y + 1, now)
-if point and t > -0.1 and getFieldAt(point) == currentField and (flat(point, root.Position) - 4) / math.max(humanoid.WalkSpeed, 1) <= t + 0.25 and (not bestTime or t < bestTime) then
+if point and t > -0.1 and getFieldAt(point) == currentField and (flat(point, root.Position) - (entry.fx and 6 or 4)) / math.max(humanoid.WalkSpeed, 1) <= t + (entry.fx and 0.1 or 0.25) and (not bestTime or t < bestTime) then
 best, bestTime = key, t
 end
 end
@@ -60145,7 +60178,7 @@ end
 local where = entry.point or entry.part and entry.part.Position
 if where and flat(where, root.Position) < 5 and (entry.point or math.abs(where.Y - root.Position.Y) < 7) then
 entry.near = now
-if entry.point and now >= entry.land - 0.05 then lob.touched += 1 drop(key) break end
+if entry.point and not entry.fx and now >= entry.land - 0.05 then lob.touched += 1 drop(key) break end
 end
 if not RunService.Heartbeat:Wait() then break end
 end
@@ -60159,6 +60192,7 @@ local names = {}
 for name, n in pairs(lob.names) do table.insert(names, { name, n }) end
 table.sort(names, function(a, b) return a[2] > b[2] end)
 for i, item in ipairs(names) do names[i] = item[1] .. " x" .. item[2] end
+if lob.fxAt then return _G.KcT("Seen ", "Thấy ") .. lob.seen .. _G.KcT(" lobs, caught ", " lob, bắt được ") .. lob.touched .. _G.KcT(", bounced ", ", nảy ") .. lob.bounced end
 return _G.KcT("Seen ", "Thấy ") .. lob.seen .. _G.KcT(" lobs, caught ", " lob, chạm được ") .. lob.touched .. _G.KcT("\nTypes: ", "\nLoại: ") .. table.concat(names, ", ", 1, math.min(#names, 4))
 end
 lob.Watch = function(on)
@@ -60167,6 +60201,7 @@ lob.watching = on and true or false
 for i = 1, 4 do connections:Cancel("kclob" .. i) end
 connections:Cancel("kclobtick")
 table.clear(lob.list)
+table.clear(lob.byId)
 lob.count = 0
 if not on then return end
 for i, holder in pairs({ workspace:FindFirstChild("Particles") or false, workspace:FindFirstChild("Collectibles") or false, workspace.CurrentCamera or false, workspace }) do
