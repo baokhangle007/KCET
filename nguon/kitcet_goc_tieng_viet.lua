@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b188" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b189" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1731,7 +1731,7 @@ function configStore:Ground(c) -- KIT_CET b129: đưa mọi mục Tween trong co
 		detected={fastshowertween=false,fastcoconuttween=false,fastraretween=false,background=false},
 		misc={kcrobotween=false},ant={hover=false},
 		combat={crabmethod="Walk",commandomethod="Walk",demonmask=false,killcommando=false,commandohelp=false},
-		autoquest={stickbug=false},toys={hiddenstickers=false},
+		autoquest={stickbug=false},
 	}) do
 		if type(c[group])=="table" then
 			for key,value in pairs(keys) do
@@ -2829,6 +2829,7 @@ do
 		["Save up for this one first"] = "Để dành mua gói này trước",
 		["Snowflakes to keep"] = "Snowflake giữ lại",
 		["Gingerbread Bears to keep"] = "Gingerbread Bear giữ lại",
+		["Walks close to a hidden sticker and clicks it. Stickers in places the script cannot walk to are skipped."] = "Đi bộ tới gần sticker ẩn rồi bấm. Chỗ nào không đi tới được thì bỏ qua.",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -63667,6 +63668,7 @@ end
 				end
 			end
 
+			if cfg.toys.hiddenstickers and _G.KitcetNoFly then state.kcStickerWalk() end
 			if not (not cfg.toys.hiddenstickers or cfg.vars.movement ~= "Tween") then
 				local closestSticker = nil
 
@@ -73559,6 +73561,7 @@ end
 
 				local attempts = 0
 
+				pcall(state.kcRbcReset, rbc.frame.MainFrame.ActiveBeesTxt.Text)
 				while not (not (attempts < 5) or not beeSelectScreen.Visible) do
 					local v134 = nil
 					attempts += 1
@@ -73578,6 +73581,7 @@ end
                                 local pick = rnum and kr[tostring(rnum)]
                                 if type(pick) == "table" and pick[beeName] then v138=(v138 or 51)-2000 end
                             end
+                            do local plus = state.kcRbcCombo(beeName) if plus > 0 then v138=(v138 or 51)-plus end end
 							local hasBeequip = string.find(child.Text2.Text, "Beequip: None") == nil
 							local hasMutation = string.find(child.Text2.Text, "Mutation: None") == nil
 
@@ -73585,6 +73589,7 @@ end
 								v134 = {
 									button = child,
 									index = tonumber(string.match(child.Name, "%d+")) or 1,
+									name = beeName,
 									priority = v138 or 51,
 									beequip = hasMutation,
 									mutated = hasBeequip,
@@ -73651,6 +73656,7 @@ end
 					local text = rbc.frame.MainFrame.ActiveBeesTxt.Text
 					local now = os.clock()
 					rbc.beeselect = now
+					if v134 then state.kcRbcMine[v134.name] = true end
 					gameApi:Event("RoboBearBeeSelect", v134 and v134.index or 1)
 
 					while not (text ~= rbc.frame.MainFrame.ActiveBeesTxt.Text or not (os.clock() - now < 2)) do
@@ -79268,6 +79274,73 @@ end
 	state.kcUseKind = function(item)
 		return type(item) == "string" and kcUseSafe[string.lower((string.gsub(item, "[^%a]", "")))] == true
 	end
+	-- b189: sticker ẩn bấm được từ xa 50 studs, nên đi bộ tới gần là đủ. Mỗi sticker thử 1 lần mỗi giờ, đi lúc vừa đổi mật xong
+	state.kcStickerWalk = function()
+		if not fireclickdetector or state.stop or not state.kcConvertedAt or os.clock() - state.kcConvertedAt > 20 then return end
+		if state.roboRepair and state.roboRepair:IsActive() or state.viciousHop and state.viciousHop:IsActive() or state.sproutHop and state.sproutHop:IsActive() then return end
+		state.kcStickerRest = state.kcStickerRest or setmetatable({}, { __mode = "k" })
+		local best, far
+		for part in pairs(tracked.stickers) do
+			if part.Parent and (state.kcStickerRest[part] or 0) < os.clock() and (part.Position - Vector3.new(96, 30, 595)).Magnitude >= 300 then
+				local click = part:FindFirstChild("ClickDetector")
+				if click and click.MaxActivationDistance > 0 then
+					local gap = distanceTo(part.Position)
+					if not far or gap < far then best, far = part, gap end
+				end
+			end
+		end
+		if not best then return end
+		state.kcStickerRest[best] = os.clock() + 3600
+		state.kcConvertedAt = nil
+		if state.kcSnow then state.kcSnow.quiet = os.clock() + 180 end
+		local reach = math.min(best.ClickDetector.MaxActivationDistance, 50) - 6
+		if far > reach then
+			reportStatus(3)
+			local ok, err = pcall(goTo, best.Position, "Hidden sticker")
+			state.stopface = nil
+			if not ok and err ~= "return" then error(err, 0) end
+		end
+		if not best.Parent or distanceTo(best.Position) > reach then
+			logger.log(_G.KcT("Could not get close to a hidden sticker, skipping it for 1 hour", "Không tới gần được sticker ẩn, bỏ qua 1 giờ"))
+			return
+		end
+		fireclickdetector(best.ClickDetector, 5)
+		local since = os.clock()
+		while best.Parent and os.clock() - since < 3 do task.wait(0.2) end
+		if not best.Parent then
+			tracked.stickers[best] = nil
+			if state.kcLog then pcall(state.kcLog.Add, "Collected a hidden sticker", _G.KcT("Collected a hidden sticker", "Đã nhặt 1 sticker ẩn")) end
+		end
+	end
+	-- b189: trong Robo Bear Challenge, đủ ong của 1 Hive Combo (đang có trong tổ) thì combo đó cũng kích hoạt
+	state.kcRbcMine = {}
+	state.kcRbcReset = function(text)
+		local n, mine = tonumber(string.match(tostring(text), "%d+")), 0
+		for _ in pairs(state.kcRbcMine) do mine += 1 end
+		if n and n < mine then state.kcRbcMine = {} end -- số ong đang có ít hơn số đã chọn: là lượt chơi mới
+	end
+	state.kcRbcCombo = function(name)
+		local hc = state.kcCombo
+		if not hc or not hc.Active then return 0 end
+		if not state.kcRbcSets or os.clock() - state.kcRbcSets.at > 120 then
+			local sets = { at = os.clock() }
+			pcall(function()
+				local grid = hc.Grid()
+				for combo in pairs(grid and hc.Active(grid) or {}) do table.insert(sets, hc.byName[combo].cells) end
+			end)
+			state.kcRbcSets = sets
+		end
+		local best = 0
+		for _, cells in ipairs(state.kcRbcSets) do
+			local inside, got = false, 0
+			for _, cell in ipairs(cells) do
+				if cell.kind == name then inside = true elseif state.kcRbcMine[cell.kind] then got += 1 end
+			end
+			if inside and not state.kcRbcMine[name] then best = math.max(best, 1 + 3 * got / math.max(1, #cells - 1)) end
+		end
+		-- nhiệm vụ cần kích hoạt combo trong RBC thì ưu tiên mạnh, bình thường chỉ dùng để phân định khi ong ngang nhau
+		return state.kcNeed and state.kcNeed.rbccombo and best * 40 or best
+	end
 	state.kcFreeToys = {
 		["Strawberry Dispenser"] = true, ["Blueberry Dispenser"] = true, ["Glue Dispenser"] = true, ["Wealth Clock"] = true, Honeystorm = true,
 		["Gingerbread House"] = true, Samovar = true, ["Snow Machine"] = true, ["Honeyday Candles"] = true, ["Onett's Lid Art"] = true, ["Honey Wreath"] = true, ["Beesmas Feast"] = true, Stockings = true,
@@ -82582,7 +82655,7 @@ which bees and get all 3 targets if
 						connections:Cancel("stickers")
 						connections:Cancel("stickers2")
 					end
-				end, "toys", "hiddenstickers", { Tween = true })
+				end, "toys", "hiddenstickers", _G.KitcetNoFly and { Tooltip = "Walks close to a hidden sticker and clicks it. Stickers in places the script cannot walk to are skipped." } or { Tween = true })
 			end
 
 -- KIT_CET: tắt Auto Playbook 1 lần cho mọi config (nó tự bật/tắt nhiều thứ, tự chọn field). Muốn dùng thì tự bật lại ở tab Progression.
@@ -92828,6 +92901,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 										end
 										if string.find(text, "leaves", 1, true) then need.leaves = true end
 										if string.find(text, "fireflies", 1, true) then need.fire = true end
+										if string.find(text, "hive combos in robo bear", 1, true) then need.rbccombo = true end
 										-- việc cần công tắc mà bạn đang tắt: chỉ nhắc, không tự bật
 										if string.find(text, "vicious bee", 1, true) and not cfg.combat.killvicious then need.hints.vicious = true end
 										if string.find(text, "windy bee", 1, true) and not cfg.combat.killwindy then need.hints.windy = true end
