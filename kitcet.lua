@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b208"
+_G.KitcetBuild = "b209"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -74761,6 +74761,37 @@ end
 end)
 return want
 end
+
+state.kcRbcTalk = function(dialog)
+local frame, result, began = dialog.OptionFrame, "closed", os.clock()
+while dialog.Visible and os.clock() - began < 25 and not state.stop and not rbc.frame.Visible do
+if frame.Visible then
+local pick, last, blocked
+for i = 1, 3 do
+local option = frame:FindFirstChild("Option" .. i)
+if option and option.Visible then
+last = option
+local text = string.lower(tostring(option.Text))
+local begins = string.find(text, "robo pass to start", 1, true) or string.find(text, "start round", 1, true)
+if begins and (tonumber(option.TextTransparency) or 0) < 0.3 then
+pick, result = option, "started"
+elseif begins then
+blocked = true
+elseif string.find(text, "talk to", 1, true) and not pick then
+pick = option
+end
+end
+end
+if blocked and result ~= "started" then result = "nopass" end
+if pick or last then input:pressButton(pick or last, true, true) end
+else
+local nextLine = localPlayer.PlayerGui.Camera.Controllers.NPC.IncrementDialogue
+secureCall(nextLine.Invoke, nextLine)
+end
+RunService.Heartbeat:Wait()
+end
+return result
+end
 state.kcRbcFits = function(tasks)
 for _, words in ipairs(state.kcRbcWant().quests) do
 for _, text in ipairs(tasks) do
@@ -75806,7 +75837,7 @@ if cfg.rbc.enabled then
 task.wait(0.2)
 rbcAmuletCheck()
 end
-elseif (((gameApi:Cache("Eggs") or {}).RoboPass or 0) > 0 or ((gameApi:Cache("Eggs") or {}).Cog or 0) > 0) then
+elseif os.clock() >= (state.kcRbcRest or 0) and (((gameApi:Cache("Eggs") or {}).RoboPass or 0) > 0 or ((gameApi:Cache("Eggs") or {}).Cog or 0) > 0) then
 if rbc.disableroundend then
 controls["Auto RBC"].Set(false)
 rbc.disableroundend = nil
@@ -75919,46 +75950,27 @@ if not (not rbc.frame.Visible and (not rewardsPopUp.Visible or not string.find(r
 handleAmuletPopup(rbc.frame)
 end
 
+local how
+for _ = 1, 4 do
+if rbc.frame.Visible or state.stop or not cfg.rbc.enabled then break end
 input:open(dialog, "Robo Bear", "NPCs", roboBear)
-local optionFrame = dialog.OptionFrame
-
-if not (not optionFrame.Visible or not optionFrame.Option2.Visible) then
-input:pressButton(optionFrame.Option2, true, true)
-local now = os.clock()
-
-while not string.find(dialog.TextBox.Text, "BEEP") and not string.find(dialog.TextBox.Text, "Welcome User") and os.clock() - now < 2 do
-RunService.Heartbeat:Wait()
+how = state.kcRbcTalk(dialog)
+local since = os.clock()
+while how == "started" and not rbc.frame.Visible and os.clock() - since < 5 do RunService.Heartbeat:Wait() end
+if how == "nopass" then break end
+if not rbc.frame.Visible then
+pcall(function() gameApi:CacheUpdate() end)
+task.wait(0.5)
 end
 end
-
-if not string.find(dialog.TextBox.Text, "BEEP") and not string.find(dialog.TextBox.Text, "Welcome User") then
-controls["Auto RBC"].Set(false)
-skipDialog(dialog, true)
-rbc.DefaultMask()
-else
-local optionFrame2 = dialog.OptionFrame
-local now = os.clock()
-
-while not (not dialog.Visible or not (os.clock() - now < 10)) do
-if not optionFrame2.Visible then
-local incrementDialogue = localPlayer.PlayerGui.Camera.Controllers.NPC.IncrementDialogue
-secureCall(incrementDialogue.Invoke, incrementDialogue)
-RunService.Heartbeat:Wait()
-else
-input:pressButton(string.find(optionFrame2.Option1.Text, "Give Present") and optionFrame2.Option2 or optionFrame2.Option1, true, true)
-end
-end
-
-local now2 = os.clock()
-
-while not rbc.frame.Visible and os.clock() - now2 < 2 do
-RunService.Heartbeat:Wait()
-end
-
 if rbc.frame.Visible then
+state.kcRbcRest = nil
 rbc.disableusedrives = nil
 rbcAmuletCheck()
-end
+elseif cfg.rbc.enabled and not state.stop then
+state.kcRbcRest = os.clock() + (how == "nopass" and 300 or 600)
+logger.warn(how == "nopass" and _G.KcT("Robo Bear wants a Robo Pass, trying again in 5 minutes", "Robo Bear cần Robo Pass, 5 phút nữa thử lại") or _G.KcT("Robo Bear did not open the challenge, trying again in 10 minutes", "Robo Bear chưa mở thử thách, 10 phút nữa thử lại"))
+rbc.DefaultMask()
 end
 elseif not cfg.rbc.buypass or not (state.bees >= 30) then
 if not (not cfg.rbc.mask and not cfg.rbc.tool) then
