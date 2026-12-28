@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b154" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b155" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1999,6 +1999,22 @@ threads.KcKeep = function(threadId, callback)
 	end
 end
 
+state.kcTripNote = function(to)
+	local trips = state.kcTrips or {}
+	state.kcTrips = trips
+	table.insert(trips, { t = os.clock(), to = tostring(to) })
+	while #trips > 0 and (#trips > 200 or os.clock() - trips[1].t > 600) do table.remove(trips, 1) end
+end
+state.kcTripTop = function()
+	local count, list = {}, {}
+	for _, trip in ipairs(state.kcTrips or {}) do
+		if os.clock() - trip.t <= 600 then count[trip.to] = (count[trip.to] or 0) + 1 end
+	end
+	for to, n in pairs(count) do table.insert(list, { to = to, n = n }) end
+	table.sort(list, function(a, b) return a.n > b.n or (a.n == b.n and a.to < b.to) end)
+	return list
+end
+
 threads.Add = function(manager, threadId, callback)
 	if kcKeepAlive[threadId] then callback = manager.KcKeep(threadId, callback) end
 	local thread = task.spawn(callback)
@@ -2223,7 +2239,6 @@ do
 		["No fight yet. Go up the tall mushroom and talk to Stick Bug to start one"] = "Chưa có trận. Bạn lên nấm cao nói chuyện với Stick Bug để mở",
 		["You have a free entry. Go up the tall mushroom and talk\nto Stick Bug to start, the script will fight for you."] = "Bạn có lượt đánh miễn phí. Lên nấm cao nói chuyện\nvới Stick Bug để mở trận, script sẽ tự đánh.",
 		["hive / amulet work"] = "việc nâng tổ / amulet",
-		["the exclamation mark is still there, trying again in 90 seconds"] = "vẫn còn dấu chấm than, 90 giây nữa thử lại",
 		["Starting the Robo Bear repair chain (other quests are paused)"] = "Bắt đầu chuỗi sửa Robo Bear (quest khác tạm ngưng)",
 		["Turned off, old tool is back"] = "Đã tắt, khôi phục tool cũ",
 		["Robo Bear is repaired!"] = "Đã sửa xong Robo Bear!",
@@ -13332,6 +13347,8 @@ do
  if state.dev then state.dev:Record("Travel",label or tostring(target)) end
  if state.rbcCombat then state.rbcCombat.farmingTick=nil end
 		if distanceTo(target) > 10 then
+			-- b155: nhật ký chuyến đi 10 phút gần nhất
+			if state.kcTripNote then state.kcTripNote(label or currentFieldName or "?") end
 			if not state.fasttween then
 				state.stopface = true
 			else
@@ -13372,6 +13389,7 @@ do
 		if state.kcPingPong then state.kcPingPong(position, currentFieldName) end -- KIT_CET: chống bay qua bay lại
 		threads.KcHold(currentFieldName)
 		if getFieldAt(getRootPart().Position) ~= currentField then
+			if state.kcTripNote then state.kcTripNote(currentFieldName) end
 			if not state.fasttween then
 				state.stopface = true
 			else
@@ -62921,6 +62939,30 @@ end
 		end
 
 		-- b150: mỗi máy tính lỗi riêng, một máy hỏng không kéo theo các máy khác
+		-- b155: bấm máy mà game không nhận (máy không chuyển sang đếm giờ) quá 4 lần / 10 phút thì nghỉ máy đó 10 -> 20 -> 40 phút
+		state.kcToyPause = function(name)
+			if name == "Ant Pass Dispenser" or name == "Robo Pass Dispenser" or string.find(name, "Portal") then return false end
+			state.kcToyTry = state.kcToyTry or {}
+			local try = state.kcToyTry[name] or { n = 0, from = os.clock(), rest = 0 }
+			state.kcToyTry[name] = try
+			if try.pause then
+				if os.clock() < try.pause then return true end
+				try.pause = nil
+			end
+			if os.clock() - try.from > 600 then
+				if try.n < 4 and not try.rested then try.rest = 0 end
+				try.n, try.from, try.rested = 0, os.clock(), nil
+			end
+			try.n += 1
+			if try.n > (try.rested and 1 or 4) then
+				try.rest = math.min(math.max(try.rest * 2, 600), 2400)
+				try.n, try.pause, try.rested = 0, os.clock() + try.rest, true
+				try.from = try.pause
+				logger.warn(name .. " does not respond, trying again in " .. try.rest // 60 .. " min")
+				return true
+			end
+			return false
+		end
 		toyUse.Do = function(toySelf, name, ...)
 			if not state.kcGuard then return toySelf:KcDo(name, ...) end
 			return state.kcGuard("Machine " .. tostring(name), toySelf.KcDo, toySelf, name, ...)
@@ -63068,6 +63110,7 @@ end
 					end
 				end
 
+				if state.kcToyPause(name) then return end
 				reportStatus(3)
 				logger.log("Doing", name)
 
@@ -63516,6 +63559,7 @@ end
 						end
 					end
 
+					if state.kcToyPause(name) then return end
 					reportStatus(3)
 					logger.log("Doing", name)
 
@@ -69145,9 +69189,16 @@ do
 				questData.data = nil
 				questData.data2 = nil
 				questData.time = nil
-				if v134 >= 3 and imageLabel.ImageTransparency == 0 then
-					questData.claimwait[label] = os.clock() + 90
-					logger.log("Auto Quest:", label, "the exclamation mark is still there, trying again in 90 seconds")
+				questData.kcClaimN = questData.kcClaimN or {}
+				if v134 >= 3 and imageLabel.ImageTransparency == 0 or label == "Polar Bear" and imageLabel.ImageTransparency ~= 0 and not gameApi:Cache({ "NPCs", label }) then
+					-- b155: nói chuyện 3 lần vẫn còn dấu chấm than thì chờ lâu dần 1,5 -> 5 -> 15 -> 30 phút, không chạy tới mãi
+					local n = (questData.kcClaimN[label] or 0) + 1
+					local rest = ({ 90, 300, 900 })[n] or 1800
+					questData.kcClaimN[label] = n
+					questData.claimwait[label] = os.clock() + rest
+					logger.log("Auto Quest:", label, "still has something but it cannot be taken yet, trying again in", math.ceil(rest / 60), "min")
+				else
+					questData.kcClaimN[label] = nil
 				end
 
 				if v134 > 1 and (not cfg.webhook.enabled or not cfg.webhook.questdone2 or cfg.webhook.url == "") then
@@ -88820,6 +88871,16 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							for name, guard in pairs(state.kcGuards or {}) do if guard.err then table.insert(list, name .. (guard.untilAt and " (nghi)" or "") .. ": " .. guard.err) end end
 							return table.concat(list, " || ")
 						end)
+						add("TRIPS", function()
+							local list = {}
+							for _, item in ipairs(state.kcTripTop()) do table.insert(list, item.to .. " x" .. item.n) end
+							return table.concat(list, ", ")
+						end)
+						add("PLANTERS", function()
+							local list = { "co=" .. #tracked.planters }
+							for name, miss in pairs(state.kcPlantMiss or {}) do table.insert(list, name .. " bi tu choi x" .. miss.n .. " o " .. tostring(miss.field)) end
+							return table.concat(list, ", ")
+						end)
 						add("CONVERT", function() return "lan=" .. tostring(state.conversions) .. " bot cho=" .. math.floor(state.kcConvertSaved or 0) .. "s" end)
 						add("PICK", function() local p = state.kcPick return p.mode .. (p.locked and " (chot)" or "") .. " a=" .. math.floor(p.a.n) .. "/" .. math.floor(p.a.miss) .. " b=" .. p.b.n .. "/" .. p.b.miss end)
 						add("STICK", function() return state.kcStickText end)
@@ -91755,6 +91816,15 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						if cfg.autofarm.kcsnowfar and not cfg.autofarm.kcsnow then add("\"Go to other fields for Snowflakes\" needs \"Auto collect Snowflakes\".", "\"Qua bãi khác nhặt Snowflake\" cần bật thêm \"Auto nhặt Snowflake\".") end
 						for name, guard in pairs(state.kcGuards or {}) do
 							if guard.untilAt and os.clock() < guard.untilAt then add(name .. " keeps failing and is skipped for now. Farming goes on.", name .. " bị lỗi liên tục nên đang tạm bỏ qua. Farm vẫn chạy.") end
+						end
+						for _, trip in ipairs(state.kcTripTop()) do
+							if trip.n >= 10 and trip.to ~= "Hive" and trip.to ~= currentFieldName and not availableFields[trip.to] then
+								add("Walked to " .. trip.to .. " " .. trip.n .. " times in 10 minutes. If nothing happens there, turn that feature off.", "Đã chạy tới " .. trip.to .. " " .. trip.n .. " lần trong 10 phút. Nếu tới đó không được gì thì tắt chức năng ấy đi.")
+								break
+							end
+						end
+						for name, miss in pairs(state.kcPlantMiss or {}) do
+							if miss.n >= 2 then add("The game refuses to plant " .. name .. " in " .. tostring(miss.field) .. ". Pick another field for it.", "Game không cho đặt " .. name .. " ở " .. tostring(miss.field) .. ". Chọn bãi khác cho nó.") break end
 						end
 						if state.kcSafeUntil and os.clock() < state.kcSafeUntil then add("Something in the farm loop is broken, so only basic farming runs for now. Use Debug > Copy health report.", "Vòng farm đang bị lỗi nên tạm chỉ farm cơ bản. Dùng Debug > Copy phiếu khám.") end
 						if cfg.hive.kccombo and state.kcCombo and state.kcCombo.broken then add("Auto Hive Combo stopped after a failed swap.", "Auto xếp Hive Combo đã dừng vì đổi ong không được.") end
