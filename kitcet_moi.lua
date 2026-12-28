@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b181"
+_G.KitcetBuild = "b182"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -530,6 +530,9 @@ gummybeacon = false,
 gummybeacon2 = false,
 gummybeacon3 = false,
 wintermm = false,
+kcrune = false,
+kcrunechange = true,
+kcrunecombo = false,
 honeymaskforwreath = false,
 snowbear = false,
 roboparty = false,
@@ -3734,6 +3737,13 @@ local viDict = {
 ["Farm Meteor Showers"] = "Cày Mưa sao băng",
 ["Farm fields for item quests"] = "Farm bãi rơi đồ nhiệm vụ cần",
 ["For quests like \"Collect 100 Strawberries\": farms the field where the item drops, after the pollen quests are done."] = "Cho nhiệm vụ kiểu \"Thu 100 Strawberry\": farm bãi rơi món đó, sau khi xong các nhiệm vụ lấy phấn.",
+["Runes & Anomalies"] = "Rune và Anomaly",
+["Activate runes and play anomalies"] = "Tự bấm rune và chơi anomaly",
+["Walks to a rune when it is ready, activates it, then plays the anomaly: stays in the good beam, clears brambles, grows bamboo shoots."] = "Rune sẵn sàng thì đi tới bấm, rồi chơi luôn: đứng trong cột sáng tốt, dọn gai, trồng măng.",
+["Change a silent rune's shape when allowed"] = "Đổi hình rune đang im khi được phép",
+["The game lets you change the shape every 2 hours while you have no matching combo. It is free."] = "Game cho đổi hình 2 giờ 1 lần khi bạn chưa có combo đúng hình. Không tốn gì.",
+["Arrange a combo for silent runes"] = "Xếp combo cho rune đang im",
+["Needs Auto Hive Combo to be on. It costs Slot Swappers."] = "Phải bật Auto xếp Hive Combo. Có tốn Slot Swapper.",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -6796,7 +6806,7 @@ Quests = "quest", ["Quest Settings"] = "gear", ["Main Quest Toggles"] = "medal",
 Planters = "planter", ["Planter Timers"] = "clock", Nectar = "drop", ["Monthly Rewards"] = "month",
 Toys = "toys", Miscellaneous = "star", Boosters = "bolt", Dispensers = "vend", ["Memory Match"] = "cards", ["Wind Shrine"] = "windy", Materials = "gem", Stickers = "sticker", Progression = "up", ["Blender queue"] = "blender",
 ["Craft planner"] = "find", ["Dapper Bear Shop"] = "shop", ["Nectar Condenser"] = "flask", ["Auto Moon Amulet"] = "moon", ["Auto Star Amulet"] = "star", Hive = "hive",
-["Beesmas quests"] = "tree", ["Beesmas progress"] = "month", ["Hive Combo"] = "hive", ["Catch Lobs"] = "star", ["Collect Snowflakes"] = "snow", ["Beesmas honey convert"] = "coin", ["Beesmas machines & items"] = "snow", ["Gummy Beacon"] = "beacon", ["Beesmas monsters"] = "skull",
+["Beesmas quests"] = "tree", ["Beesmas progress"] = "month", ["Hive Combo"] = "hive", ["Catch Lobs"] = "star", ["Collect Snowflakes"] = "snow", ["Runes & Anomalies"] = "star", ["Beesmas honey convert"] = "coin", ["Beesmas machines & items"] = "snow", ["Gummy Beacon"] = "beacon", ["Beesmas monsters"] = "skull",
 ["Robo Bear Challenge"] = "robot", ["RBC Optimization"] = "bolt", ["Upgrade Settings"] = "up", ["Equipment Settings"] = "wrench", ["Amulet Settings"] = "medal", ["Smart Farming and RBC"] = "farm", ["Combat Tracking"] = "sword",
 ["RBC stats"] = "screen", ["Bee priority by round"] = "cycle", ["Cloud Vial Materials"] = "flask", ["Quest Preferences By Round"] = "quest",
 Webhook = "chat", ["Webhook Settings"] = "gear", ["Graph Settings"] = "up", ["Dashboard Settings"] = "screen", ["Discord Control"] = "robot", ["Web control (whole menu)"] = "globe", ["Daily report + alerts"] = "month",
@@ -10577,6 +10587,7 @@ for _, entry in ipairs({
 { "Beesmas machines & items", true },
 { "Catch Lobs", true },
 { "Collect Snowflakes", true },
+{ "Runes & Anomalies", true },
 { "Gummy Beacon", true },
 { "Beesmas monsters", true },
 }) do
@@ -10584,7 +10595,7 @@ state.kitcetBeesmasFolder(entry[1], entry[2])
 end
 
 if not state.beesmas then
-for _, name in ipairs({ "Beesmas machines & items", "Gummy Beacon", "Beesmas monsters", "Beesmas progress" }) do
+for _, name in ipairs({ "Beesmas machines & items", "Gummy Beacon", "Beesmas monsters", "Beesmas progress", "Runes & Anomalies" }) do
 pcall(function() state.kitcetBeesmasFolder(name).SetVisible(false) end)
 end
 end
@@ -60461,6 +60472,282 @@ return (not cfg.autofarm.kcsnow and _G.KcT("On for a Beesmas quest. ", "Đang b�
 end
 end local kcOk, kcErr = pcall(kitcetSnowInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetSnowInit: ", "[KIT_CET] lỗi khởi tạo kitcetSnowInit: ") .. tostring(kcErr)) end end
 
+
+do local function kitcetRuneInit()
+local rune = { rest = {}, done = 0, played = 0 }
+state.kcRune = rune
+
+local PLAY = {
+{ key = "SunflowerBeamsAnomaly", field = "Sunflower Field", name = "Sunflower Beams" },
+{ key = "BrambleAnomaly", field = "Rose Field", name = "Brambles" },
+{ key = "BambooMinigame", field = "Bamboo Field", name = "Bamboo Shoots" },
+}
+local function flat(a, b) return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude end
+rune.On = function() return cfg.beesmas.kcrune or state.kcNeed and state.kcNeed.rune or false end
+local function busy()
+return state.stop or state.roboRepair and state.roboRepair:IsActive() or state.viciousHop and state.viciousHop:IsActive() or state.sproutHop and state.sproutHop:IsActive() or false
+end
+local function lib()
+if not rune.lib and (not rune.libDue or os.clock() > rune.libDue) then
+rune.libDue = os.clock() + 60
+local ok, module = pcall(function() local m = ReplicatedStorage:FindFirstChild("LocalRunes") return m and require(m) end)
+if ok and type(module) == "table" and type(module.GetButtonText) == "function" and type(module.Press) == "function" then rune.lib = module end
+end
+return rune.lib
+end
+local function spot(model)
+local base = model.PrimaryPart or model:FindFirstChild("Base")
+return base and base.Position or model:GetPivot().Position
+end
+local function fieldOf(model)
+local name = model:GetAttribute("Field")
+if type(name) == "string" and availableFields[name] then return name end
+local best, far
+for _, item in ipairs(PLAY) do
+local zone = workspace:FindFirstChild("FlowerZones") and workspace.FlowerZones:FindFirstChild(item.field)
+if zone then
+local gap = flat(zone.Position, spot(model))
+if not best or gap < far then best, far = item.field, gap end
+end
+end
+return best
+end
+
+rune.List = function()
+local folder, module = workspace:FindFirstChild("PlayerRunes"), lib()
+local list = {}
+if not folder or not module then return list end
+for _, model in ipairs(folder:GetChildren()) do
+if model:IsA("Model") then
+local ok, text = pcall(module.GetButtonText, localPlayer, model)
+text = ok and type(text) == "string" and text or ""
+local low, kind = string.lower(text), "other"
+if string.find(low, "sleeping", 1, true) then kind = "sleep"
+elseif string.find(low, "silent", 1, true) then kind = "silent"
+elseif string.find(low, "change the rune", 1, true) then kind = "change"
+elseif string.find(low, "activate", 1, true) then kind = "ready" end
+table.insert(list, { model = model, text = text, kind = kind, field = fieldOf(model), shape = model:GetAttribute("Shape") })
+end
+end
+table.sort(list, function(a, b) return tostring(a.field) < tostring(b.field) end)
+return list
+end
+
+rune.Silent = function()
+local shapes = {}
+for _, item in ipairs(rune.List()) do
+if (item.kind == "silent" or item.kind == "change") and type(item.shape) == "string" and item.field and availableFields[item.field] then shapes[item.shape] = item.field end
+end
+return shapes
+end
+rune.Running = function()
+local folder = workspace:FindFirstChild("Happenings")
+if not folder then return end
+for _, item in ipairs(PLAY) do
+local live = folder:FindFirstChild(item.key)
+if live and availableFields[item.field] and #live:GetChildren() > 0 and (rune.rest[item.key] or 0) < os.clock() then return item, live end
+end
+end
+local function number(object, name) local value = object:GetAttribute(name) return type(value) == "number" and value or nil end
+
+rune.Goal = function(item, live, from)
+if item.key == "SunflowerBeamsAnomaly" then
+local function where(beam)
+local pos = beam and beam:GetAttribute("Pos")
+if typeof(pos) ~= "Vector3" then return end
+local speed, at = beam:GetAttribute("Vel"), number(beam, "At")
+if typeof(speed) == "Vector3" then
+local late = at and workspace:GetServerTimeNow() - at or 0
+pos += speed * math.clamp(late + 0.15, 0, 0.45)
+end
+return pos, number(beam, "Radius") or 13.5
+end
+local good = "Beam" .. tostring(number(live, "Good") or 1)
+local pos, radius = where(live:FindFirstChild(good))
+if not pos then return end
+local reds = {}
+for _, beam in ipairs(live:GetChildren()) do
+if beam.Name ~= good and string.sub(beam.Name, 1, 4) == "Beam" and beam:GetAttribute("On") ~= false then
+local bad, size = where(beam)
+if bad and flat(bad, pos) < size + radius then table.insert(reds, { pos = bad, size = size + 1.5 }) end
+end
+end
+rune.reds = reds
+if #reds == 0 then return pos, math.clamp(radius * 0.55, 3, 12) end
+
+local best, bestCost
+for ring = 0, 2 do
+for i = 0, ring == 0 and 0 or 11 do
+local try = pos + Vector3.new(math.cos(i * math.pi / 6), 0, math.sin(i * math.pi / 6)) * radius * ring * 0.4
+local cost = flat(try, from) * 0.15 + ring
+for _, red in ipairs(reds) do cost += math.max(0, red.size - flat(try, red.pos)) * 3 end
+if not best or cost < bestCost then best, bestCost = try, cost end
+end
+end
+return best, 2
+end
+local best, bestScore, bestPos
+for _, part in ipairs(live:GetChildren()) do
+if part:IsA("Model") then
+local open
+if item.key == "BrambleAnomaly" then open = part:GetAttribute("State") == "Up" else open = part:GetAttribute("Locked") ~= true end
+local need, have = number(part, "Need"), number(part, "Meter") or 0
+if open and need and need > 0 and have < need then
+local anchor = part:FindFirstChild("Stalk") or part:FindFirstChild("Top") or part.PrimaryPart
+local pos = anchor and anchor:IsA("BasePart") and anchor.Position or part:GetPivot().Position
+local score = flat(pos, from) - have / need * 60
+if part == rune.target then score -= 15 end
+if not best or score < bestScore then best, bestScore, bestPos = part, score, pos end
+end
+end
+end
+rune.target = best
+return bestPos, 7
+end
+local function alive(token) return tracked.tokens[token] and (token.Name == true or token.Parent ~= nil) end
+rune.Play = function(item, live)
+local field = workspace.FlowerZones:FindFirstChild(item.field)
+if not field then return end
+rune.text = _G.KcT("Playing ", "Đang chơi ") .. item.name
+if state.kcSnow then state.kcSnow.quiet = os.clock() + 240 end
+if currentFieldName ~= item.field or getFieldAt(getRootPart().Position) ~= field then
+setField(item.field)
+goToField()
+end
+local started, turn, seen, stepAt, goal, wide = os.clock(), 0, os.clock(), 0, nil, 7
+while live.Parent and rune.On() and not busy() and os.clock() - started < 260 do
+local humanoid, root = getHumanoid(), getRootPart()
+if not humanoid or not root or humanoid.Health <= 0 then break end
+local now = os.clock()
+goal, wide = rune.Goal(item, live, root.Position)
+if goal then
+seen = now
+local target
+if flat(goal, root.Position) > wide then
+target = goal
+else
+
+local near
+for token in pairs(tracked.tokens) do
+if alive(token) and flat(token.Position, goal) < wide and math.abs(token.Position.Y - root.Position.Y) < 9 then
+local gap = flat(token.Position, root.Position)
+local burn = false
+if item.key == "SunflowerBeamsAnomaly" then for _, red in ipairs(rune.reds or {}) do if flat(token.Position, red.pos) < red.size then burn = true end end end
+if not burn and gap > 2 and (not near or gap < near) then near, target = gap, token.Position end
+end
+end
+if not target then
+if now - stepAt > 0.7 then stepAt = now turn += 1.9 end
+target = goal + Vector3.new(math.cos(turn), 0, math.sin(turn)) * wide * 0.6
+end
+end
+if state.kcSpeed then state.kcSpeed.slow = now + 0.15 end
+humanoid:MoveTo(Vector3.new(target.X, root.Position.Y, target.Z))
+elseif now - seen > 25 then
+break
+end
+local wake = now + 0.1
+repeat RunService.Heartbeat:Wait() until os.clock() >= wake
+end
+rune.target = nil
+rune.rest[item.key] = os.clock() + (live.Parent and 60 or 5)
+if os.clock() - started > 20 then
+rune.played += 1
+if state.kcLog then pcall(state.kcLog.Add, "Played " .. item.name, "Đã chơi " .. item.name) end
+end
+rune.text = nil
+end
+rune.Press = function(item)
+local module = lib()
+if not module or not item.field then return end
+rune.rest[item.model] = os.clock() + 180
+rune.text = _G.KcT("Going to the rune at ", "Đang tới rune ở ") .. item.field
+if state.kcSnow then state.kcSnow.quiet = os.clock() + 240 end
+setField(item.field)
+goToField()
+local base = spot(item.model)
+if flat(base, getRootPart().Position) > 9 then
+local ok, err = pcall(goTo, Vector3.new(base.X, getRootPart().Position.Y, base.Z), "Rune")
+if not ok and err ~= "return" then error(err, 0) end
+end
+local root = getRootPart()
+if flat(base, root.Position) > 14 or math.abs(base.Y - root.Position.Y) > 14 then
+rune.note = _G.KcT("Could not get close to the rune at ", "Chưa tới gần được rune ở ") .. item.field
+rune.text = nil
+return
+end
+pcall(module.Press, localPlayer, item.model)
+local since = os.clock()
+repeat
+task.wait(0.5)
+local ok, text = pcall(module.GetButtonText, localPlayer, item.model)
+until not ok or text ~= item.text or os.clock() - since > 6
+local ok, text = pcall(module.GetButtonText, localPlayer, item.model)
+if ok and text == item.text and item.model.Parent then
+rune.note = _G.KcT("The game did not accept the rune at ", "Game không nhận rune ở ") .. item.field
+else
+rune.note = nil
+if item.kind == "ready" then
+rune.done += 1
+if state.kcLog then pcall(state.kcLog.Add, "Activated the rune at " .. item.field, "Đã bấm rune ở " .. item.field) end
+
+since = os.clock()
+repeat task.wait(0.5) until rune.Running() or os.clock() - since > 25 or busy()
+end
+end
+rune.text = nil
+end
+rune.Trip = function()
+if not rune.On() or busy() then return end
+for _ = 1, 2 do
+local item, live = rune.Running()
+if item then
+rune.Play(item, live)
+rune.due = 0
+return
+end
+if busy() or not rune.On() then return end
+if not item then
+if os.clock() < (rune.due or 0) then return end
+rune.due = os.clock() + 20
+local pick
+for _, one in ipairs(rune.List()) do
+if (rune.rest[one.model] or 0) < os.clock() and one.field and availableFields[one.field] and (one.kind == "ready" or one.kind == "change" and cfg.beesmas.kcrunechange ~= false) then
+if not pick or one.kind == "ready" and pick.kind ~= "ready" then pick = one end
+end
+end
+if not pick then return end
+rune.Press(pick)
+rune.due = 0
+end
+end
+end
+rune.Text = function()
+local list = rune.List()
+local lines = {}
+if not rune.On() then table.insert(lines, _G.KcT("Off.", "Đang tắt.")) elseif not cfg.beesmas.kcrune then table.insert(lines, _G.KcT("On for a Beesmas quest.", "Đang bật vì nhiệm vụ Beesmas cần.")) end
+if rune.text then table.insert(lines, rune.text) end
+if rune.note then table.insert(lines, rune.note) end
+if #list == 0 then table.insert(lines, _G.KcT("No rune found in this server.", "Không thấy rune nào trong server này.")) end
+for _, item in ipairs(list) do
+local where = tostring(item.field or "?")
+if item.kind == "ready" then
+table.insert(lines, where .. _G.KcT(": ready", ": bấm được"))
+elseif item.kind == "sleep" then
+table.insert(lines, where .. _G.KcT(": sleeping ", ": đang ngủ ") .. (string.match(item.text, "%(([^%)]+)%)") or ""))
+elseif item.kind == "silent" or item.kind == "change" then
+local names = state.kcCombo and state.kcCombo.OfShape and state.kcCombo.OfShape(item.shape) or {}
+local few = {}
+for i = 1, math.min(#names, 4) do few[i] = names[i].name end
+table.insert(lines, where .. _G.KcT(": needs a combo of its shape", ": cần 1 combo đúng hình") .. (#few > 0 and ": " .. table.concat(few, ", ") .. (#names > 4 and _G.KcT(" and ", " và ") .. #names - 4 .. _G.KcT(" more", " combo nữa") or "") or ""))
+end
+end
+if rune.done + rune.played > 0 then table.insert(lines, _G.KcT("Runes used: ", "Rune đã bấm: ") .. rune.done .. _G.KcT(". Anomalies played: ", ". Anomaly đã chơi: ") .. rune.played) end
+return table.concat(lines, "\n")
+end
+end local kcOk, kcErr = pcall(kitcetRuneInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetRuneInit: ", "[KIT_CET] lỗi khởi tạo kitcetRuneInit: ") .. tostring(kcErr)) end end
+
+
 farmStep = function(options)
 if state.tunnelFighting then return end
 state.rbcCombat.farmingTick=os.clock();state.rbcCombat.farmingOptions=options
@@ -79920,6 +80207,7 @@ if cfg.sprouts.enabled and not (state.roboRepair and state.roboRepair:IsActive()
 state.kcGuard("Sprouts", farmSprouts)
 end
 
+if state.kcRune then state.kcGuard("Runes", state.kcRune.Trip) end
 if state.kcSnow then state.kcGuard("Snowflakes", state.kcSnow.Trip) end
 if state.kcComboTick and not (state.roboRepair and state.roboRepair:IsActive()) then state.kcComboTick() end
 if state.kcEggTick then state.kcEggTick(true) end
@@ -88199,7 +88487,7 @@ machines.AddButton("All machines off", function() setAll(false) end, 110)
 
 local board = state.kitcetBeesmasFolder("Beesmas progress")
 local boardLabel = board.AddLabel("Reading quests...")
-local MANUAL = { "combo", "sticker", "anomal", "sunflower beam", "bramble", "rosebud", "bamboo shoot", "beequip", "wax", "mutation", "give ", "upgrade", "star jelly", "deliver" }
+local MANUAL = { "combo", "sticker", "rosebud", "beequip", "wax", "mutation", "give ", "upgrade", "star jelly", "deliver" }
 state.kcXmasBoard = function()
 local lines, quests, manual = {}, 0, 0
 local data = gameApi:Cache()
@@ -88543,6 +88831,22 @@ spots[i] = cell
 end
 if spots then visit(spots) end
 end
+end
+
+hc.ShapeKey = function(combo)
+if combo.shape then return combo.shape end
+local x0, y1, rows = math.huge, -math.huge, {}
+for _, cell in ipairs(combo.cells) do x0, y1 = math.min(x0, cell.x), math.max(y1, cell.y) end
+for _, cell in ipairs(combo.cells) do table.insert(rows, { cell.x - x0, y1 - cell.y }) end
+table.sort(rows, function(a, b) return a[1] < b[1] or a[1] == b[1] and a[2] < b[2] end)
+for i, row in ipairs(rows) do rows[i] = row[1] .. ":" .. row[2] end
+combo.shape = table.concat(rows, ",")
+return combo.shape
+end
+hc.OfShape = function(key)
+local list = {}
+for _, combo in ipairs(hc.list) do if hc.ShapeKey(combo) == key then table.insert(list, combo) end end
+return list
 end
 hc.Active = function(grid)
 local found, used = {}, {}
@@ -89252,7 +89556,8 @@ return
 end
 if hc.broken then return end
 local needs, any, wanted = hc.Needs()
-if #needs == 0 and not any then hc.Say(_G.KcT("Watching. No quest needs a combo right now.", "Đang canh. Chưa có nhiệm vụ nào cần xếp combo.")) return end
+local shapes = cfg.beesmas and cfg.beesmas.kcrunecombo and state.kcRune and state.kcRune.On() and state.kcRune.Silent() or {}
+if #needs == 0 and not any and next(shapes) == nil then hc.Say(_G.KcT("Watching. No quest needs a combo right now.", "Đang canh. Chưa có nhiệm vụ nào cần xếp combo.")) return end
 local grid = hc.Grid()
 if not grid then hc.Say(_G.KcT("Could not read the hive slots, go near your hive once.", "Chưa đọc được ô tổ, lại gần tổ một lần.")) return end
 local active = hc.Active(grid)
@@ -89289,6 +89594,34 @@ end
 if i % 25 == 0 then task.wait() end
 end
 if not pick then table.insert(notes, "No combo can be made with the bees you have") end
+end
+
+if not pick then
+hc.shapeAt = hc.shapeAt or {}
+for shape, where in pairs(shapes) do
+local have, fits = false, false
+for _, combo in ipairs(hc.OfShape(shape)) do
+if active[combo.name] then
+local why = hc.Why(combo, active[combo.name])
+if why then table.insert(notes, why) else have = true end
+end
+end
+if hc.shapeAt[shape] and os.clock() - hc.shapeAt[shape] < 7200 then
+if not have then table.insert(notes, where .. _G.KcT(": already arranged one for this shape, waiting before spending more", ": vừa xếp cho hình này rồi, đợi thêm để khỏi phí")) end
+elseif not have then
+for _, combo in ipairs(hc.OfShape(shape)) do
+if not active[combo.name] and combo.muta == "" then
+local try = hc.Plan(grid, combo, {}, guard)
+if try and try.need == 0 then
+fits = true
+if not plan or try.score < plan.score then pick, plan, hc.shapeNow = combo, try, shape end
+end
+end
+end
+if not fits then table.insert(notes, where .. _G.KcT(": no combo of the rune's shape fits your bees", ": không có combo nào đúng hình rune mà đủ ong")) end
+end
+end
+if pick then hc.shapeAt[hc.shapeNow] = os.clock() end
 end
 if not pick then hc.Say(#notes > 0 and table.concat(notes, "\n") or _G.KcT("The combo your quest needs is already in the hive.", "Combo nhiệm vụ cần đang có sẵn trong tổ.")) return end
 return hc.Make(pick, plan, notes)
@@ -89371,6 +89704,11 @@ controls["Go to other fields for Snowflakes"] = snows.AddSwitch("Go to other fie
 snows.AddSwitch("Other fields only right after converting", nil, "autofarm", "kcsnowafter", { Tooltip = "Visits other fields only on the way back from the hive.\nMuch less honey is lost, a few Snowflakes are missed." })
 snows.AddSlider("Wait between trips (seconds)", nil, 10, 600, "autofarm", "kcsnowwait", { Left = true })
 local snowLabel = snows.AddLabel("Off")
+local runes = state.kitcetBeesmasFolder("Runes & Anomalies", true)
+controls["Activate runes"] = runes.AddSwitch("Activate runes and play anomalies", nil, "beesmas", "kcrune", { Tooltip = "Walks to a rune when it is ready, activates it, then plays the anomaly: stays in the good beam, clears brambles, grows bamboo shoots." })
+runes.AddSwitch("Change a silent rune's shape when allowed", nil, "beesmas", "kcrunechange", { Tooltip = "The game lets you change the shape every 2 hours while you have no matching combo. It is free." })
+runes.AddSwitch("Arrange a combo for silent runes", nil, "beesmas", "kcrunecombo", { Tooltip = "Needs Auto Hive Combo to be on. It costs Slot Swappers." })
+local runeLabel = runes.AddLabel("...")
 local function write(target, box, text)
 if target.Text == text then return end
 target.Text = text
@@ -89386,6 +89724,7 @@ local due = 0
 while cfg and state and label.Parent do
 if state.kcLob then write(lobLabel, lobs, state.kcLob.Text()) end
 if state.kcSnow then write(snowLabel, snows, state.kcSnow.Text()) end
+if state.kcRune and runeLabel.Visible then local ok, text = pcall(state.kcRune.Text) if ok then write(runeLabel, runes, text) end end
 if cfg.hive.kccombo then
 pcall(swap.Learn)
 if not swap.how or not threads:Get("Autofarm") then task.spawn(state.kcComboTick, not swap.how) end
@@ -92929,6 +93268,7 @@ if string.find(text, "%f[%a]lobs?%f[%A]") then
 if string.find(text, "bounce", 1, true) then need.bounce = true else need.lobs = true end
 end
 if string.find(text, "leaves", 1, true) then need.leaves = true end
+if string.find(text, "anomal", 1, true) or string.find(text, "sunflower beams", 1, true) or string.find(text, "brambles", 1, true) or string.find(text, "bamboo shoots", 1, true) then need.rune = true end
 end
 end
 end
