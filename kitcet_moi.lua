@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b195"
+_G.KitcetBuild = "b196"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -89204,21 +89204,45 @@ end
 hc.Plan = function(grid, combo, used, guard)
 local best
 guard = guard or {}
+local needGifted = {}
+for _, want in ipairs(combo.cells) do if want.gifted then needGifted[want.kind] = true end end
+
+local floor, count = {}, {}
+for _, want in ipairs(combo.cells) do
+local key = want.kind .. (want.gifted and "+" or "")
+count[key] = (count[key] or 0) + 1
+end
+for _, want in ipairs(combo.cells) do
+local key = want.kind .. (want.gifted and "+" or "")
+if not floor[key] then
+local levels = {}
+for _, cell in ipairs(grid.list) do if not guard[cell] and fits(want, cell.bee) then table.insert(levels, tonumber(cell.bee.Lvl) or 1) end end
+table.sort(levels, function(a, b) return a > b end)
+floor[key] = (levels[count[key]] or 1) - 5
+end
+end
+local function good(want, bee) return fits(want, bee) and (tonumber(bee.Lvl) or 1) >= floor[want.kind .. (want.gifted and "+" or "")] end
 each(grid, combo, function(spots)
 for _, cell in ipairs(spots) do if guard[cell] then return end end
 local taken, moves, need, score = {}, {}, 0, 0
 local held = {}
 local function at(cell) return held[cell] or cell.bee end
-for i, want in ipairs(combo.cells) do if fits(want, spots[i].bee) then taken[spots[i]] = true end end
+for i, want in ipairs(combo.cells) do if good(want, spots[i].bee) then taken[spots[i]] = true end end
 for i, want in ipairs(combo.cells) do
 local cell = spots[i]
-if fits(want, at(cell)) then
+if good(want, at(cell)) then
 taken[cell] = true
 moves[i] = { cell = cell, want = want, ok = true }
 else
-local from
+local from, fromCost, fromLevel
 for _, other in ipairs(grid.list) do
-if not taken[other] and not guard[other] and other ~= cell and fits(want, at(other)) and (not from or (gifted(at(from)) and not gifted(at(other)) and not want.gifted) or (used[from] and not used[other])) then from = other end
+if not taken[other] and not guard[other] and other ~= cell and fits(want, at(other)) then
+
+
+local cost = (used[other] and 4 or 0) + (not want.gifted and gifted(at(other)) and needGifted[want.kind] and 2 or 0)
+local level = tonumber(at(other).Lvl) or 1
+if not from or cost < fromCost or cost == fromCost and level > fromLevel then from, fromCost, fromLevel = other, cost, level end
+end
 end
 local before = at(cell)
 taken[cell] = true
@@ -89231,6 +89255,13 @@ score += used[cell] and 4 or 0
 moves[i] = { cell = cell, want = want, from = from, before = before }
 end
 end
+
+local weakest = 25
+for _, move in ipairs(moves) do
+local bee = move.ok and move.cell.bee or move.from and move.from.bee
+if bee then weakest = math.min(weakest, tonumber(bee.Lvl) or 1) end
+end
+score += (25 - weakest) * 0.001
 if not best or score < best.score then best = { score = score, need = need, moves = moves } end
 end)
 return best
