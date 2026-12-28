@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b143" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b144" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- b136: câu ghép có sẵn 2 thứ tiếng, mặc định tiếng Anh
@@ -57854,6 +57854,41 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 		end
 
 
+        -- b144: tự đo tỉ lệ nhặt hụt. Kiểu "a" = như Atlas gốc (tới gần 4 stud là coi như nhặt xong), kiểu "b" = chạy qua đúng giữa token.
+        -- Bắt đầu bằng "a"; hụt từ 20% trở lên thì thử "b", tốt hơn hẳn mới giữ, không thì quay lại "a" luôn.
+        local pick = { mode = "a", a = { n = 0, miss = 0 }, b = { n = 0, miss = 0 }, seen = setmetatable({}, { __mode = "k" }) }
+        state.kcPick = pick
+        local function pingTime()
+            local ok, ping = pcall(function() return localPlayer:GetNetworkPing() end)
+            return ok and type(ping) == "number" and math.clamp(ping, 0, 0.6) or 0.1
+        end
+        pick.Rate = function(kind) local s = pick[kind] return s.n > 0 and s.miss / s.n or 0 end
+        pick.Judge = function()
+            if pick.locked then return end
+            if pick.mode == "a" and pick.a.n >= 50 then
+                if pick.Rate("a") >= 0.2 then
+                    pick.mode, pick.b = "b", { n = 0, miss = 0 }
+                    logger.log("Token pickup:", math.floor(pick.Rate("a") * 100) .. "% missed, trying the careful way")
+                else
+                    pick.a.n, pick.a.miss = pick.a.n / 2, pick.a.miss / 2 -- giữ số liệu mới
+                end
+            elseif pick.mode == "b" and pick.b.n >= 60 then
+                pick.locked = true
+                if pick.Rate("b") > pick.Rate("a") * 0.6 then pick.mode = "a" end -- không hơn bao nhiêu (token của người khác...): về cách cũ
+                logger.log("Token pickup:", math.floor(pick.Rate("b") * 100) .. "% missed with the careful way,", pick.mode == "b" and "keeping it" or "going back")
+            end
+        end
+        pick.Done = function(token, kind)
+            if token.Name == true or pick.seen[token] then return end
+            pick.seen[token] = true
+            task.delay(0.5 + pingTime(), function()
+                if not tracked or state.kcPick ~= pick then return end
+                local s = pick[kind]
+                s.n += 1
+                if token.Parent then s.miss += 1 end
+                pick.Judge()
+            end)
+        end
         local tokenWalk
         local function collectToken(token)
             local combat = state.rbcCombat
@@ -57881,7 +57916,8 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
                 and math.abs(delta.Y) < 6
             tokenWalk.previous = root.Position
             -- b136: bật Walk Speed thì phải chạy qua đúng giữa token rồi mới tính là nhặt; trước đây còn cách 4 stud đã quay đi nên lướt qua mà không nhặt
-            if state.kcSpeed and state.kcSpeed.set then
+            local careful = state.kcSpeed and state.kcSpeed.set or pick.mode == "b"
+            if careful then
                 if combat:SegmentDistance(point, tokenWalk.from or root.Position, root.Position) < 1.5 and math.abs(delta.Y) < 6 then
                     tokenWalk.hit = true
                 end
@@ -57893,10 +57929,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
                     if token.Name ~= true then
                         state.kcMissed = state.kcMissed or setmetatable({}, { __mode = "k" })
                         local tries = state.kcMissed[token] or 0
-                        if tries < 2 then
+                        if tries < 2 and (pick.locked or pick.mode == "a") and not (pick.b.n >= 30 and pick.Rate("b") > 0.35) then -- quay lại mà vẫn hụt quá nửa thì là token không nhặt được, đừng quay lại nữa
                             local link = tracked.tokenlink[token]
                             state.kcMissed[token] = tries + 1
-                            task.delay(0.6, function()
+                            task.delay(0.6 + pingTime(), function()
                                 if tracked and token.Parent then
                                     if link then tracked.tokenlink[token] = true else tracked.tokens[token] = true end
                                 end
@@ -57906,9 +57942,10 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
                 elseif distance < 4 and distance > 0.01 and math.abs(delta.Y) < 6 then
                     distance = 4 -- chưa chạm, đi tiếp vào giữa
                 end
-                if state.kcMissed and state.kcMissed[token] and distance < 12 then state.kcSpeed.slow = now + 0.15 end
+                if state.kcSpeed and state.kcMissed and state.kcMissed[token] and distance < 12 then state.kcSpeed.slow = now + 0.15 end
             end
             if distance < 4 or crossed or now >= tokenWalk.deadline or delta.Magnitude > 200 then
+                if distance < 4 or crossed then pick.Done(token, careful and "b" or "a") end
                 tracked.tokenlink[token], tracked.tokens[token] = nil, nil
                 tokenWalk = nil
                 nextMoveTime = nil
@@ -88554,6 +88591,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						add("SNOW", function() return state.kcSnow.Text() end)
 						add("LOBS", function() return state.kcLob.Text() end)
 						add("COMBO", function() return state.kcCombo.status end)
+						add("PICK", function() local p = state.kcPick return p.mode .. (p.locked and " (chot)" or "") .. " a=" .. math.floor(p.a.n) .. "/" .. math.floor(p.a.miss) .. " b=" .. p.b.n .. "/" .. p.b.miss end)
 						add("STICK", function() return state.kcStickText end)
 						add("RESCUE", function() return state.kcRescueText end)
 						add("ICONS", function()
