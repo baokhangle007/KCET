@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b169" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b170" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2287,6 +2287,8 @@ do
 		["Loot this session"] = "Đồ nhặt được phiên này",
 		["Activity log"] = "Nhật ký hoạt động",
 		["Clear the log"] = "Xoá nhật ký",
+		["Gift Boxes"] = "Hộp quà",
+		["The number is how many characters you must help first. Walk to the box yourself."] = "Số là số nhân vật phải giúp trước. Bạn tự đi tới hộp nhé.",
 		["Now: starting"] = "Đang khởi động",
 		["Nothing yet. Quests, kills, planters and problems show up here."] = "Chưa có gì. Nhiệm vụ, quái đã giết, planter và trục trặc sẽ hiện ở đây.",
 		["Nothing new yet."] = "Chưa có gì mới.",
@@ -75559,7 +75561,7 @@ table.sort(blenderQueue, function(x, y) local xb = table.find(progression.items.
 				if type(cfg.toys) == "table" and type(cfg.toys.route) == "table" then
 					for _, item in ipairs(cfg.toys.route) do addItem(item) end
 				end
-				for _, c in ipairs({ "38217", "BeesBuzz123", "BopMaster", "Connoisseur", "Crawlers", "Nectar", "Roof", "Wax", "FOURtunate", "15MMembers" }) do add(c, 0) end
+				for _, c in ipairs({ "38217", "BeesBuzz123", "BopMaster", "Connoisseur", "Crawlers", "Nectar", "Roof", "Wax", "FOURtunate", "15MMembers", "FrogFix" }) do add(c, 0) end
 				add("ClubBean", 15)
 				add("ThreeBeeVee", 35)
 			end
@@ -91496,6 +91498,67 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end)
 				end local kcOk, kcErr = pcall(kitcetLogInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetLogInit: " .. tostring(kcErr)) end end
 
+				do local function kitcetGiftInit()
+				-- ===== b170: bảng hộp quà Beesmas 2026 (chỉ chỉ đường, không tự chạy tới vì chưa có toạ độ chắc chắn) =====
+					local T = _G.KcT
+					local BOXES = {
+						{ 3, "Flamingo", "between Black Bear and Sunflower Field", "giữa Black Bear và Sunflower Field" },
+						{ 4, "Pistachio", "roof of Blue HQ, use the Red Cannon and glide", "nóc Blue HQ, dùng Red Cannon rồi lượn xuống" },
+						{ 5, "Lilac", "right after the 10 Bee Gate", "ngay sau cổng 10 Bee" },
+						{ 6, "Saffron", "roof of Dapper Bear's shop, climb the back wall", "nóc tiệm Dapper Bear, leo tường phía sau" },
+						{ 7, "Azure", "white ledges behind Polar Bear, above Pumpkin Patch", "gờ trắng sau lưng Polar Bear, phía trên Pumpkin Patch" },
+						{ 8, "Puffy", "cliff behind the Ant Challenge, ants guard it", "vách đá sau Ant Challenge, có kiến canh" },
+						{ 9, "Pectin", "end of the tunnel behind Gummy Bee", "cuối đường hầm sau Gummy Bee" },
+						{ 10, "Rainbow", "behind Spirit Bear, under the palm tree", "sau lưng Spirit Bear, dưới cây dừa" },
+						{ 11, "Forest", "gap beside the Badge Bearer's Guild", "khe cạnh Badge Bearer's Guild" },
+						{ 12, "Mythic", "top of Red HQ", "nóc Red HQ" },
+						{ 13, "Festive", "behind Onett's art", "sau tranh của Onett" },
+						{ 14, "Corrugated", "Hive Hub, end of the yellow obby", "Hive Hub, cuối đường nhảy màu vàng" },
+						{ 16, "Mondo", "top of the Mountain Top Shop, not openable yet", "nóc Mountain Top Shop, chưa mở được" },
+					}
+					local gift = {}
+					state.kcGift = gift
+					gift.Helped = function()
+						local data = gameApi:Cache()
+						local who, n = {}, 0
+						for _, name in ipairs(data and data.Quests and data.Quests.Completed or {}) do
+							local ok, quest = pcall(secureCall, gameApi.Quests.Get, nil, name)
+							local npc = ok and type(quest) == "table" and quest.Theme == "Xmas" and not quest.Hidden and type(quest.NPC) == "string" and (string.gsub(quest.NPC, "%s*%d+$", "")) or nil
+							if npc and not string.find(npc, "Bee Bear", 1, true) and not who[npc] then who[npc] = true n += 1 end
+						end
+						return n
+					end
+					gift.Text = function()
+						local n = gift.Helped()
+						local lines = { T("Characters helped: about ", "Đã giúp khoảng ") .. n .. T(". ✓ = should open.", " nhân vật. ✓ = mở được.") }
+						for _, box in ipairs(BOXES) do
+							table.insert(lines, (n >= box[1] and "✓ " or "    ") .. box[1] .. " " .. box[2] .. ": " .. T(box[3], box[4]))
+						end
+						return table.concat(lines, "\n")
+					end
+					local folder = state.kitcetBeesmasFolder("Gift Boxes", true)
+					folder.AddLabel("The number is how many characters you must help first. Walk to the box yourself.")
+					local label = folder.AddLabel("Reading quests...")
+					task.spawn(function()
+						task.wait(8)
+						while cfg and state and state.kcGift == gift and label.Parent do
+							if label.Visible then
+								local ok, text = pcall(gift.Text)
+								if ok and label.Text ~= text then
+									label.Text = text
+									task.wait(0.1)
+									pcall(function()
+										local _, rows = string.gsub(text, "\n", "")
+										label.Size = UDim2.new(1, -6, 0, math.max(math.ceil(label.TextBounds.Y), (rows + 1) * 15, 17))
+										folder.Refresh()
+									end)
+								end
+							end
+							task.wait(30)
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetGiftInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetGiftInit: " .. tostring(kcErr)) end end
+
 				do local function kitcetAdviceInit()
 				-- ===== b143: gợi ý theo túi đồ + tự bật nhặt tuyết / lobs khi nhiệm vụ Beesmas cần =====
 					local T = _G.KcT
@@ -91526,6 +91589,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					advice.List = function()
 						local out, eggs = {}, gameApi:Cache("Eggs") or {}
 						local function add(en, vi) table.insert(out, T(en, vi)) end
+						if state.beesmas and (tonumber(eggs["Snowflake"]) or 0) >= 33 and (tonumber(eggs["GingerbreadBear"]) or 0) >= 3 and (tonumber(eggs["Slot-Swapper"]) or 0) < 3 then
+							add("Bee Bear's Catalog sells 3 Slot Swappers for 33 Snowflakes and 3 Gingerbread Bears, cheaper than Tickets.", "Catalog của Bee Bear bán 3 Slot Swapper giá 33 Snowflake và 3 Gingerbread Bear, rẻ hơn dùng Ticket.")
+						end
 						local hint = state.kcUseHint
 						if hint and os.clock() - hint.at < 120 and not cfg.autoquest.kcuseitems then
 							add('A quest wants you to use ' .. tostring(hint.item) .. '. Quests > Quest Settings > "Use items for quests" does it for you.', 'Có nhiệm vụ cần dùng ' .. tostring(hint.item) .. '. Bật Quests > Quest Settings > "Dùng đồ để làm nhiệm vụ" để tự làm.')
@@ -93611,8 +93677,6 @@ do
   if state and cfg then
    if state.rbcCombat then
     state.rbcCombat:UpdateFlowerIndex()
-    local ok,err=pcall(function() state.rbcCombat:KeepMoving() end)
-    if not ok and state.dev then state.dev:Record("Movement error",err) end
    end
    traction:Step(dt)
   end
