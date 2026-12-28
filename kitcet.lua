@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b144" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b145" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- b136: câu ghép có sẵn 2 thứ tiếng, mặc định tiếng Anh
@@ -88946,6 +88946,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						"`!preset night|normal` – use the Night / Normal preset",
 						"`!route blue|alt|reset` – change the Progression route (or paste JSON after `!route`)",
 						"`!inv` – bees, Royal Jelly, Tickets, Treats, Stingers…",
+						_G.KcT("`!todo` – what needs attention + suggestions | `!loot` – items this session | `!quest` – quest progress | `!team` – accounts on that computer", "`!todo` – việc cần chú ý + gợi ý | `!loot` – đồ nhặt được | `!quest` – tiến độ nhiệm vụ | `!team` – các acc trên máy đó"),
 						"`!stop` / `!stop off` – stop everything / resume",
 						"`!stopall` – Autofarm + Progression off",
 						"`!mode` – list saved modes | `!mode <name>` – switch to it | `!mode save <name>` – save the current settings | `!mode undo` – go back",
@@ -89399,6 +89400,22 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						dcSend("\n" .. table.concat(lines, "\n"))
 					end
 
+					-- b145: xem nhanh từ điện thoại
+					dcCommands.todo = function()
+						local lines = {}
+						for _, item in ipairs(state.kcTeam and state.kcTeam.Doctor() or {}) do table.insert(lines, "⚠️ " .. _G.KcT(item.en, item.vi)) end
+						for _, text in ipairs(state.kcAdvice and state.kcAdvice.List() or {}) do table.insert(lines, "💡 " .. text) end
+						dcSend(#lines > 0 and "\n" .. string.sub(table.concat(lines, "\n"), 1, 1700) or _G.KcT("✅ Everything looks fine.", "✅ Mọi thứ đang ổn."))
+					end
+					dcCommands.loot = function()
+						dcSend("🎒 " .. _G.KcT("Loot this session", "Đồ nhặt được phiên này") .. "\n" .. string.sub(state.kcTeam and state.kcTeam.loot.Text() or "-", 1, 1700))
+					end
+					dcCommands.quest = function()
+						dcSend("📜 " .. _G.KcT("Quest progress", "Tiến độ nhiệm vụ") .. "\n" .. string.sub(state.kcTeam and state.kcTeam.Quests() or "-", 1, 1700))
+					end
+					dcCommands.team = function()
+						dcSend("👥 " .. _G.KcT("My accounts", "Các acc của tôi") .. "\n" .. string.sub(state.kcTeam and state.kcTeam.Text() or "-", 1, 1700))
+					end
 					dcCommands.scout = function(args)
 						local v = dcOnOff(args[1])
 						if v == nil then return dcSend(_G.KcT("Use: `!acc <alt> !scout on|off`", "Dùng: `!acc <alt> !scout on|off`")) end
@@ -91249,6 +91266,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local rank = {}
 						for i, r in ipairs(ranking(db.fields)) do if i > 5 then break end table.insert(rank, { r.name, math.floor(r.rate) }) end
 						local near = state.kcProgNear
+						local tips = {}
+						pcall(function()
+							for _, item in ipairs(state.kcTeam.Doctor()) do if #tips < 5 then table.insert(tips, "⚠ " .. _G.KcT(item.en, item.vi)) end end
+							for _, text in ipairs(state.kcAdvice.List()) do if #tips < 8 then table.insert(tips, text) end end
+						end)
 						local hist = {}
 						for i = math.max(1, #db.history - 5), #db.history do table.insert(hist, { db.history[i].d, math.floor(db.history[i].h) }) end
 						table.insert(hist, { db.day.date, math.floor(db.day.honey) })
@@ -91256,7 +91278,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							hist = hist, goal = opt.goal > 0 and opt.goal or nil,
 							sid = state.kcRemoteSid, acc = localPlayer.Name, t = os.time(), b = _G.KitcetBuild, farm = cfg.autofarm.enabled == true, stop = state.stop == true,
 							field = cfg.autofarm.field1, at = fieldNow(), honey = math.floor(localPlayer.CoreStats.Honey.Value), rate = math.floor(honeyRate()),
-							day = math.floor(db.day.honey), nxt = near and os.clock() - near.at < 300 and near.item or nil, fields = fields, rank = rank,
+							day = math.floor(db.day.honey), nxt = near and os.clock() - near.at < 300 and near.item or nil, fields = fields, rank = rank, tips = tips,
 						}
 					end
 					local acts = state.kcRemoteActions
@@ -91490,6 +91512,8 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						if cfg.antilag.tokens then add("Hide Tokens is on, some tokens can be missed.", "Đang bật ẩn token, có thể nhặt sót.") end
 						if cfg.webhook.enabled and (cfg.webhook.url or "") == "" then add("Webhook is on but has no URL.", "Webhook bật nhưng chưa có link.") end
 						if isfile and not isfile("atlas_kitcet.lua") then add("atlas_kitcet.lua is not in the workspace folder, the script cannot come back after a server hop.", "Chưa có file atlas_kitcet.lua trong thư mục workspace nên nhảy server xong script không tự chạy lại.") end
+						local errors = state.kitcetErrors and #state.kitcetErrors or 0
+						if errors > 0 then add(errors .. " script errors were logged. Debug > Errors & Updates > Copy errors.", "Đã ghi " .. errors .. " lỗi script. Debug > Lỗi & Cập nhật > Copy lỗi.") end
 						if not hookfunction then add("This executor has no hookfunction, some detection features are off.", "Executor không có hookfunction nên vài chức năng dò không chạy.") end
 						return out
 					end
@@ -91632,6 +91656,12 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local out, eggs = {}, gameApi:Cache("Eggs") or {}
 						local function add(en, vi) table.insert(out, T(en, vi)) end
 						local function have(key) return tonumber(eggs[key]) or 0 end
+						local near, rate = state.kcProgNear, state.kcHoneyRate and state.kcHoneyRate() or 0
+						if near and os.clock() - near.at < 300 and rate > 0 and tonumber(near.miss) then
+							local minutes = math.ceil(near.miss / rate * 60)
+							local time = minutes >= 120 and math.floor(minutes / 60) .. T(" hours", " giờ") or minutes .. T(" minutes", " phút")
+							add("Next to buy: " .. tostring(near.item) .. ", " .. short(near.miss) .. " honey to go, about " .. time .. ".", "Sắp mua: " .. tostring(near.item) .. ", còn thiếu " .. short(near.miss) .. " mật, khoảng " .. time .. ".")
+						end
 						if have("Treat") >= 2000 and not cfg.progression.autolevel then
 							add(short(have("Treat")) .. " Treats are not used. Progression > Auto Level Up feeds them to your bees.", short(have("Treat")) .. " Treat đang để không. Progression > Auto Level Up sẽ cho ong ăn.")
 						end
@@ -91656,6 +91686,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							if not cfg.autofarm.kcsnow and not cfg.autofarm.kcsnowfar then add("Snowflakes on the ground are not collected. Beesmas > Auto collect Snowflakes.", "Chưa nhặt bông tuyết rơi. Beesmas > Auto nhặt Snowflake.") end
 						end
 						if not cfg.autoquest.enabled then add("Auto Quest is off (Quests tab).", "Auto Quest đang tắt (tab Quests).") end
+						if not cfg.misc.autorejoin2 then add("Auto Rejoin is off, a lost connection ends the session.", "Auto Rejoin đang tắt, mất mạng là dừng luôn.") end
 						local best = state.kcFieldRank and state.kcFieldRank()
 						if best and best[1] and best[1].name ~= cfg.autofarm.field1 and availableFields[best[1].name] then
 							for _, row in ipairs(best) do
