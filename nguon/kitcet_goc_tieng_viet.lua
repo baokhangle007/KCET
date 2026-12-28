@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b179" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b180" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -376,6 +376,10 @@ local cfg = {
 		combofield = false,
 		comboamount = 0,
 		farmblooms = false,
+		petalskip = false,
+		petalfirst = false,
+		lobskip = false,
+		lobfirst = false,
 		farmpetals = true,
 		farmbubbles = false,
 		kclobs = false,
@@ -2287,6 +2291,10 @@ do
 		["Loot this session"] = "Đồ nhặt được phiên này",
 		["Activity log"] = "Nhật ký hoạt động",
 		["Clear the log"] = "Xoá nhật ký",
+		["Lobs to catch"] = "Loại lob muốn bắt",
+		["Lobs to catch first"] = "Lob bắt trước",
+		["Flower colors to collect"] = "Màu hoa muốn nhặt",
+		["Flower colors first"] = "Màu hoa nhặt trước",
 		["Gift Boxes"] = "Hộp quà",
 		["The number is how many characters you must help first. Walk to the box yourself."] = "Số là số nhân vật phải giúp trước. Bạn tự đi tới hộp nhé.",
 		["Now: starting"] = "Đang khởi động",
@@ -47248,7 +47256,7 @@ do
 									return true
 								end
 							else
-								local petalEntry = { Name = true, ZoneName = effectData.ZoneName, Position = effectData.GoalPos, ExpiresAt = os.clock() + (tonumber(effectData.Duration) or 3) }
+								local petalEntry = { Name = true, Color = effectData.Color, ZoneName = effectData.ZoneName, Position = effectData.GoalPos, ExpiresAt = os.clock() + (tonumber(effectData.Duration) or 3) }
 								threadCount += 1
 								tracked.petals[petalEntry] = true
 
@@ -52430,9 +52438,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							end
 
 							if not opts.avoid or not isPathClear(k.Position, opts.avoid) then
-								petalDistance = distanceTo(k.Position, true)
+								petalDistance = state.kcPetalScore(k, distanceTo(k.Position, true))
 
-								if not bestTarget or petalDistance < bestTarget.d then
+								if petalDistance and (not bestTarget or petalDistance < bestTarget.d) then
 									bestTarget = { d = petalDistance, v = k }
 								end
 							end
@@ -52916,9 +52924,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					Stem = k:FindFirstChild("Stem")
 
 					if not (not Stem or (not opts.ignorefield or getFieldAt(Stem.Position)) and not (not opts.ignorefield and getFieldAt(Stem.Position) == currentField) or not (not opts.avoid or not isPathClear(Stem.Position, opts.avoid))) then
-						bloomDistance = distanceTo(Stem.Position, true)
+						bloomDistance = state.kcBloomScore(k, distanceTo(Stem.Position, true))
 
-						if not bestBloom or bloomDistance < bestBloom.d then
+						if bloomDistance and (not bestBloom or bloomDistance < bestBloom.d) then
 							bestBloom = { d = bloomDistance, v = Stem }
 						end
 					end
@@ -53869,9 +53877,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									end
 
 									if not opts.avoid or not isPathClear(k.Position, opts.avoid) then
-										petalDistance = distanceTo(k.Position, true)
+										petalDistance = state.kcPetalScore(k, distanceTo(k.Position, true))
 
-										if not bestTarget or petalDistance < bestTarget.d then
+										if petalDistance and (not bestTarget or petalDistance < bestTarget.d) then
 											bestTarget = { d = petalDistance, v = k }
 										end
 									end
@@ -54355,9 +54363,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							Stem = k:FindFirstChild("Stem")
 
 							if not (not Stem or (not opts.ignorefield or getFieldAt(Stem.Position)) and not (not opts.ignorefield and getFieldAt(Stem.Position) == currentField) or not (not opts.avoid or not isPathClear(Stem.Position, opts.avoid))) then
-								bloomDistance = distanceTo(Stem.Position, true)
+								bloomDistance = state.kcBloomScore(k, distanceTo(Stem.Position, true))
 
-								if not bestBloom or bloomDistance < bestBloom.d then
+								if bloomDistance and (not bestBloom or bloomDistance < bestBloom.d) then
 									bestBloom = { d = bloomDistance, v = Stem }
 								end
 							end
@@ -55321,9 +55329,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						end
 
 						if not opts.avoid or not isPathClear(k.Position, opts.avoid) then
-							petalDistance = distanceTo(k.Position, true)
+							petalDistance = state.kcPetalScore(k, distanceTo(k.Position, true))
 
-							if not bestTarget or petalDistance < bestTarget.d then
+							if petalDistance and (not bestTarget or petalDistance < bestTarget.d) then
 								bestTarget = { d = petalDistance, v = k }
 							end
 						end
@@ -55802,9 +55810,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				Stem = k:FindFirstChild("Stem")
 
 				if not (not Stem or (not opts.ignorefield or getFieldAt(Stem.Position)) and not (not opts.ignorefield and getFieldAt(Stem.Position) == currentField) or not (not opts.avoid or not isPathClear(Stem.Position, opts.avoid))) then
-					bloomDistance = distanceTo(Stem.Position, true)
+					bloomDistance = state.kcBloomScore(k, distanceTo(Stem.Position, true))
 
-					if not bestBloom or bloomDistance < bestBloom.d then
+					if bloomDistance and (not bestBloom or bloomDistance < bestBloom.d) then
 						bestBloom = { d = bloomDistance, v = Stem }
 					end
 				end
@@ -57641,11 +57649,11 @@ local qolIcons = {
 			local point = petal.Position
 			local alive = type(petal) == "table" or petal.Parent
 			local expires = type(petal) == "table" and petal.ExpiresAt
-			if alive and point and getFieldAt(point) == currentField and (not expires or expires > now) then
+			if alive and point and state.kcPetalWanted(state.kcPetalColor(petal)) and getFieldAt(point) == currentField and (not expires or expires > now) then
 				local travel = self:Flat(point-root).Magnitude / math.max(1, getHumanoid().WalkSpeed)
 				if (not expires or travel + (cfg.rbc.petalmargin or 0) < expires-now) and (not options.avoid or not isPathClear(point, options.avoid))
 					and (not options.range or not options.origin or self:Flat(point-options.origin).Magnitude <= options.range) then
-					local urgency = expires and expires-now-travel or travel+10
+					local urgency = (expires and expires-now-travel or travel+10) - state.kcPetalRank(petal) * 100
 					if not score or urgency < score then best, score = petal, urgency end
 				end
 			end
@@ -57730,7 +57738,7 @@ local qolIcons = {
         for petal in pairs(tracked.petals) do
             local point = (type(petal) == "table" or petal.Parent) and petal.Position
             local expires = type(petal) == "table" and petal.ExpiresAt
-            if point and (not expires or expires > now) and getFieldAt(point) == currentField then
+            if point and state.kcPetalWanted(state.kcPetalColor(petal)) and (not expires or expires > now) and getFieldAt(point) == currentField then
                 local distance = self:Flat(point - origin).Magnitude
                 if session and math.abs(distance - session.radius) <= 3 then active = true end
                 if not session and distance <= 40 then
@@ -59048,6 +59056,93 @@ end
 			tokenFilter.list[y] = true
 		end
 
+		-- ===== b180: chọn màu hoa (cánh hoa rơi + bloom) và thứ tự ưu tiên =====
+		-- Màu đọc thẳng từ cánh hoa trên bản đồ nên executor nào cũng dùng được. Không nhận ra màu thì vẫn nhặt.
+		do local function kitcetFlowerInit()
+			local COLORS = { "Red", "Blue", "White", "Green", "Black", "Yellow", "Scarlet", "Cyan", "Grey", "Violet", "Pink", "Merigold", "Periwinkle" }
+			state.kcPetalColors = COLORS
+			local palette, triedAt
+			local known = setmetatable({}, { __mode = "k" })
+			local function load()
+				if palette or triedAt and os.clock() - triedAt < 30 then return palette end
+				triedAt = os.clock()
+				local ok, types = pcall(function() return secureCall(require, ReplicatedStorage.PetalTypes) end)
+				if not ok or type(types) ~= "table" then return end
+				local list = {}
+				for _, name in ipairs(COLORS) do
+					local okC, color = pcall(function() return types[name].Color end)
+					if okC and color then table.insert(list, { name = name, color = color }) end
+				end
+				if #list > 0 then palette = list end
+				return palette
+			end
+			local function nameOf(color)
+				if not color or not load() then return end
+				local best, bestGap
+				for _, item in ipairs(palette) do
+					local gap = math.abs(item.color.R - color.R) + math.abs(item.color.G - color.G) + math.abs(item.color.B - color.B)
+					if not bestGap or gap < bestGap then best, bestGap = item.name, gap end
+				end
+				return bestGap and bestGap < 0.03 and best or nil
+			end
+			-- nhiệm vụ đang cần màu nào ("any" = màu gì cũng được)
+			local function questColor()
+				local need = state.kcPetalQuest
+				return need and os.clock() - need.at < 20 and need.color or nil
+			end
+			state.kcPetalNeed = function(description)
+				local low, found = string.lower(tostring(description)), "any"
+				for _, name in ipairs(COLORS) do if string.find(low, string.lower(name), 1, true) then found = name break end end
+				state.kcPetalQuest = { color = found, at = os.clock() }
+			end
+			state.kcPetalColor = function(petal)
+				if type(petal) == "table" and petal.Name == true then return petal.Color end
+				if known[petal] == nil then
+					local ok, color = pcall(function() return nameOf(petal.Color) end)
+					known[petal] = ok and color or false
+				end
+				return known[petal] or nil
+			end
+			state.kcPetalWanted = function(color)
+				if not color or cfg.rbc.enabled then return true end
+				local need = questColor()
+				if need == "any" or need == color then return true end
+				local skip = cfg.autofarm.petalskip
+				return not (type(skip) == "table" and skip[color])
+			end
+			local function rank(color)
+				if not color or cfg.rbc.enabled then return 0 end
+				if questColor() == color then return 2 end
+				local first = cfg.autofarm.petalfirst
+				return type(first) == "table" and first[color] and 1 or 0
+			end
+			state.kcPetalRank = function(petal) return rank(state.kcPetalColor(petal)) end
+			-- trả về khoảng cách đã trừ điểm ưu tiên, nil = bỏ qua
+			state.kcPetalScore = function(petal, distance)
+				local color = state.kcPetalColor(petal)
+				if not state.kcPetalWanted(color) then return nil end
+				return distance - rank(color) * 1000
+			end
+			-- một bloom có nhiều cánh: có ít nhất 1 màu cần là đáng đi
+			state.kcBloomScore = function(model, distance)
+				local best, any = 0, false
+				local wanted = false
+				pcall(function()
+					for _, part in ipairs(model:GetChildren()) do
+						if part.Name == "Petal" and part:IsA("BasePart") then
+							local color = nameOf(part.Color)
+							if color then
+								any = true
+								if state.kcPetalWanted(color) then wanted = true best = math.max(best, rank(color)) end
+							end
+						end
+					end
+				end)
+				if any and not wanted then return nil end
+				return distance - best * 1000
+			end
+		end local kcOk, kcErr = pcall(kitcetFlowerInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetFlowerInit: " .. tostring(kcErr)) end end
+
 		-- ===== b133: tự bắt lobs (token bị ném lên trời, phải chạm trước khi rơi xuống đất) =====
 		-- Game chưa công bố tên vật thể nên nhận ra bằng ĐƯỜNG BAY: bay lên rồi rơi theo hình vòng cung. Chỉ đi bộ tới chỗ rơi.
 		do local function kitcetLobInit()
@@ -59089,13 +59184,34 @@ end
 			end
 			local function track(id, entry)
 				local old = id ~= nil and lob.byId[id]
-				if old then entry.ok, entry.skip = lob.list[old] and lob.list[old].ok, nil drop(old) end
+				if old then entry.ok, entry.kind = lob.list[old] and lob.list[old].ok, entry.kind or old.kind drop(old) end
 				if lob.count >= 40 then return end
 				entry.id, entry.fx, entry.born = id, true, os.clock()
 				lob.list[entry] = entry
 				lob.count += 1
 				if id ~= nil then lob.byId[id] = entry end
-				note(entry, "Lob")
+				note(entry, entry.kind or "Lob")
+			end
+			-- b180: loại lob nhận ra qua hình của token
+			local KINDS = {
+				["2000457501"] = "Inspire", ["177997841"] = "Glob", ["1442859163"] = "Red Boost", ["1442863423"] = "Blue Boost", ["3877732821"] = "White Boost",
+				["1442725244"] = "Buzz Bomb", ["1629649299"] = "Focus", ["1442700745"] = "Rage", ["1472135114"] = "Honey Gift", ["6087969886"] = "Snowflake", ["2028574353"] = "Treats",
+			}
+			lob.icons = {}
+			local function kindOf(icon)
+				local id = string.match(tostring(icon or ""), "%d%d%d%d%d+")
+				if not id then return nil end
+				if not KINDS[id] then lob.icons[id] = (lob.icons[id] or 0) + 1 end
+				return KINDS[id] or "Other"
+			end
+			lob.Wanted = function(kind)
+				if not kind or state.kcNeed and state.kcNeed.lobs then return true end -- nhiệm vụ cần bắt lob thì loại nào cũng bắt
+				local skip = cfg.autofarm.lobskip
+				return not (type(skip) == "table" and skip[kind])
+			end
+			lob.First = function(kind)
+				local first = cfg.autofarm.lobfirst
+				return kind ~= nil and type(first) == "table" and first[kind] == true
 			end
 			lob.FX = function(name, data)
 				if type(name) ~= "string" or not string.find(name, "Lob", 1, true) or type(data) ~= "table" then return end
@@ -59117,7 +59233,7 @@ end
 				if typeof(data.Goal) ~= "Vector3" then return end
 				local flight = type(data.FlightTime) == "number" and data.FlightTime > 0 and data.FlightTime < 15 and data.FlightTime or FLIGHT
 				local left = flight - serverAge(data.StartTime)
-				if left > 0 then track(data.ID, { point = data.Goal, land = os.clock() + left }) end
+				if left > 0 then track(data.ID, { point = data.Goal, land = os.clock() + left, kind = kindOf(data.Icon) }) end
 			end
 			-- đọc vị trí, tính đường bay
 			lob.Sample = function(now)
@@ -59184,11 +59300,13 @@ end
 				local root, humanoid = getRootPart(), getHumanoid()
 				if not root or not humanoid or humanoid.Health <= 0 or getFieldAt(root.Position) ~= currentField then return end
 				local now, best, bestTime = os.clock(), nil, nil
+				local bestFirst = false
 				for key, entry in pairs(lob.list) do
-					if entry.ok and not (entry.skip and entry.skip > now) then
+					if entry.ok and not (entry.skip and entry.skip > now) and lob.Wanted(entry.kind) then
+						local first = lob.First(entry.kind)
 						local point, t = lob.Land(entry, root.Position.Y + 1, now)
-						if point and t > -0.1 and getFieldAt(point) == currentField and (flat(point, root.Position) - (entry.fx and 6 or 4)) / math.max(humanoid.WalkSpeed, 1) <= t + (entry.fx and 0.1 or 0.25) and (not bestTime or t < bestTime) then
-							best, bestTime = key, t
+						if point and t > -0.1 and getFieldAt(point) == currentField and (flat(point, root.Position) - (entry.fx and 6 or 4)) / math.max(humanoid.WalkSpeed, 1) <= t + (entry.fx and 0.1 or 0.25) and (not bestTime or first and not bestFirst or first == bestFirst and t < bestTime) then
+							best, bestTime, bestFirst = key, t, first
 						end
 					end
 				end
@@ -59228,7 +59346,11 @@ end
 				for name, n in pairs(lob.names) do table.insert(names, { name, n }) end
 				table.sort(names, function(a, b) return a[2] > b[2] end)
 				for i, item in ipairs(names) do names[i] = item[1] .. " x" .. item[2] end
-				if lob.fxAt then return _G.KcT("Seen ", "Thấy ") .. lob.seen .. _G.KcT(" lobs, caught ", " lob, bắt được ") .. lob.touched .. _G.KcT(", bounced ", ", nảy ") .. lob.bounced end
+				local kinds = {}
+				for name, n in pairs(lob.names) do if name ~= "Lob" then table.insert(kinds, { name, n }) end end
+				table.sort(kinds, function(a, b) return a[2] > b[2] or a[2] == b[2] and a[1] < b[1] end)
+				for i, item in ipairs(kinds) do kinds[i] = item[1] .. " x" .. item[2] end
+				if lob.fxAt then return _G.KcT("Seen ", "Thấy ") .. lob.seen .. _G.KcT(" lobs, caught ", " lob, bắt được ") .. lob.touched .. _G.KcT(", bounced ", ", nảy ") .. lob.bounced .. (#kinds > 0 and "\n" .. table.concat(kinds, ", ", 1, math.min(#kinds, 6)) or "") end
 				return "Thấy " .. lob.seen .. " lob, chạm được " .. lob.touched .. "\nLoại: " .. table.concat(names, ", ", 1, math.min(#names, 4))
 			end
 			lob.Watch = function(on)
@@ -72175,6 +72297,7 @@ do
 							if v134.Field then
 								questData:Status("Auto Quest: Collecting petals in", v134.Field, "(" .. v134.Title .. ")")
 								options.petals = true
+							state.kcPetalNeed(v134.Description)
 								questData.Current = v134
 								setField(v134.Field)
 								return
@@ -72200,6 +72323,7 @@ do
 							local v137 = "(" .. v134.Title .. ")"
 							questData:Status("Auto Quest: Collecting", string.lower(v134.Color) .. " petals in", fieldName, v137)
 							options.petals = true
+							state.kcPetalNeed(v134.Description)
 							questData.Current = v134
 							setField(fieldName)
 							return
@@ -80370,6 +80494,8 @@ do
 				end, "autofarm", "farmblooms")
 
 				controls["Farm Petals"] = farmFolder.AddSwitch("Farm Petals", nil, "autofarm", "farmpetals")
+				farmFolder.AddDropdown("Flower colors to collect", state.kcPetalColors, nil, nil, "autofarm", "petalskip", { Multiple = true, Blacklist = true })
+				farmFolder.AddDropdown("Flower colors first", state.kcPetalColors, nil, nil, "autofarm", "petalfirst", { Multiple = true })
 				controls["Farm Bubbles"] = farmFolder.AddSwitch("Farm Bubbles", nil, "autofarm", "farmbubbles")
 				farmFolder.AddSwitch("Farm Coconuts", nil, "autofarm", "farmcoconuts")
 				farmFolder.AddSwitch("Farm Combo Coconuts", nil, "autofarm", "farmcombococonuts", { Tooltip = "Maximum Combo 0 = No Limit" })
@@ -88179,6 +88305,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					label = folder.AddLabel("Đang đọc tổ ong...")
 					local lobs = state.kitcetBeesmasFolder("Tự bắt Lobs", true)
 					controls["Auto bắt Lobs"] = lobs.AddSwitch("Auto bắt Lobs", function(on) if state.kcLob then state.kcLob.Watch(on) end end, "autofarm", "kclobs", { Tooltip = "Lob là token bị ném lên trời, chạm trước\nkhi nó rơi xuống đất mới ăn được.\nScript tính chỗ rơi rồi đi bộ tới.\nChỉ bắt trong bãi đang farm." })
+					local LOBS = { "Inspire", "Snowflake", "Honey Gift", "Treats", "Focus", "Rage", "Red Boost", "Blue Boost", "White Boost", "Buzz Bomb", "Glob", "Other" }
+					lobs.AddDropdown("Lobs to catch", LOBS, nil, nil, "autofarm", "lobskip", { Multiple = true, Blacklist = true })
+					lobs.AddDropdown("Lobs to catch first", LOBS, nil, nil, "autofarm", "lobfirst", { Multiple = true })
 					local lobLabel = lobs.AddLabel("Đang tắt")
 					local snows = state.kitcetBeesmasFolder("Nhặt Snowflake", true)
 					controls["Auto nhặt Snowflake"] = snows.AddSwitch("Auto nhặt Snowflake", nil, "autofarm", "kcsnow", { Tooltip = "Thấy Snowflake trong bãi đang farm thì đi nhặt trước,\nbỏ cả món đang đi lấy dở. Chỉ đi bộ." })
@@ -88318,7 +88447,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							return "bat=" .. tostring(cfg.autofarm.enabled) .. " stop=" .. tostring(state.stop) .. " luong=" .. tostring(threads:Get("Autofarm") and coroutine.status(threads:Get("Autofarm"))) .. " chon=" .. tostring(cfg.autofarm.field1) .. " dang=" .. tostring(currentFieldName) .. " dung=" .. tostring(field and field.Name) .. " ws=" .. tostring(getHumanoid().WalkSpeed) .. " mat/h=" .. tostring(state.kcHoneyRate and math.floor(state.kcHoneyRate()))
 						end)
 						add("SNOW", function() return state.kcSnow.Text() end)
-						add("LOBS", function() return state.kcLob.Text() end)
+						add("LOBS", function()
+							local list = {}
+							for id, n in pairs(state.kcLob.icons or {}) do table.insert(list, id .. "x" .. n) end
+							return state.kcLob.Text() .. (#list > 0 and " | hinh la: " .. table.concat(list, " ") or "")
+						end)
 						add("COMBO", function() return state.kcCombo.status end)
 						add("GUARD", function()
 							local list = {}

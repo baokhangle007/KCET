@@ -31,3 +31,4 @@ Bản mới bị lỗi, đang mở bản dự phòng	The new version failed, ope
 `!todo` – việc cần chú ý + gợi ý | `!loot` – đồ nhặt được | `!log` – script đã làm gì lúc bạn vắng | `!quest` – tiến độ nhiệm vụ | `!team` – các acc trên máy đó	`!todo` – what needs attention + suggestions | `!loot` – items this session | `!log` – what happened while you were away | `!quest` – quest progress | `!team` – accounts on that computer
 [KIT_CET] lỗi khởi tạo kitcetLogInit: 	[KIT_CET] failed to start kitcetLogInit: 
 [KIT_CET] lỗi khởi tạo kitcetGiftInit: 	[KIT_CET] failed to start kitcetGiftInit: 
+[KIT_CET] lỗi khởi tạo kitcetFlowerInit: 	[KIT_CET] failed to start kitcetFlowerInit: 
