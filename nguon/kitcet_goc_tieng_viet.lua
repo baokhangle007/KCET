@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b166" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b167" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2084,6 +2084,27 @@ state.kcBuffTile = function(name)
 		logger.warn("Cannot read buffs from the game, farming without them")
 	end
 	return nil
+end
+-- b167: chức năng nào phải tạm đổi cài đặt của bạn thì ghi giá trị gốc vào file trước; bị văng game giữa chừng thì lần sau tự trả lại
+state.kcHold = function(tag, list)
+	if type(cfg.kctemp) ~= "table" then cfg.kctemp = {} end
+	if cfg.kctemp[tag] then return end
+	local kept = {}
+	for _, at in ipairs(list) do
+		local value = type(cfg[at[1]]) == "table" and cfg[at[1]][at[2]]
+		table.insert(kept, { s = at[1], k = at[2], v = value ~= nil and value or false })
+	end
+	cfg.kctemp[tag] = kept
+	saveConfig(true)
+end
+state.kcFree = function(tag)
+	local kept = type(cfg.kctemp) == "table" and cfg.kctemp[tag]
+	if type(kept) ~= "table" then return false end
+	for _, item in pairs(kept) do
+		if type(item) == "table" and type(cfg[item.s]) == "table" then cfg[item.s][item.k] = item.v end
+	end
+	cfg.kctemp[tag] = nil
+	return true
 end
 state.kcTripNote = function(to)
 	local trips = state.kcTrips or {}
@@ -6921,6 +6942,11 @@ end))
 							if logger and logger.log then logger.log(msg) end
 						end)
 					end
+					if newState == false and isOn and state and not state.kcModeBusy and rawTitle ~= "Stop Everything" then -- b167: ghi lại công tắc bị script tự tắt
+						state.kcOffs = state.kcOffs or {}
+						table.insert(state.kcOffs, { name = tostring(rawTitle), at = os.clock(), api = switchApi })
+						if #state.kcOffs > 40 then table.remove(state.kcOffs, 1) end
+					end
 					isOn = newState
 					switch.Text = isOn and utf8.char(10003) or ""
 
@@ -9357,6 +9383,11 @@ end))
 
 	_G.KitcetSay = function(a, b) return ui.Notify(a, b) end
 	ui.Notify = function(text, text2)
+		if state then
+			state.kcNotes = state.kcNotes or {}
+			table.insert(state.kcNotes, 1, { at = os.clock(), title = tostring(text or ""), text = string.sub((string.gsub(tostring(text2 or ""), "%s+", " ")), 1, 140) })
+			state.kcNotes[11] = nil
+		end
 		if ScreenGui:FindFirstChild("Tooltip") then
 			ScreenGui.Tooltip:Destroy()
 		end
@@ -68489,6 +68520,7 @@ do
 		self.lastStepAt = 0
 		if self.savedFarmmarks == nil then
 			self.savedFarmmarks = cfg.autofarm.farmmarks
+			state.kcHold("robomark", { { "autofarm", "farmmarks" } })
 		end
 		if not self.savedTool then
 			self.savedTool = cache.RoboRepairTool or gameApi:Cache("EquippedCollector")
@@ -68510,6 +68542,7 @@ do
 	function roboRepair:RestoreFarmmarks()
 		if self.savedFarmmarks ~= nil then
 			cfg.autofarm.farmmarks = self.savedFarmmarks
+			if cfg.kctemp then cfg.kctemp.robomark = nil end
 			self.savedFarmmarks = nil
 			if questTasks then
 				pcall(function()
@@ -70417,6 +70450,7 @@ do
 			progMin = cfg.progression.viciousmin,
 			progMax = cfg.progression.viciousmax,
 		}
+		state.kcHold("vichop", { { "combat", "killvicious" }, { "combat", "giftedvicious" }, { "combat", "viciousmin" }, { "combat", "viciousmax" }, { "progression", "viciousmin" }, { "progression", "viciousmax" } })
 		cfg.combat.killvicious = true
 		cfg.combat.giftedvicious = false
 		cfg.combat.viciousmin = 1
@@ -70449,6 +70483,7 @@ do
 		cfg.combat.viciousmax = saved.combatMax
 		cfg.progression.viciousmin = saved.progMin
 		cfg.progression.viciousmax = saved.progMax
+		if cfg.kctemp then cfg.kctemp.vichop = nil end
 	end
 
 	function viciousHop:Loop()
@@ -70492,6 +70527,7 @@ do
 			if not ok and err ~= "return" then
 				logger.warn("Vicious Hop:", err)
 				self.fighting = false
+				state.kcFree("vichop")
 				task.wait(3)
 			end
 		end
@@ -72064,22 +72100,20 @@ do
 					end
 
 					if v134.Color == "Blue" then
-						if not (autoquest.bestbluefield ~= "Stump Field" or mobCooldown(monsterSpawners.StumpSnail)) then
-							if not availableFields["Pine Tree Forest"] then
-								controls.bestbluefield.Set("Bamboo Field")
-							else
-								controls.bestbluefield.Set("Pine Tree Forest")
-							end
+						-- b167: Stump Snail / Coconut Crab đang sống thì chỉ tạm đi bãi khác, không đổi cài đặt của bạn nữa
+						local kcBlue = autoquest.bestbluefield
+						if not (kcBlue ~= "Stump Field" or mobCooldown(monsterSpawners.StumpSnail)) then
+							kcBlue = availableFields["Pine Tree Forest"] and "Pine Tree Forest" or "Bamboo Field"
 						end
 
-						questData:Status("Auto Quest: Collecting", v134.Type == "Goo" and "goo" or string.lower(v134.Color) .. " pollen", "in", autoquest.bestbluefield, "(" .. v134.Title .. ")")
+						questData:Status("Auto Quest: Collecting", v134.Type == "Goo" and "goo" or string.lower(v134.Color) .. " pollen", "in", kcBlue, "(" .. v134.Title .. ")")
 
 						if not (v134.Type ~= "Goo" or autoquest.goomethod ~= "Gumdrops") then
 							options.gooquest = true
 						end
 
 						questData.Current = v134
-						setField(autoquest.bestbluefield)
+						setField(kcBlue)
 						return
 					end
 
@@ -72103,18 +72137,19 @@ do
 						continue
 					end
 
-					if not (autoquest.bestwhitefield ~= "Coconut Field" or mobCooldown(monsterSpawners.CoconutCrab)) then
-						autoquest.bestwhitefield = "Spider Field"
+					local kcWhite = autoquest.bestwhitefield
+					if not (kcWhite ~= "Coconut Field" or mobCooldown(monsterSpawners.CoconutCrab)) then
+						kcWhite = "Spider Field"
 					end
 
-					questData:Status("Auto Quest: Collecting", v134.Type == "Goo" and "goo" or string.lower(v134.Color) .. " pollen", "in", autoquest.bestwhitefield, "(" .. v134.Title .. ")")
+					questData:Status("Auto Quest: Collecting", v134.Type == "Goo" and "goo" or string.lower(v134.Color) .. " pollen", "in", kcWhite, "(" .. v134.Title .. ")")
 
 					if not (v134.Type ~= "Goo" or autoquest.goomethod ~= "Gumdrops") then
 						options.gooquest = true
 					end
 
 					questData.Current = v134
-					setField(autoquest.bestwhitefield)
+					setField(kcWhite)
 					return
 				end
 			end
@@ -73373,11 +73408,12 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 									end
 
 									if not homepageMatched then
-										if not (cfg.rbc.bestbluefield ~= "Stump Field" or mobCooldown(monsterSpawners.StumpSnail)) then
-											cfg.rbc.bestbluefield = "Pine Tree Forest"
+										local kcBlue = cfg.rbc.bestbluefield
+										if not (kcBlue ~= "Stump Field" or mobCooldown(monsterSpawners.StumpSnail)) then
+											kcBlue = "Pine Tree Forest"
 										end
 
-										v140 = { Field = cfg.rbc.bestbluefield, Pollen = "Blue" }
+										v140 = { Field = kcBlue, Pollen = "Blue" }
 									end
 								elseif not v140 and cfg.rbc.preset == "White" or not (not v140 or v140.Pollen ~= "White") then
 									local homepageMatched = nil
@@ -73398,11 +73434,12 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 									end
 
 									if not homepageMatched then
-										if not (cfg.rbc.bestwhitefield ~= "Coconut Field" or mobCooldown(monsterSpawners.CoconutCrab)) then
-											cfg.rbc.bestwhitefield = "Spider Field"
+										local kcWhite = cfg.rbc.bestwhitefield
+										if not (kcWhite ~= "Coconut Field" or mobCooldown(monsterSpawners.CoconutCrab)) then
+											kcWhite = "Spider Field"
 										end
 
-										v140 = { Field = cfg.rbc.bestwhitefield, Pollen = "White" }
+										v140 = { Field = kcWhite, Pollen = "White" }
 									end
 								end
 
@@ -79759,6 +79796,9 @@ do
 	local loaded=configStore:Read("atlas/"..filename)
 	if loaded then mergeTable(cfg,loaded) end
 	configStore:Ground(cfg)
+	for _, tag in ipairs({ "vichop", "robomark" }) do
+		if state.kcFree(tag) then warn("[KIT_CET] settings changed for a moment last time are back to yours") end
+	end
 	-- KIT_CET: Đồ họa thấp từng tự bật "Ẩn người chơi khác" và lưu vào config -> tắt 1 lần (bật lại tay được)
 	if type(cfg.antilag) == "table" and not cfg.antilag.kcplayersoffv1 then
 		cfg.antilag.kcplayersoffv1 = true
@@ -89840,7 +89880,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 					-- ===== KIT_CET b115: chép cài đặt sang acc khác (trang web làm cầu nối) =====
 					-- Không bao giờ chép: webhook / Discord / mã điều khiển web, vai trò của từng acc, vị trí ô ong, số liệu đã đếm
-					local COPY_KHONG = {
+					local COPY_KHONG = { kctemp = true,
 						webhook = true, discordctl = true, kcremote = true,
 						misc = { follow = true, kcrobo = true, kcrobomain = true, consoleposx = true, consoleposy = true },
 						kcalt = { enabled = true }, vicscout = { role = true, room = true }, sproutscout = { role = true, room = true },
@@ -91103,6 +91143,14 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								add("Alt Robo: " .. main .. " is not in this server, so this account farms on its own.", "Alt Robo: không thấy " .. main .. " trong server này nên acc này tự farm.")
 							end
 						end
+						local offShown = {}
+						for i = #(state.kcOffs or {}), 1, -1 do
+							local off = state.kcOffs[i]
+							if off.why and not off.bulk and not offShown[off.name] and os.clock() - off.at < 7200 and off.api.Get and off.api.Get() == false then
+								offShown[off.name] = true
+								add(off.name .. " turned itself off: " .. off.why, off.name .. " đã tự tắt: " .. off.why)
+							end
+						end
 						if (state.kcHiveMiss or 0) >= 20 then add("Your hive does not turn pollen into honey. Rejoin the game to fix it.", "Tổ ong không đổi phấn thành mật. Vào lại game để sửa.") end
 						if state.kcSafeUntil and os.clock() < state.kcSafeUntil then add("Something in the farm loop is broken, so only basic farming runs for now. Use Debug > Copy health report.", "Vòng farm đang bị lỗi nên tạm chỉ farm cơ bản. Dùng Debug > Copy phiếu khám.") end
 						if cfg.hive.kccombo and state.kcCombo and state.kcCombo.broken then add("Auto Hive Combo stopped after a failed swap.", "Auto xếp Hive Combo đã dừng vì đổi ong không được.") end
@@ -91370,7 +91418,24 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							hour = { at = os.clock(), honey = honey }
 						end
 					end
+					-- công tắc script tự tắt: kèm lý do nếu có thông báo đi cùng
+					log.Offs = function()
+						local offs, fresh = state.kcOffs or {}, {}
+						for _, off in ipairs(offs) do if not off.seen and os.clock() - off.at > 1 then off.seen = true table.insert(fresh, off) end end
+						if #fresh > 4 then
+							log.Add(#fresh .. " switches were turned off together", "Đã tắt " .. #fresh .. " công tắc cùng lúc")
+							for _, off in ipairs(fresh) do off.bulk = true end
+							return
+						end
+						for _, off in ipairs(fresh) do
+							for _, note in ipairs(state.kcNotes or {}) do
+								if math.abs(note.at - off.at) < 1.5 and note.text ~= "" then off.why = note.text break end
+							end
+							log.Add(off.name .. " was turned off" .. (off.why and ": " .. off.why or ""), "Đã tự tắt " .. off.name .. (off.why and ": " .. off.why or ""))
+						end
+					end
 					log.Tick = function()
+						pcall(log.Offs)
 						local ok, err = pcall(log.Look)
 						if not ok then log.err = tostring(err) end
 						if dirty and os.clock() - savedAt > 20 or os.clock() - savedAt > 120 then save() end
