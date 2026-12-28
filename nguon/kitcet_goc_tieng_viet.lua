@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b177" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b178" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -70063,6 +70063,9 @@ do
 		if not cfg.sprouts.hop or state.stop then
 			return false
 		end
+		if self.kcPause and os.clock() < self.kcPause then -- b178: Roblox không cho chuyển server thì farm tạm 10 phút
+			return false
+		end
 		if state.roboRepair and state.roboRepair:IsActive() then
 			return false
 		end
@@ -70167,6 +70170,12 @@ do
 		end
 		if game.JobId == self.hopFrom then
 			self.hopping = false
+			self.kcFails = (self.kcFails or 0) + 1
+			if self.kcFails >= 4 then
+				self.kcFails, self.kcPause = 0, os.clock() + 600
+				self:Status(_G.KcT("Roblox refused to change server 4 times, farming for 10 minutes first", "Roblox không cho chuyển server 4 lần liền, farm 10 phút rồi thử lại"))
+				return
+			end
 			if self.teleportFailed then
 				self:Status("Teleport thất bại, kiểm tra lại rồi chuyển server tiếp")
 			else
@@ -70230,7 +70239,12 @@ do
 	end
 
 	function sproutHop:Loop()
-		while self:IsActive() do
+		-- b178: tạm dừng (Stop Everything, Robo Quest...) xong thì chạy tiếp, trước đây vòng lặp thoát hẳn
+		while cfg and cfg.sprouts.hop do
+		while cfg and cfg.sprouts.hop and not self:IsActive() do
+			task.wait(5)
+		end
+		while cfg and self:IsActive() do
 			local ok, err = pcall(function()
 				if not self:WaitReady() then
 					return
@@ -70275,6 +70289,8 @@ do
 				task.wait(3)
 			end
 		end
+		task.wait(0.5)
+		end
 		self.started = false
 	end
 
@@ -70285,7 +70301,8 @@ do
 		self.started = true
 		self:EnsureWatch()
 		self:EnsureTeleportWatch()
-		if not threads:Get("SproutHop") then
+		local kcOld = threads:Get("SproutHop")
+		if not kcOld or coroutine.status(kcOld) == "dead" then
 			threads:Add("SproutHop", function()
 				self:Loop()
 			end)
@@ -70315,6 +70332,9 @@ do
 
 	function viciousHop:IsActive()
 		if not cfg.combat.vicioushop or state.stop then
+			return false
+		end
+		if self.kcPause and os.clock() < self.kcPause then -- b178: Roblox không cho chuyển server thì farm tạm 10 phút
 			return false
 		end
 		if state.roboRepair and state.roboRepair:IsActive() then
@@ -70418,6 +70438,12 @@ do
 		end
 		if game.JobId == self.hopFrom then
 			self.hopping = false
+			self.kcFails = (self.kcFails or 0) + 1
+			if self.kcFails >= 4 then
+				self.kcFails, self.kcPause = 0, os.clock() + 600
+				self:Status(_G.KcT("Roblox refused to change server 4 times, farming for 10 minutes first", "Roblox không cho chuyển server 4 lần liền, farm 10 phút rồi thử lại"))
+				return
+			end
 			if self.teleportFailed then
 				self:Status("Teleport thất bại, kiểm tra lại rồi chuyển server tiếp")
 			else
@@ -70602,7 +70628,8 @@ do
 		end
 		self.started = true
 		self:EnsureTeleportWatch()
-		if not threads:Get("ViciousHop") then
+		local kcOld = threads:Get("ViciousHop")
+		if not kcOld or coroutine.status(kcOld) == "dead" then
 			threads:Add("ViciousHop", function()
 				self:Loop()
 			end)

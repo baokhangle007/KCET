@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b177"
+_G.KitcetBuild = "b178"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -71027,6 +71027,9 @@ function sproutHop:IsActive()
 if not cfg.sprouts.hop or state.stop then
 return false
 end
+if self.kcPause and os.clock() < self.kcPause then
+return false
+end
 if state.roboRepair and state.roboRepair:IsActive() then
 return false
 end
@@ -71131,6 +71134,12 @@ task.wait(1)
 end
 if game.JobId == self.hopFrom then
 self.hopping = false
+self.kcFails = (self.kcFails or 0) + 1
+if self.kcFails >= 4 then
+self.kcFails, self.kcPause = 0, os.clock() + 600
+self:Status(_G.KcT("Roblox refused to change server 4 times, farming for 10 minutes first", "Roblox không cho chuyển server 4 lần liền, farm 10 phút rồi thử lại"))
+return
+end
 if self.teleportFailed then
 self:Status(_G.KcT("Teleport failed, checking and moving on to the next server", "Teleport thất bại, kiểm tra lại rồi chuyển server tiếp"))
 else
@@ -71194,7 +71203,12 @@ return false
 end
 
 function sproutHop:Loop()
-while self:IsActive() do
+
+while cfg and cfg.sprouts.hop do
+while cfg and cfg.sprouts.hop and not self:IsActive() do
+task.wait(5)
+end
+while cfg and self:IsActive() do
 local ok, err = pcall(function()
 if not self:WaitReady() then
 return
@@ -71239,6 +71253,8 @@ logger.warn("Sprout Hop:", err)
 task.wait(3)
 end
 end
+task.wait(0.5)
+end
 self.started = false
 end
 
@@ -71249,7 +71265,8 @@ end
 self.started = true
 self:EnsureWatch()
 self:EnsureTeleportWatch()
-if not threads:Get("SproutHop") then
+local kcOld = threads:Get("SproutHop")
+if not kcOld or coroutine.status(kcOld) == "dead" then
 threads:Add("SproutHop", function()
 self:Loop()
 end)
@@ -71279,6 +71296,9 @@ state.viciousHop = viciousHop
 
 function viciousHop:IsActive()
 if not cfg.combat.vicioushop or state.stop then
+return false
+end
+if self.kcPause and os.clock() < self.kcPause then
 return false
 end
 if state.roboRepair and state.roboRepair:IsActive() then
@@ -71382,6 +71402,12 @@ task.wait(1)
 end
 if game.JobId == self.hopFrom then
 self.hopping = false
+self.kcFails = (self.kcFails or 0) + 1
+if self.kcFails >= 4 then
+self.kcFails, self.kcPause = 0, os.clock() + 600
+self:Status(_G.KcT("Roblox refused to change server 4 times, farming for 10 minutes first", "Roblox không cho chuyển server 4 lần liền, farm 10 phút rồi thử lại"))
+return
+end
 if self.teleportFailed then
 self:Status(_G.KcT("Teleport failed, checking and moving on to the next server", "Teleport thất bại, kiểm tra lại rồi chuyển server tiếp"))
 else
@@ -71566,7 +71592,8 @@ return
 end
 self.started = true
 self:EnsureTeleportWatch()
-if not threads:Get("ViciousHop") then
+local kcOld = threads:Get("ViciousHop")
+if not kcOld or coroutine.status(kcOld) == "dead" then
 threads:Add("ViciousHop", function()
 self:Loop()
 end)
