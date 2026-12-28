@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b186" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b187" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -11517,6 +11517,11 @@ state.kcTask = function(quest, index, playerData)
 		for key, value in pairs(task_) do copy[key] = value end
 		if type(copy.Description) ~= "string" then
 			local text = type(copy.Description) == "function" and secureCall(copy.Description, playerData) or nil
+			-- b187: việc do game sinh ra lúc chạy không có sẵn câu mô tả -> hỏi đúng hàm của game
+			if type(text) ~= "string" and gameApi.Quests and gameApi.Quests.GetTaskDescription then
+				local got, said = pcall(gameApi.Quests.GetTaskDescription, playerData, task_)
+				text = got and said or nil
+			end
 			copy.Description = type(text) == "string" and text or copy.Type
 		end
 		if copy.Type == "Collect Tokens" and type(copy.Tag) ~= "string" then
@@ -71234,6 +71239,8 @@ do
 									for k, v138 in pairs(v137) do
 										if v138[1] < 1 then
 											local v139 = state.kcTask(v136, k, v134)
+											questData.kcHave = questData.kcHave or {}
+											questData.kcHave[v136.Name .. "|" .. tostring(v139.Description)] = v138[2]
 											local v140 = {}
 
 											if not (v139.Type ~= "Collect Pollen" or not autoquest.pollen or (bluePreSSA and (npc == "Onett" or npc == "Spirit Bear" or npc == "Science Bear" or npc == "Dapper Bear"))) then
@@ -72621,7 +72628,10 @@ do
 					end
 				end
 
+				state.kcStallTick(#data)
 				table.sort(data, function(v134, v135)
+					local tired, tired2 = state.kcTired(v134), state.kcTired(v135)
+					if tired ~= tired2 then return tired2 end
 					if questData.Current and state.kcFirstQuest(v134.Title) == state.kcFirstQuest(v135.Title) then -- b183: NPC ưu tiên được xếp trước việc đang làm dở
 						if not (v134.Title ~= questData.Current.Title or v134.Description ~= questData.Current.Description) then
 							return true
@@ -79190,6 +79200,29 @@ do
  end
 end
 
+	-- b187: làm mãi 1 việc mà số không tăng (vd cần Goo mà không có nguồn Goo) -> để xuống cuối 30 phút, làm việc khác trước
+	state.kcTired = function(job)
+		local untilT = questData.kcRest and questData.kcRest[tostring(job.Title) .. "|" .. tostring(job.Description)]
+		return untilT ~= nil and os.clock() < untilT
+	end
+	state.kcStallTick = function(count)
+		local job = questData.Current
+		if not job then return end
+		local key, now = tostring(job.Title) .. "|" .. tostring(job.Description), os.clock()
+		local have = questData.kcHave and questData.kcHave[key]
+		local stall = questData.kcStall
+		if have == nil or not stall or stall.key ~= key or stall.have ~= have then
+			questData.kcStall = { key = key, have = have, spent = 0, last = now }
+			return
+		end
+		stall.spent += math.min(now - stall.last, 30) -- chỉ tính lúc thật sự đang làm nhiệm vụ
+		stall.last = now
+		if stall.spent < 600 or state.kcTired(job) then return end
+		questData.kcRest = questData.kcRest or {}
+		questData.kcRest[key] = now + 1800
+		questData.kcStall, questData.Current = nil, nil
+		if count > 1 then logger.log("Auto Quest: no progress in 10 min, doing other quests first:", tostring(job.Description), "(" .. tostring(job.Title) .. ")") end
+	end
 	-- b183: NPC người dùng muốn làm trước
 	state.kcFirstQuest = function(title)
 		local first = cfg.autoquest.kcfirst
