@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b218" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b219" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1040,6 +1040,8 @@ local cfg = {
 		stackselect = false,
 		discardstickers = false,
 		kcinbox = true,
+		kcboost = false,
+		kcboostkeep = 25,
 		discardselect = false,
 		stickerprinter = false,
 		printereggs = false,
@@ -2892,6 +2894,9 @@ do
 		["Spare eggs and Star Jellies"] = "Trứng và Star Jelly thừa",
 		["Use them on my weakest bees"] = "Dùng lên ong yếu nhất",
 		["When the bag is full, respawns at the hive if that is faster than walking. Close fields still walk."] = "Đầy túi thì hồi sinh thẳng về tổ nếu nhanh hơn đi bộ. Bãi gần tổ vẫn đi bộ.",
+		["Use spare boosts while farming"] = "Dùng đồ buff thừa lúc farm",
+		["Boosts to keep of each"] = "Giữ lại mỗi món buff",
+		["Keeps Oil, Enzymes, Glue and the extract that suits your hive colour active while farming, 10 minutes each. Stops at the amount you keep."] = "Lúc farm luôn có Oil, Enzymes, Glue và Extract hợp màu ong, mỗi món 10 phút. Tới số giữ lại thì ngừng.",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -59901,6 +59906,46 @@ end
 			end
 		end local kcOk, kcErr = pcall(kitcetSnowInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetSnowInit: " .. tostring(kcErr)) end end
 
+		-- ===== b219: dùng đồ buff thừa lúc đang farm, theo màu ong, giữ lại một số =====
+		do
+			local boost = { used = {}, due = 0, last = {} }
+			state.kcBoost = boost
+			local BASE = { "Oil", "Enzymes", "Glue" }
+			local COLOR = { Blue = "Blue Extract", Red = "Red Extract", White = "Tropical Drink" }
+			boost.List = function()
+				local list = table.clone(BASE)
+				if not boost.color or os.clock() - (boost.colorAt or -999) > 300 then
+					boost.colorAt = os.clock()
+					local ok, _, color = pcall(function() return state.kcHiveFields() end)
+					boost.color = ok and color or boost.color
+				end
+				if boost.color then table.insert(list, 1, COLOR[boost.color]) end
+				return list
+			end
+			boost.Spare = function(item)
+				local eggs = gameApi:Cache("Eggs") or {}
+				return (tonumber(eggs[(string.gsub(item, " ", ""))]) or 0) - math.max(0, tonumber(cfg.toys.kcboostkeep) or 25)
+			end
+			boost.Step = function()
+				if not cfg.toys.kcboost or state.stop or os.clock() < boost.due then return end
+				boost.due = os.clock() + 5
+				local root = getRootPart()
+				if not root or not currentField or getFieldAt(root.Position) ~= currentField or bagPercent() > 80 then return end
+				for _, item in ipairs(boost.List()) do
+					local last = math.max(boost.last[item] or 0, tonumber(cache.Materials[item]) or 0)
+					if os.time() - last > 605 and boost.Spare(item) > 0 then -- mỗi món 10 phút
+						boost.last[item] = os.time()
+						if inventory:Use(item, true) then
+							cache.Materials[item] = os.time()
+							boost.used[item] = (boost.used[item] or 0) + 1
+							logger.log("Using a spare", item)
+						end
+						return -- mỗi lượt 1 món
+					end
+				end
+			end
+		end
+
 		-- ===== b217: token sticker: game chiếu 1 tia tới đúng chỗ nó nằm -> bỏ món khác, chạy tới lấy trước =====
 		do
 			local beacon = { list = {}, got = 0 }
@@ -60273,6 +60318,7 @@ end
             if state.rbcCombat:FocusRoundMech(options) then return end
 			if state.hiveProgression then state.hiveProgression:Materials() end
 			if state.rbcCombat:Retreat(options) then return end
+			if state.kcBoost then pcall(state.kcBoost.Step) end
 			if state.kcBeacon and state.kcBeacon.Step(options) then return end
 			if state.kcSnow and state.kcSnow.Step(options) then return end -- b137: Snowflake trước mọi thứ
 			if state.kcLob and state.kcLob.Step(options) then return end -- b133
@@ -65082,7 +65128,7 @@ end
 					task.wait(1)
 					reportStatus(2)
 				elseif not v124 then
-					task.wait(1)
+					task.wait(0.5)
 					reportStatus(2)
 				else
 					break
@@ -65092,7 +65138,7 @@ end
 			-- b148: trước đây luôn đứng thêm 5 giây; giờ mật ngừng tăng 1,5 giây là đi (ong đang đổi dở thì vẫn chờ, tối đa 5 giây)
 			do
 				local started, last, lastAt = os.clock(), localPlayer.CoreStats.Honey.Value, os.clock()
-				while os.clock() - started < 5 and os.clock() - lastAt < 1.5 and not state.stop do
+				while os.clock() - started < 5 and os.clock() - lastAt < (localPlayer.CoreStats.Pollen.Value <= 0 and 0.8 or 1.5) and not state.stop do
 					task.wait(0.1)
 					local honey = localPlayer.CoreStats.Honey.Value
 					if honey ~= last then last, lastAt = honey, os.clock() end
@@ -83161,6 +83207,8 @@ which bees and get all 3 targets if
 
 				Materials.AddSwitch("Auto Use Materials", nil, "toys", "materials", { Tooltip = "Enable to use gumdrops during\ninfinite gumdrop ability" })
 
+				Materials.AddSwitch("Use spare boosts while farming", nil, "toys", "kcboost", { Tooltip = "Keeps Oil, Enzymes, Glue and the extract that suits your hive colour active while farming, 10 minutes each. Stops at the amount you keep." })
+				Materials.AddSlider("Boosts to keep of each", nil, 0, 200, "toys", "kcboostkeep", { Left = true })
 				Materials.AddModal("Configure Materials", {
 					"Gumdrops",
 					"Stinger",
@@ -94547,6 +94595,11 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							add("Next to buy: " .. tostring(near.item) .. ", " .. short(near.miss) .. " honey to go, about " .. time .. ".", "Sắp mua: " .. tostring(near.item) .. ", còn thiếu " .. short(near.miss) .. " mật, khoảng " .. time .. ".")
 						end
 						local spare = have("Treat") * 10 + (have("SunflowerSeed") + have("Strawberry") + have("Blueberry") + have("Pineapple")) * 25
+						local idle = {}
+						if state.kcBoost and not cfg.toys.kcboost then
+							for _, item in ipairs(state.kcBoost.List()) do local n = state.kcBoost.Spare(item) if n >= 10 then table.insert(idle, n .. " " .. item) end end
+						end
+						if #idle > 0 then add("Spare boosts: " .. table.concat(idle, ", ") .. ". Toys > Materials > Use spare boosts while farming.", "Đồ buff thừa: " .. table.concat(idle, ", ") .. ". Bật Toys > Materials > Dùng đồ buff thừa lúc farm.") end
 						if spare >= 50000 and not cfg.progression.autolevel and not cfg.progression.kcfeed then
 							add(short(have("Treat")) .. " Treats and " .. short(have("SunflowerSeed") + have("Strawberry") + have("Blueberry") + have("Pineapple")) .. " fruit are not used. Progression > Auto Level Up > Feed them now makes your bees stronger.", short(have("Treat")) .. " Treat và " .. short(have("SunflowerSeed") + have("Strawberry") + have("Blueberry") + have("Pineapple")) .. " trái cây đang để không. Progression > Auto Level Up > Cho ăn ngay sẽ làm ong mạnh hơn.")
 						end
