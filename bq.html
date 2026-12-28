@@ -186,7 +186,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 </div>
 <div class="toast" id="toast"><span id="toastText"></span><button onclick="hideToast()">✕</button></div>
 
-<div class="fctl" id="join" style="display:none;margin:12px 0"><input class="search" id="jKey" style="margin:0;flex:1 1 260px" placeholder="Paste the control code from the script (Webhook tab)" aria-label="Control code"><button class="btn primary" id="jGo">Connect</button><span id="jList" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>
+<div class="fctl" id="join" style="display:none;margin:12px auto;padding:0 21px;max-width:1240px"><input class="search" id="jKey" style="margin:0;flex:1 1 260px" placeholder="Paste the control code from the script (Webhook tab)" aria-label="Control code"><button class="btn primary" id="jGo">Connect</button><span id="jList" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>
 <div class="nav" id="nav"><button data-view="menu">In-game menu</button><button data-view="farm">Farm board</button><button data-view="hive">Hive</button></div>
 
 <div class="mwrap" id="vMenu">
@@ -202,6 +202,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
     <div class="fhead"><h2>Farm</h2><span class="state" id="fState"></span><span class="sub" id="fAge"></span></div>
     <div class="tiles" id="fTiles"></div>
     <div id="fTips"></div>
+    <details id="fActs" open style="margin:8px 0 12px"><summary class="sub" style="cursor:pointer">Activity log</summary><div id="fActsIn"></div></details>
     <div id="fGoal"></div>
     <div class="fctl">
       <button class="btn" id="fFarm"></button>
@@ -473,6 +474,7 @@ function renderFarm(){
   const tiles=f?[["Honey now",shortN(f.honey)],["Honey / hour",f.rate>0?shortN(f.rate):"measuring"],["Today",shortN(f.day)],["Location",f.at||"outside a field"],["Chosen field",f.field||"?"],...(f.nxt?[["Next to buy",f.nxt]]:[])]:[["Honey now","-"],["Honey / hour","-"],["Today","-"]];
   $("#fTiles").replaceChildren(...tiles.map(([k,v])=>{const d=el("div","tile");d.title=v;d.append(el("small","",k),el("b","",v));return d}));
   const tips=f&&Array.isArray(f.tips)?f.tips:[];$("#fTips").replaceChildren(...tips.map(x=>el("div","sub",String(x))));
+  const acts=f&&Array.isArray(f.acts)?f.acts:[];$("#fActs").style.display=acts.length?"":"none";$("#fActsIn").replaceChildren(...acts.map(x=>el("div","sub",String(x))));
   const g=$("#fGoal");g.replaceChildren();
   if(f&&f.goal>0){const p=Math.min(1,f.honey/f.goal);g.append(el("div","sub",`Goal ${shortN(f.goal)}: ${Math.floor(p*100)}%`));const w=el("div","goal"),i=el("i");i.style.width=p*100+"%";w.append(i);g.append(w)}
   const list=f&&Array.isArray(f.fields)?f.fields:[], sig=list.join("|")+"#"+(f&&f.field);
