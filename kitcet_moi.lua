@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b157" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b158" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2003,6 +2003,18 @@ state.kcTripNote = function(to)
 	local trips = state.kcTrips or {}
 	state.kcTrips = trips
 	table.insert(trips, { t = os.clock(), to = tostring(to) })
+	local job = state.kcJob
+	if job and to ~= "Hive" and to ~= "?" and not workspace.FlowerZones:FindFirstChild(tostring(to)) and not string.find(tostring(to), "Pass Dispenser") then
+		job.trips = job.trips or {}
+		local seen = job.trips[to]
+		if not seen or os.clock() - seen.from > 600 then seen = { n = 0, from = os.clock() } job.trips[to] = seen end
+		seen.n += 1
+		if job.loopAt and os.clock() - job.loopAt > 5400 then job.loops, job.loopAt = nil, nil end
+		if seen.n > ((job.loops or 0) > 0 and 3 or 8) then
+			job.loopTo = tostring(to)
+			error("return", 0)
+		end
+	end
 	while #trips > 0 and (#trips > 200 or os.clock() - trips[1].t > 600) do table.remove(trips, 1) end
 end
 state.kcTripTop = function()
@@ -79317,7 +79329,20 @@ end
 		local guard = state.kcGuards[name]
 		if not guard then guard = { fails = 0, rests = 0 } state.kcGuards[name] = guard end
 		if guard.untilAt and os.clock() < guard.untilAt then return end
+		local outer = state.kcJob
+		state.kcJob = guard
 		local result = table.pack(pcall(fn, ...))
+		if state then state.kcJob = outer end
+		-- b158: việc này cứ chạy tới cùng một chỗ mãi (game không cho làm) -> cho nghỉ, quay về farm
+		if guard.loopTo and state then
+			local to = guard.loopTo
+			guard.loopTo, guard.trips = nil, nil
+			guard.loops, guard.loopAt = math.min((guard.loops or 0) + 1, 4), os.clock()
+			local rest = 300 * 2 ^ (guard.loops - 1)
+			guard.untilAt, guard.err = os.clock() + rest, "went to " .. to .. " again and again"
+			logger.warn(name .. " went to " .. to .. " again and again, resting for " .. math.floor(rest / 60) .. " minutes")
+			return
+		end
 		if result[1] then
 			guard.fails, guard.untilAt = 0, nil
 			return table.unpack(result, 2, result.n)
