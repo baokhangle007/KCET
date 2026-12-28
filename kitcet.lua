@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b152" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b153" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -3580,6 +3580,8 @@ do
 		["Farm Leaves"] = "Cày Lá",
 		["Farm Marks"] = "Cày Mark",
 		["Farm Meteor Showers"] = "Cày Mưa sao băng",
+		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
+		["Quests like Polar Bear need both monsters and pollen. On: collects the pollen while waiting for monsters to come back. Off: waits in your own field."] = "Nhiệm vụ như Polar Bear cần cả đánh quái lẫn lấy phấn. Bật: lấy phấn trong lúc chờ quái hồi. Tắt: về bãi của bạn chờ.",
 		["Farm Mobs"] = "Đánh Quái",
 		["Farm Motivating Nectar"] = "Cày Motivating Nectar",
 		["Farm Multiple Fields"] = "Farm nhiều bãi luân phiên",
@@ -68454,7 +68456,7 @@ do
 			local cactusField = spawner.Name == "WerewolfCave" and workspace.FlowerZones["Cactus Field"] or getFieldAt(spawner.Position)
 
 			if not cactusField or not availableFields[cactusField.Name] then
-				logger.log("No field found for", cactusField.Name, "or field not unlocked")
+				logger.log("No field found for", cactusField and cactusField.Name or tostring(spawner.Name), "or field not unlocked")
 				monsterSpawners[spawner.Name] = nil
 
 				if v135 then
@@ -71504,7 +71506,9 @@ do
 							end
 							-- KIT_CET: như Atlas gốc, nhiệm vụ đánh quái chưa xong (quái chưa hồi) thì dừng lượt quest ở đây và quay lại farm.
 							-- Trước đây (b54) chạy tiếp sang nhiệm vụ khác -> nhân vật bị kéo qua lại giữa các field (đi lung tung).
-							return
+							-- b153: gốc lỗi (hết 30 giây chưa tới ổ quái đã quay về) đã sửa, nên trong lúc chờ quái hồi thì làm luôn nhiệm vụ lấy phấn.
+							if autoquest.kcmobpollen == false then return end
+							continue
 						end
 
 						if v134.Type == "Feed" then
@@ -81657,6 +81661,8 @@ which bees and get all 3 targets if
 				questSettingsFolder.AddSwitch("Farm Pollen", nil, "autoquest", "pollen")
 				questSettingsFolder.AddSwitch("Farm Goo", nil, "autoquest", "goo")
 				questSettingsFolder.AddSwitch("Farm Mobs", nil, "autoquest", "mobs")
+				if cfg.autoquest.kcmobpollen == nil then cfg.autoquest.kcmobpollen = true end
+				questSettingsFolder.AddSwitch("Pollen quests while monsters respawn", nil, "autoquest", "kcmobpollen", { Tooltip = "Quests like Polar Bear need both monsters and pollen. On: collects the pollen while waiting for monsters to come back. Off: waits in your own field." })
 
 				controls["Farm Ants"] = questSettingsFolder.AddSwitch("Farm Ants", function(n)
 					watchFlowers(n)
