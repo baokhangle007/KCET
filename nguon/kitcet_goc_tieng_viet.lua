@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b147" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b148" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -63755,7 +63755,16 @@ end
 				end
 			end
 
-			task.wait(5)
+			-- b148: trước đây luôn đứng thêm 5 giây; giờ mật ngừng tăng 1,5 giây là đi (ong đang đổi dở thì vẫn chờ, tối đa 5 giây)
+			do
+				local started, last, lastAt = os.clock(), localPlayer.CoreStats.Honey.Value, os.clock()
+				while os.clock() - started < 5 and os.clock() - lastAt < 1.5 and not state.stop do
+					task.wait(0.1)
+					local honey = localPlayer.CoreStats.Honey.Value
+					if honey ~= last then last, lastAt = honey, os.clock() end
+				end
+				state.kcConvertSaved = (state.kcConvertSaved or 0) + math.max(0, 5 - (os.clock() - started))
+			end
 			state.conversions = state.conversions + 1
 		end
 	end
@@ -87649,6 +87658,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						add("SNOW", function() return state.kcSnow.Text() end)
 						add("LOBS", function() return state.kcLob.Text() end)
 						add("COMBO", function() return state.kcCombo.status end)
+						add("CONVERT", function() return "lan=" .. tostring(state.conversions) .. " bot cho=" .. math.floor(state.kcConvertSaved or 0) .. "s" end)
 						add("PICK", function() local p = state.kcPick return p.mode .. (p.locked and " (chot)" or "") .. " a=" .. math.floor(p.a.n) .. "/" .. math.floor(p.a.miss) .. " b=" .. p.b.n .. "/" .. p.b.miss end)
 						add("STICK", function() return state.kcStickText end)
 						add("RESCUE", function() return state.kcRescueText end)
@@ -89592,8 +89602,10 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end)
 					end, "kcremote", "enabled")
 					folder.AddButton("Copy link điều khiển", function()
-						local link = PANEL_URL .. "#" .. rc.key
-						if setclipboard then pcall(setclipboard, link) ui.Notify("Điều khiển web", "Đã copy link. Mở trên trình duyệt.")
+						-- b148: repo riêng tư thì trang trên mạng không mở được, nên đưa mã để dán vào file bang_dieu_khien.html
+						local offline = isfile and isfile("atlas_kitcet.lua")
+						local link = offline and rc.key or PANEL_URL .. "#" .. rc.key
+						if setclipboard then pcall(setclipboard, link) ui.Notify("Điều khiển web", offline and _G.KcT("Code copied. Open bang_dieu_khien.html\non your computer, paste it and press Connect.", "Đã copy mã. Mở file bang_dieu_khien.html\ntrên máy, dán vào rồi bấm Connect.") or "Đã copy link. Mở trên trình duyệt.")
 						else ui.Notify("Điều khiển web", link) end
 					end)
 					folder.AddButton("Đổi mã bí mật (link cũ hết dùng)", function()

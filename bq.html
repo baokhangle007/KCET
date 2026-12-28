@@ -186,6 +186,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 </div>
 <div class="toast" id="toast"><span id="toastText"></span><button onclick="hideToast()">✕</button></div>
 
+<div class="fctl" id="join" style="display:none;margin:12px 0"><input class="search" id="jKey" style="margin:0;flex:1 1 260px" placeholder="Paste the control code from the script (Webhook tab)" aria-label="Control code"><button class="btn primary" id="jGo">Connect</button><span id="jList" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>
 <div class="nav" id="nav"><button data-view="menu">In-game menu</button><button data-view="farm">Farm board</button><button data-view="hive">Hive</button></div>
 
 <div class="mwrap" id="vMenu">
@@ -485,6 +486,7 @@ function renderFarm(){
 // ---------- Nhiều acc: danh sách mã lưu trong trình duyệt này ----------
 const ACCKEY="kitcet_accs";
 let ACCS=[]; try{ACCS=JSON.parse(localStorage.getItem(ACCKEY)||"[]").filter(a=>a&&/^[a-z0-9]{20,64}$/i.test(a.k))}catch(e){ACCS=[]}
+if(!LIVE){$("#join").style.display="";const go=v=>{const m=String(v).trim().match(/(?:#|^)([a-z0-9]{20,64})$/i);if(!m){toast("That is not a control code. In the game: Webhook tab, Copy the control link.",true);return}location.hash=m[1];location.reload()};$("#jGo").onclick=()=>go($("#jKey").value);$("#jKey").onkeydown=e=>{if(e.key==="Enter")go(e.target.value)};$("#jList").replaceChildren(...ACCS.map(a=>{const b=document.createElement("button");b.className="btn";b.textContent="Open "+a.n;b.onclick=()=>go(a.k);return b}))}
 const ASTATE={};
 if(!LIVE){ACCS=[{k:"demo1",n:"AccChinh"},{k:"demo2",n:"AccPhu"}];ASTATE.demo1={acc:"AccChinh",farm:true,stop:false,honey:1.25e9,rate:3.4e8,at:"Pine Tree Forest"};ASTATE.demo2={acc:"AccPhu",farm:true,stop:true,honey:4.1e7,rate:0,at:null}}
 function saveAccs(){if(LIVE)try{localStorage.setItem(ACCKEY,JSON.stringify(ACCS))}catch(e){}}
