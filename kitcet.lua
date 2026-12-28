@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b214"
+_G.KitcetBuild = "b215"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -3849,6 +3849,7 @@ local viDict = {
 ["Undo the set up"] = "Hoàn tác",
 ["Spare eggs and Star Jellies"] = "Trứng và Star Jelly thừa",
 ["Use them on my weakest bees"] = "Dùng lên ong yếu nhất",
+["When the bag is full, respawns at the hive if that is faster than walking. Close fields still walk."] = "Đầy túi thì hồi sinh thẳng về tổ nếu nhanh hơn đi bộ. Bãi gần tổ vẫn đi bộ.",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -51947,6 +51948,9 @@ farmState.field = nil
 end))
 
 connections:Add("char", localPlayer.CharacterAdded:Connect(function()
+if state.kcSelfDie and os.clock() - state.kcSelfDie < 20 then
+state.kcRespawnTime = (state.kcRespawnTime or 6) * 0.5 + (os.clock() - state.kcSelfDie) * 0.5
+end
 threadCount += 1
 
 connections:Add(threadCount, getHumanoid().Died:Connect(function()
@@ -65211,6 +65215,9 @@ end
 state.kcResetFar = function()
 if not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9) then return false end
 if state.kcResetAt and os.clock() - state.kcResetAt < 25 then return false end
+
+local walk = distanceTo(localPlayer.SpawnPos.Value.Position, true) * 1.15 / math.max(16, tonumber(getHumanoid().WalkSpeed) or 16)
+if walk < (state.kcRespawnTime or 6) + 2 then return false end
 state.kcResetAt = os.clock()
 return true
 end
@@ -82798,7 +82805,7 @@ state.kitcetBeesmasFolder("Beesmas honey convert").AddSwitch("Maintain Cool Bree
 end
 
 controls["Use Enzymes Balloon"] = convertFolder.AddSwitch("Use Enzymes For Converting Balloon", nil, "convert", "useEnzymesBalloon")
-controls["Reset When Converting"] = convertFolder.AddSwitch("Reset When Converting", nil, "convert", "resetWhenConverting")
+controls["Reset When Converting"] = convertFolder.AddSwitch("Reset When Converting", nil, "convert", "resetWhenConverting", { Tooltip = "When the bag is full, respawns at the hive if that is faster than walking. Close fields still walk." })
 controls["Auto Guiding Star"] = guidingStarFolder.AddSwitch("Auto Guiding Star", nil, "autofarm", "autoguidingstar")
 guidingStarFolder.AddDropdown("Allowed Fields", availableFields, true, nil, "autofarm", "guidingfieldblacklist", { Field = true, Multiple = true, Blacklist = true })
 
@@ -95178,6 +95185,7 @@ want(pots and not cfg.planters.enabled, "Auto Planters")
 local wear = gameApi:Cache("EquippedParachute")
 want((wear == "Glider" or wear == "Parachute") and not cfg.vars.cannon, "Use Red Cannon")
 want(bees >= 20 and not cfg.stickbug.enabled, "Auto Stick Bug")
+want(not cfg.convert.resetWhenConverting, "Reset When Converting")
 want(not cfg.toys.hiddenstickers, "Auto Collect Hidden Stickers")
 if quests then
 for _, one in ipairs(QUESTS) do want(bees >= one[3] and not cfg.autoquest[one[2]], one[1]) end
@@ -95401,6 +95409,12 @@ if not cfg.autofarm.kcsnow and not cfg.autofarm.kcsnowfar then add("Snowflakes o
 end
 local wear = gameApi:Cache("EquippedParachute")
 if not cfg.vars.cannon and (wear == "Glider" or wear == "Parachute") then add("Use Red Cannon is off (Config > Movement). Far fields take 20 to 40 seconds on foot, about 10 with the cannon.", "Dùng pháo đỏ đang tắt (Config > Movement). Bãi xa đi bộ mất 20 tới 40 giây, dùng pháo khoảng 10 giây.") end
+pcall(function()
+local zone = not cfg.convert.resetWhenConverting and workspace.FlowerZones:FindFirstChild(tostring(cfg.autofarm.field1))
+local home = zone and localPlayer.SpawnPos.Value.Position
+local far = zone and math.sqrt((zone.Position.X - home.X) ^ 2 + (zone.Position.Z - home.Z) ^ 2) * 1.15 / math.max(16, tonumber(getHumanoid().WalkSpeed) or 16) or 0
+if far > 11 then add("Walking back from " .. cfg.autofarm.field1 .. " takes about " .. math.floor(far) .. " seconds each time. Farming > Convert Settings > Reset When Converting respawns at the hive instead.", "Đi bộ từ " .. cfg.autofarm.field1 .. " về tổ mất khoảng " .. math.floor(far) .. " giây mỗi lần. Bật Reset nhân vật khi đổi mật (Farming > Convert Settings) để hồi sinh thẳng về tổ.") end
+end)
 if cfg.stickbug.enabled and not cfg.stickbug.spawn and state.kcTranslator.Has("StickBugTranslated") then
 local freeAt = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
 if type(freeAt) ~= "number" or workspace:GetServerTimeNow() - freeAt >= 129600 then add("Your free Stick Bug challenge is ready. Combat > Stick Bug Challenge > Auto Spawn starts it.", "Bạn có lượt đánh Stick Bug miễn phí. Bật Combat > Stick Bug Challenge > Auto Spawn để tự mở.") end
