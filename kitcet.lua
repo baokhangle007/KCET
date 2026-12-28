@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b201"
+_G.KitcetBuild = "b202"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -13494,7 +13494,7 @@ break
 end
 
 if not (waypoint.Label == "" or waypoint.Label == "Jump" or waypoint.Label == "Jump1") then
-local steer = kcCannonOpen[waypoint.Label] and state.kcCannonFly
+local steer = kcCannonOpen[waypoint.Label] and not (state.kcFlights and state.kcFlights.row >= 3) and state.kcCannonFly
 if steer then
 if not steer(waypoint.Position, waypoint.Label) then stopMovement() return end
 else
@@ -13706,8 +13706,9 @@ if label == "Pineapple Patch" then target += Vector3.new(0, 0, 20) end
 state.kcHopFlight(target, name, glider, kcCannonOpen[label] - 0.05)
 local pos = getRootPart().Position
 local ok = math.sqrt((pos.X - target.X) ^ 2 + (pos.Z - target.Z) ^ 2) < 40 and math.abs(pos.Y - target.Y) < 25
-state.kcFlights = state.kcFlights or { n = 0, miss = 0 }
+state.kcFlights = state.kcFlights or { n = 0, miss = 0, row = 0 }
 state.kcFlights.n += 1
+state.kcFlights.row = ok and 0 or state.kcFlights.row + 1
 if not ok then
 state.kcFlights.miss += 1
 logger.log("Red Cannon landed off target", label)
@@ -74713,6 +74714,47 @@ end
 end
 end
 
+
+state.kcRbcWant = function()
+local old = state.kcRbcWants
+if old and os.clock() - old.at < 15 then return old end
+local want = { at = os.clock(), quests = {}, upgrades = {}, n = 0 }
+state.kcRbcWants = want
+pcall(function()
+if not cfg.autoquest.enabled then return end
+local data = gameApi:Cache()
+for _, active in ipairs(data.Quests and data.Quests.Active or {}) do
+local quest = secureCall(gameApi.Quests.Get, nil, active.Name)
+local progress = quest and not quest.Hidden and secureCall(gameApi.Quests.Progress, nil, quest.Name, data)
+for index, part in pairs(type(progress) == "table" and progress or {}) do
+if type(part) == "table" and (tonumber(part[1]) or 0) < 1 then
+local job = state.kcTask(quest, index, data)
+if job.Type == "Complete RBC Quests" and type(job.Tag) == "string" then
+local words = {}
+for word in string.gmatch(string.lower(job.Tag), "%a+") do table.insert(words, word) end
+if #words > 0 then table.insert(want.quests, words) want.n += 1 end
+elseif string.find(job.Description, "Robo Bear", 1, true) then
+local name = string.match(job.Description, "[Pp]urchase the (.-) Upgrade")
+if name then want.upgrades[name] = true end
+end
+end
+end
+end
+end)
+return want
+end
+state.kcRbcFits = function(tasks)
+for _, words in ipairs(state.kcRbcWant().quests) do
+for _, text in ipairs(tasks) do
+local have, all = {}, true
+for word in string.gmatch(string.lower(text), "%a+") do have[word] = true end
+for _, word in ipairs(words) do if not have[word] then all = false break end end
+if all then return true end
+end
+end
+return false
+end
+
 local rbcAmuletCheck
 
 rbcAmuletCheck = function()
@@ -74889,6 +74931,14 @@ if state.rbcChoices.lastRound and choiceRound<state.rbcChoices.lastRound then st
 state.rbcChoices.lastRound=choiceRound
 local rerollPreference=state.rbcChoices:Rank(questButtons,choiceRound,rbc.frame.MainFrame)
 if rerollPreference~=nil then v134=rerollPreference end
+for at, offer in ipairs(questButtons) do
+if state.kcRbcFits(offer.tasks) then
+table.insert(questButtons, 1, table.remove(questButtons, at))
+v134 = nil
+logger.log("Picking a round your quest needs:", table.concat(offer.tasks, ", "))
+break
+end
+end
 if not (not v134 or not box.RerollButton.Visible or box.RerollButton.BackgroundTransparency ~= 0) then
 if rbc.reroll then
 local reroll = rbc.reroll
@@ -75093,6 +75143,10 @@ end
 end
 end
 
+if not pickUpgrade and not child.FadeOut.Visible and state.kcRbcWant().upgrades[string.match(child.TextTitle.Text, "%[(.-)%]") or ""] then
+logger.log("Buying an upgrade your quest needs:", string.match(child.TextTitle.Text, "%[(.-)%]"))
+pickUpgrade = true
+end
 if pickUpgrade then
 if rbc.upgrade then
 local upgrade = rbc.upgrade
@@ -94691,6 +94745,12 @@ for _, key in ipairs({ "candles", "snowmachine", "beesmasfeast", "stockings", "s
 if on == 0 then add("All Beesmas machines are off. Beesmas > All machines on collects their items.", "Máy Beesmas đang tắt hết. Beesmas > Bật hết máy sẽ tự lấy đồ.") end
 if not b.kitcetquests then add("Beesmas quests are off. Beesmas > Auto Beesmas quests does the farmable parts.", "Nhiệm vụ Beesmas đang tắt. Beesmas > Auto Nhiệm vụ Beesmas sẽ làm phần farm được.") end
 if not cfg.autofarm.kcsnow and not cfg.autofarm.kcsnowfar then add("Snowflakes on the ground are not collected. Beesmas > Auto collect Snowflakes.", "Chưa nhặt bông tuyết rơi. Beesmas > Auto nhặt Snowflake.") end
+end
+local wear = gameApi:Cache("EquippedParachute")
+if not cfg.vars.cannon and (wear == "Glider" or wear == "Parachute") then add("Use Red Cannon is off (Config > Movement). Far fields take 20 to 40 seconds on foot, about 10 with the cannon.", "Dùng pháo đỏ đang tắt (Config > Movement). Bãi xa đi bộ mất 20 tới 40 giây, dùng pháo khoảng 10 giây.") end
+if cfg.stickbug.enabled and not cfg.stickbug.spawn and state.kcTranslator.Has("StickBugTranslated") then
+local freeAt = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
+if type(freeAt) ~= "number" or workspace:GetServerTimeNow() - freeAt >= 129600 then add("Your free Stick Bug challenge is ready. Combat > Stick Bug Challenge > Auto Spawn starts it.", "Bạn có lượt đánh Stick Bug miễn phí. Bật Combat > Stick Bug Challenge > Auto Spawn để tự mở.") end
 end
 if not cfg.autoquest.enabled then add("Auto Quest is off (Quests tab).", "Auto Quest đang tắt (tab Quests).") end
 if not cfg.misc.autorejoin2 then add("Auto Rejoin is off, a lost connection ends the session.", "Auto Rejoin đang tắt, mất mạng là dừng luôn.") end
