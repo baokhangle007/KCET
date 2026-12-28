@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b164"
+_G.KitcetBuild = "b165"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -3701,6 +3701,8 @@ local viDict = {
 ["Farm Leaves"] = "Cày Lá",
 ["Farm Marks"] = "Cày Mark",
 ["Farm Meteor Showers"] = "Cày Mưa sao băng",
+["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
+["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
 ["Quests like Polar Bear need both monsters and pollen. On: collects the pollen while waiting for monsters to come back. Off: waits in your own field."] = "Nhiệm vụ như Polar Bear cần cả đánh quái lẫn lấy phấn. Bật: lấy phấn trong lúc chờ quái hồi. Tắt: về bãi của bạn chờ.",
 ["Farm Mobs"] = "Đánh Quái",
@@ -71608,6 +71610,16 @@ v140.Type = "Items"
 end
 
 
+if v139.Type == "Use Items" and state.kcUseKind(v139.Item) then
+if autoquest.kcuseitems then
+v140.Type = nil
+table.insert(data2, { Type = "KcUse", Item = v139.Item, Progress = v138, Theme = v136.Theme, Description = tostring(v139.Description), Title = v136.Name })
+else
+state.kcUseHint = { item = inventory:GetName(v139.Item) or v139.Item, quest = v136.Name, at = os.clock() }
+end
+end
+
+
 if not v140.Type and v136.Theme == "Xmas" and v139.Type == "Collect Tokens" and not string.find(string.lower(v139.Tag .. " " .. v139.Description), "planter") then
 local kcField = type(v139.Zone) == "string" and availableFields[v139.Zone] and v139.Zone or findMatch(availableFields, v139.Description, true)
 if kcField and kcField ~= "Ant Field" and kcField ~= "Hub Field" then
@@ -71779,6 +71791,11 @@ end
 
 
 if autoquest.kcmobpollen == false then return end
+continue
+end
+
+if v134.Type == "KcUse" then
+state.kcQuestUse(v134)
 continue
 end
 
@@ -79418,6 +79435,35 @@ end
 end
 
 
+local kcUseSafe = {}
+for _, name in ipairs({ "Gumdrops", "Coconut", "Snowflake", "Stinger", "JellyBeans", "FieldDice", "CloudVial", "Glitter", "MicroConverter", "Oil", "Enzymes", "Glue", "RedExtract", "BlueExtract", "TropicalDrink", "MagicBean", "Whirligig" }) do kcUseSafe[string.lower(name)] = true end
+state.kcUseKind = function(item)
+return type(item) == "string" and kcUseSafe[string.lower((string.gsub(item, "[^%a]", "")))] == true
+end
+state.kcQuestUse = function(task)
+state.kcUses = state.kcUses or {}
+local key = tostring(task.Title) .. "/" .. tostring(task.Item)
+local use = state.kcUses[key] or { n = 0, at = -99 }
+state.kcUses[key] = use
+local now = os.clock()
+if use.untilT and now < use.untilT or now - use.at < 5 then return end
+if state.stop or not getFieldAt(getRootPart().Position) then return end
+local done = task.Progress and task.Progress[2]
+if use.done ~= done then use.done, use.n = done, 0 end
+if use.n >= 4 then
+use.n, use.untilT = 0, now + 1800
+logger.warn("Used " .. tostring(task.Item) .. " 4 times but the quest did not move, stopping for 30 min")
+return
+end
+local name = inventory:GetName(task.Item) or task.Item
+if inventory:Use(name) then
+use.n, use.at = use.n + 1, now
+logger.log("Auto Quest: Using", name, "(" .. tostring(task.Title) .. ")")
+else
+use.at = now + 25
+end
+end
+
 
 state.kcGuards = {}
 state.kcGuard = function(name, fn, ...)
@@ -81943,6 +81989,7 @@ questSettingsFolder.AddSwitch("Farm Goo", nil, "autoquest", "goo")
 questSettingsFolder.AddSwitch("Farm Mobs", nil, "autoquest", "mobs")
 if cfg.autoquest.kcmobpollen == nil then cfg.autoquest.kcmobpollen = true end
 questSettingsFolder.AddSwitch("Pollen quests while monsters respawn", nil, "autoquest", "kcmobpollen", { Tooltip = "Quests like Polar Bear need both monsters and pollen. On: collects the pollen while waiting for monsters to come back. Off: waits in your own field." })
+questSettingsFolder.AddSwitch("Use items for quests", nil, "autoquest", "kcuseitems", { Tooltip = "For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice." })
 
 controls["Farm Ants"] = questSettingsFolder.AddSwitch("Farm Ants", function(n)
 watchFlowers(n)
@@ -92337,6 +92384,10 @@ end
 advice.List = function()
 local out, eggs = {}, gameApi:Cache("Eggs") or {}
 local function add(en, vi) table.insert(out, T(en, vi)) end
+local hint = state.kcUseHint
+if hint and os.clock() - hint.at < 120 and not cfg.autoquest.kcuseitems then
+add('A quest wants you to use ' .. tostring(hint.item) .. '. Quests > Quest Settings > "Use items for quests" does it for you.', 'Có nhiệm vụ cần dùng ' .. tostring(hint.item) .. '. Bật Quests > Quest Settings > "Dùng đồ để làm nhiệm vụ" để tự làm.')
+end
 local function have(key) return tonumber(eggs[key]) or 0 end
 local near, rate = state.kcProgNear, state.kcHoneyRate and state.kcHoneyRate() or 0
 if near and os.clock() - near.at < 300 and rate > 0 and tonumber(near.miss) then
