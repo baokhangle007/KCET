@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b184" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b185" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2798,6 +2798,8 @@ do
 		["Most swaps for one new combo"] = "Số lượt đổi nhiều nhất cho 1 combo",
 		["Slot Swappers to keep"] = "Slot Swapper giữ lại",
 		["Every combo gives an item the first time.\nNeeds Auto Hive Combo to be on. Never buys Slot Swappers for this."] = "Combo nào cũng cho 1 món quà lần đầu.\nPhải bật Auto xếp Hive Combo. Không tự mua Slot Swapper cho việc này.",
+		["Use Star Eggs in the 45-bee plan"] = "Dùng Star Egg trong lộ trình 45 ong",
+		["Blue hive plan only: hatches Star Eggs after every Common to Legendary bee is gifted. Star Eggs are rare, so this is off by default."] = "Chỉ cho lộ trình tổ xanh: ấp Star Egg khi mọi ong từ Common tới Legendary đã Gifted. Star Egg hiếm nên mặc định tắt.",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -50558,11 +50560,11 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				for _, acc in pairs(data.Accessories or {}) do
 					if acc == "Diamond Mask" then hasDiamondMask = true break end
 				end
-				if not hasDiamondMask and (eggs.DiamondEgg or 0) <= 5 then
+				if not hasDiamondMask and (eggs.Diamond or 0) <= 5 then
 					return true
 				end
 			elseif eggName == "Star Egg" or eggName == "StarEgg" then
-				if (eggs.StarEgg or 0) <= 2 then
+				if (eggs.Star or 0) <= 2 then
 					return true
 				end
 			end
@@ -71224,6 +71226,8 @@ do
 												v140.Type = "Ant"
 											elseif not (v139.Type ~= "Defeat Monsters" or not autoquest.mobs) then
 												v140.Type = "Mob"
+											elseif v139.Type == "Feed Treats" and autoquest.feedbees then
+												v140.Type = "Items"
 											elseif not (v139.Type ~= "Collect Tokens" or not autoquest.dupedtokens or v139.Tag ~= "Duped Ability") then
 												v140.Type = "Duped"
 											elseif not (v139.Type ~= "Collect Tokens" or not autoquest.ragetokens or v139.Tag ~= "Rage") then
@@ -71250,6 +71254,11 @@ do
 												end
 											else
 												v140.Type = "Items"
+											end
+
+											-- b185: máy miễn phí mà nhiệm vụ cần: dùng dù công tắc của máy đó đang tắt
+											if not v140.Type and v139.Type == "Use Toy" and autoquest.toys and state.kcFreeToys[v139.Toy] then
+												table.insert(data2, { Type = "KcToy", Toy = v139.Toy, Theme = v136.Theme, Description = tostring(v139.Description), Title = v136.Name })
 											end
 
 											-- b183: "Use the Blue Cannon 25 times"
@@ -71451,6 +71460,15 @@ do
 							-- Trước đây (b54) chạy tiếp sang nhiệm vụ khác -> nhân vật bị kéo qua lại giữa các field (đi lung tung).
 							-- b153: gốc lỗi (hết 30 giây chưa tới ổ quái đã quay về) đã sửa, nên trong lúc chờ quái hồi thì làm luôn nhiệm vụ lấy phấn.
 							if autoquest.kcmobpollen == false then return end
+							continue
+						end
+
+						if v134.Type == "KcToy" then
+							state.kcToyAt = state.kcToyAt or {}
+							if os.clock() >= (state.kcToyAt[v134.Toy] or 0) then
+								state.kcToyAt[v134.Toy] = os.clock() + 60
+								if workspace.Toys:FindFirstChild(v134.Toy) then toyUse:Do(v134.Toy) end
+							end
 							continue
 						end
 
@@ -72555,8 +72573,20 @@ do
 									end
 
 									task.wait(0.25)
-									gameApi:Event("ItemPackageEvent", "Equip", { Type = autoquest.oldtool, Category = "Collectors" })
-									gameApi:CacheUpdate()
+									-- b185: game gọi loại này là "Collector" (bản cũ ghi "Collectors" nên không bao giờ cầm lại được dụng cụ cũ)
+									for _ = 1, 3 do
+										gameApi:Event("ItemPackageEvent", "Equip", { Type = autoquest.oldtool, Category = "Collector" })
+										gameApi:CacheUpdate()
+										task.wait(0.4)
+										if gameApi:Cache("EquippedCollector") == autoquest.oldtool or localPlayer.Character and localPlayer.Character:FindFirstChild(autoquest.oldtool) then questData.kcBack = nil break end
+										questData.kcBack = (questData.kcBack or 0) + 1
+									end
+									if questData.kcBack and questData.kcBack < 9 then
+										error("return", 0) -- chưa cầm lại được thì lượt sau thử tiếp, đừng quên dụng cụ cũ
+									elseif questData.kcBack then
+										questData.kcBack = nil
+										logger.warn(_G.KcT("Could not equip your old tool again, equip it by hand: ", "Không cầm lại được dụng cụ cũ, bạn tự cầm lại giúp: ") .. tostring(autoquest.oldtool))
+									end
 									autoquest.oldtool = false
 									saveConfig()
 
@@ -77187,8 +77217,8 @@ do
   local data=gameApi:Cache() or {}
   local stock=data.Eggs or {}
   if (stock[item] or 0)<amount then self:Status("Not enough "..item);return false end
-  if item=="DiamondEgg" and not self:HasDiamondMask(data) and (stock[item] or 0)-amount<5 then self:Status("Protecting 5 Diamond Eggs");return false end
-  if item=="StarEgg" and not opts.allowStarEgg then self:Status("Star Egg protected");return false end
+  if (item=="Diamond" or item=="DiamondEgg") and not self:HasDiamondMask(data) and (stock[item] or 0)-amount<5 then self:Status("Protecting 5 Diamond Eggs");return false end
+  if (item=="Star" or item=="StarEgg") and not opts.allowStarEgg then self:Status("Star Egg protected");return false end
   if item=="RoyalJelly" and not opts.bypassBudget and (self.spentJelly>=cfg.progression.jellybudget or stock[item]<=cfg.progression.jellyreserve) then self:Status("Royal Jelly limit reached");return false end
   if item=="Treat" and not opts.bypassTreatBudget and (amount>cfg.progression.treatbudget-self.spentTreats or amount>stock[item]-cfg.progression.treatreserve) then self:Status("Treat limit reached");return false end
   if not self:AtHive() then return false end
@@ -78007,12 +78037,12 @@ if cfg.autofarm.autodig and controls["Auto Dig"] and not threads:Get("autodig") 
    return false
   end
   -- Step C: 2 Star Eggs -> 2 Gifted Mythics (require all 29 Common..Legendary Gifted in hive)
-  if not hasSSA and #missing28==0 and hasBasic and (eggs.StarEgg or 0)>0 and giftedMythics<6 then
+  if not hasSSA and #missing28==0 and hasBasic and cfg.progression.kcstaregg and (eggs.Star or 0)>0 and giftedMythics<6 then
    local target=self:PickStarEggCell(cells,gifted,data.Honeycomb)
    if target then
     self:Status("45-Bee Step C: Hatching Star Egg ("..giftedMythics.."/6 Gifted Mythics)")
     self.hiveWork=true
-    local ok=self:CellAction(target,"StarEgg",1,{bypassBudget=true,allowOccupied=true,allowStarEgg=true})
+    local ok=self:CellAction(target,"Star",1,{bypassBudget=true,allowOccupied=true,allowStarEgg=true})
     self.nextAction=os.clock()+0.25
     return ok
    else
@@ -78551,7 +78581,7 @@ do
     stage = "Gifted <= Leg (30B)"
    elseif not hasBasic then
     stage = "Gifted Basic (300 RJ + Egg)"
-   elseif giftedMythics < 6 and ((playerData.Eggs and playerData.Eggs.StarEgg) or 0) > 0 then
+   elseif giftedMythics < 6 and cfg.progression.kcstaregg and ((playerData.Eggs and playerData.Eggs.Star) or 0) > 0 then
     stage = "Star Eggs (2x Mythic)"
    else
     stage = "Roll 40 Gifted / Blue SSA"
@@ -79170,7 +79200,11 @@ end
 	state.kcUseKind = function(item)
 		return type(item) == "string" and kcUseSafe[string.lower((string.gsub(item, "[^%a]", "")))] == true
 	end
-	state.kcCannons = { ["Blue Cannon"] = "Fire the Blue Cannon", ["Yellow Cannon"] = "Fire the Yellow Cannon", ["Red Cannon"] = "Fire the Red Cannon" }
+	state.kcFreeToys = {
+		["Strawberry Dispenser"] = true, ["Blueberry Dispenser"] = true, ["Glue Dispenser"] = true, ["Wealth Clock"] = true, Honeystorm = true,
+		["Gingerbread House"] = true, Samovar = true, ["Snow Machine"] = true, ["Honeyday Candles"] = true, ["Onett's Lid Art"] = true, ["Honey Wreath"] = true, ["Beesmas Feast"] = true, Stockings = true,
+	}
+	state.kcCannons = { Slingshot = "Use the Slingshot", ["Blue Cannon"] = "Fire the Blue Cannon", ["Yellow Cannon"] = "Fire the Yellow Cannon", ["Red Cannon"] = "Fire the Red Cannon" }
 	-- chỉ bắn lúc vừa đổi mật xong (đang ở gần tổ, túi rỗng), mỗi lượt 3 phát
 	state.kcQuestCannon = function(job)
 		if state.stop or not state.kcConvertedAt or os.clock() - state.kcConvertedAt > 20 then return end
@@ -82813,6 +82847,7 @@ do
     local function changed() progression.nextCheck = nil end
     cfg.progression.amuletant = false -- KIT_CET: đã bỏ "Get Ant Amulet at 20 Bees"
     progression.switches.amuletmoon = folder.AddSwitch("Get First Moon Amulet", changed, "progression", "amuletmoon")
+    folder.AddSwitch("Use Star Eggs in the 45-bee plan", nil, "progression", "kcstaregg", { Tooltip = "Blue hive plan only: hatches Star Eggs after every Common to Legendary bee is gifted. Star Eggs are rare, so this is off by default." })
     progression.switches.amuletstar = folder.AddSwitch("Upgrade Star Amulet Once Per Tier", changed, "progression", "amuletstar", {
         Tooltip = "Checks your equipped tier and generator requirements. Generates each new tier once and accepts the replacement. History is saved per account across configurations.",
     })
@@ -87612,7 +87647,7 @@ Are you sure you want to enable it?]])
 						-- ===== KIT_CET b130: bảng tiến độ =====
 						local board = state.kitcetBeesmasFolder("Tiến độ Beesmas")
 						local boardLabel = board.AddLabel("Đang đọc nhiệm vụ...")
-						local MANUAL = { "combo", "sticker", "beequip", "wax", "mutation", "give ", "upgrade", "star jelly", "deliver" }
+						local MANUAL = { "combo", "sticker", "present", "beequip", "wax", "mutation", "give ", "upgrade", "star jelly", "deliver" }
 						state.kcXmasBoard = function()
 							local lines, quests, manual = {}, 0, 0
 							local data = gameApi:Cache()
