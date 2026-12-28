@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b215" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b216" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -47441,6 +47441,7 @@ do
 		list = {},
 		LocalFX = function(owner, effectName, effectData)
 			if state.kcLob and state.kcLob.On() then pcall(state.kcLob.FX, effectName, effectData) end
+			if effectName == "FallingSnowflake" and state.kcSnow and state.kcSnow.On() then pcall(state.kcSnow.Drop, effectData.Pos) end -- b216
 			if state.kcCheck then pcall(state.kcCheck.FX, effectName, effectData) end
             if effectName=="MechsquitoShot" and state.rbcCombat then state.rbcCombat:TrackToxin(effectData) end
 			if effectName == "StarSaw" and (cfg.rbc.trackstarsaws or cfg.rbc.viewhitboxes) then
@@ -59706,6 +59707,57 @@ end
 				end
 				return type(icon) == "string" and string.find(icon, ICON, 1, true) ~= nil
 			end
+			-- b216: bông tuyết rơi 5 giây rồi chỉ nằm dưới đất 3 giây. Biết trước chỗ rơi nên chạy tới đón sẵn.
+			snow.drops, snow.early = {}, 0
+			snow.Drop = function(pos)
+				if typeof(pos) ~= "Vector3" then return end
+				local now = os.clock()
+				for i = #snow.drops, 1, -1 do
+					local one = snow.drops[i]
+					if now > one.gone + 1 then table.remove(snow.drops, i)
+					elseif flat(one.Position, pos) < 1 and math.abs(one.land - now - 5) < 1.5 then return end
+				end
+				if #snow.drops < 300 then table.insert(snow.drops, { Position = pos, land = now + 5, gone = now + 8 }) end
+			end
+			-- executor không nghe được hiệu ứng thì nhìn hình bông tuyết đang rơi (hiện ngay trên đầu chỗ sẽ rơi)
+			snow.Listen = function()
+				if snow.heard and os.clock() - snow.heard < 5 then return end
+				snow.heard = os.clock()
+				if not snow.fx then
+					snow.fx = true
+					if hookfunction and newcclosure and isfunctionhooked then pcall(function() state.rbcCombat:EnsureFX() end) end
+				end
+				if connections:Get("kcsnowfx") then return end
+				local particles = workspace:FindFirstChild("Particles")
+				local folder = particles and particles:FindFirstChild("Snowflakes")
+				if folder then
+					connections:Add("kcsnowfx", folder.ChildAdded:Connect(function(part)
+						pcall(function() if snow.On() and part:IsA("BasePart") then snow.Drop(part.Position - Vector3.new(0, 100, 0)) end end)
+					end))
+				end
+			end
+			-- bông nên đón trước: tới kịp và xong sớm nhất. Trả về bông, giờ xong, còn dư mấy giây
+			snow.Next = function()
+				local root = getRootPart()
+				if not root or not currentField then return end
+				local now, speed = os.clock(), math.max(16, tonumber(getHumanoid().WalkSpeed) or 16)
+				local best, done, spare
+				for _, one in ipairs(snow.drops) do
+					if not one.done and now < one.gone and getFieldAt(one.Position) == currentField then
+						local arrive = now + math.max(0, flat(one.Position, root.Position) - 3) / speed * 1.05
+						if arrive < one.gone - 0.3 then
+							local finish = math.max(arrive, one.land)
+							if not best or finish < done then best, done, spare = one, finish, one.land - arrive end
+						end
+					end
+				end
+				return best, done, spare
+			end
+			-- token của bông vừa rơi: chỉ còn vài giây, đứng bãi khác thì không kịp
+			snow.Brief = function(token)
+				for _, one in ipairs(snow.drops) do if flat(one.Position, token.Position) < 5 then return true end end
+				return false
+			end
 			-- other = false: chỉ bãi đang đứng; other = true: bãi khác đã mở
 			snow.Find = function(other)
 				local root = getRootPart()
@@ -59714,7 +59766,7 @@ end
 				for token in pairs(tracked.tokens) do
 					if alive(token) and (snow.bad[token] or 0) < os.clock() and snow.Is(token) then
 						local field = getFieldAt(token.Position)
-						local fits = field and (other and field ~= currentField and availableFields[field.Name] and field.Name ~= "Coconut Field" and field.Name ~= "Stump Field" or not other and field == currentField)
+						local fits = field and (other and field ~= currentField and availableFields[field.Name] and field.Name ~= "Coconut Field" and field.Name ~= "Stump Field" and not snow.Brief(token) or not other and field == currentField)
 						if fits then
 							local far = flat(token.Position, root.Position)
 							if not best or far < bestAt then best, bestAt, bestField = token, far, field end
@@ -59732,7 +59784,12 @@ end
 				local options = state.rbcCombat and state.rbcCombat.activeOptions or {}
 				local root = getRootPart()
 				if options.rbc or options.avoid or options.nowait or not root or not currentField or getFieldAt(root.Position) ~= currentField then return false end
+				snow.Listen()
 				snow.want = snow.Find(false) ~= nil
+				if not snow.want and #snow.drops > 0 then
+					local one, _, spare = snow.Next()
+					snow.want = one ~= nil and spare < 1.2
+				end
 				return snow.want
 			end
 			snow.Step = function(options)
@@ -59740,7 +59797,32 @@ end
 				if not snow.On() or options.rbc or options.avoid or options.nowait then return false end
 				local root = getRootPart()
 				if not root or not currentField or getFieldAt(root.Position) ~= currentField then return false end
+				snow.Listen()
 				local token = snow.Find(false)
+				local one, done, spare = snow.Next()
+				if one and (token and done < os.clock() + flat(token.Position, root.Position) / math.max(16, getHumanoid().WalkSpeed) or not token and spare < 1.2) then
+					-- chạy tới chỗ sắp rơi và đứng đón
+					one.done = true
+					local humanoid, seen = getHumanoid(), nil
+					while os.clock() < one.gone and not state.stop and snow.On() and humanoid.Health > 0 do
+						local now = os.clock()
+						local near = flat(one.Position, getRootPart().Position) < 4
+						if near and state.kcSpeed then state.kcSpeed.slow = now + 0.15 end
+						if now >= one.land - 0.1 then
+							if not seen then
+								for other in pairs(tracked.tokens) do if flat(other.Position, one.Position) < 5 and snow.Is(other) then seen = other break end end
+							elseif not alive(seen) then
+								snow.got += 1
+								snow.early += 1
+								break
+							end
+							if near and not seen and now > one.land + 0.7 then break end
+						end
+						humanoid:MoveTo(Vector3.new(one.Position.X, getRootPart().Position.Y, one.Position.Z))
+						if not RunService.Heartbeat:Wait() then break end
+					end
+					return true
+				end
 				if not token then return false end
 				local humanoid, started, near = getHumanoid(), os.clock(), nil
 				while alive(token) and not state.stop and snow.On() and humanoid.Health > 0 do
@@ -59798,7 +59880,7 @@ end
 						if getFieldAt(token.Position) == currentField then here += 1 else far += 1 end
 					end
 				end
-				return (not cfg.autofarm.kcsnow and _G.KcT("On for a Beesmas quest. ", "Đang bật vì nhiệm vụ Beesmas cần. ") or "") .. (snow.text and os.clock() < (snow.quiet or 0) and snow.text or "Đang canh Snowflake") .. "\nĐã nhặt: " .. snow.got .. " | trong bãi: " .. here .. " | chỗ khác: " .. far
+				return (not cfg.autofarm.kcsnow and _G.KcT("On for a Beesmas quest. ", "Đang bật vì nhiệm vụ Beesmas cần. ") or "") .. (snow.text and os.clock() < (snow.quiet or 0) and snow.text or "Đang canh Snowflake") .. "\nĐã nhặt: " .. snow.got .. " | trong bãi: " .. here .. " | chỗ khác: " .. far .. (snow.early > 0 and _G.KcT(" | caught as they fell: ", " | đón lúc đang rơi: ") .. snow.early or "")
 			end
 		end local kcOk, kcErr = pcall(kitcetSnowInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetSnowInit: " .. tostring(kcErr)) end end
 
@@ -94227,6 +94309,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						local wear = gameApi:Cache("EquippedParachute")
 						want((wear == "Glider" or wear == "Parachute") and not cfg.vars.cannon, "Use Red Cannon")
 						want(bees >= 20 and not cfg.stickbug.enabled, "Auto Stick Bug")
+						want(bees >= 20 and cfg.stickbug.enabled and not cfg.stickbug.spawn, "Auto Spawn")
 						want(not cfg.convert.resetWhenConverting, "Reset When Converting")
 						want(not cfg.toys.hiddenstickers, "Auto Collect Hidden Stickers")
 						if quests then
