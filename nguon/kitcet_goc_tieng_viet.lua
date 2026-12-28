@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b167" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b168" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -59696,6 +59696,11 @@ end
 		end
 
 		equipAccessory = function(label, skipRespawn)
+			-- b168: chưa có mặt nạ (hoặc game không cho đeo) thì bỏ qua 5 phút, không tự tắt công tắc của bạn nữa
+			state.kcNoMask = state.kcNoMask or {}
+			local noMask = state.kcNoMask[label]
+			if noMask and os.clock() - noMask < 300 then return end
+			state.kcNoMask[label] = nil
 			local isOwned = nil
 
 			for _, ownedItem in ipairs(gameApi:Cache("Accessories") or {}) do
@@ -59706,13 +59711,7 @@ end
 			end
 
 			if not isOwned then
-				controls["Auto Honey Mask"].Set(false)
-				controls["Auto RBC Mask"].Set(false)
-
-				if label == "Demon Mask" then
-					controls["Auto Demon Mask"].Set(false)
-				end
-
+				state.kcNoMask[label] = os.clock()
 				logger.warn(label, "is not owned")
 				return
 			end
@@ -59748,6 +59747,14 @@ end
 
 			task.wait(0.25)
 			gameApi:Event("ItemPackageEvent", "Equip", { Type = label, Category = "Accessory" })
+			do
+				local since = os.clock()
+				while not localPlayer.Character:FindFirstChild(label) and os.clock() - since < 2 do task.wait(0.1) end
+				if not localPlayer.Character:FindFirstChild(label) then
+					state.kcNoMask[label] = os.clock()
+					logger.warn("Could not put on " .. tostring(label) .. ", trying again in 5 min")
+				end
+			end
 
 			if not skipRespawn and label == "Gummy Mask" then
 				getHumanoid().Health = 0
@@ -60092,7 +60099,24 @@ end
 		-- b154: bật Auto Planters mà chưa chọn gì -> tự dùng planter đang có + cả 5 loại nectar (trước đây tự tắt lại, tưởng là hỏng)
 		state.kcPlanterQuick = function()
 			local P = cfg.planters
+			state.kcNoPlanter = nil
 			if P.rewards and P.rewards.enabled then return end
+			-- b168: chưa có planter nào (acc mới) thì giữ nguyên công tắc, cứ 1 phút xem lại, có là dùng luôn
+			local manual = P.manual
+			local blank = not P.optimize and P.method == "Manual" and not (manual.planter1.plant or manual.planter1.harvest or manual.planter2.plant or manual.planter2.harvest or manual.planter3.plant or manual.planter3.harvest)
+			local picked = type(P.nectar.allowedplanters) == "table" and next(P.nectar.allowedplanters)
+			if P.enabled and (blank or P.optimize) and not picked and #tracked.planters == 0 then
+				if state.kcPlanterLook and os.clock() - state.kcPlanterLook < 60 then state.kcNoPlanter = true return true end
+				local any = false
+				for name, count in pairs(inventory:Fetch() or {}) do
+					if type(name) == "string" and string.find(name, "Planter") and name ~= "Ticket Planter" and name ~= "Festive Planter" and name ~= "Sticker Planter" and count ~= 0 and count ~= false then any = true break end
+				end
+				if not any then
+					state.kcPlanterLook, state.kcNoPlanter = os.clock(), true
+					return true
+				end
+				state.kcPlanterLook = nil
+			end
 			local function flip(control, target, key)
 				if control and control.Set then pcall(control.Set, true) end
 				target[key] = true
@@ -60143,7 +60167,7 @@ end
 			end
 		end
 		planterRewards = function()
-			state.kcPlanterQuick()
+			if state.kcPlanterQuick() then return end
 			local method = cfg.planters.optimize and "Nectar" or cfg.planters.method
 			local busyPlanters = {}
 			local lastcycle = nil
@@ -91125,6 +91149,10 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								break
 							end
 						end
+						for mask, at in pairs(state.kcNoMask or {}) do
+							if os.clock() - at < 600 then add(mask .. " is needed by a mask switch, but this account cannot wear it yet.", "Có công tắc cần " .. mask .. " nhưng acc này chưa đeo được.") break end
+						end
+						if state.kcNoPlanter and cfg.planters.enabled then add("Auto Planters is on and waiting: this account has no planter yet.", "Auto Planters đang bật và chờ: acc này chưa có planter nào.") end
 						for name, miss in pairs(state.kcPlantMiss or {}) do
 							if miss.n >= 2 then add("The game refuses to plant " .. name .. " in " .. tostring(miss.field) .. ". Pick another field for it.", "Game không cho đặt " .. name .. " ở " .. tostring(miss.field) .. ". Chọn bãi khác cho nó.") break end
 						end
