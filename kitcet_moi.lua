@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b140" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b141" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- b136: câu ghép có sẵn 2 thứ tiếng, mặc định tiếng Anh
@@ -2591,7 +2591,6 @@ do
 		["All Beesmas machines are turned off."] = "Đã tắt hết máy Beesmas.",
 		["All machines on"] = "Bật hết máy",
 		["All machines off"] = "Tắt hết máy",
-		["Reading quests..."] = "Đang đọc nhiệm vụ...",
 		["New task, name not readable yet"] = "Việc mới, chưa đọc được tên",
 		["  (you do this)"] = "  (bạn làm)",
 		[", ready to hand in"] = ", đi trả được rồi",
@@ -3032,6 +3031,23 @@ do
 		["the new amulet"] = "thay amulet mới",
 		["the old amulet"] = "giữ amulet cũ",
 		["No amulet window is open"] = "Không có bảng amulet nào đang mở",
+		["What needs attention"] = "Việc cần chú ý",
+		["Checking..."] = "Đang kiểm tra...",
+		["My accounts"] = "Các acc của tôi",
+		["Looking for accounts..."] = "Đang tìm acc...",
+		["Stop all accounts"] = "Dừng mọi acc",
+		["Resume all accounts"] = "Chạy lại mọi acc",
+		["Farm on, all accounts"] = "Bật farm mọi acc",
+		["Farm off, all accounts"] = "Tắt farm mọi acc",
+		["Same field for all accounts"] = "Mọi acc cùng bãi này",
+		["Update all accounts"] = "Cập nhật mọi acc",
+		["Let my other accounts control this one"] = "Cho acc khác của tôi điều khiển acc này",
+		["Only accounts running on this same device.\nThey talk through small files in the workspace folder,\nnothing is sent online."] = "Chỉ các acc chạy trên cùng máy này.\nCác acc báo cho nhau qua file nhỏ trong thư mục workspace,\nkhông gửi gì lên mạng.",
+		["Loot this session"] = "Đồ nhặt được phiên này",
+		["Nothing new yet."] = "Chưa có gì mới.",
+		["Start counting again"] = "Đếm lại từ đầu",
+		["Quest progress"] = "Tiến độ nhiệm vụ",
+		["Reading quests..."] = "Đang đọc nhiệm vụ...",
 		[" Mod(s)"] = " Chỉ số",
 		[" after pollen"] = " sau khi lấy phấn",
 		[" already exists"] = " đã tồn tại",
@@ -6543,7 +6559,7 @@ end))
 		}
 		for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 		local pick = { -- tên mục -> hình
-			["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye",
+			["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Quest progress"] = "month",
 			["Anti Lag"] = "bolt", ["Less RAM (phone)"] = "phone",
 			["Alt auto farm + gear up"] = "follow", ["Items to buy (Atlas Premium route)"] = "shop", ["Quests to do"] = "quest", ["Make your own item list"] = "wrench", ["Use Silver / Basic Eggs on the hive"] = "egg",
 			["Menu colors (advanced)"] = "paint", ["Main color"] = "drop", ["Menu style"] = "screen", ["Menu background image"] = "photo", ["Home tab image"] = "camera",
@@ -88404,7 +88420,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 					local counted = setmetatable({}, { __mode = "k" })
 					task.spawn(function()
-						local nextWrite = os.clock() + 45
+						local nextWrite = os.clock() + 15
 						while cfg and state and state.kcCheck == check do
 							pcall(function()
 								for token in pairs(tracked.tokens) do
@@ -91093,6 +91109,265 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 					end)
 				end local kcOk, kcErr = pcall(kitcetPlusInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetPlusInit: ", "[KIT_CET] lỗi khởi tạo kitcetPlusInit: ") .. tostring(kcErr)) end end
+
+				do local function kitcetTeamInit()
+				-- ===== b141: các acc trên cùng máy + việc cần chú ý + đồ nhặt được + tiến độ nhiệm vụ =====
+					local T = _G.KcT
+					if type(cfg.kcteam) ~= "table" then cfg.kcteam = {} end
+					local opt = cfg.kcteam
+					if opt.share == nil then opt.share = true end
+					if opt.accept == nil then opt.accept = true end
+					local team = { list = {}, startedAt = os.clock() }
+					state.kcTeam = team
+					local DIR = "atlas_team"
+					local CMD = DIR .. "/cmd.json"
+					local canFile = writefile and readfile and isfile and isfolder and makefolder and listfiles and true or false
+					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+					local function put(label, folder, text)
+						if label.Text == text then return end
+						label.Text = text
+						task.wait(0.1)
+						pcall(function()
+							local _, rows = string.gsub(text, "\n", "")
+							label.Size = UDim2.new(1, -6, 0, math.max(math.ceil(label.TextBounds.Y), (rows + 1) * 15, 17))
+							folder.Refresh()
+						end)
+					end
+					local function where()
+						local ok, field = pcall(function() local f = getFieldAt(getRootPart().Position) return f and f.Name end)
+						return ok and field or nil
+					end
+					local function setSwitch(name, on)
+						local c = controls[name] or _G.KitcetCtl and _G.KitcetCtl[string.lower(name)] and _G.KitcetCtl[string.lower(name)].api
+						return c and c.Set and pcall(c.Set, on) or false
+					end
+
+					-- ---------- acc trên cùng máy: mỗi acc ghi 1 file nhỏ, đọc file của nhau ----------
+					team.Mine = function()
+						local near = state.kcProgNear
+						local warns = team.Doctor and team.Doctor() or {}
+						return {
+							n = localPlayer.Name, id = tostring(localPlayer.UserId), t = os.time(), b = tostring(_G.KitcetBuild), j = game.JobId,
+							honey = math.floor(localPlayer.CoreStats.Honey.Value), rate = math.floor(state.kcHoneyRate and state.kcHoneyRate() or 0),
+							field = cfg.autofarm.field1, at = where(), farm = cfg.autofarm.enabled == true, stop = state.stop == true, ok = opt.accept == true,
+							next = near and os.clock() - near.at < 300 and tostring(near.item) or nil, warn = warns[1] and warns[1].en or nil, bees = state.bees,
+						}
+					end
+					team.Share = function()
+						if not canFile or not opt.share then return end
+						if not isfolder(DIR) then makefolder(DIR) end
+						writefile(DIR .. "/" .. localPlayer.UserId .. ".json", HttpService:JSONEncode(team.Mine()))
+					end
+					team.Read = function()
+						local list, now = {}, os.time()
+						if canFile and isfolder(DIR) then
+							for _, path in ipairs(listfiles(DIR)) do
+								if string.match(path, "%d+%.json$") then
+									local ok, d = pcall(function() return HttpService:JSONDecode(readfile(path)) end)
+									if ok and type(d) == "table" and type(d.n) == "string" and tonumber(d.t) then
+										d.age = now - tonumber(d.t)
+										if d.age < 86400 then table.insert(list, d) elseif delfile then pcall(delfile, path) end
+									end
+								end
+							end
+						end
+						table.sort(list, function(a, b) return a.n < b.n end)
+						team.list = list
+						return list
+					end
+					team.Text = function()
+						if not canFile then return T("This executor cannot use files, so accounts cannot see each other.", "Executor này không dùng được file nên các acc không thấy nhau.") end
+						local list = team.Read()
+						local lines, honey, rate, online = {}, 0, 0, 0
+						for _, d in ipairs(list) do
+							local me = d.id == tostring(localPlayer.UserId)
+							if d.age <= 60 then
+								online += 1
+								honey += tonumber(d.honey) or 0
+								rate += tonumber(d.rate) or 0
+								local status = d.stop and T("STOPPED", "ĐANG DỪNG") or d.farm and T("farming ", "đang farm ") .. tostring(d.at or d.field) or T("farm off", "farm tắt")
+								table.insert(lines, (me and "► " or "● ") .. d.n .. (me and T(" (this one)", " (acc này)") or "") .. ": " .. short(d.honey) .. " | " .. ((tonumber(d.rate) or 0) > 0 and short(d.rate) .. T("/hr", "/giờ") or T("measuring", "đang đo")) .. " | " .. status)
+								if d.next then table.insert(lines, "     " .. T("next: ", "sắp mua: ") .. tostring(d.next)) end
+								if d.warn and not me then table.insert(lines, "     ⚠ " .. tostring(d.warn)) end
+								if d.b ~= tostring(_G.KitcetBuild) then table.insert(lines, "     " .. T("version ", "bản ") .. tostring(d.b)) end
+							else
+								table.insert(lines, "○ " .. d.n .. ": " .. T("not running, last seen ", "không chạy, thấy lần cuối ") .. (d.age < 3600 and math.floor(d.age / 60) .. T(" min ago", " phút trước") or math.floor(d.age / 3600) .. T(" hr ago", " giờ trước")))
+							end
+						end
+						if #lines == 0 then return T("Looking for accounts...", "Đang tìm acc...") end
+						if online > 1 then table.insert(lines, 1, T("Total: ", "Tổng: ") .. short(honey) .. " | " .. short(rate) .. T("/hr", "/giờ") .. " | " .. online .. T(" accounts running", " acc đang chạy")) end
+						return table.concat(lines, "\n")
+					end
+					team.Send = function(action, value)
+						if not canFile then return false end
+						if not isfolder(DIR) then makefolder(DIR) end
+						local cmd = { id = tostring(os.time()) .. "-" .. math.random(1, 1e6), t = os.time(), from = localPlayer.Name, a = action, v = value }
+						team.lastCmd = cmd.id
+						writefile(CMD, HttpService:JSONEncode(cmd))
+						team.Run(cmd)
+						return true
+					end
+					team.Run = function(cmd)
+						if cmd.a == "stop" then
+							if not state.stop then setSwitch("Stop Everything", true) end
+						elseif cmd.a == "run" then
+							if state.stop then setSwitch("Stop Everything", false) end
+						elseif cmd.a == "farm" then
+							if (cfg.autofarm.enabled == true) ~= (cmd.v == true) then setSwitch("Autofarm", cmd.v == true) end
+						elseif cmd.a == "field" then
+							if type(cmd.v) == "string" and state.kcSetField then
+								local ok, why = state.kcSetField(cmd.v)
+								if not ok then pcall(ui.Notify, T("My accounts", "Các acc của tôi"), tostring(cmd.v) .. ": " .. tostring(why)) end
+							end
+						elseif cmd.a == "update" then
+							if state.kcForceUpdate then state.kcForceUpdate() end
+						else
+							return false
+						end
+						return true
+					end
+					team.Listen = function()
+						if not canFile or not isfile(CMD) then return end
+						local ok, cmd = pcall(function() return HttpService:JSONDecode(readfile(CMD)) end)
+						if not ok or type(cmd) ~= "table" or type(cmd.id) ~= "string" then return end
+						if team.lastCmd == nil then team.lastCmd = cmd.id return end -- lệnh cũ từ trước khi chạy script: bỏ
+						if cmd.id == team.lastCmd then return end
+						team.lastCmd = cmd.id
+						if not opt.accept or math.abs(os.time() - (tonumber(cmd.t) or 0)) > 45 then return end
+						logger.log("My accounts:", tostring(cmd.from), tostring(cmd.a), tostring(cmd.v))
+						team.Run(cmd)
+						pcall(ui.Notify, T("My accounts", "Các acc của tôi"), T("Command from ", "Lệnh từ ") .. tostring(cmd.from))
+					end
+
+					-- ---------- việc cần chú ý: vì sao chức năng chưa chạy ----------
+					team.Doctor = function()
+						local out = {}
+						local function add(en, vi) table.insert(out, { en = en, vi = vi }) end
+						if state.stop then add("Stop Everything is on, nothing runs.", "Đang bật Stop Everything nên không có gì chạy.") end
+						local farm = cfg.autofarm.enabled == true
+						if not farm then add("Autofarm is off. Farming, quests, combos and Snowflakes need it.", "Autofarm đang tắt. Farm, nhiệm vụ, combo và nhặt tuyết đều cần nó.") end
+						local thread = threads:Get("Autofarm")
+						if farm and not state.stop and (not thread or coroutine.status(thread) == "dead") and os.clock() - team.startedAt > 60 then add("Autofarm is on but its loop is not running. Turn it off and on.", "Autofarm bật nhưng luồng farm không chạy. Gạt tắt rồi bật lại.") end
+						if cfg.autofarm.field1 and not availableFields[cfg.autofarm.field1] then add(cfg.autofarm.field1 .. " is not unlocked on this account.", "Acc này chưa mở " .. cfg.autofarm.field1 .. ".") end
+						if farm and not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon then add("Convert Honey is off, the bag is never emptied.", "Chưa bật Convert Honey nên balo đầy không được đổi mật.") end
+						if farm and not cfg.autofarm.autodig then add("Auto Dig is off, you collect much less pollen.", "Auto Dig đang tắt, thu được ít phấn hơn nhiều.") end
+						if farm and not state.stop and not cfg.rbc.enabled and state.kcHoneyRate and os.clock() - team.startedAt > 600 and state.kcHoneyRate() <= 0 then add("No new honey for a while.", "Đã lâu không có thêm mật.") end
+						if cfg.autofarm.kcsnowfar and not cfg.autofarm.kcsnow then add("\"Go to other fields for Snowflakes\" needs \"Auto collect Snowflakes\".", "\"Qua bãi khác nhặt Snowflake\" cần bật thêm \"Auto nhặt Snowflake\".") end
+						if cfg.hive.kccombo and state.kcCombo and state.kcCombo.broken then add("Auto Hive Combo stopped after a failed swap.", "Auto xếp Hive Combo đã dừng vì đổi ong không được.") end
+						if cfg.antilag.tokens then add("Hide Tokens is on, some tokens can be missed.", "Đang bật ẩn token, có thể nhặt sót.") end
+						if cfg.webhook.enabled and (cfg.webhook.url or "") == "" then add("Webhook is on but has no URL.", "Webhook bật nhưng chưa có link.") end
+						if isfile and not isfile("atlas_kitcet.lua") then add("atlas_kitcet.lua is not in the workspace folder, the script cannot come back after a server hop.", "Chưa có file atlas_kitcet.lua trong thư mục workspace nên nhảy server xong script không tự chạy lại.") end
+						if not hookfunction then add("This executor has no hookfunction, some detection features are off.", "Executor không có hookfunction nên vài chức năng dò không chạy.") end
+						return out
+					end
+
+					-- ---------- đồ nhặt được từ lúc chạy ----------
+					local loot = { got = {}, used = {}, last = nil, at = os.clock() }
+					team.loot = loot
+					loot.Sample = function()
+						local now = inventory:Fetch()
+						if type(now) ~= "table" or not next(now) then return end
+						if loot.last then
+							for name, count in pairs(now) do
+								local delta = count - (loot.last[name] or 0)
+								if delta > 0 then loot.got[name] = (loot.got[name] or 0) + delta end
+							end
+							for name, count in pairs(loot.last) do
+								local delta = count - (now[name] or 0)
+								if delta > 0 then loot.used[name] = (loot.used[name] or 0) + delta end
+							end
+						end
+						loot.last = now
+					end
+					loot.Text = function()
+						local rows, hours = {}, math.max((os.clock() - loot.at) / 3600, 1 / 60)
+						for name, count in pairs(loot.got) do table.insert(rows, { name, count }) end
+						if #rows == 0 then return T("Nothing new yet.", "Chưa có gì mới.") end
+						table.sort(rows, function(a, b) return a[2] > b[2] or a[2] == b[2] and a[1] < b[1] end)
+						local lines = {}
+						for i = 1, math.min(#rows, 16) do
+							local name, count = rows[i][1], rows[i][2]
+							table.insert(lines, "+" .. short(count) .. " " .. name .. (hours >= 0.1 and "  (" .. short(count / hours) .. T("/hr", "/giờ") .. ")" or "") .. (loot.used[name] and T("  used ", "  đã dùng ") .. short(loot.used[name]) or ""))
+						end
+						if #rows > 16 then table.insert(lines, T("and ", "và ") .. (#rows - 16) .. T(" more", " món nữa")) end
+						return table.concat(lines, "\n")
+					end
+
+					-- ---------- tiến độ mọi nhiệm vụ đang nhận ----------
+					team.Quests = function()
+						local rows, data = {}, gameApi:Cache()
+						for _, active in ipairs(data and data.Quests and data.Quests.Active or {}) do
+							local quest = secureCall(gameApi.Quests.Get, nil, active.Name)
+							local progress = quest and not quest.Hidden and secureCall(gameApi.Quests.Progress, nil, quest.Name, data)
+							if type(progress) == "table" then
+								local sum, total, left = 0, 0, {}
+								for index, part in pairs(progress) do
+									local value = math.clamp(type(part) == "table" and tonumber(part[1]) or 0, 0, 1)
+									total += 1
+									sum += value
+									if value < 1 then
+										local text = state.kcTask(quest, index, data).Description
+										table.insert(left, { value, text ~= "" and text or T("new task", "việc mới") })
+									end
+								end
+								if total > 0 then
+									table.sort(left, function(a, b) return a[1] > b[1] end)
+									table.insert(rows, { p = sum / total, n = tostring(quest.DisplayName or quest.Name), who = (string.gsub(tostring(quest.NPC or "?"), "%s*%d+$", "")), left = left })
+								end
+							end
+						end
+						if #rows == 0 then return T("No quests taken.", "Chưa nhận nhiệm vụ nào.") end
+						table.sort(rows, function(a, b) return a.p > b.p or a.p == b.p and a.n < b.n end)
+						local lines = {}
+						for i, row in ipairs(rows) do
+							if i > 12 then table.insert(lines, T("and ", "và ") .. (#rows - 12) .. T(" more quests", " nhiệm vụ nữa")) break end
+							table.insert(lines, math.floor(row.p * 100) .. "%  " .. row.who .. ": " .. string.gsub(row.n, "^" .. string.gsub(row.who, "%p", "%%%1") .. ":%s*", ""))
+							if #row.left == 0 then table.insert(lines, "     " .. T("ready to hand in", "đi trả được rồi")) end
+							for k = 1, math.min(#row.left, i <= 4 and 3 or 1) do table.insert(lines, "     " .. math.floor(row.left[k][1] * 100) .. "%  " .. row.left[k][2]) end
+						end
+						return table.concat(lines, "\n")
+					end
+
+					-- ---------- menu ----------
+					local careFolder = controls.home.AddFolder("What needs attention")
+					local careLabel = careFolder.AddLabel("Checking...")
+					local teamFolder = controls.home.AddFolder("My accounts", true)
+					local teamLabel = teamFolder.AddLabel("Looking for accounts...")
+					teamFolder.AddButton("Stop all accounts", function() team.Send("stop") end, 130)
+					teamFolder.AddButton("Resume all accounts", function() team.Send("run") end, 140)
+					teamFolder.AddButton("Farm on, all accounts", function() team.Send("farm", true) end, 150)
+					teamFolder.AddButton("Farm off, all accounts", function() team.Send("farm", false) end, 150)
+					teamFolder.AddButton("Same field for all accounts", function() team.Send("field", cfg.autofarm.field1) end, 180)
+					teamFolder.AddButton("Update all accounts", function() team.Send("update") end, 140)
+					teamFolder.AddSwitch("Let my other accounts control this one", nil, "kcteam", "accept", { Tooltip = "Only accounts running on this same device.\nThey talk through small files in the workspace folder,\nnothing is sent online." })
+					local lootFolder = controls.home.AddFolder("Loot this session", true)
+					local lootLabel = lootFolder.AddLabel("Nothing new yet.")
+					lootFolder.AddButton("Start counting again", function() loot.got, loot.used, loot.at = {}, {}, os.clock() end, 150)
+					local questFolder = controls.quests.AddFolder("Quest progress", true)
+					local questLabel = questFolder.AddLabel("Reading quests...")
+					task.spawn(function()
+						local n = 0
+						while cfg and state and state.kcTeam == team and teamLabel.Parent do
+							pcall(team.Listen)
+							if n % 5 == 0 then
+								pcall(team.Share)
+								pcall(loot.Sample)
+								if teamLabel.Visible then local ok, text = pcall(team.Text) if ok then put(teamLabel, teamFolder, text) end end
+								if lootLabel.Visible then local ok, text = pcall(loot.Text) if ok then put(lootLabel, lootFolder, text) end end
+								if questLabel.Visible then local ok, text = pcall(team.Quests) put(questLabel, questFolder, ok and text or T("Could not read the quests, trying again.", "Chưa đọc được nhiệm vụ, sẽ thử lại.")) end
+								local ok, list = pcall(team.Doctor)
+								if ok and careLabel.Visible then
+									local lines = {}
+									for _, item in ipairs(list) do table.insert(lines, "⚠ " .. T(item.en, item.vi)) end
+									put(careLabel, careFolder, #lines > 0 and table.concat(lines, "\n") or T("Everything looks fine.", "Mọi thứ đang ổn."))
+								end
+							end
+							n += 1
+							task.wait(3)
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetTeamInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetTeamInit: ", "[KIT_CET] lỗi khởi tạo kitcetTeamInit: ") .. tostring(kcErr)) end end
+
 				do local function kitcetRescueInit()
 				-- ===== KIT_CET b116: tự cứu khi bật farm mà phấn và mật đứng yên: reset nhân vật -> chạy lại script -> vào lại game =====
 				local tab = controls.farming

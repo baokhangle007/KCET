@@ -23,6 +23,7 @@ for a,b,s in scan(t):
     if not V.search(s) and s[1:-1] not in EXTRA: continue
     before=t[max(0,a-160):a]; line=before.split('\n')[-1]
     if SKIP.search(line) or 'áàảãạ' in s or re.match(r'["\'](éèẻ|íìỉ|óòỏ|úùủ|ýỳỷ|đĐ)',s): continue
+    if re.search(r'_G\.KcT\((?:"(?:\\.|[^"\\\n])*"), $|\bT\((?:"(?:\\.|[^"\\\n])*"), $|\badd\(.*, $',before) and t.count('\n',0,a)>1000: continue # da co ban tieng Anh ben canh
     v=s[1:-1]
     if v not in M: miss[v]=t.count('\n',0,a)+1; continue
     nxt=t[b:b+4].lstrip(); prv=before.rstrip()
@@ -46,9 +47,11 @@ i=r.index('	local viDict = {\n')+len('	local viDict = {\n'); j=r.index('ui.Tr = 
 add=''.join('\t\t["%s"] = %s,\n'%(e,s) for e,s in D.items() if e not in have and s[0]=='"')
 r=r[:i]+add+r[i:]
 a='_G.KitcetModernUI = true\n'; assert r.count(a)==1
-r=r.replace(a,a+'-- b136: câu ghép có sẵn 2 thứ tiếng, mặc định tiếng Anh\n_G.KcLangVi = false\n_G.KcT = function(en, vi) return _G.KcLangVi and vi or en end\n')
-a='	state.language = (lang == "vi") and "vi" or "en"\n'; assert r.count(a)==1
-r=r.replace(a,a+'	_G.KcLangVi = lang == "vi"\n')
+if '_G.KcT = function' not in r:
+ r=r.replace(a,a+'-- b136: câu ghép có sẵn 2 thứ tiếng, mặc định tiếng Anh\n_G.KcLangVi = false\n_G.KcT = function(en, vi) return _G.KcLangVi and vi or en end\n')
+if '_G.KcLangVi = lang ==' not in r:
+    a='	state.language = (lang == "vi") and "vi" or "en"\n'; assert r.count(a)==1
+    r=r.replace(a,a+'	_G.KcLangVi = lang == "vi"\n')
 # gia tri da luu bang tieng Viet trong config -> tieng Anh
 a='	if type(c.vars)=="table" and c.vars.walkspeed~=nil'; assert r.count(a)==1
 VAL=json.load(open('en_values.json',encoding='utf-8'))
