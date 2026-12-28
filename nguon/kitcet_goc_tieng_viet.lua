@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b207" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b208" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1010,6 +1010,7 @@ local cfg = {
 		totem = true,
 		loot = true,
 		spawn = false,
+		kcspawnv1 = false, -- b208: đã tự bật Auto Spawn 1 lần theo Auto Stick Bug chưa
 		tickets = false,
 		maintain = false,
 	},
@@ -58236,7 +58237,7 @@ local qolIcons = {
 			self.themeSig=nil
 			if self.themeConn then pcall(function() self.themeConn:Disconnect() end) end
 			self.themePending={}
-			self.themeConn=gui.DescendantAdded:Connect(function(o) if self.themePending then table.insert(self.themePending,o) end end)
+			self.themeConn=gui.DescendantAdded:Connect(function(o) if self.themePending then if #self.themePending>3000 then self.themePending={} self.themeSig=nil end table.insert(self.themePending,o) end end) -- b208: không để danh sách phình mãi
 		end
 		local objects
 		if sig~=self.themeSig then
@@ -66232,13 +66233,21 @@ do
 				return
 			end
 			if os.clock() < (state.kcStickHold or 0) then return end
-			state.kcStickStatus("Chưa có trận. Bạn lên nấm cao nói chuyện với Stick Bug để mở")
+			do
+				local freeAt = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
+				local left = type(freeAt) == "number" and 129600 - (workspace:GetServerTimeNow() - freeAt) or 0
+				if cfg.stickbug.spawn then
+					state.kcStickStatus(left > 0 and _G.KcT("No fight yet. Free entry again in ", "Chưa có trận. Lượt miễn phí tiếp theo sau ") .. (left >= 3600 and math.ceil(left / 3600) .. _G.KcT(" hours", " giờ") or math.ceil(left / 60) .. _G.KcT(" minutes", " phút")) or _G.KcT("No fight yet, going to start one soon", "Chưa có trận, sắp đi mở"))
+				else
+					state.kcStickStatus(_G.KcT("No fight yet. Turn on Auto Spawn to start one for free.", "Chưa có trận. Bật Auto Spawn để tự mở miễn phí."))
+				end
+			end
 			if not state.kcStickCheck or os.clock() > state.kcStickCheck then
 				state.kcStickCheck = os.clock() + 60
 				local freeAt = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
-				if type(freeAt) == "number" and workspace:GetServerTimeNow() - freeAt >= 129600 then
+				if not cfg.stickbug.spawn and type(freeAt) == "number" and workspace:GetServerTimeNow() - freeAt >= 129600 then
 					state.kcStickCheck = os.clock() + 1800
-					pcall(ui.Notify, "Stick Bug", "Bạn có lượt đánh miễn phí. Lên nấm cao nói chuyện\nvới Stick Bug để mở trận, script sẽ tự đánh.")
+					pcall(ui.Notify, "Stick Bug", _G.KcT("Your free challenge is ready.\nTurn on Auto Spawn to start it.", "Bạn có lượt đánh miễn phí.\nBật Auto Spawn để tự mở trận."))
 				end
 			end
 			return
@@ -81170,6 +81179,11 @@ do
 	end
 	-- KIT_CET: Anti-Slide phanh nhân vật ở mỗi điểm -> farm bị khựng; tắt 1 lần cho mọi config cũ (bật lại tay được)
 	-- KIT_CET: bật lại Anti-Slide 1 lần cho mọi config (giống Atlas gốc: dừng đúng điểm, không trượt) - bản b38 đã lỡ tắt
+	-- b208: Auto Spawn trước đây bị ẩn nên chưa ai chọn được; đang bật Auto Stick Bug thì bật kèm 1 lần (chỉ dùng lượt miễn phí)
+	if type(cfg.stickbug) == "table" and cfg.stickbug.enabled and not cfg.stickbug.kcspawnv1 then
+		cfg.stickbug.kcspawnv1, cfg.stickbug.spawn = true, true
+		pcall(saveConfig)
+	end
 	if type(cfg.vars) == "table" and not cfg.vars.kcantislideonv2 then
 		cfg.vars.kcantislideonv2 = true
 		cfg.vars.antislide = true
@@ -82303,6 +82317,10 @@ which bees and get all 3 targets if
 				local stickBugFolder = combat.AddFolder("Stick Bug Challenge", true)
 				controls["Auto Stick Bug"] = stickBugFolder.AddSwitch("Auto Stick Bug", function(on)
 					if not on then return end
+					if not cfg.stickbug.kcspawnv1 then
+						cfg.stickbug.kcspawnv1 = true
+						if state.kcSpawnSwitch and not cfg.stickbug.spawn then pcall(state.kcSpawnSwitch.Set, true) end
+					end
 					pcall(function()
 						for _, item in ipairs(workspace.Particles:GetChildren()) do
 							if item.Name == "StickBugTotem" then tracked.totems[item] = true
@@ -82310,15 +82328,16 @@ which bees and get all 3 targets if
 							elseif item.Name == "Spinner" and item:FindFirstChild("Part") then tracked.avoid[item.Part] = 20 end
 						end
 					end)
-				end, "stickbug", "enabled", _G.KitcetNoFly and { Tooltip = "Đi bộ dưới đất, không bay.\nĐứng xa cho ong đánh, tự né vòng đỏ và stick nymph.\nBạn tự mở trận, script tự vào đánh." } or { Tween = true })
+				end, "stickbug", "enabled", _G.KitcetNoFly and { Tooltip = _G.KcT("Fights on the ground, no flying.\nStays back so the bees attack, avoids the red circle and stick nymphs.", "Đánh dưới đất, không bay.\nĐứng xa cho ong đánh, tự né vòng đỏ và stick nymph.") } or { Tween = true })
 				if _G.KitcetNoFly then
-					stickBugFolder.AddLabel("Bạn (hoặc người khác) mở trận, script tự đi bộ tới đánh.")
+					stickBugFolder.AddLabel(_G.KcT("Fights every Stick Bug battle. Auto Spawn also starts one with your free entry.", "Có trận là tự vào đánh. Auto Spawn tự mở trận bằng lượt miễn phí."))
 					state.kcStickLabel = stickBugFolder.AddLabel("Chưa có trận, đang chờ")
 				end
 				local circleSwitch = stickBugFolder.AddSwitch("Tween In Circle", nil, "stickbug", "circle", { Tooltip = "This is to avoid sticknymphs launching\nup and killing you" })
 				stickBugFolder.AddSwitch("Destroy Totems", nil, "stickbug", "totem")
 				stickBugFolder.AddSwitch("Collect Loot", nil, "stickbug", "loot")
 				local spawnSwitch = stickBugFolder.AddSwitch("Auto Spawn", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil end, "stickbug", "spawn", { Tooltip = "Uses the Red Cannon and your Parachute or Glider to land next to Stick Bug, then starts the challenge with your free entry, every 36 hours." })
+				state.kcSpawnSwitch = spawnSwitch
 				local ticketSwitch = stickBugFolder.AddSwitch("Use Tickets", nil, "stickbug", "tickets", { Tooltip = "Costs 50 Tickets each time the free entry is not ready." })
 				local maintainSwitch = stickBugFolder.AddSwitch("Maintain Nymph Blessing", nil, "stickbug", "maintain")
 				if _G.KitcetNoFly then

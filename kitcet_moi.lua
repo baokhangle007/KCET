@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b207"
+_G.KitcetBuild = "b208"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1010,6 +1010,7 @@ circle = true,
 totem = true,
 loot = true,
 spawn = false,
+kcspawnv1 = false,
 tickets = false,
 maintain = false,
 },
@@ -2427,8 +2428,6 @@ local viDict = {
 ["Fighting in "] = "Đang đánh ở ",
 ["Fight over"] = "Hết trận",
 ["Stop Everything is on, so not fighting"] = "Đang bật Stop Everything nên không đánh",
-["No fight yet. Go up the tall mushroom and talk to Stick Bug to start one"] = "Chưa có trận. Bạn lên nấm cao nói chuyện với Stick Bug để mở",
-["You have a free entry. Go up the tall mushroom and talk\nto Stick Bug to start, the script will fight for you."] = "Bạn có lượt đánh miễn phí. Lên nấm cao nói chuyện\nvới Stick Bug để mở trận, script sẽ tự đánh.",
 ["hive / amulet work"] = "việc nâng tổ / amulet",
 ["Starting the Robo Bear repair chain (other quests are paused)"] = "Bắt đầu chuỗi sửa Robo Bear (quest khác tạm ngưng)",
 ["Turned off, old tool is back"] = "Đã tắt, khôi phục tool cũ",
@@ -2546,8 +2545,6 @@ local viDict = {
 ["Hover over ants (land and dig when none are left)"] = "Bay trên đầu kiến (hết kiến thì xuống đào hoa)",
 ["With ants: hovers over the nearest ant so bees can attack and ants cannot bite.\nNo ants: lands, digs and picks up tokens as normal."] = "Còn kiến: bay lơ lửng trên đầu con kiến gần nhất cho ong đánh, kiến không cắn tới.\nHết kiến: hạ xuống đất đào hoa, nhặt token như thường.",
 ["Hover height (studs)"] = "Độ cao bay (stud)",
-["Walks on the ground, never flies.\nStays back while bees attack, dodges red circles and stick nymphs.\nYou start the fight, the script joins in."] = "Đi bộ dưới đất, không bay.\nĐứng xa cho ong đánh, tự né vòng đỏ và stick nymph.\nBạn tự mở trận, script tự vào đánh.",
-["You (or someone else) start the fight, the script walks there and fights."] = "Bạn (hoặc người khác) mở trận, script tự đi bộ tới đánh.",
 ["No fight yet, waiting"] = "Chưa có trận, đang chờ",
 ["On: Playbook sets fields, patterns, anti lag, masks... for the Blue build (overwrites your settings)."] = "Bật: Playbook tự chỉnh field, mẫu đi, anti lag, mặt nạ... theo build Blue (ghi đè cài đặt của bạn).",
 ["Buy later items while an earlier one is short"] = "Mua món sau khi món trước chưa đủ",
@@ -59198,7 +59195,7 @@ self.themeGui=gui
 self.themeSig=nil
 if self.themeConn then pcall(function() self.themeConn:Disconnect() end) end
 self.themePending={}
-self.themeConn=gui.DescendantAdded:Connect(function(o) if self.themePending then table.insert(self.themePending,o) end end)
+self.themeConn=gui.DescendantAdded:Connect(function(o) if self.themePending then if #self.themePending>3000 then self.themePending={} self.themeSig=nil end table.insert(self.themePending,o) end end)
 end
 local objects
 if sig~=self.themeSig then
@@ -67194,13 +67191,21 @@ if not ok and err ~= "return" then state.kcStickStatus(_G.KcT("Error: ", "Lỗi:
 return
 end
 if os.clock() < (state.kcStickHold or 0) then return end
-state.kcStickStatus(_G.KcT("No fight yet. Go up the tall mushroom and talk to Stick Bug to start one", "Chưa có trận. Bạn lên nấm cao nói chuyện với Stick Bug để mở"))
+do
+local freeAt = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
+local left = type(freeAt) == "number" and 129600 - (workspace:GetServerTimeNow() - freeAt) or 0
+if cfg.stickbug.spawn then
+state.kcStickStatus(left > 0 and _G.KcT("No fight yet. Free entry again in ", "Chưa có trận. Lượt miễn phí tiếp theo sau ") .. (left >= 3600 and math.ceil(left / 3600) .. _G.KcT(" hours", " giờ") or math.ceil(left / 60) .. _G.KcT(" minutes", " phút")) or _G.KcT("No fight yet, going to start one soon", "Chưa có trận, sắp đi mở"))
+else
+state.kcStickStatus(_G.KcT("No fight yet. Turn on Auto Spawn to start one for free.", "Chưa có trận. Bật Auto Spawn để tự mở miễn phí."))
+end
+end
 if not state.kcStickCheck or os.clock() > state.kcStickCheck then
 state.kcStickCheck = os.clock() + 60
 local freeAt = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
-if type(freeAt) == "number" and workspace:GetServerTimeNow() - freeAt >= 129600 then
+if not cfg.stickbug.spawn and type(freeAt) == "number" and workspace:GetServerTimeNow() - freeAt >= 129600 then
 state.kcStickCheck = os.clock() + 1800
-pcall(ui.Notify, "Stick Bug", "You have a free entry. Go up the tall mushroom and talk\nto Stick Bug to start, the script will fight for you.")
+pcall(ui.Notify, "Stick Bug", _G.KcT("Your free challenge is ready.\nTurn on Auto Spawn to start it.", "Bạn có lượt đánh miễn phí.\nBật Auto Spawn để tự mở trận."))
 end
 end
 return
@@ -82132,6 +82137,11 @@ if type(cfg.vars) == "table" then cfg.vars.kcfarmresetv1 = true end
 end
 
 
+
+if type(cfg.stickbug) == "table" and cfg.stickbug.enabled and not cfg.stickbug.kcspawnv1 then
+cfg.stickbug.kcspawnv1, cfg.stickbug.spawn = true, true
+pcall(saveConfig)
+end
 if type(cfg.vars) == "table" and not cfg.vars.kcantislideonv2 then
 cfg.vars.kcantislideonv2 = true
 cfg.vars.antislide = true
@@ -83265,6 +83275,10 @@ snailFolder.AddAmuletModal("Shell Amulet", "snail")
 local stickBugFolder = combat.AddFolder("Stick Bug Challenge", true)
 controls["Auto Stick Bug"] = stickBugFolder.AddSwitch("Auto Stick Bug", function(on)
 if not on then return end
+if not cfg.stickbug.kcspawnv1 then
+cfg.stickbug.kcspawnv1 = true
+if state.kcSpawnSwitch and not cfg.stickbug.spawn then pcall(state.kcSpawnSwitch.Set, true) end
+end
 pcall(function()
 for _, item in ipairs(workspace.Particles:GetChildren()) do
 if item.Name == "StickBugTotem" then tracked.totems[item] = true
@@ -83272,15 +83286,16 @@ elseif item.Name == "PollenHealthBar" then tracked.stickbugtext[item] = true
 elseif item.Name == "Spinner" and item:FindFirstChild("Part") then tracked.avoid[item.Part] = 20 end
 end
 end)
-end, "stickbug", "enabled", _G.KitcetNoFly and { Tooltip = "Walks on the ground, never flies.\nStays back while bees attack, dodges red circles and stick nymphs.\nYou start the fight, the script joins in." } or { Tween = true })
+end, "stickbug", "enabled", _G.KitcetNoFly and { Tooltip = _G.KcT("Fights on the ground, no flying.\nStays back so the bees attack, avoids the red circle and stick nymphs.", "Đánh dưới đất, không bay.\nĐứng xa cho ong đánh, tự né vòng đỏ và stick nymph.") } or { Tween = true })
 if _G.KitcetNoFly then
-stickBugFolder.AddLabel("You (or someone else) start the fight, the script walks there and fights.")
+stickBugFolder.AddLabel(_G.KcT("Fights every Stick Bug battle. Auto Spawn also starts one with your free entry.", "Có trận là tự vào đánh. Auto Spawn tự mở trận bằng lượt miễn phí."))
 state.kcStickLabel = stickBugFolder.AddLabel("No fight yet, waiting")
 end
 local circleSwitch = stickBugFolder.AddSwitch("Tween In Circle", nil, "stickbug", "circle", { Tooltip = "This is to avoid sticknymphs launching\nup and killing you" })
 stickBugFolder.AddSwitch("Destroy Totems", nil, "stickbug", "totem")
 stickBugFolder.AddSwitch("Collect Loot", nil, "stickbug", "loot")
 local spawnSwitch = stickBugFolder.AddSwitch("Auto Spawn", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil end, "stickbug", "spawn", { Tooltip = "Uses the Red Cannon and your Parachute or Glider to land next to Stick Bug, then starts the challenge with your free entry, every 36 hours." })
+state.kcSpawnSwitch = spawnSwitch
 local ticketSwitch = stickBugFolder.AddSwitch("Use Tickets", nil, "stickbug", "tickets", { Tooltip = "Costs 50 Tickets each time the free entry is not ready." })
 local maintainSwitch = stickBugFolder.AddSwitch("Maintain Nymph Blessing", nil, "stickbug", "maintain")
 if _G.KitcetNoFly then
