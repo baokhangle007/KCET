@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b141" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b142" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- b136: câu ghép có sẵn 2 thứ tiếng, mặc định tiếng Anh
@@ -607,6 +607,9 @@ local cfg = {
 	hive = {
 		bee = false,
 		kccombo = false,
+		kcbuyswap = false,
+		kcswapmax = 15,
+		kcswapkeep = 50,
 		kcmade = false,
 		mutas3 = false,
 		feedtype = "Bitterberry",
@@ -2068,6 +2071,12 @@ end
 local i18n
 do
 	local viDict = {
+		["Best bonus for this hive"] = "Lợi nhất cho tổ này",
+		["Arrange the top combo below"] = "Xếp combo đứng đầu bảng",
+		["Buy missing Slot Swappers with Tickets"] = "Mua Slot Swapper còn thiếu bằng Ticket",
+		["Only when a combo is short of Slot Swappers.\nThe shop price goes up by 5 Tickets each time."] = "Chỉ mua khi xếp combo mà thiếu Slot Swapper.\nMỗi lần mua shop tăng giá 5 Ticket.",
+		["Highest price (Tickets)"] = "Giá cao nhất (Ticket)",
+		["Tickets to keep"] = "Số Ticket giữ lại",
 		["What needs attention"] = "Việc cần chú ý",
 		["Checking..."] = "Đang kiểm tra...",
 		["My accounts"] = "Các acc của tôi",
@@ -86735,6 +86744,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						if not plan then
 							table.insert(lines, "   Tổ chưa đủ ô để xếp hình này")
 						else
+							local swaps = 0
+							for _, move in ipairs(plan.moves) do if move.from then swaps += 1 end end
+							if plan.need == 0 and swaps > 0 then table.insert(lines, "   " .. _G.KcT("Costs ", "Tốn ") .. swaps .. " Slot Swapper" .. _G.KcT(swaps > 1 and "s" or "", "")) end
 							for _, move in ipairs(plan.moves) do
 								local want = (move.want.gifted and "Gifted " or "") .. move.want.kind
 								table.insert(lines, "   " .. place(move.cell) .. ": " .. want .. (move.ok and " (đúng rồi)" or move.from and " (đang là " .. title(move.before) .. ", đổi với ong ở " .. place(move.from) .. ")" or " (đang là " .. title(move.before) .. ", tổ CHƯA CÓ ong " .. want .. ")"))
@@ -86742,7 +86754,79 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 						return table.concat(lines, "\n")
 					end
-					local VIEWS = { "Combo cho nhiệm vụ Beesmas", "Dễ xếp nhất với tổ này", "Tìm theo tên" }
+					-- b142: ước lượng combo nào có lợi cho mật (đọc chữ mô tả của combo; chỉ là ước lượng để xếp thứ tự)
+					hc.HiveColor = function(grid)
+						local count, total = { Red = 0, Blue = 0, White = 0 }, 0
+						local colors = state.hiveProgression and state.hiveProgression.colors or {}
+						for _, cell in ipairs(grid.list) do
+							if cell.bee then
+								local color = colors[cell.bee.Type]
+								if count[color] then count[color] += 1 end
+								total += 1
+							end
+						end
+						for color, n in pairs(count) do count[color] = total > 0 and n / total or 0 end
+						return count
+					end
+					local WEIGHT = {
+						{ "^pollen$", 1 }, { "duped", 0.1 }, { "buzz bomb", 0.15 }, { "instant triangulate", 0.15 }, { "instant bee gather", 0.45 }, { "gather pollen", 0.8 }, { "honey from tokens", 0.3 }, { "honey per goo", 0.3 }, { "unique instant bomb", 0.4 }, { "unique instant red", 0.4 }, { "unique instant blue", 0.4 }, { "unique instant", 0.7 },
+						{ "instant pulse", 0.2 }, { "hive balloon", 0.2 }, { "convert rate", 0.3 }, { "field capacity", 0.15 }, { "capacity", 0.3 }, { "bomb pollen", 0.35 }, { "bubble pollen", 0.25 }, { "flame pollen", 0.25 }, { "pulse pollen", 0.15 },
+						{ "triangulate pollen", 0.15 }, { "lob pollen", 0.1 }, { "tool pollen", 0.3 }, { "event bee pollen", 0.3 }, { "bee pollen", 0.3 }, { "critical chance", 1.2 }, { "critical power", 0.3 }, { "super%-crit", 0.3 }, { "bee attack", 0 }, { "loot", 0.2 },
+					}
+					hc.Value = function(combo, color)
+						local score = 0
+						for effect in string.gmatch(combo.text .. ";", "%s*(.-)%s*;") do
+							local low = string.lower(effect)
+							local plus, rest = string.match(low, "^%+(%d+%.?%d*)%% (.+)$")
+							if not plus then
+								local minus, less = string.match(low, "^%-(%d+%.?%d*)%% (.+)$")
+								if minus then plus, rest = -tonumber(minus), less end
+								local times, what = string.match(low, "^x(%d+%.?%d*) (.+)$")
+								if times then plus, rest = (tonumber(times) - 1) * 100, what end
+							end
+							if plus then
+								local amount = tonumber(plus)
+								local done = false
+								for name, part in pairs(color) do
+									if string.find(rest, "^" .. string.lower(name) .. " pollen") or string.find(rest, "^" .. string.lower(name) .. " and .+pollen") then score += amount * part done = true break end
+								end
+								if not done then
+									for _, item in ipairs(WEIGHT) do if string.find(rest, item[1]) then score += amount * item[2] done = true break end end
+								end
+								if not done then score += amount * 0.05 end
+							elseif string.find(low, "^%+%d+ max") then
+								score += 4
+							elseif string.find(low, "shooting star", 1, true) then
+								score += 3
+							elseif string.find(low, "lob", 1, true) then
+								score += cfg.autofarm.kclobs and 2 or 0.5
+							elseif string.find(low, "grants", 1, true) then
+								score += 3
+							end
+						end
+						return score
+					end
+					-- combo xếp được chỉ bằng đổi chỗ, sắp theo điểm lợi / số lần đổi
+					hc.Best = function(grid, active, used)
+						local rows, color = {}, hc.HiveColor(grid)
+						local guard = {}
+						for cell in pairs(used) do guard[cell] = true end
+						for i, combo in ipairs(hc.list) do
+							if not active[combo.name] and combo.muta == "" then
+								local value = hc.Value(combo, color)
+								local plan = value > 0 and hc.Plan(grid, combo, {}, guard)
+								if plan and plan.need == 0 then table.insert(rows, { combo, plan, value }) end
+							end
+							if i % 25 == 0 then task.wait() end
+						end
+						table.sort(rows, function(a, b)
+							if a[3] ~= b[3] then return a[3] > b[3] end
+							if a[2].score ~= b[2].score then return a[2].score < b[2].score end
+							return a[1].name < b[1].name
+						end)
+						return rows
+					end
+					local VIEWS = { "Combo cho nhiệm vụ Beesmas", "Dễ xếp nhất với tổ này", "Tìm theo tên", "Best bonus for this hive" }
 					hc.view, hc.find = VIEWS[1], ""
 					hc.Text = function()
 						local grid = hc.Grid()
@@ -86751,10 +86835,12 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local names = {}
 						for name in pairs(active) do table.insert(names, name .. (hc.byName[name].muta ~= "" and " (nếu đủ mutation " .. hc.byName[name].muta .. ")" or "")) end
 						table.sort(names)
+						hc.top = nil
 						local lines = { #names == 0 and "Tổ đang chưa có combo nào." or "Tổ đang có: " .. table.concat(names, ", "), "" }
 						if hc.view == VIEWS[1] then
 							for _, item in ipairs(QUEST) do
 								local combo = hc.byName[item[1]]
+								if not active[combo.name] then hc.top = hc.top or combo end
 								table.insert(lines, active[combo.name] and combo.name .. " (nhiệm vụ " .. item[2] .. "): đang có trong tổ" or hc.Describe(combo, hc.Plan(grid, combo, used), item[2]))
 							end
 						elseif hc.view == VIEWS[2] then
@@ -86768,7 +86854,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							end
 							table.sort(rows, function(a, b) return a[2].score < b[2].score or a[2].score == b[2].score and a[1].name < b[1].name end)
 							table.insert(lines, #rows == 0 and "Chưa có combo nào đủ ong sẵn trong tổ." or "Có " .. #rows .. " combo chỉ cần đổi chỗ ong. Dễ nhất:")
-							for i = 1, math.min(#rows, 6) do table.insert(lines, hc.Describe(rows[i][1], rows[i][2])) end
+							for i = 1, math.min(#rows, 6) do hc.top = hc.top or rows[i][1] table.insert(lines, hc.Describe(rows[i][1], rows[i][2])) end
+						elseif hc.view == VIEWS[4] then
+							local rows = hc.Best(grid, active, used)
+							table.insert(lines, #rows == 0 and "Chưa có combo nào đủ ong sẵn trong tổ." or _G.KcT("Only swaps needed, combos you have now are kept. The order is an estimate:", "Chỉ cần đổi chỗ, không đụng combo đang có. Thứ tự là ước lượng:"))
+							for i = 1, math.min(#rows, 6) do hc.top = hc.top or rows[i][1] table.insert(lines, hc.Describe(rows[i][1], rows[i][2])) end
 						else
 							local key, shown, total = string.lower(hc.find), 0, 0
 							if key == "" then
@@ -86779,7 +86869,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 									for _, cell in ipairs(combo.cells) do hay ..= " " .. cell.kind end
 									if string.find(string.lower(hay), key, 1, true) then
 										total += 1
-										if shown < 6 then shown += 1 table.insert(lines, hc.Describe(combo, hc.Plan(grid, combo, used))) end
+										if shown < 6 then shown += 1 hc.top = hc.top or combo table.insert(lines, hc.Describe(combo, hc.Plan(grid, combo, used))) end
 									end
 								end
 								table.insert(lines, total == 0 and "Không thấy combo nào có chữ \"" .. hc.find .. "\"" or total > shown and "Còn " .. (total - shown) .. " combo nữa, gõ rõ hơn để thấy" or "")
@@ -87130,6 +87220,115 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					hc.Say = function(text)
 						hc.status = text
 					end
+					-- b142: mua Slot Swapper còn thiếu bằng Ticket (chỉ khi bạn bật, có giới hạn giá và số Ticket giữ lại)
+					local PACK = { Category = "Eggs", Type = "Slot-Swapper", Amount = 1 }
+					hc.Price = function()
+						local ok, costs = pcall(secureCall, gameApi.ItemPackages.GetCost, PACK, gameApi:Cache())
+						if not ok or type(costs) ~= "table" then return nil end
+						local total = 0
+						for _, cost in ipairs(costs[1] and costs or { costs }) do
+							if cost.Type ~= "Ticket" or type(cost.Amount) ~= "number" or cost.Amount <= 0 then return nil end -- không phải Ticket thì không mua
+							total += cost.Amount
+						end
+						return total > 0 and total or nil
+					end
+					hc.Buy = function(count)
+						hc.buyWhy = nil
+						local have = swap.Count()
+						if state.stop or hc.buyAt and os.clock() - hc.buyAt < 300 then return have end
+						local price = hc.Price()
+						local tickets = (gameApi:Cache("Eggs") or {}).Ticket or 0
+						local limit, keep = tonumber(cfg.hive.kcswapmax) or 15, tonumber(cfg.hive.kcswapkeep) or 50
+						if not price then hc.buyWhy = _G.KcT("Could not read the price of a Slot Swapper.", "Không đọc được giá Slot Swapper.") return have end
+						local last, total = price + 5 * (count - 1), 0 -- mỗi lần mua game tăng giá 5 Ticket
+						for i = 1, count do total += price + 5 * (i - 1) end
+						if last > limit then hc.buyWhy = _G.KcT("Not buying: the price goes up to ", "Không mua: giá lên tới ") .. last .. _G.KcT(" Tickets, your limit is ", " Ticket, giới hạn của bạn là ") .. limit .. "." return have end
+						if tickets - total < keep then hc.buyWhy = _G.KcT("Not buying: it costs ", "Không mua: tốn ") .. total .. _G.KcT(" Tickets and you want to keep ", " Ticket mà bạn muốn giữ lại ") .. keep .. "." return have end
+						hc.buyAt = os.clock()
+						local display
+						for _, shop in ipairs(workspace:FindFirstChild("Shops") and workspace.Shops:GetChildren() or {}) do
+							local items = shop:FindFirstChild("Items")
+							local item = items and (items:FindFirstChild("Slot-Swapper") or items:FindFirstChild("SlotSwapper") or items:FindFirstChild("Slot Swapper"))
+							if item then display = item break end
+						end
+						if display then
+							local spot = display:IsA("BasePart") and display.Position or display:GetPivot().Position
+							hc.Say(_G.KcT("Going to the shop for Slot Swappers", "Đang ra shop mua Slot Swapper"))
+							if distanceTo(spot) > 12 then goTo(spot, "Shop") end
+						end
+						for i = 1, count do
+							if state.stop then break end
+							local cost = hc.Price()
+							if not cost or cost > limit or ((gameApi:Cache("Eggs") or {}).Ticket or 0) - cost < keep then hc.buyWhy = _G.KcT("Stopped buying, the price changed.", "Dừng mua vì giá đã đổi.") break end
+							local ok, result = pcall(function() return gameApi:Event("ItemPackageEvent", "Purchase", PACK) end)
+							task.wait(0.5)
+							pcall(function() gameApi:CacheUpdate() end)
+							local now = swap.Count()
+							if now <= have then
+								hc.buyWhy = _G.KcT("The shop did not sell it", "Shop không bán") .. (ok and result ~= nil and " (" .. string.sub(tostring(result), 1, 60) .. ")" or "") .. "."
+								break
+							end
+							have = now
+							logger.log("Hive Combo:", _G.KcT("bought a Slot Swapper for", "đã mua Slot Swapper giá"), cost, "Ticket")
+						end
+						return have
+					end
+					hc.Make = function(pick, plan, notes, manual)
+						local moves = {}
+						for _, move in ipairs(plan.moves) do if move.from then table.insert(moves, move) end end
+						local made = type(cfg.hive.kcmade) == "table" and cfg.hive.kcmade or {}
+						local have = swap.Count()
+						if have < #moves and cfg.hive.kcbuyswap then have = hc.Buy(#moves - have) end
+						if have < #moves then
+							table.insert(notes, 1, pick.name .. ": cần " .. #moves .. " Slot Swapper, bạn đang có " .. have .. ".\nCách có: nhiệm vụ Bee Bear và Brown Bear, hộp quà Beesmas, hoặc mua bằng Ticket ở Mountain Top Shop." .. (cfg.hive.kcbuyswap and hc.buyWhy and "\n" .. hc.buyWhy or ""))
+							hc.Say(table.concat(notes, "\n"))
+							return
+						end
+						hc.Say("Đang về tổ để xếp " .. pick.name)
+						local home = localPlayer.SpawnPos.Value.Position
+						if distanceTo(home, true) > 9 then goTo(home, "Hive") task.wait(0.5) end
+						if distanceTo(home, true) > 15 then hc.Say("Chưa về được tổ, sẽ thử lại.") return end
+						for i, move in ipairs(moves) do
+							if state.stop or not manual and not cfg.hive.kccombo then hc.Say("Đã dừng giữa chừng.") return end
+							hc.Say("Đang xếp " .. pick.name .. " (" .. i .. "/" .. #moves .. ")")
+							if not swap.Do(move.cell, move.from) then
+								hc.broken = true
+								hc.Say("Đổi ong không thành công nên đã dừng, không thử lại. Gạt tắt rồi bật lại để thử, hoặc bấm Học lại." .. (swap.reply and "\nGame trả lời: " .. swap.reply or ""))
+								logger.warn("Hive Combo: đổi ong " .. place(move.cell) .. " với " .. place(move.from) .. " không thành công, đã dừng")
+								return
+							end
+							task.wait(0.5)
+						end
+						made[pick.name] = not manual or nil -- combo bạn tự xếp thì Auto không được tháo ra
+						cfg.hive.kcmade = made
+						saveConfig()
+						hc.Say("Đã xếp xong " .. pick.name .. ", dùng " .. #moves .. " Slot Swapper")
+						logger.log("Hive Combo: đã xếp " .. pick.name .. ", dùng " .. #moves .. " Slot Swapper")
+						pcall(ui.Notify, "Hive Combo", "Đã xếp xong " .. pick.name)
+					end
+					-- xếp ngay combo đang đứng đầu bảng (không cần nhiệm vụ)
+					hc.Now = function()
+						if state.stop then hc.Say("Đang bật Stop Everything nên không làm") return end
+						local combo = hc.top
+						if not combo then hc.Say(_G.KcT("Pick a list below first.", "Chọn danh sách bên dưới trước.")) return end
+						if not swap.how then swap.Load() end
+						if not swap.how then hc.Say(_G.KcT("The swap command is not known yet.", "Chưa biết lệnh đổi ong.")) return end
+						local grid = hc.Grid()
+						if not grid then hc.Say("Chưa đọc được ô tổ, lại gần tổ một lần.") return end
+						local active, used = hc.Active(grid)
+						if active[combo.name] then hc.Say(combo.name .. _G.KcT(" is already in your hive.", " đang có sẵn trong tổ.")) return end
+						local guard = {}
+						for cell in pairs(used) do guard[cell] = true end
+						local plan = hc.Plan(grid, combo, {}, guard)
+						if not plan then hc.Say(combo.name .. ": không còn chỗ xếp mà không phá combo khác") return end
+						if plan.need > 0 then
+							local lack = {}
+							for _, move in ipairs(plan.moves) do if not move.ok and not move.from then table.insert(lack, (move.want.gifted and "Gifted " or "") .. move.want.kind) end end
+							hc.Say(combo.name .. ": tổ thiếu ong " .. table.concat(lack, ", "))
+							return
+						end
+						hc.Make(combo, plan, {}, true)
+					end
 					hc.Auto = function()
 						if not cfg.hive.kccombo or state.stop then return end
 						if not swap.how then
@@ -87173,43 +87372,15 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							if not pick then table.insert(notes, "Chưa có combo nào đủ ong sẵn trong tổ") end
 						end
 						if not pick then hc.Say(#notes > 0 and table.concat(notes, "\n") or "Combo nhiệm vụ cần đang có sẵn trong tổ.") return end
-						local moves = {}
-						for _, move in ipairs(plan.moves) do if move.from then table.insert(moves, move) end end
-						local have = swap.Count()
-						if have < #moves then
-							table.insert(notes, 1, pick.name .. ": cần " .. #moves .. " Slot Swapper, bạn đang có " .. have .. ".\nCách có: nhiệm vụ Bee Bear và Brown Bear, hộp quà Beesmas, hoặc mua bằng Ticket ở Mountain Top Shop.")
-							hc.Say(table.concat(notes, "\n"))
-							return
-						end
-						hc.Say("Đang về tổ để xếp " .. pick.name)
-						local home = localPlayer.SpawnPos.Value.Position
-						if distanceTo(home, true) > 9 then goTo(home, "Hive") task.wait(0.5) end
-						if distanceTo(home, true) > 15 then hc.Say("Chưa về được tổ, sẽ thử lại.") return end
-						for i, move in ipairs(moves) do
-							if state.stop or not cfg.hive.kccombo then hc.Say("Đã dừng giữa chừng.") return end
-							hc.Say("Đang xếp " .. pick.name .. " (" .. i .. "/" .. #moves .. ")")
-							if not swap.Do(move.cell, move.from) then
-								hc.broken = true
-								hc.Say("Đổi ong không thành công nên đã dừng, không thử lại. Gạt tắt rồi bật lại để thử, hoặc bấm Học lại." .. (swap.reply and "\nGame trả lời: " .. swap.reply or ""))
-								logger.warn("Hive Combo: đổi ong " .. place(move.cell) .. " với " .. place(move.from) .. " không thành công, đã dừng")
-								return
-							end
-							task.wait(0.5)
-						end
-						made[pick.name] = true
-						cfg.hive.kcmade = made
-						saveConfig()
-						hc.Say("Đã xếp xong " .. pick.name .. ", dùng " .. #moves .. " Slot Swapper")
-						logger.log("Hive Combo: đã xếp " .. pick.name .. ", dùng " .. #moves .. " Slot Swapper")
-						pcall(ui.Notify, "Hive Combo", "Đã xếp xong " .. pick.name)
+						return hc.Make(pick, plan, notes)
 					end
 					state.kcComboTick = function(force)
-						if not cfg.hive.kccombo or state.stop or not force and os.clock() < (hc.due or 0) then return end
+						if not cfg.hive.kccombo and not hc.wantNow or state.stop or not force and not hc.wantNow and os.clock() < (hc.due or 0) then return end
 						hc.due = os.clock() + 30
 						if hc.busy and os.clock() - hc.busy < 120 then return end
 						hc.busy = os.clock()
-						local ok, err = pcall(hc.Auto)
-						hc.busy = nil
+						local ok, err = pcall(hc.wantNow and hc.Now or hc.Auto)
+						hc.busy, hc.wantNow = nil, nil
 						if not ok and err ~= "return" then
 							hc.due = os.clock() + 120
 							hc.Say("Lỗi: " .. string.sub(tostring(err), 1, 120))
@@ -87240,6 +87411,21 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						if cfg.hive.kccombo and hookfunction and isfunctionhooked then pcall(state.kcHookCalls) end
 						pcall(ui.Notify, "Hive Combo", "Đã quên cách cũ. Bật Auto xếp Hive Combo rồi\ntự đổi 2 ong khác loại bằng Slot Swapper.")
 					end, 90)
+					folder.AddButton("Arrange the top combo below", function()
+						local combo = hc.top
+						if not combo then hc.Say(_G.KcT("Pick a list below first.", "Chọn danh sách bên dưới trước.")) return end
+						if hc.sure == combo.name and os.clock() - (hc.sureAt or 0) < 8 then
+							hc.sure, hc.wantNow, hc.broken, hc.buyAt = nil, true, nil, nil
+							hc.Say(_G.KcT("Starting ", "Bắt đầu xếp ") .. combo.name)
+							if not threads:Get("Autofarm") or not cfg.autofarm.enabled then task.spawn(state.kcComboTick, true) end -- đang farm thì vòng farm tự gọi
+						else
+							hc.sure, hc.sureAt = combo.name, os.clock()
+							hc.Say(_G.KcT("Press again within 8 seconds to arrange ", "Bấm lần nữa trong 8 giây để xếp ") .. combo.name .. _G.KcT(". It costs Slot Swappers.", ". Có tốn Slot Swapper."))
+						end
+					end, 190)
+					folder.AddSwitch("Buy missing Slot Swappers with Tickets", function() hc.buyAt, hc.buyWhy = nil, nil end, "hive", "kcbuyswap", { Tooltip = "Only when a combo is short of Slot Swappers.\nThe shop price goes up by 5 Tickets each time." })
+					folder.AddSlider("Highest price (Tickets)", nil, 5, 100, "hive", "kcswapmax", { Left = true })
+					folder.AddSlider("Tickets to keep", nil, 0, 1000, "hive", "kcswapkeep", { Left = true })
 					folder.AddLabel("Bảng dưới chỉ chỗ xếp. Cột đếm từ trái, hàng đếm từ dưới lên.")
 					local again = true
 					local label
