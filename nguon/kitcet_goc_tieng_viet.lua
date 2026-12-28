@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b211" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b212" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -6319,8 +6319,10 @@ end))
 		end
 		S.addSec = function(tab, card, header, parent, raw)
 			local sec = { tab = tab, card = card, on = {}, raw = raw }
-			sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = #tab.list + 1, Visible = false }, parent)
-			sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = #tab.list + 1 }, tab.secs)
+			-- b212: các mục hay cần nằm trên cùng, còn lại theo thứ tự cũ
+			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Set up this account"] = 3, ["Suggestions"] = 4, ["What needs attention"] = 5, ["What's new"] = 6 })[raw] or #tab.list + 11
+			sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
+			sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 			round(sec.btn, 11)
 			sec.label = text({ Name = "KcName", TextColor3 = DIM, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", sec.btn)
 			sec.dot = keep(new("Frame", { Name = "KcDot", BackgroundColor3 = HONEY, Size = UDim2.new(0, 8, 0, 8), Visible = false }, sec.btn))

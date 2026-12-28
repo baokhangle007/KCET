@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b211"
+_G.KitcetBuild = "b212"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -7277,8 +7277,10 @@ end
 end
 S.addSec = function(tab, card, header, parent, raw)
 local sec = { tab = tab, card = card, on = {}, raw = raw }
-sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = #tab.list + 1, Visible = false }, parent)
-sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = #tab.list + 1 }, tab.secs)
+
+local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Set up this account"] = 3, ["Suggestions"] = 4, ["What needs attention"] = 5, ["What's new"] = 6 })[raw] or #tab.list + 11
+sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
+sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 round(sec.btn, 11)
 sec.label = text({ Name = "KcName", TextColor3 = DIM, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", sec.btn)
 sec.dot = keep(new("Frame", { Name = "KcDot", BackgroundColor3 = HONEY, Size = UDim2.new(0, 8, 0, 8), Visible = false }, sec.btn))
