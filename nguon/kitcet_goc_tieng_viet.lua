@@ -1,8 +1,9 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b145" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b146" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
+_G.KitcetFallbackRun = false
 -- b136: câu ghép có sẵn 2 thứ tiếng, mặc định tiếng Anh
 _G.KcLangVi = false
 _G.KcT = function(en, vi) return _G.KcLangVi and vi or en end
@@ -128,9 +129,9 @@ task.spawn(function()
 	repeat task.wait(0.5) until coroutine.status(main) == "dead" or _G.KitcetLoadThread ~= main
 	if _G.KitcetLoadThread ~= main or _G.KitcetBuilt or _G.KitcetChecking then return end -- dựng xong rồi, hoặc dừng vì bước kiểm tra acc / executor
 	if not _G.loading and not _G.atlas then return end -- người dùng tự đóng menu
-	warn("[KIT_CET] giao diện mới bị lỗi lúc tải, đang mở giao diện cũ")
+	warn("[KIT_CET] bản mới bị lỗi lúc tải, đang mở bản dự phòng")
 	pcall(function()
-		game:GetService("StarterGui"):SetCore("SendNotification", { Title = "Atlas Premium", Text = "Giao diện mới bị lỗi, đang mở giao diện cũ", Duration = 8 })
+		game:GetService("StarterGui"):SetCore("SendNotification", { Title = "Atlas Premium", Text = "Bản mới bị lỗi, đang mở bản dự phòng", Duration = 8 })
 	end)
 	for try = 1, 4 do
 		local ok, src = pcall(function() return _G.KitcetGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/kitcet_cu.lua") end)
@@ -138,7 +139,7 @@ task.spawn(function()
 		if run then run() return end
 		task.wait(2 * try)
 	end
-	warn("[KIT_CET] không tải được giao diện cũ (mạng yếu hoặc GitHub bận)")
+	warn("[KIT_CET] không tải được bản dự phòng (cần file kitcet_cu.lua trong thư mục workspace)")
 end)
 if not getthreadidentity or getthreadidentity()<8 then return(cloneref and cloneref(game:GetService("StarterGui")) or game:GetService("StarterGui")):SetCore("SendNotification",{Title="Warning",Text="Your executor is not supported.",Duration=10})end
 
@@ -2071,6 +2072,7 @@ end
 local i18n
 do
 	local viDict = {
+		["Turn on the free basics"] = "Bật các mục miễn phí",
 		["Suggestions"] = "Gợi ý",
 		["Looking at your bag..."] = "Đang xem túi đồ...",
 		["Best bonus for this hive"] = "Lợi nhất cho tổ này",
@@ -90733,7 +90735,53 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 						return out
 					end
+					-- b146: bật hết những thứ miễn phí đang tắt (chỉ khi bạn bấm, bấm 2 lần để chắc). Không đụng thứ tốn đồ.
+					local function control(name)
+						local c = controls[name] or _G.KitcetCtl and _G.KitcetCtl[string.lower(name)] and _G.KitcetCtl[string.lower(name)].api
+						return c and c.Set and c or nil
+					end
+					advice.Free = function()
+						local list = {}
+						local function want(off, name)
+							if off and control(name) then table.insert(list, name) end
+						end
+						want(not cfg.convert.convertHoney, "Convert Honey")
+						want(not cfg.autofarm.autodig, "Auto Dig")
+						want(not cfg.autofarm.autosprinkler, "Auto Sprinkler")
+						want(not cfg.toys.enabled, "Auto Toys")
+						want(not cfg.misc.autorejoin2, "Auto Rejoin")
+						want(not cfg.autoquest.enabled, "Auto Quest")
+						if state.beesmas then
+							want(not (cfg.beesmas and cfg.beesmas.kitcetquests), "Auto Nhiệm vụ Beesmas")
+							want(not cfg.autofarm.kcsnow, "Auto nhặt Snowflake")
+							want(not cfg.autofarm.kclobs, "Auto bắt Lobs")
+						end
+						want(not cfg.autofarm.enabled, "Autofarm") -- bật sau cùng
+						return list
+					end
+					advice.TurnOn = function()
+						local done = {}
+						for _, name in ipairs(advice.Free()) do
+							local ok = pcall(control(name).Set, true)
+							if name == "Auto Rejoin" and not cfg.misc.autorejoin2 then task.wait(0.3) ok = pcall(control(name).Set, true) and cfg.misc.autorejoin2 == true end -- mục này hỏi lại 1 lần; bạn đã bấm đồng ý ở nút này rồi
+							if ok then table.insert(done, name) end
+						end
+						return done
+					end
 					local folder = controls.home.AddFolder("Suggestions")
+					local sure
+					folder.AddButton("Turn on the free basics", function()
+						local list = advice.Free()
+						if #list == 0 then ui.Notify("Suggestions", T("Everything free is already on.", "Những thứ miễn phí đã bật hết rồi.")) return end
+						if sure and os.clock() - sure < 10 then
+							sure = nil
+							local done = advice.TurnOn()
+							ui.Notify("Suggestions", T("Turned on: ", "Đã bật: ") .. table.concat(done, ", "))
+						else
+							sure = os.clock()
+							ui.Notify("Suggestions", T("Press again to turn on:\n", "Bấm lần nữa để bật:\n") .. table.concat(list, ", "))
+						end
+					end, 170)
 					local label = folder.AddLabel("Looking at your bag...")
 					task.spawn(function()
 						local n = 0
