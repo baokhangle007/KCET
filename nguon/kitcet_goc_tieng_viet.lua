@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b213" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b214" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -93610,6 +93610,19 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					end)
 				end local kcOk, kcErr = pcall(kitcetCatalogInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetCatalogInit: " .. tostring(kcErr)) end end
 
+				-- b214: việc bấm tay (cho ong ăn, dùng trứng) tạm ngừng farm để không giành đường đi, xong thì farm tiếp
+				state.kcAlone = function(work)
+					local farming = threads:Get("Autofarm") ~= nil
+					if farming then
+						threads:Cancel("Autofarm")
+						pcall(stopMovement)
+						state.fasttween, state.stopfasttween, state.stopface = nil, nil, nil
+					end
+					local out = table.pack(pcall(work))
+					if farming and cfg.autofarm.enabled and not threads:Get("Autofarm") then threads:Add("Autofarm", autofarmLoop) end
+					if not out[1] then error(out[2], 0) end
+					return table.unpack(out, 2, out.n)
+				end
 				do local function kitcetSelfInit()
 				-- ===== b207: kiểm tra acc: thứ gì chạy được trong game này, thứ gì thiếu =====
 					local T = _G.KcT
@@ -93857,7 +93870,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						end
 						sure = nil
 						task.spawn(function()
-							local ok, n = pcall(feed.Run, 90, 1)
+							local ok, n = pcall(state.kcAlone, function() return feed.Run(90, 1) end)
 							ui.Notify(T("Feed bees", "Cho ong ăn"), ok and feed.Text() or tostring(n))
 						end)
 					end, 170)
@@ -94160,7 +94173,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							local plan = ready.plan
 							ready = nil
 							task.spawn(function()
-								local ok, done, lines = pcall(better.Run, plan)
+								local ok, done, lines = pcall(state.kcAlone, function() return better.Run(plan) end)
 								label.Text = ok and T("Used ", "Đã dùng ") .. done .. "/" .. #plan .. "\n" .. table.concat(lines, "\n") or tostring(done)
 								ui.Notify(T("Eggs", "Trứng"), label.Text)
 							end)

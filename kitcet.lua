@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b213"
+_G.KitcetBuild = "b214"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -94568,6 +94568,19 @@ end
 end)
 end local kcOk, kcErr = pcall(kitcetCatalogInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetCatalogInit: ", "[KIT_CET] lỗi khởi tạo kitcetCatalogInit: ") .. tostring(kcErr)) end end
 
+
+state.kcAlone = function(work)
+local farming = threads:Get("Autofarm") ~= nil
+if farming then
+threads:Cancel("Autofarm")
+pcall(stopMovement)
+state.fasttween, state.stopfasttween, state.stopface = nil, nil, nil
+end
+local out = table.pack(pcall(work))
+if farming and cfg.autofarm.enabled and not threads:Get("Autofarm") then threads:Add("Autofarm", autofarmLoop) end
+if not out[1] then error(out[2], 0) end
+return table.unpack(out, 2, out.n)
+end
 do local function kitcetSelfInit()
 
 local T = _G.KcT
@@ -94815,7 +94828,7 @@ return
 end
 sure = nil
 task.spawn(function()
-local ok, n = pcall(feed.Run, 90, 1)
+local ok, n = pcall(state.kcAlone, function() return feed.Run(90, 1) end)
 ui.Notify(T("Feed bees", "Cho ong ăn"), ok and feed.Text() or tostring(n))
 end)
 end, 170)
@@ -95118,7 +95131,7 @@ if ready and os.clock() - ready.at < 15 then
 local plan = ready.plan
 ready = nil
 task.spawn(function()
-local ok, done, lines = pcall(better.Run, plan)
+local ok, done, lines = pcall(state.kcAlone, function() return better.Run(plan) end)
 label.Text = ok and T("Used ", "Đã dùng ") .. done .. "/" .. #plan .. "\n" .. table.concat(lines, "\n") or tostring(done)
 ui.Notify(T("Eggs", "Trứng"), label.Text)
 end)
