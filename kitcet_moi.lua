@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b204"
+_G.KitcetBuild = "b205"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -343,7 +343,7 @@ amuletprogression=false,amuletant=false,amuletmoon=false,amuletstar=false,
 ssa=false,prefercolor=false,color="Blue",keepblue=true,
 giftedcounts={},ungiftedcounts={},giftedtype="Frosty",ungiftedtype="Frosty",giftedcount=1,ungiftedcount=4,
 jellybudget=100,jellyreserve=100,selectedcell="",targettype="Frosty",targetstatus="Gifted",
-autolevel=false,level=10,catchup=true,levelcolor=false,prioritytypes={},prioritylevels={},celllevels={},prioritytype="Vicious",prioritylevel=12,
+kcfeed=false,kcfeedkeep=500,autolevel=false,level=10,catchup=true,levelcolor=false,prioritytypes={},prioritylevels={},celllevels={},prioritytype="Vicious",prioritylevel=12,
 treatbudget=10000,treatreserve=1000,cloud=false,cloudbudget=1,beans=false,beanbudget=1,vicious=false,
 giftedselection={},ungiftedselection={},priorityselection={},viciousmin=1,viciousmax=12,stopviciousafterbuy=true,
 buytreats=false,buyjelly=false,buyjellyamount=100,buyjellymax=false,
@@ -1580,6 +1580,7 @@ api.ClientStatCache = require(ReplicatedStorage.ClientStatCache)
 opt("CyclingShopTools", function() return require(ReplicatedStorage.ShopTools.CyclingShopTools) end)
 opt("StickerStack", function() return require(ReplicatedStorage.StickerStack) end)
 opt("Stickers", function() return require(ReplicatedStorage.Stickers) end)
+opt("BeeTypes", function() return require(ReplicatedStorage.BeeTypes) end)
 opt("Quests", function() return require(ReplicatedStorage.Quests) end)
 opt("BuffTile", function() return require(ReplicatedStorage.Gui.TileDisplay.BuffTile).GetBuffTile end)
 opt("MemoryMatch", function() return require(ReplicatedStorage.Gui.MemoryMatch).RegisterTileSelected end)
@@ -3833,6 +3834,10 @@ local viDict = {
 ["Redeem all codes"] = "Nhập hết code quà",
 ["Codes"] = "Code quà",
 ["Find the best field"] = "Tìm bãi tốt nhất",
+["Feed spare treats and fruit"] = "Cho ong ăn Treat và trái cây thừa",
+["Keep this many of each"] = "Giữ lại mỗi loại",
+["Feed them now"] = "Cho ăn ngay",
+["At the hive, feeds Treats, Sunflower Seeds, Strawberries, Blueberries and Pineapples above the amount you keep. Fruit goes first to bees that like it and are not gifted yet: double bond and a chance to become gifted."] = "Khi về tổ, cho ong ăn Treat, Sunflower Seed, Strawberry, Blueberry, Pineapple vượt quá số giữ lại. Trái cây ưu tiên ong thích món đó mà chưa Gifted: gấp đôi điểm gắn bó và có thể ra Gifted.",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -80935,6 +80940,7 @@ end
 
 if state.kcGift and state.kcGift.Trip then state.kcGuard("Gift Boxes", state.kcGift.Trip) end
 if state.kcGift and state.kcGift.GiveTrip then state.kcGuard("Presents", state.kcGift.GiveTrip) end
+if state.kcFeed then state.kcGuard("Feed bees", state.kcFeed.Tick) end
 if state.kcTranslator then state.kcGuard("Translator", state.kcTranslator.Trip) end
 if state.kcRune then state.kcGuard("Runes", state.kcRune.Trip) end
 if state.kcSnow then state.kcGuard("Snowflakes", state.kcSnow.Trip) end
@@ -86688,6 +86694,7 @@ p:Status("Queued roll at "..c.selectedcell.."; protected results stop rolling")
 end)
 view.AddButton("Cancel Target Roll",function() p.editTarget=nil;p:Status("Target roll cancelled") end)
 local levels=tab.AddFolder("Auto Level Up",true)
+state.kcLevelFolder=levels
 levels.AddSwitch("Auto Level Up",nil,"progression","autolevel")
 levels.AddSlider("Preferred Hive Level",nil,1,25,"progression","level",{Left=true})
 levels.AddSwitch("New Bees Catch Up To Hive",nil,"progression","catchup",{Tooltip="Newly occupied slots catch up to the highest existing bee level, within your treat budget."})
@@ -94515,6 +94522,150 @@ end
 end)
 end local kcOk, kcErr = pcall(kitcetCatalogInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetCatalogInit: ", "[KIT_CET] lỗi khởi tạo kitcetCatalogInit: ") .. tostring(kcErr)) end end
 
+do local function kitcetFeedInit()
+
+
+local T = _G.KcT
+local p = state.hiveProgression
+local FRUIT = { { "SunflowerSeed", "Sunflower Seed" }, { "Strawberry", "Strawberry" }, { "Blueberry", "Blueberry" }, { "Pineapple", "Pineapple" } }
+local feed = { used = {}, gifted = 0, levels = 0, taste = {}, note = nil }
+state.kcFeed = feed
+local function keep() return math.max(0, tonumber(cfg.progression.kcfeedkeep) or 500) end
+feed.Likes = function(kind, item)
+local row = feed.taste[kind]
+if row == nil then
+row = {}
+local def = gameApi.BeeTypes and secureCall(gameApi.BeeTypes.Get, gameApi.BeeTypes, kind)
+local treats = type(def) == "table" and type(def.Tastes) == "table" and def.Tastes.Treats
+for _, name in ipairs(type(treats) == "table" and treats.Likes or {}) do row[name] = true end
+feed.taste[kind] = row
+end
+return row[item] == true
+end
+local function need(bee)
+local goal = questData.bond[tonumber(bee.Lvl) or 1]
+local left = goal and goal - (tonumber(bee.Bond) or 0) or nil
+return left and left > 0 and left or nil
+end
+local function lowest(cells, ok)
+local best
+for _, cell in ipairs(cells) do
+if (tonumber(cell.bee.Lvl) or 1) < 25 and ok(cell.bee) and (not best or (tonumber(cell.bee.Lvl) or 1) < (tonumber(best.bee.Lvl) or 1)) then best = cell end
+end
+return best
+end
+
+feed.Next = function(least)
+local eggs, cells = gameApi:Cache("Eggs") or {}, p:Cells(gameApi:Cache("Honeycomb"))
+if #cells == 0 then return nil end
+for _, fruit in ipairs(FRUIT) do
+local item = fruit[1]
+local spare = (tonumber(eggs[item]) or 0) - keep()
+if spare >= least then
+local cell = lowest(cells, function(bee) return feed.Likes(bee.Type, item) and not p:Gifted(bee) end)
+or lowest(cells, function(bee) return feed.Likes(bee.Type, item) end)
+or lowest(cells, function() return true end)
+if cell then
+local value = feed.Likes(cell.bee.Type, item) and 50 or 25
+local left = need(cell.bee)
+return cell, item, math.min(spare, left and math.ceil(left / value) or 200), fruit[2]
+end
+end
+end
+local spare = (tonumber(eggs.Treat) or 0) - math.max(keep(), tonumber(cfg.progression.treatreserve) or 0)
+if spare >= least then
+local cell = lowest(cells, function(bee) return need(bee) ~= nil end)
+if cell then return cell, "Treat", math.min(spare, math.ceil(need(cell.bee) / 10)), "Treat" end
+end
+return nil
+end
+feed.Spare = function()
+local eggs, list = gameApi:Cache("Eggs") or {}, {}
+for _, item in ipairs({ { "Treat", "Treat" }, FRUIT[1], FRUIT[2], FRUIT[3], FRUIT[4] }) do
+local spare = (tonumber(eggs[item[1]]) or 0) - (item[1] == "Treat" and math.max(keep(), tonumber(cfg.progression.treatreserve) or 0) or keep())
+if spare > 0 then table.insert(list, spare .. " " .. item[2]) end
+end
+return list
+end
+feed.Run = function(seconds, least)
+if feed.busy then return 0 end
+feed.busy = true
+local began, count, misses = os.clock(), 0, 0
+local ok, err = pcall(function()
+while os.clock() - began < seconds and not state.stop and getHumanoid().Health > 0 do
+local cell, item, amount, label = feed.Next(least)
+if not cell then break end
+local lvl, was = tonumber(cell.bee.Lvl) or 1, p:Gifted(cell.bee)
+if not p:CellAction(cell, item, amount, { bypassTreatBudget = true }) then
+misses += 1
+if misses >= 3 then feed.rest = os.clock() + 900 break end
+task.wait(1)
+else
+misses = 0
+count += amount
+feed.used[label] = (feed.used[label] or 0) + amount
+local comb = gameApi:Cache("Honeycomb")
+local bee = comb and comb["x" .. cell.x] and comb["x" .. cell.x]["y" .. cell.y]
+if bee then
+feed.levels += math.max(0, (tonumber(bee.Lvl) or 1) - lvl)
+if not was and p:Gifted(bee) then
+feed.gifted += 1
+if state.kcLog then pcall(state.kcLog.Add, "Fed until gifted: " .. tostring(bee.Type), "Cho ăn ra Gifted: " .. tostring(bee.Type)) end
+end
+end
+task.wait(0.35)
+end
+end
+end)
+feed.busy = nil
+if not ok and err ~= "return" then error(err, 0) end
+return count
+end
+feed.Tick = function()
+if not cfg.progression.kcfeed or state.stop or cfg.rbc.enabled or not state.kcConvertedAt or os.clock() - state.kcConvertedAt > 20 or os.clock() < (feed.rest or 0) then return end
+feed.Run(12, 50)
+end
+feed.Text = function()
+local spare = feed.Spare()
+local lines = { #spare > 0 and T("Ready to feed: ", "Có thể cho ăn: ") .. table.concat(spare, ", ") or T("Nothing spare in the bag", "Trong túi không có đồ thừa") }
+local used = {}
+for name, n in pairs(feed.used) do table.insert(used, n .. " " .. name) end
+if #used > 0 then
+table.sort(used)
+table.insert(lines, T("Fed this session: ", "Đã cho ăn lần chạy này: ") .. table.concat(used, ", "))
+table.insert(lines, T("Bee levels gained: ", "Cấp ong tăng thêm: ") .. feed.levels .. T(" | new gifted bees: ", " | ong Gifted mới: ") .. feed.gifted)
+end
+return table.concat(lines, "\n")
+end
+local folder = state.kcLevelFolder
+folder.AddSwitch("Feed spare treats and fruit", nil, "progression", "kcfeed", { Tooltip = "At the hive, feeds Treats, Sunflower Seeds, Strawberries, Blueberries and Pineapples above the amount you keep. Fruit goes first to bees that like it and are not gifted yet: double bond and a chance to become gifted." })
+folder.AddSlider("Keep this many of each", nil, 0, 10000, "progression", "kcfeedkeep", { Left = true })
+local label = folder.AddLabel("...")
+local sure
+folder.AddButton("Feed them now", function()
+local spare = feed.Spare()
+if #spare == 0 then ui.Notify(T("Feed bees", "Cho ong ăn"), T("Nothing spare in the bag", "Trong túi không có đồ thừa")) return end
+if not sure or os.clock() - sure > 10 then
+sure = os.clock()
+ui.Notify(T("Feed bees", "Cho ong ăn"), T("Press again to feed: ", "Bấm lần nữa để cho ăn: ") .. table.concat(spare, ", "))
+return
+end
+sure = nil
+task.spawn(function()
+local ok, n = pcall(feed.Run, 90, 1)
+ui.Notify(T("Feed bees", "Cho ong ăn"), ok and feed.Text() or tostring(n))
+end)
+end, 170)
+threads:Add("kcFeedText", function()
+while state and cfg do
+pcall(function() label.Text = feed.Text() end)
+task.wait(10)
+end
+end)
+end local kcOk, kcErr = pcall(kitcetFeedInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetFeedInit: ", "[KIT_CET] lỗi khởi tạo kitcetFeedInit: ") .. tostring(kcErr)) end end
+
+
+
 do local function kitcetInboxInit()
 
 local T = _G.KcT
@@ -94793,8 +94944,9 @@ local minutes = math.ceil(near.miss / rate * 60)
 local time = minutes >= 120 and math.floor(minutes / 60) .. T(" hours", " giờ") or minutes .. T(" minutes", " phút")
 add("Next to buy: " .. tostring(near.item) .. ", " .. short(near.miss) .. " honey to go, about " .. time .. ".", "Sắp mua: " .. tostring(near.item) .. ", còn thiếu " .. short(near.miss) .. " mật, khoảng " .. time .. ".")
 end
-if have("Treat") >= 2000 and not cfg.progression.autolevel then
-add(short(have("Treat")) .. " Treats are not used. Progression > Auto Level Up feeds them to your bees.", short(have("Treat")) .. " Treat đang để không. Progression > Auto Level Up sẽ cho ong ăn.")
+local spare = have("Treat") * 10 + (have("SunflowerSeed") + have("Strawberry") + have("Blueberry") + have("Pineapple")) * 25
+if spare >= 50000 and not cfg.progression.autolevel and not cfg.progression.kcfeed then
+add(short(have("Treat")) .. " Treats and " .. short(have("SunflowerSeed") + have("Strawberry") + have("Blueberry") + have("Pineapple")) .. " fruit are not used. Progression > Auto Level Up > Feed them now makes your bees stronger.", short(have("Treat")) .. " Treat và " .. short(have("SunflowerSeed") + have("Strawberry") + have("Blueberry") + have("Pineapple")) .. " trái cây đang để không. Progression > Auto Level Up > Cho ăn ngay sẽ làm ong mạnh hơn.")
 end
 local unused = {}
 for _, egg in ipairs({ { "Mythic", "Mythic" }, { "Star", "Star" }, { "Diamond", "Diamond" }, { "Gold", "Gold" }, { "Silver", "Silver" } }) do
