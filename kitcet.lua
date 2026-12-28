@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b189"
+_G.KitcetBuild = "b190"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -546,6 +546,8 @@ kccatsnow = 0,
 kccatbear = 0,
 kcrunechange = true,
 kcrunecombo = false,
+kcshards = false,
+kcshardkeep = 0,
 honeymaskforwreath = false,
 snowbear = false,
 roboparty = false,
@@ -3793,6 +3795,9 @@ local viDict = {
 ["Snowflakes to keep"] = "Snowflake giữ lại",
 ["Gingerbread Bears to keep"] = "Gingerbread Bear giữ lại",
 ["Walks close to a hidden sticker and clicks it. Stickers in places the script cannot walk to are skipped."] = "Đi bộ tới gần sticker ẩn rồi bấm. Chỗ nào không đi tới được thì bỏ qua.",
+["Use Rune Shards for anomaly quests"] = "Dùng Rune Shards cho nhiệm vụ anomaly",
+["Rune Shards to keep"] = "Rune Shards giữ lại",
+["Starts an anomaly on the field right after converting, once every 4 minutes, only while a Beesmas quest needs one."] = "Đổi mật xong thì bật anomaly ngay tại bãi, 4 phút 1 lần, chỉ khi nhiệm vụ Beesmas đang cần.",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -60768,6 +60773,54 @@ end
 end
 rune.text = nil
 end
+
+rune.Shard = function()
+local need = state.kcNeed
+if not cfg.beesmas.kcshards or not need or not need.rune or busy() then return end
+if not state.kcConvertedAt or os.clock() - state.kcConvertedAt > 20 or os.clock() < (rune.shardDue or 0) then return end
+local function count() local eggs = gameApi:Cache("Eggs") return type(eggs) == "table" and tonumber(eggs.RuneShards) or 0 end
+local had = count()
+if had <= (tonumber(cfg.beesmas.kcshardkeep) or 0) then return end
+local field = need.runeField and availableFields[need.runeField] and need.runeField
+for _, item in ipairs(PLAY) do if not field and availableFields[item.field] then field = item.field end end
+if not field then return end
+state.kcConvertedAt = nil
+rune.shardDue = os.clock() + 245
+rune.text = _G.KcT("Using Rune Shards at ", "Đang dùng Rune Shards ở ") .. field
+if state.kcSnow then state.kcSnow.quiet = os.clock() + 240 end
+setField(field)
+goToField()
+gameApi:Event("PlayerActivesCommand", { Name = "Rune Shards" })
+
+local since, asked = os.clock(), false
+while os.clock() - since < 5 and not rune.Running() do
+local ok, words = pcall(function()
+local box = localPlayer.PlayerGui.ScreenGui.QuestionBox
+return box.Visible and string.lower(box.Box.TextBox.Text) or nil
+end)
+if ok and type(words) == "string" then
+if string.find(words, "anomal", 1, true) or string.find(words, "rune", 1, true) or string.find(words, "shard", 1, true) then
+asked = input:questionBox(true, 1) and true or false
+end
+break
+end
+task.wait(0.2)
+end
+since = os.clock()
+repeat task.wait(0.5) until rune.Running() or os.clock() - since > 20 or busy()
+pcall(function() gameApi:CacheUpdate() end)
+if rune.Running() or count() < had then
+rune.shardFail = nil
+rune.done += 1
+rune.note = nil
+if state.kcLog then pcall(state.kcLog.Add, "Used Rune Shards at " .. field, "Đã dùng Rune Shards ở " .. field) end
+else
+rune.shardFail = (rune.shardFail or 0) + 1
+rune.note = _G.KcT("Rune Shards did not start an anomaly", "Rune Shards chưa bật được anomaly") .. (asked and "" or _G.KcT(" (the game did not ask)", " (game không hỏi)"))
+rune.shardDue = os.clock() + (rune.shardFail >= 2 and 3600 or 600)
+end
+rune.text = nil
+end
 rune.Trip = function()
 if not rune.On() or busy() then return end
 for _ = 1, 2 do
@@ -60779,12 +60832,14 @@ return
 end
 if busy() or not rune.On() then return end
 if not item then
+rune.Shard()
+if rune.Running() then continue end
 if os.clock() < (rune.due or 0) then return end
 rune.due = os.clock() + 20
 local pick
 for _, one in ipairs(rune.List()) do
 if (rune.rest[one.model] or 0) < os.clock() and one.field and availableFields[one.field] and (one.kind == "ready" or one.kind == "change" and cfg.beesmas.kcrunechange ~= false) then
-if not pick or one.kind == "ready" and pick.kind ~= "ready" then pick = one end
+if not pick or one.kind == "ready" and (pick.kind ~= "ready" or state.kcNeed and one.field == state.kcNeed.runeField) then pick = one end
 end
 end
 if not pick then return end
@@ -90034,6 +90089,8 @@ local runes = state.kitcetBeesmasFolder("Runes & Anomalies", true)
 controls["Activate runes"] = runes.AddSwitch("Activate runes and play anomalies", nil, "beesmas", "kcrune", { Tooltip = "Walks to a rune when it is ready, activates it, then plays the anomaly: stays in the good beam, clears brambles, grows bamboo shoots." })
 runes.AddSwitch("Change a silent rune's shape when allowed", nil, "beesmas", "kcrunechange", { Tooltip = "The game lets you change the shape every 2 hours while you have no matching combo. It is free." })
 runes.AddSwitch("Arrange a combo for silent runes", nil, "beesmas", "kcrunecombo", { Tooltip = "Needs Auto Hive Combo to be on. It costs Slot Swappers." })
+runes.AddSwitch("Use Rune Shards for anomaly quests", nil, "beesmas", "kcshards", { Tooltip = "Starts an anomaly on the field right after converting, once every 4 minutes, only while a Beesmas quest needs one." })
+runes.AddSlider("Rune Shards to keep", nil, 0, 50, "beesmas", "kcshardkeep", { Left = true })
 local runeLabel = runes.AddLabel("...")
 local function write(target, box, text)
 if target.Text == text then return end
@@ -93873,6 +93930,9 @@ if string.find(text, "nectar", 1, true) and not (cfg.planters and cfg.planters.e
 if string.find(text, "robo bear's challenge", 1, true) and not cfg.rbc.enabled then need.hints.rbc = true end
 if string.find(text, "hive combo", 1, true) and not string.find(text, "challenge", 1, true) and not cfg.hive.kccombo then need.hints.combo = true end
 if string.find(text, "anomal", 1, true) or string.find(text, "sunflower beams", 1, true) or string.find(text, "brambles", 1, true) or string.find(text, "bamboo shoots", 1, true) or string.find(text, "rosebud", 1, true) then need.rune = true end
+if string.find(text, "sunflower beams", 1, true) then need.runeField = "Sunflower Field"
+elseif string.find(text, "bramble", 1, true) or string.find(text, "rosebud", 1, true) then need.runeField = need.runeField or "Rose Field"
+elseif string.find(text, "bamboo shoots", 1, true) then need.runeField = need.runeField or "Bamboo Field" end
 end
 end
 end
