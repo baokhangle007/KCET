@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b203" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b204" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2870,6 +2870,7 @@ do
 		["Things that arrive when your Sticker Book or Beequip Storage is full wait in the inbox and are deleted after 2 days. This moves them as soon as there is room."] = "Đồ nhận lúc sổ sticker hoặc kho beequip đầy sẽ nằm trong hộp thư và bị xoá sau 2 ngày. Công tắc này chuyển ra ngay khi có chỗ trống.",
 		["Redeem all codes"] = "Nhập hết code quà",
 		["Codes"] = "Code quà",
+		["Find the best field"] = "Tìm bãi tốt nhất",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -92154,6 +92155,52 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end) end)
 					end
 
+					-- b204: chưa chọn danh sách thì tự chọn bãi hợp với màu ong và cổng đã mở
+					local GROUPS = {
+						Blue = { "Pine Tree Forest", "Bamboo Field", "Blue Flower Field" },
+						Red = { "Pepper Patch", "Rose Field", "Strawberry Field", "Mushroom Field" },
+						White = { "Pumpkin Patch", "Pineapple Patch", "Spider Field", "Sunflower Field", "Dandelion Field" },
+					}
+					local STARTER = { ["Dandelion Field"] = true, ["Sunflower Field"] = true, ["Mushroom Field"] = true, ["Blue Flower Field"] = true, ["Clover Field"] = true }
+					state.kcHiveFields = function()
+						local count, total = { Blue = 0, Red = 0, White = 0 }, 0
+						local colors = state.hiveProgression and state.hiveProgression.colors or {}
+						for _, column in pairs(gameApi:Cache("Honeycomb") or {}) do
+							for _, bee in pairs(type(column) == "table" and column or {}) do
+								if type(bee) == "table" and type(bee.Type) == "string" and bee.Type ~= "Empty" then
+									local color = colors[bee.Type] or "White"
+									if count[color] then count[color] += 1 total += 1 end
+								end
+							end
+						end
+						if total == 0 then return {}, nil end
+						local order = { "Blue", "Red", "White" }
+						table.sort(order, function(a, b) return count[a] > count[b] or count[a] == count[b] and a < b end)
+						local list, seen = {}, {}
+						local function take(color, most)
+							for _, name in ipairs(GROUPS[color]) do
+								if most <= 0 then return end
+								if availableFields[name] and not seen[name] then seen[name] = true table.insert(list, name) most -= 1 end
+							end
+						end
+						take(order[1], 2)
+						take(order[2], 1)
+						take("White", #list < 3 and 3 - #list or 0)
+						local now = cfg.autofarm.field1
+						if #list > 0 and availableFields[now] and not seen[now] then table.insert(list, now) end
+						return list, order[1]
+					end
+					state.kcFieldWeak = function()
+						if opt.autobest or (tonumber(state.bees) or 0) < 20 or not STARTER[cfg.autofarm.field1] then return nil end
+						local list = state.kcHiveFields()
+						return list[1] and not STARTER[list[1]] and list[1] or nil
+					end
+					state.kcFindField = function()
+						live.trial, db.bestAt = nil, 0
+						if not switch("Tự thử và chọn field tốt nhất", true) then opt.autobest = true pcall(saveConfig) end
+						return state.kcHiveFields()
+					end
+
 					-- Tự thử lần lượt các field đã chọn rồi ở lại field tốt nhất
 					local bestStatus = ""
 					local function bestTick(dt, at, gain)
@@ -92171,6 +92218,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							local list = {}
 							for name, on in pairs(opt.bestfields) do if on and availableFields[name] then table.insert(list, name) end end
 							table.sort(list)
+							if #list < 2 then list = state.kcHiveFields() end -- b204: không chọn thì tự chọn theo màu ong
 							if #list < 2 then bestStatus = "Hãy chọn ít nhất 2 field" return end
 							tr = { list = list, i = 1, res = {}, g = 0, t = 0, wall = 0, warm = 0, from = cfg.autofarm.field1 }
 							live.trial = tr
@@ -92186,13 +92234,15 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						tr.wall += dt
 						if at == name then
 							if tr.warm < 30 then tr.warm += dt else tr.g += gain tr.t += dt end -- 30 giây đầu chưa ổn định, bỏ
+						elseif at == nil and tr.warm >= 30 then
+							tr.road = (tr.road or 0) + dt -- b204: đường đi và lúc đổi mật cũng tính, bãi xa không được lợi
 						end
 						local need = opt.bestmins * 60
 						bestStatus = string.format("Đang thử %d/%d: %s (%d%%)", tr.i, #tr.list, name, math.min(99, math.floor(tr.t / need * 100)))
 						if tr.t < need and tr.wall < need * 3 then return end
-						if tr.t >= need * 0.5 then table.insert(tr.res, { name = name, rate = tr.g / tr.t * 3600 }) end
+						if tr.t >= need * 0.5 then table.insert(tr.res, { name = name, rate = tr.g / (tr.t + (tr.road or 0)) * 3600 }) end
 						if tr.i < #tr.list then
-							tr.i, tr.g, tr.t, tr.wall, tr.warm = tr.i + 1, 0, 0, 0, 0
+							tr.i, tr.g, tr.t, tr.wall, tr.warm, tr.road = tr.i + 1, 0, 0, 0, 0, 0
 							setField(tr.list[tr.i])
 							return
 						end
@@ -92333,7 +92383,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					statFolder.AddButton("Xoá số liệu field", function() table.clear(db.fields) save() renderRank() end)
 
 					local bestFolder = controls.farming.AddFolder("Tự tìm field tốt nhất", true)
-					bestFolder.AddSwitch("Tự thử và chọn field tốt nhất", nil, "kcplus", "autobest", { Tooltip = "Farm thử lần lượt các field đã chọn, rồi ở lại field kiếm nhiều nhất.\nSẽ tắt \"Tự đổi field theo số ong\". Bạn tự đổi field thì script dừng thử." })
+					bestFolder.AddSwitch("Tự thử và chọn field tốt nhất", nil, "kcplus", "autobest", { Tooltip = "Farm thử lần lượt các field đã chọn, rồi ở lại field kiếm nhiều nhất.\nKhông chọn field nào thì script tự chọn theo màu ong trong tổ.\nSẽ tắt \"Tự đổi field theo số ong\". Bạn tự đổi field thì script dừng thử." })
 					bestFolder.AddDropdown("Field muốn thử", availableFields, true, nil, "kcplus", "bestfields", { Field = true, Multiple = true })
 					bestFolder.AddSlider("Thử mỗi field (phút)", nil, 5, 30, "kcplus", "bestmins", { Left = true })
 					bestFolder.AddSlider("Thử lại sau (giờ)", nil, 1, 24, "kcplus", "besthours", { Left = true })
@@ -93810,6 +93860,8 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							local freeAt = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
 							if type(freeAt) ~= "number" or workspace:GetServerTimeNow() - freeAt >= 129600 then add("Your free Stick Bug challenge is ready. Combat > Stick Bug Challenge > Auto Spawn starts it.", "Bạn có lượt đánh Stick Bug miễn phí. Bật Combat > Stick Bug Challenge > Auto Spawn để tự mở.") end
 						end
+						local better = state.kcFieldWeak and state.kcFieldWeak()
+						if better then add(cfg.autofarm.field1 .. " is a starter field, but you have " .. state.bees .. " bees. " .. better .. " should earn much more. Press \"Find the best field\" to test it.", cfg.autofarm.field1 .. " là bãi cho người mới, mà bạn có " .. state.bees .. " ong. " .. better .. " thường cho nhiều hơn hẳn. Bấm \"Tìm bãi tốt nhất\" để thử.") end
 						if not cfg.autoquest.enabled then add("Auto Quest is off (Quests tab).", "Auto Quest đang tắt (tab Quests).") end
 						if not cfg.misc.autorejoin2 then add("Auto Rejoin is off, a lost connection ends the session.", "Auto Rejoin đang tắt, mất mạng là dừng luôn.") end
 						local best = state.kcFieldRank and state.kcFieldRank()
@@ -93868,6 +93920,11 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							sure = os.clock()
 							ui.Notify("Suggestions", T("Press again to turn on:\n", "Bấm lần nữa để bật:\n") .. table.concat(list, ", "))
 						end
+					end, 170)
+					folder.AddButton("Find the best field", function()
+						if not state.kcFindField then return end
+						local list = state.kcFindField()
+						ui.Notify("Suggestions", #list >= 2 and T("Testing these fields one by one, then staying at the best one:\n", "Thử lần lượt các bãi này rồi ở lại bãi tốt nhất:\n") .. table.concat(list, ", ") or T("Could not read your hive yet, trying again by itself.", "Chưa đọc được tổ ong, script sẽ tự thử lại."))
 					end, 170)
 					local label = folder.AddLabel("Looking at your bag...")
 					task.spawn(function()
