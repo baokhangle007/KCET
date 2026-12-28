@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b180"
+_G.KitcetBuild = "b181"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -3732,6 +3732,8 @@ local viDict = {
 ["Farm Leaves"] = "Cày Lá",
 ["Farm Marks"] = "Cày Mark",
 ["Farm Meteor Showers"] = "Cày Mưa sao băng",
+["Farm fields for item quests"] = "Farm bãi rơi đồ nhiệm vụ cần",
+["For quests like \"Collect 100 Strawberries\": farms the field where the item drops, after the pollen quests are done."] = "Cho nhiệm vụ kiểu \"Thu 100 Strawberry\": farm bãi rơi món đó, sau khi xong các nhiệm vụ lấy phấn.",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -52394,7 +52396,7 @@ if fallbackToken then
 return "Token", fallbackToken.v
 end
 
-if not opts.loot and autofarm.farmleaves then
+if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
 for k in pairs(tracked.leaves) do
 if (not opts.range or (opts.origin - k.Position).magnitude < opts.range) and not ((not opts.ignorefield or getFieldAt(k.Position)) and not (not opts.ignorefield and getFieldAt(k.Position) == currentField) or not (not opts.avoid or not isPathClear(k.Position, opts.avoid))) then
 leafDistance = distanceTo(k.Position, true)
@@ -52781,7 +52783,7 @@ if fallbackToken then
 return "Token", fallbackToken.v
 end
 
-if not opts.loot and autofarm.farmleaves then
+if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
 for k in pairs(tracked.leaves) do
 if (not opts.range or (opts.origin - k.Position).magnitude < opts.range) and not ((not opts.ignorefield or getFieldAt(k.Position)) and not (not opts.ignorefield and getFieldAt(k.Position) == currentField) or not (not opts.avoid or not isPathClear(k.Position, opts.avoid))) then
 leafDistance = distanceTo(k.Position, true)
@@ -53191,7 +53193,7 @@ if fallbackToken then
 return "Token", fallbackToken.v
 end
 
-if not opts.loot and autofarm.farmleaves then
+if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
 for k in pairs(tracked.leaves) do
 if (not opts.range or (opts.origin - k.Position).magnitude < opts.range) and not ((not opts.ignorefield or getFieldAt(k.Position)) and not (not opts.ignorefield and getFieldAt(k.Position) == currentField) or not (not opts.avoid or not isPathClear(k.Position, opts.avoid))) then
 leafDistance = distanceTo(k.Position, true)
@@ -53863,7 +53865,7 @@ if fallbackToken then
 return "Token", fallbackToken.v
 end
 
-if not opts.loot and autofarm.farmleaves then
+if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
 for k in pairs(tracked.leaves) do
 if (not opts.range or (opts.origin - k.Position).magnitude < opts.range) and not ((not opts.ignorefield or getFieldAt(k.Position)) and not (not opts.ignorefield and getFieldAt(k.Position) == currentField) or not (not opts.avoid or not isPathClear(k.Position, opts.avoid))) then
 leafDistance = distanceTo(k.Position, true)
@@ -54258,7 +54260,7 @@ if fallbackToken then
 return "Token", fallbackToken.v
 end
 
-if not opts.loot and autofarm.farmleaves then
+if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
 for k in pairs(tracked.leaves) do
 if (not opts.range or (opts.origin - k.Position).magnitude < opts.range) and not ((not opts.ignorefield or getFieldAt(k.Position)) and not (not opts.ignorefield and getFieldAt(k.Position) == currentField) or not (not opts.avoid or not isPathClear(k.Position, opts.avoid))) then
 leafDistance = distanceTo(k.Position, true)
@@ -54641,7 +54643,7 @@ if fallbackToken then
 return "Token", fallbackToken.v
 end
 
-if not opts.loot and autofarm.farmleaves then
+if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
 for k in pairs(tracked.leaves) do
 if (not opts.range or (opts.origin - k.Position).magnitude < opts.range) and not ((not opts.ignorefield or getFieldAt(k.Position)) and not (not opts.ignorefield and getFieldAt(k.Position) == currentField) or not (not opts.avoid or not isPathClear(k.Position, opts.avoid))) then
 leafDistance = distanceTo(k.Position, true)
@@ -55302,7 +55304,7 @@ if fallbackToken then
 return "Token", fallbackToken.v
 end
 
-if not opts.loot and autofarm.farmleaves then
+if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
 for k in pairs(tracked.leaves) do
 if (not opts.range or (opts.origin - k.Position).magnitude < opts.range) and not ((not opts.ignorefield or getFieldAt(k.Position)) and not (not opts.ignorefield and getFieldAt(k.Position) == currentField) or not (not opts.avoid or not isPathClear(k.Position, opts.avoid))) then
 leafDistance = distanceTo(k.Position, true)
@@ -55697,7 +55699,7 @@ if fallbackToken then
 return "Token", fallbackToken.v
 end
 
-if not opts.loot and autofarm.farmleaves then
+if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
 for k in pairs(tracked.leaves) do
 if (not opts.range or (opts.origin - k.Position).magnitude < opts.range) and not ((not opts.ignorefield or getFieldAt(k.Position)) and not (not opts.ignorefield and getFieldAt(k.Position) == currentField) or not (not opts.avoid or not isPathClear(k.Position, opts.avoid))) then
 leafDistance = distanceTo(k.Position, true)
@@ -56080,7 +56082,7 @@ if fallbackToken then
 return "Token", fallbackToken.v
 end
 
-if not opts.loot and autofarm.farmleaves then
+if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
 for k in pairs(tracked.leaves) do
 if (not opts.range or (opts.origin - k.Position).magnitude < opts.range) and not ((not opts.ignorefield or getFieldAt(k.Position)) and not (not opts.ignorefield and getFieldAt(k.Position) == currentField) or not (not opts.avoid or not isPathClear(k.Position, opts.avoid))) then
 leafDistance = distanceTo(k.Position, true)
@@ -56749,7 +56751,7 @@ if fallbackToken then
 return "Token", fallbackToken.v
 end
 
-if not opts.loot and autofarm.farmleaves then
+if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
 for k in pairs(tracked.leaves) do
 if (not opts.range or (opts.origin - k.Position).magnitude < opts.range) and not ((not opts.ignorefield or getFieldAt(k.Position)) and not (not opts.ignorefield and getFieldAt(k.Position) == currentField) or not (not opts.avoid or not isPathClear(k.Position, opts.avoid))) then
 leafDistance = distanceTo(k.Position, true)
@@ -57144,7 +57146,7 @@ if fallbackToken then
 return "Token", fallbackToken.v
 end
 
-if not opts.loot and autofarm.farmleaves then
+if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
 for k in pairs(tracked.leaves) do
 if (not opts.range or (opts.origin - k.Position).magnitude < opts.range) and not ((not opts.ignorefield or getFieldAt(k.Position)) and not (not opts.ignorefield and getFieldAt(k.Position) == currentField) or not (not opts.avoid or not isPathClear(k.Position, opts.avoid))) then
 leafDistance = distanceTo(k.Position, true)
@@ -57519,7 +57521,7 @@ if fallbackToken then
 return "Token", fallbackToken.v
 end
 
-if not opts.loot and autofarm.farmleaves then
+if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
 for k in pairs(tracked.leaves) do
 if (not opts.range or (opts.origin - k.Position).magnitude < opts.range) and not ((not opts.ignorefield or getFieldAt(k.Position)) and not (not opts.ignorefield and getFieldAt(k.Position) == currentField) or not (not opts.avoid or not isPathClear(k.Position, opts.avoid))) then
 leafDistance = distanceTo(k.Position, true)
@@ -60112,7 +60114,11 @@ end local kcOk, kcErr = pcall(kitcetFlowerInit) if not kcOk then warn(_G.KcT("[K
 do local function kitcetLobInit()
 local lob = { list = {}, count = 0, seen = 0, touched = 0, bounced = 0, names = {}, byId = {} }
 state.kcLob = lob
-lob.On = function() return cfg.autofarm.kclobs or state.kcNeed and state.kcNeed.lobs or false end
+lob.On = function()
+local need = state.kcNeed
+if need and need.bounce and not need.lobs then return false end
+return cfg.autofarm.kclobs or need and need.lobs or false
+end
 local SKIP = { WarningDisk = true, AreaRing = true, Bubble = true, Crosshair = true, ["Guiding Star"] = true, PetalPart = true, PollenHealthBar = true, StickBugTotem = true, Spinner = true, Gust = true, TornadoInstance = true, Triangle = true, DustBunnyInstance = true, Grenade = true, Camera = true, Terrain = true }
 local function flat(a, b) return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude end
 local function drop(key)
@@ -71907,6 +71913,14 @@ table.insert(data, { Type = "Farm", Type2 = "Field", Field = kcField, Theme = "X
 end
 end
 
+
+if not v140.Type and v139.Type == "Collect Items" and not v139.Source and autoquest.kcitems ~= false then
+local spot = state.kcItemField(v139.Item)
+if spot then
+table.insert(data, { Type = "Farm", Type2 = "Item", Field = spot, Description = tostring(v139.Description), Title = v136.Name })
+end
+end
+
 if v140.Type then
 local description = v139.Description
 
@@ -79755,6 +79769,20 @@ end
 end
 
 
+local kcDrops = {
+Strawberry = { "Strawberry Field", "Rose Field", "Pepper Patch" },
+Blueberry = { "Pine Tree Forest", "Bamboo Field", "Blue Flower Field" },
+SunflowerSeed = { "Sunflower Field" },
+Pineapple = { "Pineapple Patch" },
+}
+state.kcItemField = function(item)
+local list = kcDrops[item]
+if not list then return nil end
+for _, name in ipairs(list) do if name == cfg.autofarm.field1 and availableFields[name] then return name end end
+for _, name in ipairs(list) do if availableFields[name] then return name end end
+return nil
+end
+
 local kcUseSafe = {}
 for _, name in ipairs({ "Gumdrops", "Coconut", "Snowflake", "Stinger", "JellyBeans", "FieldDice", "CloudVial", "Glitter", "MicroConverter", "Oil", "Enzymes", "Glue", "RedExtract", "BlueExtract", "TropicalDrink", "MagicBean", "Whirligig" }) do kcUseSafe[string.lower(name)] = true end
 state.kcUseKind = function(item)
@@ -82326,6 +82354,8 @@ questSettingsFolder.AddSwitch("Farm Mobs", nil, "autoquest", "mobs")
 if cfg.autoquest.kcmobpollen == nil then cfg.autoquest.kcmobpollen = true end
 questSettingsFolder.AddSwitch("Pollen quests while monsters respawn", nil, "autoquest", "kcmobpollen", { Tooltip = "Quests like Polar Bear need both monsters and pollen. On: collects the pollen while waiting for monsters to come back. Off: waits in your own field." })
 questSettingsFolder.AddSwitch("Use items for quests", nil, "autoquest", "kcuseitems", { Tooltip = "For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice." })
+if cfg.autoquest.kcitems == nil then cfg.autoquest.kcitems = true end
+questSettingsFolder.AddSwitch("Farm fields for item quests", nil, "autoquest", "kcitems", { Tooltip = "For quests like \"Collect 100 Strawberries\": farms the field where the item drops, after the pollen quests are done." })
 
 controls["Farm Ants"] = questSettingsFolder.AddSwitch("Farm Ants", function(n)
 watchFlowers(n)
@@ -89048,6 +89078,50 @@ hc.Say = function(text)
 hc.status = text
 end
 
+hc.Live = function()
+local raw = state.hive and state.hive.GetAttribute and state.hive:GetAttribute("HiveCombos")
+if type(raw) ~= "string" then return nil end
+local on, off = string.match(raw, "^%-?%d+|([^|]*)|([^|]*)")
+if not on then return nil end
+local function read(text)
+local list = {}
+for part in string.gmatch(text, "[^;]+") do
+local set, n = {}, 0
+for x, y in string.gmatch((string.gsub(part, "#%x+$", "")), "(%d+)%.(%d+)") do set[x .. "." .. y] = true n += 1 end
+if n > 0 then set.n = n table.insert(list, set) end
+end
+return list
+end
+return { on = read(on), off = read(off) }
+end
+
+hc.State = function(spots)
+local live = hc.Live()
+if not live then return nil end
+for _, kind in ipairs({ "on", "off" }) do
+for _, set in ipairs(live[kind]) do
+local all = set.n == #spots
+for _, cell in ipairs(spots) do if not set[cell.x .. "." .. cell.y] then all = false break end end
+if all then return kind end
+end
+end
+return "no"
+end
+hc.Why = function(combo, spots)
+local now = hc.State(spots)
+if now == "off" then
+local low
+for _, cell in ipairs(spots) do
+local level = tonumber(cell.bee and cell.bee.Lvl) or 1
+if not low or level < low.level then low = { level = level, name = cell.bee and cell.bee.Type or "?" } end
+end
+return combo.name .. _G.KcT(": arranged, but locked. A bee's level is too low, lowest is ", ": đã xếp nhưng bị khoá vì ong thiếu cấp, thấp nhất là ") .. (low and low.name .. " lvl " .. low.level or "?") .. "."
+elseif now == "no" then
+return combo.name .. _G.KcT(": arranged, but the game does not count it. One of its bees is probably used by a bigger combo.", ": đã xếp nhưng game chưa tính. Có thể một con ong đang thuộc combo lớn hơn.")
+end
+return nil, now
+end
+
 local PACK = { Category = "Eggs", Type = "Slot-Swapper", Amount = 1 }
 hc.Price = function()
 local ok, costs = pcall(secureCall, gameApi.ItemPackages.GetCost, PACK, gameApi:Cache())
@@ -89130,6 +89204,20 @@ made[pick.name] = not manual or nil
 cfg.hive.kcmade = made
 saveConfig()
 hc.Say(_G.KcT("Arranged ", "Đã xếp xong ") .. pick.name .. _G.KcT(", used ", ", dùng ") .. #moves .. " Slot Swapper")
+do
+local spots, since, why, now = {}, os.clock(), nil, nil
+for _, move in ipairs(plan.moves) do table.insert(spots, move.cell) end
+repeat
+task.wait(0.5)
+why, now = hc.Why(pick, spots)
+until now == "on" or os.clock() - since > 5
+if now == "on" then hc.Say(pick.name .. _G.KcT(" is active, the game confirmed it. Slot Swappers used: ", " đã kích hoạt, game xác nhận rồi. Slot Swapper đã dùng: ") .. #moves)
+elseif why then
+local grid = hc.Grid()
+local fresh = grid and hc.Active(grid)[pick.name]
+hc.Say(fresh and hc.Why(pick, fresh) or why)
+end
+end
 logger.log(_G.KcT("Hive Combo: arranged ", "Hive Combo: đã xếp ") .. pick.name .. _G.KcT(", used ", ", dùng ") .. #moves .. " Slot Swapper")
 pcall(ui.Notify, "Hive Combo", _G.KcT("Arranged ", "Đã xếp xong ") .. pick.name)
 end
@@ -89175,6 +89263,10 @@ if not made[name] or wanted[name] then for _, cell in ipairs(spots) do guard[cel
 end
 local pick, plan, notes = nil, nil, {}
 for _, combo in ipairs(needs) do
+if active[combo.name] then
+local why = hc.Why(combo, active[combo.name])
+if why then table.insert(notes, why) end
+end
 if not active[combo.name] then
 local try = hc.Plan(grid, combo, {}, guard)
 if not try then
@@ -92833,12 +92925,16 @@ for index, part in pairs(type(progress) == "table" and progress or {}) do
 if type(part) == "table" and (tonumber(part[1]) or 0) < 1 then
 local text = string.lower(state.kcTask(quest, index, data).Description)
 if string.find(text, "snowflake", 1, true) and string.find(text, "collect", 1, true) then need.snow = true end
-if string.find(text, "%f[%a]lobs?%f[%A]") and not string.find(text, "bounce", 1, true) then need.lobs = true end
+if string.find(text, "%f[%a]lobs?%f[%A]") then
+if string.find(text, "bounce", 1, true) then need.bounce = true else need.lobs = true end
+end
+if string.find(text, "leaves", 1, true) then need.leaves = true end
 end
 end
 end
 end
 state.kcNeed = need
+if need.leaves and not connections:Get("flowers") then pcall(watchFlowers, true) end
 if state.kcLob and state.kcLob.On and (state.kcLob.On() and true or false) ~= (state.kcLob.watching == true) then state.kcLob.Watch(state.kcLob.On()) end
 return need
 end
