@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b217" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b218" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -12714,11 +12714,24 @@ do
 		end
 		return nil, _G.KcT("It is too high and too far from the Red Cannon.", "Chỗ này cao và quá xa Red Cannon.")
 	end
+	-- b218: điện thoại / tablet có thể không nhận phím Space giả: đổi sang gọi thẳng nút nhảy của game
+	state.kcJumpTap = function(times)
+		if state.kcJumpFire == nil then state.kcJumpFire = UserInputService.TouchEnabled == true and UserInputService.KeyboardEnabled ~= true end
+		for _ = 1, times do
+			if state.kcJumpFire and getconnections then
+				for _, link in pairs(getconnections(UserInputService.JumpRequest)) do pcall(function() link:Fire() end) end
+				RunService.Heartbeat:Wait()
+			else
+				input.pressKey(Enum.KeyCode.Space)
+			end
+		end
+	end
 	state.kcHopFlight = function(target, name, glider, openAt)
 		openAt = openAt or 0.3
 		local root, human = getRootPart(), getHumanoid()
 		local startY, began = root.Position.Y, os.clock()
 		local moved, pressed, closedAt, still, lastY, launched, top = 0, 0, nil, nil, startY, false, startY
+		local opens, flew = 0, false
 		local function open() return localPlayer.Character and localPlayer.Character:FindFirstChild(name) ~= nil end
 		while os.clock() - began < 25 and human.Health > 0 and not state.stop do
 			RunService.Heartbeat:Wait()
@@ -12739,15 +12752,18 @@ do
 				still = nil
 			end
 			lastY = pos.Y
-			if launched and now - pressed > 0.6 then
+			if launched and now - pressed > (closedAt and 0.35 or 0.5) then
 				local up = open()
+				if up then flew = true end
 				if up and d < 9 then
+					if closedAt and now - closedAt < 2 then state.kcJumpFire = not state.kcJumpFire end -- bấm rồi mà dù chưa đóng: đổi cách bấm
 					pressed, closedAt = now, now -- tới ngay trên đầu: đóng dù, rơi thẳng xuống
-					input.pressKey(Enum.KeyCode.Space)
+					state.kcJumpTap(1)
 				elseif not up and d > 9 and now - began >= openAt and (high > 6 + glider[2] / glider[1] * d or pos.Y < top - 15 and high > 0) and not (closedAt and d < 25) then
+					opens += 1
+					if opens > 1 and not flew then state.kcJumpFire = not state.kcJumpFire end -- lần trước không mở được dù: đổi cách bấm
 					pressed = now
-					input.pressKey(Enum.KeyCode.Space)
-					input.pressKey(Enum.KeyCode.Space)
+					state.kcJumpTap(2)
 				end
 			end
 		end
