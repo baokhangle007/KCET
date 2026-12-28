@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b185"
+_G.KitcetBuild = "b186"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -538,6 +538,7 @@ gummybeacon2 = false,
 gummybeacon3 = false,
 wintermm = false,
 kcrune = false,
+kcgift = false,
 kcrunechange = true,
 kcrunecombo = false,
 honeymaskforwreath = false,
@@ -2106,6 +2107,20 @@ end
 return nil
 end
 
+state.kcJellyClear = function()
+local settings = gameApi:Cache("Settings")
+if type(settings) ~= "table" then return end
+local cleared = false
+for _, name in ipairs({ "RollToBeeType", "RollToRarity", "RollToMutationType" }) do
+local value = settings[name]
+if value and value ~= "" then
+gameApi:Event("PlayerSettingsEvent", name, false)
+settings[name] = false
+cleared = true
+end
+end
+if cleared then logger.warn(_G.KcT("Cleared the game's own Auto-Jelly choice so one roll does not use many Royal Jellies", "Đã bỏ lựa chọn Auto-Jelly của game để 1 lần quay không tốn nhiều Royal Jelly")) end
+end
 state.kcHold = function(tag, list)
 if type(cfg.kctemp) ~= "table" then cfg.kctemp = {} end
 if cfg.kctemp[tag] then return end
@@ -3272,7 +3287,6 @@ local viDict = {
 ["Flower colors to collect"] = "Màu hoa muốn nhặt",
 ["Flower colors first"] = "Màu hoa nhặt trước",
 ["Gift Boxes"] = "Hộp quà",
-["The number is how many characters you must help first. Walk to the box yourself."] = "Số là số nhân vật phải giúp trước. Bạn tự đi tới hộp nhé.",
 ["Now: starting"] = "Đang khởi động",
 ["Nothing yet. Quests, kills, planters and problems show up here."] = "Chưa có gì. Nhiệm vụ, quái đã giết, planter và trục trặc sẽ hiện ở đây.",
 ["Nothing new yet."] = "Chưa có gì mới.",
@@ -3763,6 +3777,9 @@ local viDict = {
 ["Every combo gives an item the first time.\nNeeds Auto Hive Combo to be on. Never buys Slot Swappers for this."] = "Combo nào cũng cho 1 món quà lần đầu.\nPhải bật Auto xếp Hive Combo. Không tự mua Slot Swapper cho việc này.",
 ["Use Star Eggs in the 45-bee plan"] = "Dùng Star Egg trong lộ trình 45 ong",
 ["Blue hive plan only: hatches Star Eggs after every Common to Legendary bee is gifted. Star Eggs are rare, so this is off by default."] = "Chỉ cho lộ trình tổ xanh: ấp Star Egg khi mọi ong từ Common tới Legendary đã Gifted. Star Egg hiếm nên mặc định tắt.",
+["Open gift boxes that are ready"] = "Tự đi mở hộp quà đã đủ điều kiện",
+["The number is how many characters you must help first."] = "Số đứng đầu là số nhân vật phải giúp trước.",
+["Walks to each box right after converting and opens it. Some boxes are on roofs, the script may not reach those."] = "Đổi mật xong thì đi tới hộp và mở. Vài hộp nằm trên nóc nhà, script có thể không leo tới.",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -49320,6 +49337,7 @@ finished = true
 return
 end
 
+state.kcJellyClear()
 gameApi:Event("PlayerSettingsEvent", "RollToLegendary", false)
 gameApi:Event("PlayerSettingsEvent", "RollToMythic", false)
 gameApi:Event("PlayerSettingsEvent", "RollToMutation", false)
@@ -72672,6 +72690,7 @@ questData:Status("Debug:", v137 .. " / " .. v138)
 end
 
 questData:Status("Auto Quest: Using Royal Jelly on bee at", v139.Col, v139.Row)
+state.kcJellyClear()
 gameApi:Event("PlayerSettingsEvent", "RollToLegendary", false)
 gameApi:Event("PlayerSettingsEvent", "RollToMythic", false)
 gameApi:Event("PlayerSettingsEvent", "RollToMutation", false)
@@ -76433,6 +76452,7 @@ end
 if not isGifted and not progression:KcWaiting("jelly") and inventory:Has({ ["Royal Jelly"] = 1 }) then
 logger.log("Applying royal jelly to cell", k .. ",", k2)
 progression:KcTry("jelly")
+state.kcJellyClear()
 gameApi:Event("PlayerSettingsEvent", "RollToLegendary", false)
 gameApi:Event("PlayerSettingsEvent", "RollToMythic", false)
 gameApi:Event("PlayerSettingsEvent", "RollToMutation", false)
@@ -78086,6 +78106,7 @@ do
 local p=state.hiveProgression
 function p:SetRollSettings(legendary,mythic,mutation,gifted)
 self._rollSettingsDirty=(legendary or mythic or mutation or gifted) and true or nil
+state.kcJellyClear()
 gameApi:Event("PlayerSettingsEvent","RollToLegendary",legendary==true)
 gameApi:Event("PlayerSettingsEvent","RollToMythic",mythic==true)
 gameApi:Event("PlayerSettingsEvent","RollToMutation",mutation==true)
@@ -78095,6 +78116,7 @@ function p:ResetRollSettings()
 if not self._rollSettingsDirty then return end
 self._rollSettingsDirty=nil
 pcall(function()
+state.kcJellyClear()
 for _,setting in ipairs({"RollToLegendary","RollToMythic","RollToMutation","RollToGifted"}) do
 gameApi:Event("PlayerSettingsEvent",setting,false)
 end
@@ -78203,6 +78225,7 @@ local beforeRJ=(eggs and eggs.RoyalJelly) or 0
 if item=="RoyalJelly" then
 if not opts.bypassBudget and (self.spentJelly>=cfg.progression.jellybudget or eggs[item]<=cfg.progression.jellyreserve) then self:Status("Royal Jelly limit reached");return false end
 if not opts.skipSettingsReset then
+state.kcJellyClear()
 for _,setting in ipairs({"RollToLegendary","RollToMythic","RollToMutation","RollToGifted"}) do gameApi:Event("PlayerSettingsEvent",setting,false) end
 self._rollSettingsDirty=nil
 end
@@ -80327,6 +80350,7 @@ if cfg.sprouts.enabled and not (state.roboRepair and state.roboRepair:IsActive()
 state.kcGuard("Sprouts", farmSprouts)
 end
 
+if state.kcGift and state.kcGift.Trip then state.kcGuard("Gift Boxes", state.kcGift.Trip) end
 if state.kcRune then state.kcGuard("Runes", state.kcRune.Trip) end
 if state.kcSnow then state.kcGuard("Snowflakes", state.kcSnow.Trip) end
 if state.kcComboTick and not (state.roboRepair and state.roboRepair:IsActive()) then state.kcComboTick() end
@@ -93406,16 +93430,107 @@ if npc and not string.find(npc, "Bee Bear", 1, true) and not who[npc] then who[n
 end
 return n
 end
+
+gift.rest, gift.fails, gift.opened = {}, {}, 0
+gift.List = function()
+local data = gameApi:Cache() or {}
+local uses = type(data.Totals) == "table" and type(data.Totals.ToyUses) == "table" and data.Totals.ToyUses or {}
+local helped = type(data.Eggs) == "table" and tonumber(data.Eggs.Xmas2026Tracker) or nil
+local list = {}
+for _, toy in ipairs(workspace.Toys:GetChildren()) do
+local name = string.match(toy.Name, "^(%a+)%d* Gift Box$")
+local need = name and toy:FindFirstChild("DecoCount")
+local spot = toy:FindFirstChild("Platform")
+if need and spot and tonumber(need.Value) then
+table.insert(list, { toy = toy, name = name, need = tonumber(need.Value), done = (tonumber(uses[toy.Name]) or 0) > 0, pos = spot.Position })
+end
+end
+table.sort(list, function(x, y) return x.need < y.need or x.need == y.need and x.name < y.name end)
+return list, helped
+end
 gift.Text = function()
-local n = gift.Helped()
-local lines = { T("Characters helped: about ", "Đã giúp khoảng ") .. n .. T(". ✓ = should open.", " nhân vật. ✓ = mở được.") }
-for _, box in ipairs(BOXES) do
-table.insert(lines, (n >= box[1] and "✓ " or "    ") .. box[1] .. " " .. box[2] .. ": " .. T(box[3], box[4]))
+local list, helped = gift.List()
+local n = helped or gift.Helped()
+local where = {}
+for _, box in ipairs(BOXES) do where[box[2]] = box end
+local lines = { T("Characters helped: ", "Đã giúp ") .. (helped and "" or "~") .. n .. T(" | opened by the script: ", " nhân vật | script đã mở: ") .. gift.opened }
+if gift.note then table.insert(lines, gift.note) end
+if #list == 0 then
+for _, box in ipairs(BOXES) do table.insert(lines, (n >= box[1] and "✓ " or "    ") .. box[1] .. " " .. box[2] .. ": " .. T(box[3], box[4])) end
+end
+for _, item in ipairs(list) do
+local box = where[item.name]
+local tail = box and ": " .. T(box[3], box[4]) or ""
+if item.done then tail = T(": opened", ": đã mở")
+elseif (gift.fails[item.toy.Name] or 0) >= 3 then tail = T(": the script cannot reach it, walk there yourself", ": script không tới được, bạn tự đi giúp") .. tail end
+table.insert(lines, (item.done and "✓ " or n >= item.need and "» " or "    ") .. item.need .. " " .. item.name .. tail)
 end
 return table.concat(lines, "\n")
 end
+local function busy()
+return state.stop or state.roboRepair and state.roboRepair:IsActive() or state.viciousHop and state.viciousHop:IsActive() or state.sproutHop and state.sproutHop:IsActive() or false
+end
+
+gift.Trip = function()
+if not cfg.beesmas.kcgift or busy() or not state.kcConvertedAt or os.clock() - state.kcConvertedAt > 20 then return end
+local list, helped = gift.List()
+if not helped then return end
+local pick
+for _, item in ipairs(list) do
+local key = item.toy.Name
+if not item.done and helped >= item.need and (gift.rest[key] or 0) < os.clock() and (gift.fails[key] or 0) < 3 then pick = item break end
+end
+if not pick then return end
+local key = pick.toy.Name
+state.kcConvertedAt = nil
+gift.rest[key] = os.clock() + 1800
+gift.note = T("Going to the gift box: ", "Đang đi mở hộp ") .. pick.name
+if state.kcSnow then state.kcSnow.quiet = os.clock() + 240 end
+local ok, err = pcall(goTo, pick.pos, key)
+local near = distanceTo(pick.pos) < 12
+if not ok and err ~= "return" then gift.note = nil error(err, 0) end
+local text = near and input:pressActivateButton() or ""
+if not near or type(text) ~= "string" or not string.find(string.lower(text), "open the", 1, true) then
+gift.fails[key] = (gift.fails[key] or 0) + 1
+gift.note = near and T("The box did not open: ", "Hộp chưa mở được: ") .. pick.name or T("Could not reach the box: ", "Chưa tới được hộp: ") .. pick.name
+state.stopface = nil
+return
+end
+secureCall(gameApi.Toys, localPlayer, pick.toy)
+local since = os.clock()
+repeat
+task.wait(0.5)
+pcall(function() gameApi:CacheUpdate() end)
+local data = gameApi:Cache() or {}
+local uses = type(data.Totals) == "table" and type(data.Totals.ToyUses) == "table" and data.Totals.ToyUses or {}
+if (tonumber(uses[key]) or 0) > 0 then pick.done = true end
+until pick.done or os.clock() - since > 6 or state.stop
+if pick.done then
+gift.opened += 1
+gift.note = nil
+if state.kcLog then pcall(state.kcLog.Add, "Opened the " .. pick.name .. " gift box", "Đã mở hộp quà " .. pick.name) end
+
+since = os.clock()
+while os.clock() - since < 8 and not state.stop do
+local root, humanoid = getRootPart(), getHumanoid()
+local best, far
+for token in pairs(tracked.tokens) do
+if token.Name == true or token.Parent then
+local gap = (token.Position - root.Position).Magnitude
+if gap < 25 and math.abs(token.Position.Y - pick.pos.Y) < 8 and (not far or gap < far) then best, far = token, gap end
+end
+end
+if not best then if os.clock() - since > 3 then break end else humanoid:MoveTo(best.Position) end
+task.wait(0.15)
+end
+else
+gift.fails[key] = (gift.fails[key] or 0) + 1
+gift.note = T("The box did not open: ", "Hộp chưa mở được: ") .. pick.name
+end
+end
 local folder = state.kitcetBeesmasFolder("Gift Boxes", true)
-folder.AddLabel("The number is how many characters you must help first. Walk to the box yourself.")
+folder.AddSwitch("Open gift boxes that are ready", function() gift.fails, gift.rest = {}, {} end, "beesmas", "kcgift", { Tooltip = "Walks to each box right after converting and opens it. Some boxes are on roofs, the script may not reach those." })
+folder.AddLabel("The number is how many characters you must help first.")
 local label = folder.AddLabel("Reading quests...")
 task.spawn(function()
 task.wait(8)
