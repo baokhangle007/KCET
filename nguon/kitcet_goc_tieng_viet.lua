@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b163" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b164" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2266,6 +2266,7 @@ do
 		["Loot this session"] = "Đồ nhặt được phiên này",
 		["Activity log"] = "Nhật ký hoạt động",
 		["Clear the log"] = "Xoá nhật ký",
+		["Now: starting"] = "Đang khởi động",
 		["Nothing yet. Quests, kills, planters and problems show up here."] = "Chưa có gì. Nhiệm vụ, quái đã giết, planter và trục trặc sẽ hiện ở đây.",
 		["Nothing new yet."] = "Chưa có gì mới.",
 		["Start counting again"] = "Đếm lại từ đầu",
@@ -50419,6 +50420,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 	end
 
 	reportStatus = function(laststatus, lastfield)
+		if laststatus then state.kcNowStatus, state.kcNowAt = laststatus, os.clock() end
 		if not (not cfg.webhook.graph and not cfg.webhook.dashboard or not discord.hourstart) then
 			if not (not laststatus or discord.laststatus == laststatus) then
 				local hourstart = discord.hourstart
@@ -68301,6 +68303,7 @@ do
 				end
 
 				local text = table.concat(v133, "")
+				state.kcQuestText = { text = string.gsub(text, "^Auto Quest: ", ""), at = os.clock() }
 
 				if not v132.text or v132.text ~= text then
 					v132.text = text
@@ -78455,7 +78458,7 @@ end
 	state.kcGuards = {}
 	state.kcGuard = function(name, fn, ...)
 		local guard = state.kcGuards[name]
-		if not guard then guard = { fails = 0, rests = 0 } state.kcGuards[name] = guard end
+		if not guard then guard = { fails = 0, rests = 0, name = name } state.kcGuards[name] = guard end
 		if guard.untilAt and os.clock() < guard.untilAt then return end
 		local outer = state.kcJob
 		state.kcJob = guard
@@ -88902,7 +88905,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						dcSend("🎒 " .. _G.KcT("Loot this session", "Đồ nhặt được phiên này") .. "\n" .. string.sub(state.kcTeam and state.kcTeam.loot.Text() or "-", 1, 1700))
 					end
 					dcCommands.log = function()
-						dcSend("🕘 " .. _G.KcT("Activity log", "Nhật ký hoạt động") .. "\n" .. string.sub(state.kcLog and state.kcLog.Text(25) or "-", 1, 1700))
+						dcSend("🕘 " .. _G.KcT("Activity log", "Nhật ký hoạt động") .. "\n" .. string.sub(state.kcLog and "▶ " .. state.kcLog.Now() .. "\n" .. state.kcLog.Text(25) or "-", 1, 1700))
 					end
 					dcCommands.quest = function()
 						dcSend("📜 " .. _G.KcT("Quest progress", "Tiến độ nhiệm vụ") .. "\n" .. string.sub(state.kcTeam and state.kcTeam.Quests() or "-", 1, 1700))
@@ -90780,7 +90783,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							for _, text in ipairs(state.kcAdvice.List()) do if #tips < 8 then table.insert(tips, text) end end
 						end)
 						local acts = {}
-						pcall(function() for line in string.gmatch(state.kcLog.Text(12), "[^\n]+") do table.insert(acts, line) end end)
+						pcall(function() for line in string.gmatch("▶ " .. state.kcLog.Now() .. "\n" .. state.kcLog.Text(12), "[^\n]+") do table.insert(acts, line) end end)
 						local hist = {}
 						for i = math.max(1, #db.history - 5), #db.history do table.insert(hist, { db.history[i].d, math.floor(db.history[i].h) }) end
 						table.insert(hist, { db.day.date, math.floor(db.day.honey) })
@@ -91193,6 +91196,24 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 						return #lines > 0 and table.concat(lines, "\n") or T("Nothing yet. Quests, kills, planters and problems show up here.", "Chưa có gì. Nhiệm vụ, quái đã giết, planter và trục trặc sẽ hiện ở đây.")
 					end
+					-- đang làm gì ngay lúc này
+					log.Now = function()
+						if state.stop then return T("Stopped (Stop Everything is on)", "Đang dừng (Stop Everything đang bật)") end
+						if not cfg.autofarm.enabled then return T("Autofarm is off", "Autofarm đang tắt") end
+						local here = nil
+						pcall(function() local f = getFieldAt(getRootPart().Position) here = f and f.Name end)
+						if state.kcNowStatus == 2 and not here and state.kcNowAt and os.clock() - state.kcNowAt < 8 then return T("Turning pollen into honey", "Đang đổi phấn thành mật") end
+						local job = state.kcJob and state.kcJob.name
+						if job and job ~= "Sprinkler" and job ~= "Materials" and job ~= "Avoid Mobs" then
+							local trips = state.kcTrips
+							local trip = trips and trips[#trips]
+							local to = trip and os.clock() - trip.t < 30 and trip.to ~= "?" and trip.to or nil
+							return T("Busy with ", "Đang làm ") .. job .. (to and " → " .. to or "")
+						end
+						local quest = state.kcQuestText and os.clock() - state.kcQuestText.at < 60 and " | " .. state.kcQuestText.text or ""
+						if here and here == currentFieldName then return T("Farming in ", "Đang farm ở ") .. here .. quest end
+						return T("Walking to ", "Đang đi tới ") .. tostring(currentFieldName or cfg.autofarm.field1) .. quest
+					end
 					local function save()
 						if not canFile then return end
 						savedAt, dirty = os.clock(), false
@@ -91293,6 +91314,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 
 					local folder = controls.home.AddFolder("Activity log", true)
+					local nowLabel = folder.AddLabel("Now: starting")
 					local label = folder.AddLabel("Nothing yet. Quests, kills, planters and problems show up here.")
 					folder.AddButton("Clear the log", function()
 						log.rows = {}
@@ -91303,6 +91325,8 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						while cfg and state and state.kcLog == log and label.Parent do
 							log.Tick()
 							if label.Visible then
+								local okN, now = pcall(log.Now)
+								if okN then nowLabel.Text = "▶ " .. now end
 								local text = log.Text()
 								if label.Text ~= text then
 									label.Text = text
