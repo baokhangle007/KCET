@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b160" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b161" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2009,6 +2009,21 @@ threads.KcKeep = function(threadId, callback)
 	end
 end
 
+-- b161: game đổi / bỏ phần đọc buff thì coi như không có buff, vẫn nhặt token và farm bình thường
+state.kcBuffTile = function(name)
+	if state.kcNoBuffTile then return nil end
+	local ok, result = pcall(secureCall, gameApi.BuffTile, name)
+	if ok then
+		state.kcBuffMiss = nil
+		return result
+	end
+	state.kcBuffMiss = (state.kcBuffMiss or 0) + 1
+	if state.kcBuffMiss >= 50 then
+		state.kcNoBuffTile = true
+		logger.warn("Cannot read buffs from the game, farming without them")
+	end
+	return nil
+end
 state.kcTripNote = function(to)
 	local trips = state.kcTrips or {}
 	state.kcTrips = trips
@@ -50983,7 +50998,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								buffTimeLeft = nil
 
 								if buffName then
-									buffTile = secureCall(gameApi.BuffTile, buffName)
+									buffTile = state.kcBuffTile(buffName)
 
 									if buffTile then
 										timerStart = buffTile.TimerStart
@@ -51370,7 +51385,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									buffTimeLeft = nil
 
 									if buffName then
-										buffTile = secureCall(gameApi.BuffTile, buffName)
+										buffTile = state.kcBuffTile(buffName)
 
 										if buffTile then
 											timerStart = buffTile.TimerStart
@@ -51780,7 +51795,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								buffTimeLeft = nil
 
 								if buffName then
-									buffTile = secureCall(gameApi.BuffTile, buffName)
+									buffTile = state.kcBuffTile(buffName)
 
 									if buffTile then
 										timerStart = buffTile.TimerStart
@@ -52452,7 +52467,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								buffTimeLeft = nil
 
 								if buffName then
-									buffTile = secureCall(gameApi.BuffTile, buffName)
+									buffTile = state.kcBuffTile(buffName)
 
 									if buffTile then
 										timerStart = buffTile.TimerStart
@@ -52847,7 +52862,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								buffTimeLeft = nil
 
 								if buffName then
-									buffTile = secureCall(gameApi.BuffTile, buffName)
+									buffTile = state.kcBuffTile(buffName)
 
 									if buffTile then
 										timerStart = buffTile.TimerStart
@@ -53230,7 +53245,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							buffTimeLeft = nil
 
 							if buffName then
-								buffTile = secureCall(gameApi.BuffTile, buffName)
+								buffTile = state.kcBuffTile(buffName)
 
 								if buffTile then
 									timerStart = buffTile.TimerStart
@@ -53891,7 +53906,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 										buffTimeLeft = nil
 
 										if buffName then
-											buffTile = secureCall(gameApi.BuffTile, buffName)
+											buffTile = state.kcBuffTile(buffName)
 
 											if buffTile then
 												timerStart = buffTile.TimerStart
@@ -54286,7 +54301,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 										buffTimeLeft = nil
 
 										if buffName then
-											buffTile = secureCall(gameApi.BuffTile, buffName)
+											buffTile = state.kcBuffTile(buffName)
 
 											if buffTile then
 												timerStart = buffTile.TimerStart
@@ -54669,7 +54684,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									buffTimeLeft = nil
 
 									if buffName then
-										buffTile = secureCall(gameApi.BuffTile, buffName)
+										buffTile = state.kcBuffTile(buffName)
 
 										if buffTile then
 											timerStart = buffTile.TimerStart
@@ -55338,7 +55353,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							buffTimeLeft = nil
 
 							if buffName then
-								buffTile = secureCall(gameApi.BuffTile, buffName)
+								buffTile = state.kcBuffTile(buffName)
 
 								if buffTile then
 									timerStart = buffTile.TimerStart
@@ -55733,7 +55748,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							buffTimeLeft = nil
 
 							if buffName then
-								buffTile = secureCall(gameApi.BuffTile, buffName)
+								buffTile = state.kcBuffTile(buffName)
 
 								if buffTile then
 									timerStart = buffTile.TimerStart
@@ -56116,7 +56131,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						buffTimeLeft = nil
 
 						if buffName then
-							buffTile = secureCall(gameApi.BuffTile, buffName)
+							buffTile = state.kcBuffTile(buffName)
 
 							if buffTile then
 								timerStart = buffTile.TimerStart
@@ -63931,7 +63946,9 @@ end
 							end
 						end
 					else
-						secureCall(gameApi.Hives, localPlayer, state.hive.Platform.Value)
+						if not pcall(secureCall, gameApi.Hives, localPlayer, state.hive.Platform.Value) then
+							input.pressKey(Enum.KeyCode.E) -- b161: đường dự phòng: bấm phím E như người chơi
+						end
 						local now = os.clock()
 
 						while not (input:pressActivateButton() == "Stop Making Honey" or not (os.clock() - now < 2)) do
@@ -72221,10 +72238,6 @@ do
 													if not (not field or field.Name ~= cogField.Name) then
 														farmOptions[k2.Pos] = 15
 
-														if not mob then
-															mob = k2.Pos
-														end
-
 														if not (not k2.Moving or not k2.PosNext) then
 															rbc.Avoid(farmOptions, k2.Pos, k2.PosNext, 10)
 														end
@@ -80009,7 +80022,7 @@ do
 						threads:Add("autodig", function()
 							while RunService.Heartbeat:Wait() do
 								if not state.stop and (not state.stopdig or (cfg.rbc.enabled and gameApi:Cache("EquippedCollector") ~= "Dark Scythe")) then
-									secureCall(gameApi.LocalCollect)
+									if not pcall(secureCall, gameApi.LocalCollect) then gameApi:Event("ToolCollect") end -- b161: có đường dự phòng
 									task.wait(0.1)
 								end
 							end
