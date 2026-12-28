@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b216"
+_G.KitcetBuild = "b217"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -48399,6 +48399,7 @@ dupedmap = {
 list = {},
 LocalFX = function(owner, effectName, effectData)
 if state.kcLob and state.kcLob.On() then pcall(state.kcLob.FX, effectName, effectData) end
+if effectName == "StickerTokenBeam" and state.kcBeacon then pcall(state.kcBeacon.Add, effectData) end
 if effectName == "FallingSnowflake" and state.kcSnow and state.kcSnow.On() then pcall(state.kcSnow.Drop, effectData.Pos) end
 if state.kcCheck then pcall(state.kcCheck.FX, effectName, effectData) end
 if effectName=="MechsquitoShot" and state.rbcCombat then state.rbcCombat:TrackToxin(effectData) end
@@ -60843,6 +60844,41 @@ end
 end local kcOk, kcErr = pcall(kitcetSnowInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetSnowInit: ", "[KIT_CET] lỗi khởi tạo kitcetSnowInit: ") .. tostring(kcErr)) end end
 
 
+do
+local beacon = { list = {}, got = 0 }
+state.kcBeacon = beacon
+beacon.Add = function(data)
+local pos = type(data) == "table" and type(data.Pos) == "table" and data.Pos[2]
+if typeof(pos) ~= "Vector3" then return end
+if #beacon.list >= 20 then table.remove(beacon.list, 1) end
+table.insert(beacon.list, { Position = pos, at = os.clock() })
+end
+beacon.Step = function(options)
+options = options or {}
+if #beacon.list == 0 or state.stop or options.rbc or options.avoid or options.nowait then return false end
+local root, now, one = getRootPart(), os.clock(), nil
+if not root or not currentField or getFieldAt(root.Position) ~= currentField then return false end
+for i = #beacon.list, 1, -1 do
+local item = beacon.list[i]
+if now - item.at > 25 then table.remove(beacon.list, i)
+elseif getFieldAt(item.Position) == currentField then one = item end
+end
+if not one then return false end
+table.remove(beacon.list, table.find(beacon.list, one))
+local human, near = getHumanoid(), nil
+while not state.stop and human.Health > 0 and os.clock() - now < 7 do
+local here = getRootPart().Position
+if Vector3.new(here.X - one.Position.X, 0, here.Z - one.Position.Z).Magnitude < 4 then near = near or os.clock() end
+if near and os.clock() - near > 0.8 then break end
+human:MoveTo(Vector3.new(one.Position.X, here.Y, one.Position.Z))
+if not RunService.Heartbeat:Wait() then break end
+end
+if near then beacon.got += 1 logger.log("Picked up a sticker token") end
+return true
+end
+end
+
+
 do local function kitcetRuneInit()
 local rune = { rest = {}, done = 0, played = 0 }
 state.kcRune = rune
@@ -61179,6 +61215,7 @@ if state.rbcCombat:DodgeToxin(options) then return end
 if state.rbcCombat:FocusRoundMech(options) then return end
 if state.hiveProgression then state.hiveProgression:Materials() end
 if state.rbcCombat:Retreat(options) then return end
+if state.kcBeacon and state.kcBeacon.Step(options) then return end
 if state.kcSnow and state.kcSnow.Step(options) then return end
 if state.kcLob and state.kcLob.Step(options) then return end
 if state.rbcCombat:CollectPetal(options) then return end
@@ -81533,7 +81570,7 @@ options.origin = origin
 options.range = 40
 farmStep(options)
 end
-elseif not (state.kcSnow and state.kcSnow.Step(options)) then
+elseif not (state.kcBeacon and state.kcBeacon.Step(options)) and not (state.kcSnow and state.kcSnow.Step(options)) then
 walkPattern()
 end
 else
