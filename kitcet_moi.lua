@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b156" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b157" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -66767,11 +66767,7 @@ do
 				goToField()
 
 				if inventory:Use("Magic Bean") then
-					local sprouts = cfg.sprouts
-					sprouts.left = sprouts.left - 1
-					controls["Sprouts Left"].Text = "Amount Left: " .. cfg.sprouts.left
 					inventory.time["Magic Bean"] = os.clock() - 24
-					saveConfig()
 
 					local function countSprouts()
 						local sproutTotal = 0
@@ -66790,7 +66786,17 @@ do
 					end
 
 					if sproutCount < countSprouts() then
+						-- b157: sprout mọc thật mới trừ số lượng; game từ chối thì nghỉ dần, không đếm hụt
+						local sprouts = cfg.sprouts
+						sprouts.left = sprouts.left - 1
+						controls["Sprouts Left"].Text = "Amount Left: " .. cfg.sprouts.left
+						saveConfig()
+						state.kcBeanMiss = nil
 						farmSprouts()
+					else
+						state.kcBeanMiss = (state.kcBeanMiss or 0) + 1
+						inventory.time["Magic Bean"] = os.clock() + math.min(60 * state.kcBeanMiss, 600)
+						logger.warn("The game did not grow a sprout, trying again later")
 					end
 				end
 			end
@@ -88910,7 +88916,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end)
 						add("TRIPS", function()
 							local list = {}
-							for _, item in ipairs(state.kcTripTop()) do table.insert(list, item.to .. " x" .. item.n) end
+							for _, item in ipairs(state.kcTripTop and state.kcTripTop() or {}) do table.insert(list, item.to .. " x" .. item.n) end
 							return table.concat(list, ", ")
 						end)
 						add("PLANTERS", function()
@@ -91854,7 +91860,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						for name, guard in pairs(state.kcGuards or {}) do
 							if guard.untilAt and os.clock() < guard.untilAt then add(name .. " keeps failing and is skipped for now. Farming goes on.", name .. " bị lỗi liên tục nên đang tạm bỏ qua. Farm vẫn chạy.") end
 						end
-						for _, trip in ipairs(state.kcTripTop()) do
+						for _, trip in ipairs(state.kcTripTop and state.kcTripTop() or {}) do
 							if trip.n >= 10 and trip.to ~= "Hive" and trip.to ~= currentFieldName and not availableFields[trip.to] then
 								add("Walked to " .. trip.to .. " " .. trip.n .. " times in 10 minutes. If nothing happens there, turn that feature off.", "Đã chạy tới " .. trip.to .. " " .. trip.n .. " lần trong 10 phút. Nếu tới đó không được gì thì tắt chức năng ấy đi.")
 								break
