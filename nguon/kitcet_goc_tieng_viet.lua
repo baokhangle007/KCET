@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b183" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b184" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -659,6 +659,9 @@ local cfg = {
 		kcbuyswap = false,
 		kcswapmax = 15,
 		kcswapkeep = 50,
+		kcdiscover = false,
+		kcdiscmax = 3,
+		kcdisckeep = 0,
 		kcmade = false,
 		mutas3 = false,
 		feedtype = "Bitterberry",
@@ -2790,6 +2793,11 @@ do
 		["Do these quest givers first"] = "Làm nhiệm vụ của NPC này trước",
 		["Start with the menu closed"] = "Mở script thì để menu đóng sẵn",
 		["The menu stays hidden after loading. Press the round button to open it."] = "Tải xong menu vẫn ẩn. Bấm nút tròn để mở.",
+		["Not discovered yet"] = "Chưa khám phá",
+		["Discover new combos one by one"] = "Khám phá dần các combo mới",
+		["Most swaps for one new combo"] = "Số lượt đổi nhiều nhất cho 1 combo",
+		["Slot Swappers to keep"] = "Slot Swapper giữ lại",
+		["Every combo gives an item the first time.\nNeeds Auto Hive Combo to be on. Never buys Slot Swappers for this."] = "Combo nào cũng cho 1 món quà lần đầu.\nPhải bật Auto xếp Hive Combo. Không tự mua Slot Swapper cho việc này.",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -10933,14 +10941,14 @@ end))
 
 	watchNpcBees = function(enable)
 		if not enable or connections:Get("npcbees") then
-			if not enable and not cfg.combat.killwindy and not cfg.autofarm.farmfireflies and not (state.roboRepair and (state.roboRepair.forceWindy or state.roboRepair.fireflyNeeded)) then
+			if not enable and not cfg.combat.killwindy and not cfg.autofarm.farmfireflies and not (state.kcNeed and state.kcNeed.fire) and not (state.roboRepair and (state.roboRepair.forceWindy or state.roboRepair.fireflyNeeded)) then
 				connections:Cancel("npcbees")
 				connections:Cancel("npcbees2")
 			end
 		else
 			connections:Add("npcbees", workspace.NPCBees.ChildAdded:Connect(function(child)
 				if child.Name ~= "Windy" or not (cfg.combat.killwindy or (state.roboRepair and state.roboRepair.forceWindy)) then
-					if not (child.Name ~= "Firefly" or not (cfg.autofarm.farmfireflies or (state.roboRepair and state.roboRepair.fireflyNeeded))) then
+					if not (child.Name ~= "Firefly" or not (cfg.autofarm.farmfireflies or state.kcNeed and state.kcNeed.fire or (state.roboRepair and state.roboRepair.fireflyNeeded))) then
 						tracked.fireflies[child] = true
 					end
 				else
@@ -10950,7 +10958,7 @@ end))
 
 			connections:Add("npcbees2", workspace.NPCBees.ChildRemoved:Connect(function(child)
 				if child.Name ~= "Windy" or not (cfg.combat.killwindy or (state.roboRepair and state.roboRepair.forceWindy)) then
-					if not (child.Name ~= "Firefly" or not (cfg.autofarm.farmfireflies or (state.roboRepair and state.roboRepair.fireflyNeeded))) then
+					if not (child.Name ~= "Firefly" or not (cfg.autofarm.farmfireflies or state.kcNeed and state.kcNeed.fire or (state.roboRepair and state.roboRepair.fireflyNeeded))) then
 						tracked.fireflies[child] = nil
 					end
 				else
@@ -10960,7 +10968,7 @@ end))
 
 			for _, child in ipairs(workspace.NPCBees:GetChildren()) do
 				if child.Name ~= "Windy" or not (cfg.combat.killwindy or (state.roboRepair and state.roboRepair.forceWindy)) then
-					if not (child.Name ~= "Firefly" or not (cfg.autofarm.farmfireflies or (state.roboRepair and state.roboRepair.fireflyNeeded))) then
+					if not (child.Name ~= "Firefly" or not (cfg.autofarm.farmfireflies or state.kcNeed and state.kcNeed.fire or (state.roboRepair and state.roboRepair.fireflyNeeded))) then
 						tracked.fireflies[child] = true
 					end
 				else
@@ -64687,7 +64695,7 @@ end
 				logger.log("Fireflies: Found in", field2.Name)
 				setField(field2.Name)
 
-				while not (not (cfg.autofarm.farmfireflies or (state.roboRepair and state.roboRepair.fireflyNeeded)) or not ((Lighting.ClockTime >= 19 or not not (Lighting.ClockTime <= 5)) and os.clock() - now < 120)) do
+				while not (not (cfg.autofarm.farmfireflies or state.kcNeed and state.kcNeed.fire or (state.roboRepair and state.roboRepair.fireflyNeeded)) or not ((Lighting.ClockTime >= 19 or not not (Lighting.ClockTime <= 5)) and os.clock() - now < 120)) do
 					if not RunService.Heartbeat:Wait() then
 						break
 					end
@@ -74303,7 +74311,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 			end
 
 			if (not cfg.autofarm.autopopstar or not buffs["Pop Star Aura"] and not buffs["Tidal Surge"]) and (not cfg.autofarm.autoscorchingstar or not buffs["Scorching Star Aura"]) and (not cfg.autofarm.autogummystar or not buffs["Gummy Star Aura"]) then
-				if not (not cfg.autofarm.farmfireflies or not (Lighting.ClockTime >= 19 or not not (Lighting.ClockTime <= 5))) then
+				if not (not (cfg.autofarm.farmfireflies or state.kcNeed and state.kcNeed.fire) or not (Lighting.ClockTime >= 19 or not not (Lighting.ClockTime <= 5))) then
 					nightMemoryMatch()
 				end
 
@@ -79314,7 +79322,7 @@ end
 		local toys = cfg.toys
 
 		if (not autofarm.autopopstar or not buffs["Pop Star Aura"] and not buffs["Tidal Surge"]) and (not autofarm.autoscorchingstar or not buffs["Scorching Star Aura"]) and (not autofarm.autogummystar or not buffs["Gummy Star Aura"]) then
-			if not (not autofarm.farmfireflies or not (Lighting.ClockTime >= 19 or not not (Lighting.ClockTime <= 5))) then
+			if not (not (autofarm.farmfireflies or state.kcNeed and state.kcNeed.fire) or not (Lighting.ClockTime >= 19 or not not (Lighting.ClockTime <= 5))) then
 				state.kcGuard("Fireflies", nightMemoryMatch)
 			end
 
@@ -88104,7 +88112,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end)
 						return rows
 					end
-					local VIEWS = { "Combo cho nhiệm vụ Beesmas", "Dễ xếp nhất với tổ này", "Tìm theo tên", "Best bonus for this hive" }
+					local VIEWS = { "Combo cho nhiệm vụ Beesmas", "Dễ xếp nhất với tổ này", "Tìm theo tên", "Best bonus for this hive", "Not discovered yet" }
 					hc.view, hc.find = VIEWS[1], ""
 					hc.Text = function()
 						local grid = hc.Grid()
@@ -88132,6 +88140,10 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							end
 							table.sort(rows, function(a, b) return a[2].score < b[2].score or a[2].score == b[2].score and a[1].name < b[1].name end)
 							table.insert(lines, #rows == 0 and "Chưa có combo nào đủ ong sẵn trong tổ." or "Có " .. #rows .. " combo chỉ cần đổi chỗ ong. Dễ nhất:")
+							for i = 1, math.min(#rows, 6) do hc.top = hc.top or rows[i][1] table.insert(lines, hc.Describe(rows[i][1], rows[i][2])) end
+						elseif hc.view == VIEWS[5] then
+							local rows, count = hc.Fresh(grid, active, used)
+							table.insert(lines, _G.KcT("Discovered so far: ", "Đã khám phá: ") .. count .. " / " .. #hc.list .. ". " .. (#rows == 0 and _G.KcT("No new combo can be made from the bees you have.", "Không còn combo mới nào xếp được từ ong đang có.") or #rows .. _G.KcT(" new ones only need swaps. Cheapest first:", " combo mới chỉ cần đổi chỗ. Rẻ nhất trước:")))
 							for i = 1, math.min(#rows, 6) do hc.top = hc.top or rows[i][1] table.insert(lines, hc.Describe(rows[i][1], rows[i][2])) end
 						elseif hc.view == VIEWS[4] then
 							local rows = hc.Best(grid, active, used)
@@ -88498,6 +88510,46 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					hc.Say = function(text)
 						hc.status = text
 					end
+					-- b184: combo nào đã khám phá rồi (game lưu mã HCxxx, tên lấy từ danh sách của game)
+					local IDS = { HC332 = "Explosively Cool", HC376 = "Blue Team Go!", HC343 = "Mischief Maker", HC375 = "Red Team Go!", HC467 = "Leafy Landmines", HC431 = "Goo Unit", HC378 = "The Handsome" }
+					hc.Known = function()
+						local data = gameApi:Cache("HiveCombos")
+						local ids = type(data) == "table" and type(data.Discovered) == "table" and data.Discovered or {}
+						if hc.mod == nil then
+							local ok, module = pcall(function() local m = ReplicatedStorage:FindFirstChild("HiveCombos") return m and require(m) end)
+							hc.mod = ok and type(module) == "table" and type(module.Get) == "function" and module or false
+						end
+						local set, n = {}, 0
+						for _, id in pairs(ids) do
+							n += 1
+							local name = IDS[id]
+							if not name and hc.mod then
+								local ok, info = pcall(hc.mod.Get, id)
+								name = ok and type(info) == "table" and type(info.Name) == "string" and info.Name or nil
+								IDS[id] = name
+							end
+							if name then set[name] = true end
+						end
+						return set, n
+					end
+					-- combo chưa khám phá, chỉ cần đổi chỗ ong là có; ít lượt đổi nhất đứng trước
+					hc.Fresh = function(grid, active, used, guard)
+						local known, count = hc.Known()
+						local rows = {}
+						for i, combo in ipairs(hc.list) do
+							if not known[combo.name] and not active[combo.name] and combo.muta == "" then
+								local plan = hc.Plan(grid, combo, used, guard)
+								if plan and plan.need == 0 then
+									local cost = 0
+									for _, move in ipairs(plan.moves) do if move.from then cost += 1 end end
+									table.insert(rows, { combo, plan, cost })
+								end
+							end
+							if i % 25 == 0 then task.wait() end
+						end
+						table.sort(rows, function(a, b) return a[3] < b[3] or a[3] == b[3] and a[1].name < b[1].name end)
+						return rows, count
+					end
 					-- b181: game ghi sẵn trên tổ: combo nào đang kích hoạt, combo nào bị khoá vì ong thiếu cấp
 					hc.Live = function()
 						local raw = state.hive and state.hive.GetAttribute and state.hive:GetAttribute("HiveCombos")
@@ -88625,6 +88677,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						cfg.hive.kcmade = made
 						saveConfig()
 						if hc.shapeNow then hc.shapeAt[hc.shapeNow] = os.clock() end
+						if hc.freshNow then hc.freshTry = (hc.freshTry or 0) + 1 end
+						hc.shapeNow, hc.freshNow = nil, nil
+						if state.kcLog then pcall(state.kcLog.Add, "Arranged the combo " .. pick.name, _G.KcT("Arranged the combo ", "Đã xếp combo ") .. pick.name) end
 						hc.Say("Đã xếp xong " .. pick.name .. ", dùng " .. #moves .. " Slot Swapper")
 						do
 							local spots, since, why, now = {}, os.clock(), nil, nil
@@ -88674,9 +88729,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 						if hc.broken then return end
 						local needs, any, wanted = hc.Needs()
-						hc.shapeNow = nil
+						hc.shapeNow, hc.freshNow = nil, nil
 						local shapes = cfg.beesmas and cfg.beesmas.kcrunecombo and state.kcRune and state.kcRune.On() and state.kcRune.Silent() or {}
-						if #needs == 0 and not any and next(shapes) == nil then hc.Say("Đang canh. Chưa có nhiệm vụ nào cần xếp combo.") return end
+						if #needs == 0 and not any and next(shapes) == nil and not cfg.hive.kcdiscover then hc.Say("Đang canh. Chưa có nhiệm vụ nào cần xếp combo.") return end
 						local grid = hc.Grid()
 						if not grid then hc.Say("Chưa đọc được ô tổ, lại gần tổ một lần.") return end
 						local active = hc.Active(grid)
@@ -88704,15 +88759,24 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								end
 							end
 						end
-						if not pick and any and next(active) == nil then
-							for i, combo in ipairs(hc.list) do
-								if combo.muta == "" then
-									local try = hc.Plan(grid, combo, {}, guard)
-									if try and try.need == 0 and (not plan or try.score < plan.score) then pick, plan = combo, try end
-								end
-								if i % 25 == 0 then task.wait() end
+						-- b184: "khám phá combo bất kỳ" -> phải là combo CHƯA khám phá; bật khám phá dần thì cũng đi đường này
+						local hunt = cfg.hive.kcdiscover and not any
+						if not pick and (any or hunt and (os.clock() >= (hc.huntDue or 0) or swap.Count() > (hc.huntHad or 0))) then
+							local rows, count = hc.Fresh(grid, active, {}, guard)
+							if hc.freshAt ~= count then hc.freshAt, hc.freshTry = count, 0 end
+							local row = rows[1]
+							if not row then
+								table.insert(notes, _G.KcT("No undiscovered combo can be made from the bees you have", "Không còn combo mới nào xếp được từ ong đang có"))
+							elseif hc.freshTry >= 2 then
+								table.insert(notes, _G.KcT("Arranged 2 new combos but the game did not count them, stopped to save Slot Swappers.", "Đã xếp 2 combo mới mà game không tính, dừng để khỏi phí Slot Swapper."))
+							elseif hunt and row[3] > (tonumber(cfg.hive.kcdiscmax) or 3) then
+								table.insert(notes, _G.KcT("Cheapest new combo needs ", "Combo mới rẻ nhất cần ") .. row[3] .. _G.KcT(" swaps, over your limit: ", " lượt đổi, quá mức bạn đặt: ") .. row[1].name)
+							elseif hunt and swap.Count() < row[3] + (tonumber(cfg.hive.kcdisckeep) or 0) then
+								table.insert(notes, _G.KcT("Next new combo: ", "Combo mới kế tiếp: ") .. row[1].name .. _G.KcT(". Needs ", ". Cần ") .. row[3] .. " Slot Swapper" .. _G.KcT(", you have ", ", đang có ") .. swap.Count())
+							else
+								pick, plan, hc.freshNow = row[1], row[2], true
 							end
-							if not pick then table.insert(notes, "Chưa có combo nào đủ ong sẵn trong tổ") end
+							if hunt and not pick then hc.huntDue, hc.huntHad = os.clock() + 600, swap.Count() end
 						end
 						-- b182: rune đang im vì thiếu combo đúng hình -> xếp combo rẻ nhất có hình đó
 						if not pick then
@@ -88797,6 +88861,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					folder.AddSwitch("Buy missing Slot Swappers with Tickets", function() hc.buyAt, hc.buyWhy = nil, nil end, "hive", "kcbuyswap", { Tooltip = "Only when a combo is short of Slot Swappers.\nThe shop price goes up by 5 Tickets each time." })
 					folder.AddSlider("Highest price (Tickets)", nil, 5, 100, "hive", "kcswapmax", { Left = true })
 					folder.AddSlider("Tickets to keep", nil, 0, 1000, "hive", "kcswapkeep", { Left = true })
+					folder.AddSwitch("Discover new combos one by one", function() hc.huntDue, hc.freshAt, hc.due = nil, nil, 0 end, "hive", "kcdiscover", { Tooltip = "Every combo gives an item the first time.\nNeeds Auto Hive Combo to be on. Never buys Slot Swappers for this." })
+					folder.AddSlider("Most swaps for one new combo", nil, 1, 6, "hive", "kcdiscmax", { Left = true })
+					folder.AddSlider("Slot Swappers to keep", nil, 0, 20, "hive", "kcdisckeep", { Left = true })
 					folder.AddLabel("Bảng dưới chỉ chỗ xếp. Cột đếm từ trái, hàng đếm từ dưới lên.")
 					local again = true
 					local label
@@ -92380,7 +92447,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
 					-- nhiệm vụ đang nhận cần gì (chỉ khi bạn bật Auto Nhiệm vụ Beesmas); không đổi công tắc nào của bạn
 					advice.Need = function()
-						local need = {}
+						local need = { hints = {} }
 						if cfg.beesmas and cfg.beesmas.kitcetquests and cfg.autoquest.enabled then
 							local data = gameApi:Cache()
 							for _, active in ipairs(data and data.Quests and data.Quests.Active or {}) do
@@ -92394,12 +92461,22 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 											if string.find(text, "bounce", 1, true) then need.bounce = true else need.lobs = true end
 										end
 										if string.find(text, "leaves", 1, true) then need.leaves = true end
+										if string.find(text, "fireflies", 1, true) then need.fire = true end
+										-- việc cần công tắc mà bạn đang tắt: chỉ nhắc, không tự bật
+										if string.find(text, "vicious bee", 1, true) and not cfg.combat.killvicious then need.hints.vicious = true end
+										if string.find(text, "windy bee", 1, true) and not cfg.combat.killwindy then need.hints.windy = true end
+										if string.find(text, "puffshroom", 1, true) and not cfg.autoquest.puffshrooms and not cfg.puffshrooms.enabled then need.hints.puff = true end
+										if string.find(text, "nectar", 1, true) and not (cfg.planters and cfg.planters.enabled) then need.hints.nectar = true end
+										if string.find(text, "robo bear's challenge", 1, true) and not cfg.rbc.enabled then need.hints.rbc = true end
+										if string.find(text, "hive combo", 1, true) and not string.find(text, "challenge", 1, true) and not cfg.hive.kccombo then need.hints.combo = true end
 										if string.find(text, "anomal", 1, true) or string.find(text, "sunflower beams", 1, true) or string.find(text, "brambles", 1, true) or string.find(text, "bamboo shoots", 1, true) or string.find(text, "rosebud", 1, true) then need.rune = true end
 									end
 								end
 							end
 						end
+						local had = state.kcNeed and state.kcNeed.fire
 						state.kcNeed = need
+						if need.fire and not had then pcall(watchNpcBees, true) end
 						if need.leaves and not connections:Get("flowers") then pcall(watchFlowers, true) end
 						if state.kcLob and state.kcLob.On and (state.kcLob.On() and true or false) ~= (state.kcLob.watching == true) then state.kcLob.Watch(state.kcLob.On()) end
 						return need
@@ -92414,6 +92491,13 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						if hint and os.clock() - hint.at < 120 and not cfg.autoquest.kcuseitems then
 							add('A quest wants you to use ' .. tostring(hint.item) .. '. Quests > Quest Settings > "Use items for quests" does it for you.', 'Có nhiệm vụ cần dùng ' .. tostring(hint.item) .. '. Bật Quests > Quest Settings > "Dùng đồ để làm nhiệm vụ" để tự làm.')
 						end
+						local miss = state.kcNeed and state.kcNeed.hints or {}
+						if miss.vicious then add("A Beesmas quest needs Vicious Bees. Combat > Auto Kill Vicious Bee is off.", "Có nhiệm vụ Beesmas cần Vicious Bee mà Auto Kill Vicious Bee đang tắt (tab Combat).") end
+						if miss.windy then add("A Beesmas quest needs Windy Bee tokens. Combat > Auto Kill Windy Bee is off.", "Có nhiệm vụ Beesmas cần token Windy Bee mà Auto Kill Windy Bee đang tắt (tab Combat).") end
+						if miss.puff then add("A Beesmas quest needs Puffshrooms. Turn on Puffshrooms or the Puffshrooms quest option.", "Có nhiệm vụ Beesmas cần nấm Puffshroom mà bạn đang tắt mục nấm.") end
+						if miss.nectar then add("A Beesmas quest needs nectar. Auto Planters is off.", "Có nhiệm vụ Beesmas cần Nectar mà Auto Planters đang tắt.") end
+						if miss.rbc then add("A Beesmas quest needs Robo Bear Challenge rounds. Auto RBC is off.", "Có nhiệm vụ Beesmas cần đánh Robo Bear Challenge mà Auto RBC đang tắt.") end
+						if miss.combo then add("A Beesmas quest needs a hive combo. Beesmas > Auto Hive Combo arranges it, it costs Slot Swappers.", "Có nhiệm vụ Beesmas cần Hive Combo. Tab Beesmas > Auto xếp Hive Combo làm giúp, có tốn Slot Swapper.") end
 						local function have(key) return tonumber(eggs[key]) or 0 end
 						local near, rate = state.kcProgNear, state.kcHoneyRate and state.kcHoneyRate() or 0
 						if near and os.clock() - near.at < 300 and rate > 0 and tonumber(near.miss) then
