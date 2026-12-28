@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b192" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b193" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -11538,7 +11538,7 @@ state.kcTask = function(quest, index, playerData)
 			local text = type(copy.Description) == "function" and secureCall(copy.Description, playerData) or nil
 			-- b187: việc do game sinh ra lúc chạy không có sẵn câu mô tả -> hỏi đúng hàm của game
 			if type(text) ~= "string" and gameApi.Quests and gameApi.Quests.GetTaskDescription then
-				local got, said = pcall(gameApi.Quests.GetTaskDescription, playerData, task_)
+				local got, said = pcall(secureCall, gameApi.Quests.GetTaskDescription, playerData, task_)
 				text = got and said or nil
 			end
 			copy.Description = type(text) == "string" and text or copy.Type
@@ -59604,7 +59604,7 @@ end
 			local function lib()
 				if not rune.lib and (not rune.libDue or os.clock() > rune.libDue) then
 					rune.libDue = os.clock() + 60
-					local ok, module = pcall(function() local m = ReplicatedStorage:FindFirstChild("LocalRunes") return m and require(m) end)
+					local ok, module = pcall(function() local m = ReplicatedStorage:FindFirstChild("LocalRunes") return m and secureCall(require, m) end)
 					if ok and type(module) == "table" and type(module.GetButtonText) == "function" and type(module.Press) == "function" then rune.lib = module end
 				end
 				return rune.lib
@@ -59633,7 +59633,7 @@ end
 				if not folder or not module then return list end
 				for _, model in ipairs(folder:GetChildren()) do
 					if model:IsA("Model") then
-						local ok, text = pcall(module.GetButtonText, localPlayer, model)
+						local ok, text = pcall(secureCall, module.GetButtonText, localPlayer, model)
 						text = ok and type(text) == "string" and text or ""
 						local low, kind = string.lower(text), "other"
 						if string.find(low, "sleeping", 1, true) then kind = "sleep"
@@ -59790,13 +59790,13 @@ end
 					rune.text = nil
 					return
 				end
-				pcall(module.Press, localPlayer, item.model)
+				pcall(secureCall, module.Press, localPlayer, item.model)
 				local since = os.clock()
 				repeat
 					task.wait(0.5)
-					local ok, text = pcall(module.GetButtonText, localPlayer, item.model)
+					local ok, text = pcall(secureCall, module.GetButtonText, localPlayer, item.model)
 				until not ok or text ~= item.text or os.clock() - since > 6
-				local ok, text = pcall(module.GetButtonText, localPlayer, item.model)
+				local ok, text = pcall(secureCall, module.GetButtonText, localPlayer, item.model)
 				if ok and text == item.text and item.model.Parent then
 					rune.note = _G.KcT("The game did not accept the rune at ", "Game không nhận rune ở ") .. item.field
 				else
@@ -60469,6 +60469,26 @@ end
 			end
 		end
 
+		-- b193: game mới cho planter rung vài giây rồi mới rơi đồ. Chờ theo đúng trạng thái của planter:
+		-- đang rung (Collecting) thì đứng yên chờ, đừng gửi lệnh lần 2 và đừng bỏ đi. Trả về true khi thu xong.
+		state.kcPlanterTake = function(planter, name)
+			local function gone() return not planter.Active or name and not findPlanter(name) or false end
+			for _ = 1, 2 do
+				if gone() then break end
+				if not planter.Collecting then
+					input:pressActivateButton()
+					gameApi:Event("PlanterModelCollect", planter.ActorID)
+				end
+				local sent, moved = os.clock(), false
+				while not gone() and not state.stop do
+					if planter.Collecting then moved = true end
+					local waited = os.clock() - sent
+					if waited > 20 or not moved and waited > 2.5 or moved and not planter.Collecting and waited > 4 then break end
+					RunService.Heartbeat:Wait()
+				end
+			end
+			return gone()
+		end
 		local function harvestPlanter(planterData)
 			-- KIT_CET b118: 3 lần liền không thu được thì tạm bỏ qua planter đó 5 phút, để còn đặt planter khác và farm tiếp
 			state.kcPlantFail = state.kcPlantFail or {}
@@ -60499,7 +60519,7 @@ end
 			for _, localPlanter in pairs(debug.getupvalue(gameApi.LocalPlanters, 1)) do
 				if localPlanter.IsMine then
 					if planterTypes[localPlanter.Type].DisplayName == planterData.name then
-						actorID = localPlanter.ActorID
+						actorID = localPlanter
 						break
 					end
 				end
@@ -60510,19 +60530,7 @@ end
 				error("return", 0)
 			end
 
-			for i = 1, 2 do
-				if findPlanter(planterData.name) then
-					input:pressActivateButton()
-					gameApi:Event("PlanterModelCollect", actorID)
-					local now = os.clock()
-
-					while not (not findPlanter(planterData.name) or not (os.clock() - now < 2)) do
-						RunService.Heartbeat:Wait()
-					end
-				end
-			end
-
-			if findPlanter(planterData.name) then
+			if not state.kcPlanterTake(actorID, planterData.name) then
 				logger.warn("Failed to harvest", planterData.name)
 				error("return", 0)
 			end
@@ -70136,13 +70144,12 @@ do
 				local planterTypes, actorID = secureCall(require(ReplicatedStorage.PlanterTypes).GetTypes)
 				for _, localPlanter in pairs(debug.getupvalue(gameApi.LocalPlanters, 1)) do
 					if localPlanter.IsMine and planterTypes[localPlanter.Type] and planterTypes[localPlanter.Type].DisplayName == planter.name then
-						actorID = localPlanter.ActorID
+						actorID = localPlanter
 						break
 					end
 				end
 				if actorID then
-					input:pressActivateButton()
-					gameApi:Event("PlanterModelCollect", actorID)
+					state.kcPlanterTake(actorID, planter.name)
 					task.wait(1)
 				end
 				return true
@@ -88756,7 +88763,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local data = gameApi:Cache("HiveCombos")
 						local ids = type(data) == "table" and type(data.Discovered) == "table" and data.Discovered or {}
 						if hc.mod == nil then
-							local ok, module = pcall(function() local m = ReplicatedStorage:FindFirstChild("HiveCombos") return m and require(m) end)
+							local ok, module = pcall(function() local m = ReplicatedStorage:FindFirstChild("HiveCombos") return m and secureCall(require, m) end)
 							hc.mod = ok and type(module) == "table" and type(module.Get) == "function" and module or false
 						end
 						local set, n = {}, 0
@@ -88764,7 +88771,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							n += 1
 							local name = IDS[id]
 							if not name and hc.mod then
-								local ok, info = pcall(hc.mod.Get, id)
+								local ok, info = pcall(secureCall, hc.mod.Get, id)
 								name = ok and type(info) == "table" and type(info.Name) == "string" and info.Name or nil
 								IDS[id] = name
 							end
@@ -92820,7 +92827,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					end
 					local function module()
 						if cat.mod == nil then
-							local ok, found = pcall(function() local m = ReplicatedStorage:FindFirstChild("BundleTypes") return m and require(m) end)
+							local ok, found = pcall(function() local m = ReplicatedStorage:FindFirstChild("BundleTypes") return m and secureCall(require, m) end)
 							cat.mod = ok and type(found) == "table" and type(found.Get) == "function" and found or false
 						end
 						return cat.mod
@@ -92830,7 +92837,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						local data = gameApi:Cache() or {}
 						local eggs = type(data.Eggs) == "table" and data.Eggs or {}
 						local mod = module()
-						local bundle = mod and select(2, pcall(mod.Get, item.key))
+						local bundle = mod and select(2, pcall(secureCall, mod.Get, item.key))
 						local snow, bear, gone, done, known = item.snow, item.bear, false, false, false
 						if type(bundle) == "table" then
 							known = true
