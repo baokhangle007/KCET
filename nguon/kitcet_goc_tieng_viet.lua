@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b170" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b171" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -70613,7 +70613,7 @@ do
 				for k in pairs(kcClaims) do
 					if k ~= "Bee Bear" then
 						if k == "Brown Bear" or k == "Black Bear" or k == "Mother Bear" or not ((k ~= "Spirit Bear" or state.bees ~= 35) and (k ~= "Onett" or not (state.bees >= 30)) and not ((k == "Polar Bear" or k == "Honey Bee") and state.bees >= 15 or not ((k ~= "Dapper Bear" or not (not not (state.bees >= 10) and state.dapper)) and (k ~= "Riley Bee" or not (not not (state.bees >= 15) and state.redhq)) and (k ~= "Bucko Bee" or not state.bluehq) and (k ~= "Science Bear" or not (state.bees >= 10)) and (k ~= "Panda Bear" or not (state.bees >= 5))))) then
-							v132(k)
+							state.kcGuard("Talk to " .. k, v132, k) -- b171: một NPC lỗi không kéo cả phần nhiệm vụ nghỉ theo
 						end
 					else
 						if not questData.beebear then
@@ -70628,7 +70628,7 @@ do
 						if not questData.beebear then
 							if type(cfg.autoquest.claim2) == "table" then cfg.autoquest.claim2[k] = nil end
 						else
-							v132(questData.beebear)
+							state.kcGuard("Talk to " .. questData.beebear, v132, questData.beebear) -- b171: một NPC lỗi không kéo cả phần nhiệm vụ nghỉ theo
 						end
 					end
 				end
@@ -70738,6 +70738,8 @@ do
 														v140.Type = "Ant"
 														table.insert(data2, v140)
 													elseif v140.Type == "Farm" or v140.Type == "Goo" then
+														-- b171: "thu Goo" không ghi bãi, không ghi màu -> làm ngay ở bãi bạn chọn
+														if v140.Type == "Goo" and not v139.Zone and not v139.Color and availableFields[cfg.autofarm.field1] then v139.Zone = cfg.autofarm.field1 end
 														if not (not v139.Zone or not availableFields[v139.Zone]) then
 															v140.Type2 = "Field"
 															v140.Field = v139.Zone

@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b170"
+_G.KitcetBuild = "b171"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -71577,7 +71577,7 @@ if not popStarAura and kcClaims and not (state.roboRepair and state.roboRepair:I
 for k in pairs(kcClaims) do
 if k ~= "Bee Bear" then
 if k == "Brown Bear" or k == "Black Bear" or k == "Mother Bear" or not ((k ~= "Spirit Bear" or state.bees ~= 35) and (k ~= "Onett" or not (state.bees >= 30)) and not ((k == "Polar Bear" or k == "Honey Bee") and state.bees >= 15 or not ((k ~= "Dapper Bear" or not (not not (state.bees >= 10) and state.dapper)) and (k ~= "Riley Bee" or not (not not (state.bees >= 15) and state.redhq)) and (k ~= "Bucko Bee" or not state.bluehq) and (k ~= "Science Bear" or not (state.bees >= 10)) and (k ~= "Panda Bear" or not (state.bees >= 5))))) then
-v132(k)
+state.kcGuard("Talk to " .. k, v132, k)
 end
 else
 if not questData.beebear then
@@ -71592,7 +71592,7 @@ end
 if not questData.beebear then
 if type(cfg.autoquest.claim2) == "table" then cfg.autoquest.claim2[k] = nil end
 else
-v132(questData.beebear)
+state.kcGuard("Talk to " .. questData.beebear, v132, questData.beebear)
 end
 end
 end
@@ -71702,6 +71702,8 @@ if not (v140.Type ~= "Farm" or not autoquest.ants or not (not not (state.bees >=
 v140.Type = "Ant"
 table.insert(data2, v140)
 elseif v140.Type == "Farm" or v140.Type == "Goo" then
+
+if v140.Type == "Goo" and not v139.Zone and not v139.Color and availableFields[cfg.autofarm.field1] then v139.Zone = cfg.autofarm.field1 end
 if not (not v139.Zone or not availableFields[v139.Zone]) then
 v140.Type2 = "Field"
 v140.Field = v139.Zone
