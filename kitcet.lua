@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b174"
+_G.KitcetBuild = "b175"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -64422,6 +64422,12 @@ state.kcResetAt = os.clock()
 return true
 end
 shouldConvert = function(v124, v125)
+
+if cfg.convert.resetWhenConverting and cfg.convert.convertHoney and state.kcResetAt and os.clock() - state.kcResetAt < 20
+and localPlayer.CoreStats.Pollen.Value >= localPlayer.CoreStats.Capacity.Value * 0.5
+and not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 12) then
+return true
+end
 local bagFill = bagPercent()
 
 if not (not v124 or not cfg.convert.convertHoney or not (not buffs.FestiveBlessing and not not (cfg.convert.convertHoneyAt <= bagFill))) then
@@ -64702,7 +64708,7 @@ end
 state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 localPlayer.CharacterAdded:Wait()
 task.wait(1)
-return
+return true
 end
 end
 
@@ -64940,7 +64946,7 @@ end
 state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 localPlayer.CharacterAdded:Wait()
 task.wait(1)
-return
+return true
 end
 end
 

@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b174" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b175" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -63458,6 +63458,12 @@ end
 			return true
 		end
 		shouldConvert = function(v124, v125)
+			-- b175: vừa reset về tổ với túi còn đầy thì đổi mật ngay, dù đang bật "chỉ đổi khi ở trong bãi"
+			if cfg.convert.resetWhenConverting and cfg.convert.convertHoney and state.kcResetAt and os.clock() - state.kcResetAt < 20
+				and localPlayer.CoreStats.Pollen.Value >= localPlayer.CoreStats.Capacity.Value * 0.5
+				and not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 12) then
+				return true
+			end
 			local bagFill = bagPercent()
 
 			if not (not v124 or not cfg.convert.convertHoney or not (not buffs.FestiveBlessing and not not (cfg.convert.convertHoneyAt <= bagFill))) then
@@ -63738,7 +63744,7 @@ end
 						state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 						localPlayer.CharacterAdded:Wait()
 						task.wait(1)
-						return
+						return true -- b175: reset về tổ xong là đổi mật luôn (trước đây báo "không cần đổi" nên chạy ngược ra bãi)
 					end
 				end
 
@@ -63976,7 +63982,7 @@ end
 									state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 									localPlayer.CharacterAdded:Wait()
 									task.wait(1)
-									return
+									return true -- b175: reset về tổ xong là đổi mật luôn (trước đây báo "không cần đổi" nên chạy ngược ra bãi)
 								end
 							end
 
