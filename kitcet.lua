@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b142" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b143" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 -- b136: câu ghép có sẵn 2 thứ tiếng, mặc định tiếng Anh
@@ -3035,6 +3035,8 @@ do
 		["the new amulet"] = "thay amulet mới",
 		["the old amulet"] = "giữ amulet cũ",
 		["No amulet window is open"] = "Không có bảng amulet nào đang mở",
+		["Suggestions"] = "Gợi ý",
+		["Looking at your bag..."] = "Đang xem túi đồ...",
 		["Best bonus for this hive"] = "Lợi nhất cho tổ này",
 		["Arrange the top combo below"] = "Xếp combo đứng đầu bảng",
 		["Buy missing Slot Swappers with Tickets"] = "Mua Slot Swapper còn thiếu bằng Ticket",
@@ -6569,7 +6571,7 @@ end))
 		}
 		for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 		local pick = { -- tên mục -> hình
-			["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Quest progress"] = "month",
+			["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["Suggestions"] = "star", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Quest progress"] = "month",
 			["Anti Lag"] = "bolt", ["Less RAM (phone)"] = "phone",
 			["Alt auto farm + gear up"] = "follow", ["Items to buy (Atlas Premium route)"] = "shop", ["Quests to do"] = "quest", ["Make your own item list"] = "wrench", ["Use Silver / Basic Eggs on the hive"] = "egg",
 			["Menu colors (advanced)"] = "paint", ["Main color"] = "drop", ["Menu style"] = "screen", ["Menu background image"] = "photo", ["Home tab image"] = "camera",
@@ -47862,7 +47864,7 @@ do
 		},
 		list = {},
 		LocalFX = function(owner, effectName, effectData)
-			if state.kcLob and cfg.autofarm.kclobs then pcall(state.kcLob.FX, effectName, effectData) end
+			if state.kcLob and state.kcLob.On() then pcall(state.kcLob.FX, effectName, effectData) end
 			if state.kcCheck then pcall(state.kcCheck.FX, effectName, effectData) end
             if effectName=="MechsquitoShot" and state.rbcCombat then state.rbcCombat:TrackToxin(effectData) end
 			if effectName == "StarSaw" and (cfg.rbc.trackstarsaws or cfg.rbc.viewhitboxes) then
@@ -59741,6 +59743,7 @@ end
 		do local function kitcetLobInit()
 			local lob = { list = {}, count = 0, seen = 0, touched = 0, names = {} }
 			state.kcLob = lob
+			lob.On = function() return cfg.autofarm.kclobs or state.kcNeed and state.kcNeed.lobs or false end -- b143: nhiệm vụ Beesmas cần thì tự bắt, không đổi công tắc của bạn
 			local SKIP = { WarningDisk = true, AreaRing = true, Bubble = true, Crosshair = true, ["Guiding Star"] = true, PetalPart = true, PollenHealthBar = true, StickBugTotem = true, Spinner = true, Gust = true, TornadoInstance = true, Triangle = true, DustBunnyInstance = true, Grenade = true, Camera = true, Terrain = true }
 			local function flat(a, b) return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude end
 			local function drop(key)
@@ -59834,7 +59837,7 @@ end
 			end
 			lob.Pick = function(options)
 				options = options or {}
-				if not cfg.autofarm.kclobs or lob.count == 0 or options.rbc or options.avoid or options.nowait or options.combo or not currentField then return end
+				if not lob.On() or lob.count == 0 or options.rbc or options.avoid or options.nowait or options.combo or not currentField then return end
 				local root, humanoid = getRootPart(), getHumanoid()
 				if not root or not humanoid or humanoid.Health <= 0 or getFieldAt(root.Position) ~= currentField then return end
 				local now, best, bestTime = os.clock(), nil, nil
@@ -59852,7 +59855,7 @@ end
 				local key = lob.Pick(options)
 				if not key then return false end
 				local entry, started, lostAt = lob.list[key], os.clock(), nil
-				while lob.list[key] == entry and not state.stop and cfg.autofarm.kclobs and os.clock() - started < 4 do
+				while lob.list[key] == entry and not state.stop and lob.On() and os.clock() - started < 4 do
 					local root, humanoid = getRootPart(), getHumanoid()
 					if not root or not humanoid or humanoid.Health <= 0 then break end
 					local now = os.clock()
@@ -59876,7 +59879,7 @@ end
 				return true
 			end
 			lob.Text = function()
-				if not cfg.autofarm.kclobs then return "Off" end
+				if not lob.On() then return "Off" end
 				if lob.seen == 0 then return _G.KcT("Watching, no lobs seen yet.\nLobs mostly come from Hive Combos, see the Hive Combo section.", "Đang canh, chưa thấy lob nào.\nLob chủ yếu có từ Hive Combo, xem mục Hive Combo để xếp.") end
 				local names = {}
 				for name, n in pairs(lob.names) do table.insert(names, { name, n }) end
@@ -59885,6 +59888,8 @@ end
 				return _G.KcT("Seen ", "Thấy ") .. lob.seen .. _G.KcT(" lobs, caught ", " lob, chạm được ") .. lob.touched .. _G.KcT("\nTypes: ", "\nLoại: ") .. table.concat(names, ", ", 1, math.min(#names, 4))
 			end
 			lob.Watch = function(on)
+				on = on or lob.On()
+				lob.watching = on and true or false
 				for i = 1, 4 do connections:Cancel("kclob" .. i) end
 				connections:Cancel("kclobtick")
 				table.clear(lob.list)
@@ -59910,6 +59915,8 @@ end
 		do local function kitcetSnowInit()
 			local snow = { got = 0, bad = setmetatable({}, { __mode = "k" }), text = nil }
 			state.kcSnow = snow
+			snow.On = function() return cfg.autofarm.kcsnow or state.kcNeed and state.kcNeed.snow or false end
+			snow.Far = function() return cfg.autofarm.kcsnowfar or state.kcNeed and state.kcNeed.snow or false end
 			local ICON = "6087969886"
 			local function flat(a, b) return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude end
 			local function alive(token) return tracked.tokens[token] and (token.Name == true or token.Parent ~= nil) end
@@ -59940,7 +59947,7 @@ end
 			end
 			-- có Snowflake nhặt được ngay không? (các vòng đang đi nhặt món khác hỏi để bỏ dở mà nhường)
 			snow.Want = function()
-				if not cfg.autofarm.kcsnow or state.stop then return false end
+				if not snow.On() or state.stop then return false end
 				local now = os.clock()
 				if snow.asked and now - snow.asked < 0.1 then return snow.want end
 				snow.asked, snow.want = now, false
@@ -59952,13 +59959,13 @@ end
 			end
 			snow.Step = function(options)
 				options = options or {}
-				if not cfg.autofarm.kcsnow or options.rbc or options.avoid or options.nowait then return false end
+				if not snow.On() or options.rbc or options.avoid or options.nowait then return false end
 				local root = getRootPart()
 				if not root or not currentField or getFieldAt(root.Position) ~= currentField then return false end
 				local token = snow.Find(false)
 				if not token then return false end
 				local humanoid, started, near = getHumanoid(), os.clock(), nil
-				while alive(token) and not state.stop and cfg.autofarm.kcsnow and humanoid.Health > 0 do
+				while alive(token) and not state.stop and snow.On() and humanoid.Health > 0 do
 					local now = os.clock()
 					local far = flat(token.Position, getRootPart().Position)
 					if far < 4 then
@@ -59979,7 +59986,7 @@ end
 			end
 			-- đi bộ qua bãi khác nhặt rồi về; nghỉ giữa 2 lần để không chạy qua chạy lại
 			snow.Trip = function()
-				if not cfg.autofarm.kcsnow or not cfg.autofarm.kcsnowfar or state.stop or os.clock() < (snow.due or 0) then return end
+				if not snow.On() or not snow.Far() or state.stop or os.clock() < (snow.due or 0) then return end
 				if state.roboRepair and state.roboRepair:IsActive() or state.viciousHop and state.viciousHop:IsActive() or state.sproutHop and state.sproutHop:IsActive() then return end
 				local token, field = snow.Find(true)
 				if not token then return end
@@ -59995,21 +60002,21 @@ end
 					local started = os.clock()
 					while os.clock() - started < 25 and snow.Step({}) do end
 					token, field = snow.Find(true)
-					if not token or state.stop or not cfg.autofarm.kcsnowfar then break end
+					if not token or state.stop or not snow.Far() then break end
 				end
 				snow.text = nil
 				snow.due = os.clock() + wait
 				snow.quiet = os.clock() + 60
 			end
 			snow.Text = function()
-				if not cfg.autofarm.kcsnow then return "Off" end
+				if not snow.On() then return "Off" end
 				local here, far = 0, 0
 				for token in pairs(tracked.tokens) do
 					if alive(token) and snow.Is(token) then
 						if getFieldAt(token.Position) == currentField then here += 1 else far += 1 end
 					end
 				end
-				return (snow.text and os.clock() < (snow.quiet or 0) and snow.text or _G.KcT("Watching for Snowflakes", "Đang canh Snowflake")) .. _G.KcT("\nCollected: ", "\nĐã nhặt: ") .. snow.got .. _G.KcT(" | in this field: ", " | trong bãi: ") .. here .. _G.KcT(" | elsewhere: ", " | chỗ khác: ") .. far
+				return (not cfg.autofarm.kcsnow and _G.KcT("On for a Beesmas quest. ", "Đang bật vì nhiệm vụ Beesmas cần. ") or "") .. (snow.text and os.clock() < (snow.quiet or 0) and snow.text or _G.KcT("Watching for Snowflakes", "Đang canh Snowflake")) .. _G.KcT("\nCollected: ", "\nĐã nhặt: ") .. snow.got .. _G.KcT(" | in this field: ", " | trong bãi: ") .. here .. _G.KcT(" | elsewhere: ", " | chỗ khác: ") .. far
 			end
 		end local kcOk, kcErr = pcall(kitcetSnowInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetSnowInit: ", "[KIT_CET] lỗi khởi tạo kitcetSnowInit: ") .. tostring(kcErr)) end end
 
@@ -90836,6 +90843,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						return span >= 60 and (s[#s][2] - s[1][2]) / span * 3600 or 0
 					end
 					state.kcHoneyRate = honeyRate
+					state.kcFieldRank = function() return ranking(db.fields) end
 					local function fieldNow()
 						local ok, f = pcall(function() return getFieldAt(getRootPart().Position) end)
 						return ok and f and f.Name or nil
@@ -91554,6 +91562,97 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 					end)
 				end local kcOk, kcErr = pcall(kitcetTeamInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetTeamInit: ", "[KIT_CET] lỗi khởi tạo kitcetTeamInit: ") .. tostring(kcErr)) end end
+
+				do local function kitcetAdviceInit()
+				-- ===== b143: gợi ý theo túi đồ + tự bật nhặt tuyết / lobs khi nhiệm vụ Beesmas cần =====
+					local T = _G.KcT
+					local advice = {}
+					state.kcAdvice = advice
+					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+					-- nhiệm vụ đang nhận cần gì (chỉ khi bạn bật Auto Nhiệm vụ Beesmas); không đổi công tắc nào của bạn
+					advice.Need = function()
+						local need = {}
+						if cfg.beesmas and cfg.beesmas.kitcetquests and cfg.autoquest.enabled then
+							local data = gameApi:Cache()
+							for _, active in ipairs(data and data.Quests and data.Quests.Active or {}) do
+								local quest = secureCall(gameApi.Quests.Get, nil, active.Name)
+								local progress = quest and not quest.Hidden and quest.Theme == "Xmas" and secureCall(gameApi.Quests.Progress, nil, quest.Name, data)
+								for index, part in pairs(type(progress) == "table" and progress or {}) do
+									if type(part) == "table" and (tonumber(part[1]) or 0) < 1 then
+										local text = string.lower(state.kcTask(quest, index, data).Description)
+										if string.find(text, "snowflake", 1, true) and string.find(text, "collect", 1, true) then need.snow = true end
+										if string.find(text, "%f[%a]lobs?%f[%A]") and not string.find(text, "bounce", 1, true) then need.lobs = true end
+									end
+								end
+							end
+						end
+						state.kcNeed = need
+						if state.kcLob and state.kcLob.On and (state.kcLob.On() and true or false) ~= (state.kcLob.watching == true) then state.kcLob.Watch(state.kcLob.On()) end
+						return need
+					end
+					advice.List = function()
+						local out, eggs = {}, gameApi:Cache("Eggs") or {}
+						local function add(en, vi) table.insert(out, T(en, vi)) end
+						local function have(key) return tonumber(eggs[key]) or 0 end
+						if have("Treat") >= 2000 and not cfg.progression.autolevel then
+							add(short(have("Treat")) .. " Treats are not used. Progression > Auto Level Up feeds them to your bees.", short(have("Treat")) .. " Treat đang để không. Progression > Auto Level Up sẽ cho ong ăn.")
+						end
+						local unused = {}
+						for _, egg in ipairs({ { "Mythic", "Mythic" }, { "Star", "Star" }, { "Diamond", "Diamond" }, { "Gold", "Gold" }, { "Silver", "Silver" } }) do
+							if have(egg[1]) > 0 then table.insert(unused, have(egg[1]) .. " " .. egg[2]) end
+						end
+						if #unused > 0 then add("Unused eggs: " .. table.concat(unused, ", ") .. ". Use them on your weakest bees.", "Trứng chưa dùng: " .. table.concat(unused, ", ") .. ". Dùng lên con ong yếu nhất.") end
+						if have("RoyalJelly") >= 50 and not cfg.toys.prog then add(short(have("RoyalJelly")) .. " Royal Jelly in the bag. Toys > Hive > Auto Royal Jelly rolls the bee you pick.", short(have("RoyalJelly")) .. " Royal Jelly trong túi. Toys > Hive > Auto Royal Jelly sẽ roll con ong bạn chọn.") end
+						if have("Bitterberry") >= 300 then add(short(have("Bitterberry")) .. " Bitterberries in the bag. Toys > Hive > Auto Mutations rolls better mutations.", short(have("Bitterberry")) .. " Bitterberry trong túi. Toys > Hive > Auto Mutations sẽ roll mutation tốt hơn.") end
+						if not cfg.planters.enabled then
+							local count = 0
+							for key, amount in pairs(eggs) do if string.find(tostring(key), "Planter$") and (tonumber(amount) or 0) > 0 then count += 1 end end
+							if count > 0 then add("You own planters but Auto Planters is off (Planters tab). They give nectar and items while you farm.", "Bạn có chậu mà Auto Planters đang tắt (tab Planters). Chậu cho nectar và đồ trong lúc farm.") end
+						end
+						if not cfg.toys.enabled then add("Auto Toys is off, free items from dispensers are missed (Toys tab).", "Auto Toys đang tắt nên bỏ lỡ đồ miễn phí từ các máy (tab Toys).") end
+						if state.beesmas then
+							local b, on = cfg.beesmas or {}, 0
+							for _, key in ipairs({ "candles", "snowmachine", "beesmasfeast", "stockings", "samovar", "onettlidart", "gingerbreadhouse" }) do if b[key] then on += 1 end end
+							if on == 0 then add("All Beesmas machines are off. Beesmas > All machines on collects their items.", "Máy Beesmas đang tắt hết. Beesmas > Bật hết máy sẽ tự lấy đồ.") end
+							if not b.kitcetquests then add("Beesmas quests are off. Beesmas > Auto Beesmas quests does the farmable parts.", "Nhiệm vụ Beesmas đang tắt. Beesmas > Auto Nhiệm vụ Beesmas sẽ làm phần farm được.") end
+							if not cfg.autofarm.kcsnow and not cfg.autofarm.kcsnowfar then add("Snowflakes on the ground are not collected. Beesmas > Auto collect Snowflakes.", "Chưa nhặt bông tuyết rơi. Beesmas > Auto nhặt Snowflake.") end
+						end
+						if not cfg.autoquest.enabled then add("Auto Quest is off (Quests tab).", "Auto Quest đang tắt (tab Quests).") end
+						local best = state.kcFieldRank and state.kcFieldRank()
+						if best and best[1] and best[1].name ~= cfg.autofarm.field1 and availableFields[best[1].name] then
+							for _, row in ipairs(best) do
+								if row.name == cfg.autofarm.field1 and best[1].rate > row.rate * 1.25 then
+									add(best[1].name .. " earned " .. math.floor((best[1].rate / row.rate - 1) * 100) .. "% more per hour than " .. row.name .. " for you.", best[1].name .. " cho nhiều hơn " .. row.name .. " " .. math.floor((best[1].rate / row.rate - 1) * 100) .. "% mỗi giờ (đo trên acc này).")
+								end
+							end
+						end
+						return out
+					end
+					local folder = controls.home.AddFolder("Suggestions")
+					local label = folder.AddLabel("Looking at your bag...")
+					task.spawn(function()
+						local n = 0
+						while cfg and state and state.kcAdvice == advice and label.Parent do
+							if n % 2 == 0 then pcall(advice.Need) end
+							if label.Visible then
+								local ok, list = pcall(advice.List)
+								local text = ok and (#list > 0 and "• " .. table.concat(list, "\n• ") or T("Nothing to suggest right now.", "Hiện chưa có gì để gợi ý.")) or T("Could not read your bag, trying again.", "Chưa đọc được túi đồ, sẽ thử lại.")
+								if label.Text ~= text then
+									label.Text = text
+									task.wait(0.1)
+									pcall(function()
+										local _, rows = string.gsub(text, "\n", "")
+										label.Size = UDim2.new(1, -6, 0, math.max(math.ceil(label.TextBounds.Y), (rows + 1) * 15, 17))
+										folder.Refresh()
+									end)
+								end
+							end
+							n += 1
+							task.wait(10)
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetAdviceInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetAdviceInit: ", "[KIT_CET] lỗi khởi tạo kitcetAdviceInit: ") .. tostring(kcErr)) end end
+
 
 				do local function kitcetRescueInit()
 				-- ===== KIT_CET b116: tự cứu khi bật farm mà phấn và mật đứng yên: reset nhân vật -> chạy lại script -> vào lại game =====

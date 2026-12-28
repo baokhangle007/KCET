@@ -19,7 +19,9 @@ M.update(json.load(open('en_fix.json',encoding='utf-8')))
 RUN=re.compile(r'(return|and|or|\.Text =|\.text =|\.status =|hint =|why =|kcEggWhy =|(?:Say|say|status|Status|dcSend|dcStatus|note|warn|log|Notify|notify|presetNotify|post|sendNote|antWhy|kcStickStatus|error|Kick)\((?:[^"()]*,)?)\s*$')
 SKIP=re.compile(r'(has\(|tostring\(message\), |(?:word|which|first) == |string\.lower\(raw\) ~= )$')
 items=[];miss={};static=set()
+BI=[(t.index('local function '+n+'()'),t.index('lỗi khởi tạo '+n)-20) for n in ('kitcetTeamInit','kitcetAdviceInit','kitcetPlanInit') if 'local function '+n+'()' in t] # ham da viet san 2 thu tieng
 for a,b,s in scan(t):
+    if any(x<=a<y for x,y in BI): continue
     if not V.search(s) and s[1:-1] not in EXTRA: continue
     before=t[max(0,a-160):a]; line=before.split('\n')[-1]
     if SKIP.search(line) or 'áàảãạ' in s or re.match(r'["\'](éèẻ|íìỉ|óòỏ|úùủ|ýỳỷ|đĐ)',s): continue

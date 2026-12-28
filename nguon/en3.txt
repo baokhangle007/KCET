@@ -24,3 +24,4 @@ Có bản mới (trên GitHub hoặc file mới trong thư mục workspace) thì
 .\nChạy lại script để dùng.	.\nRun the script again to use it.
 [KIT_CET] lỗi khởi tạo kitcetTeamInit: 	[KIT_CET] failed to start kitcetTeamInit: 
 Đang bật Stop Everything nên không làm	Stop Everything is on, so nothing was done
+[KIT_CET] lỗi khởi tạo kitcetAdviceInit: 	[KIT_CET] failed to start kitcetAdviceInit: 
