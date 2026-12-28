@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b148" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b149" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -3036,6 +3036,7 @@ do
 		["the new amulet"] = "thay amulet mới",
 		["the old amulet"] = "giữ amulet cũ",
 		["No amulet window is open"] = "Không có bảng amulet nào đang mở",
+		["Copy health report"] = "Copy phiếu khám",
 		["Show"] = "Xem",
 		["Main account"] = "Acc chính",
 		["Require Boosts For Smiley"] = "Cần đủ buff mới ăn smiley",
@@ -88609,7 +88610,6 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						return table.concat(out, "\n")
 					end
 					check.Write = function()
-						if not writefile then return end
 						local out = { "Atlas Premium " .. tostring(_G.KitcetBuild) .. " | " .. os.date("%d/%m %H:%M:%S") .. " | chay " .. math.floor((os.clock() - check.at) / 60) .. " phut" }
 						local function add(title, fn)
 							local ok, text = pcall(fn)
@@ -88680,7 +88680,8 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							end
 							table.insert(out, "=== GAME\n" .. once)
 						end
-						pcall(writefile, "kitcet_check_" .. localPlayer.Name .. ".txt", table.concat(out, "\n"))
+						check.last = table.concat(out, "\n")
+						if writefile then pcall(writefile, "kitcet_check_" .. localPlayer.Name .. ".txt", check.last) end
 					end
 					local counted = setmetatable({}, { __mode = "k" })
 					task.spawn(function()
@@ -90612,6 +90613,16 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 
 					local folder = controls.debug.AddFolder("Errors & Updates", true)
 					local errLabel = folder.AddLabel("Errors logged: 0")
+					folder.AddButton("Copy health report", function()
+						if not state.kcCheck then return end
+						pcall(state.kcCheck.Write)
+						if setclipboard and state.kcCheck.last then
+							setclipboard(string.sub(state.kcCheck.last, 1, 30000))
+							ui.Notify("Atlas Premium", _G.KcT("Report copied. Paste it to whoever fixes the script.", "Đã copy phiếu khám. Dán gửi cho người sửa script."))
+						else
+							ui.Notify("Atlas Premium", _G.KcT("This executor cannot copy text.", "Executor này không copy được chữ."))
+						end
+					end, 140)
 					folder.AddButton("Copy errors", function()
 						if #errors == 0 then return ui.Notify("Atlas Premium", "No errors yet") end
 						if setclipboard then
