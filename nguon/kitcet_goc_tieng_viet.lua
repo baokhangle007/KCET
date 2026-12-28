@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b173" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b174" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -11083,7 +11083,7 @@ input.open = function(owner, menu, menuName, apiName, apiArg)
 
 	if not menu.Visible then
 		logger.warn("Failed to open", menuName)
-		getHumanoid().Health = 0
+		state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 		localPlayer.CharacterAdded:Wait()
 		task.wait(1)
 		error("return", 0)
@@ -12134,7 +12134,7 @@ do
 				end
 			end
 		else
-			getHumanoid().Health = 0
+			state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 			localPlayer.CharacterAdded:Wait()
 			task.wait(1)
 			error("return", 0)
@@ -48144,7 +48144,7 @@ do
 		local minigameLayer = gameGui.MinigameLayer
 
 		if buffs.AntChallenge and not (function() local f = getFieldAt(getRootPart().Position) return f and f.Name == "Ant Field" end)() then -- KIT_CET: đang trong Ant Field thì để script đánh, không reset
-			getHumanoid().Health = 0
+			state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 			localPlayer.CharacterAdded:Wait()
 			task.wait(1)
 		end
@@ -59764,7 +59764,7 @@ end
 			end
 
 			if not skipRespawn and label == "Gummy Mask" then
-				getHumanoid().Health = 0
+				state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 				localPlayer.CharacterAdded:Wait()
 				task.wait(1)
 			end
@@ -59815,7 +59815,7 @@ end
 			gameApi:Event("ItemPackageEvent", "Equip", { Type = label, Category = "Collector" })
 
 			if not skipRespawn and label == "Gummyballer" then
-				getHumanoid().Health = 0
+				state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 				localPlayer.CharacterAdded:Wait()
 				task.wait(1)
 			end
@@ -62619,7 +62619,7 @@ end
 				end
 
 				if name == "Glue Dispenser" then
-					getHumanoid().Health = 0
+					state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 					localPlayer.CharacterAdded:Wait()
 					task.wait(1)
 				end
@@ -63061,7 +63061,7 @@ end
 					end
 
 					if name == "Glue Dispenser" then
-						getHumanoid().Health = 0
+						state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 						localPlayer.CharacterAdded:Wait()
 						task.wait(1)
 					end
@@ -63553,7 +63553,7 @@ end
 
 					if balloonPercent <= cfg.convert.convertHiveBalloonAt then
 						if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
-							getHumanoid().Health = 0
+							state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 							localPlayer.CharacterAdded:Wait()
 							task.wait(1)
 							return true
@@ -63600,7 +63600,7 @@ end
 							end
 
 							if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
-								getHumanoid().Health = 0
+								state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 								localPlayer.CharacterAdded:Wait()
 								task.wait(1)
 								return true
@@ -63646,7 +63646,7 @@ end
 									end
 
 									if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
-										getHumanoid().Health = 0
+										state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 										localPlayer.CharacterAdded:Wait()
 										task.wait(1)
 										return true
@@ -63688,7 +63688,7 @@ end
 							end
 
 							if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
-								getHumanoid().Health = 0
+								state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 								localPlayer.CharacterAdded:Wait()
 								task.wait(1)
 								return true
@@ -63735,7 +63735,7 @@ end
 						if not cfg.convert.resetWhenConverting or not state.kcResetFar() then
 							return true
 						end
-						getHumanoid().Health = 0
+						state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 						localPlayer.CharacterAdded:Wait()
 						task.wait(1)
 						return
@@ -63799,7 +63799,7 @@ end
 							if not (not cfg.convert.convertHiveBalloon or not getHiveBalloon()) then
 								if (buffs.Balloon and buffs.Balloon.Percent.Size.Y.Scale * 60 or 0) <= cfg.convert.convertHiveBalloonAt then
 									if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
-										getHumanoid().Health = 0
+										state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 										localPlayer.CharacterAdded:Wait()
 										task.wait(1)
 										return true
@@ -63844,7 +63844,7 @@ end
 										end
 
 										if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
-											getHumanoid().Health = 0
+											state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 											localPlayer.CharacterAdded:Wait()
 											task.wait(1)
 											return true
@@ -63887,7 +63887,7 @@ end
 											end
 
 											if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
-												getHumanoid().Health = 0
+												state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 												localPlayer.CharacterAdded:Wait()
 												task.wait(1)
 												return true
@@ -63929,7 +63929,7 @@ end
 									end
 
 									if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
-										getHumanoid().Health = 0
+										state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 										localPlayer.CharacterAdded:Wait()
 										task.wait(1)
 										return true
@@ -63973,7 +63973,7 @@ end
 									if not cfg.convert.resetWhenConverting or not state.kcResetFar() then
 										return true
 									end
-									getHumanoid().Health = 0
+									state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 									localPlayer.CharacterAdded:Wait()
 									task.wait(1)
 									return
@@ -64086,7 +64086,7 @@ end
 							if miss % 12 == 0 and (state.kcHiveReset or 0) < 3 then
 								state.kcHiveReset = (state.kcHiveReset or 0) + 1
 								logger.warn("Hive does not convert, respawning at the hive")
-								getHumanoid().Health = 0
+								state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 								localPlayer.CharacterAdded:Wait()
 								task.wait(1)
 							elseif miss % 4 == 0 then
@@ -66934,7 +66934,7 @@ do
 
 					if not v131 then
 						if cfg.vars.movement == "Walk" then
-							getHumanoid().Health = 0
+							state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 							localPlayer.CharacterAdded:Wait()
 							task.wait(1)
 						end
@@ -67126,7 +67126,7 @@ do
 					logger.log("Tunnel Bear lead: end", (not v131.Parent and "bear_dead") or (getHumanoid().Health == 0 and "player_dead") or "timeout", "minDist", math.floor(tunnelMinDist), "dodges", tunnelDodges, "pinned", tunnelPinned, "turns", tunnelTurns, "seconds", math.floor(os.clock() - now))
 
 					if not (cfg.vars.movement ~= "Walk" or not (os.clock() - now >= 150)) then
-						getHumanoid().Health = 0
+						state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 						localPlayer.CharacterAdded:Wait()
 						task.wait(1)
 					end
@@ -67164,7 +67164,7 @@ do
 					state.stopfasttween = nil
 
 					if cfg.vars.movement == "Walk" then
-						getHumanoid().Health = 0
+						state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 						localPlayer.CharacterAdded:Wait()
 						task.wait(1)
 					end
@@ -71996,7 +71996,7 @@ do
 
 									if name == "GummyBearShop" then
 										task.wait(0.5)
-										getHumanoid().Health = 0
+										state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 										localPlayer.CharacterAdded:Wait()
 										task.wait(1)
 									end
@@ -72459,7 +72459,7 @@ do
 				end
 
 				if distanceTo(locations.GummyBearShop) < 500 then
-					getHumanoid().Health = 0
+					state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 					localPlayer.CharacterAdded:Wait()
 					task.wait(1)
 				end
@@ -73217,7 +73217,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 
 							if hasSpareDrive then
 								task.wait(0.5)
-								getHumanoid().Health = 0
+								state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 								localPlayer.CharacterAdded:Wait()
 								task.wait(1)
 
@@ -73486,7 +73486,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 									end
 
 									if distanceTo(locations.GummyBearShop) < 500 then
-										getHumanoid().Health = 0
+										state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 										localPlayer.CharacterAdded:Wait()
 										task.wait(1)
 									end
@@ -75434,7 +75434,7 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 
 									if name == "GummyBearShop" then
 										task.wait(0.5)
-										getHumanoid().Health = 0
+										state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 										localPlayer.CharacterAdded:Wait()
 										task.wait(1)
 									end
@@ -79480,7 +79480,7 @@ threads:Add("antistuck", function()
 			position2 = getRootPart().Position
 		else
 			logger.warn("Character is stuck, resetting")
-			getHumanoid().Health = 0
+			state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 			position2 = nil
 
 			if threads:Get("Autofarm") then
@@ -91220,6 +91220,16 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								add(off.name .. " turned itself off: " .. off.why, off.name .. " đã tự tắt: " .. off.why)
 							end
 						end
+						local died = {}
+						for _, death in ipairs(state.kcDeaths or {}) do
+							if os.clock() - death.at < 1200 and death.place ~= "?" then died[death.place] = (died[death.place] or 0) + 1 end
+						end
+						for place, n in pairs(died) do
+							if n >= 4 then
+								add("Died " .. n .. " times in " .. place .. " in 20 minutes. " .. (cfg.combat.avoidmobs and "Pick a safer field." or "Turn on Combat > Auto Avoid Mobs or pick a safer field."), "Chết " .. n .. " lần ở " .. place .. " trong 20 phút. " .. (cfg.combat.avoidmobs and "Nên chọn bãi an toàn hơn." or "Bật Combat > Auto Avoid Mobs hoặc chọn bãi an toàn hơn."))
+								break
+							end
+						end
 						if (state.kcHiveMiss or 0) >= 20 then add("Your hive does not turn pollen into honey. Rejoin the game to fix it.", "Tổ ong không đổi phấn thành mật. Vào lại game để sửa.") end
 						if state.kcSafeUntil and os.clock() < state.kcSafeUntil then add("Something in the farm loop is broken, so only basic farming runs for now. Use Debug > Copy health report.", "Vòng farm đang bị lỗi nên tạm chỉ farm cơ bản. Dùng Debug > Copy phiếu khám.") end
 						if cfg.hive.kccombo and state.kcCombo and state.kcCombo.broken then add("Auto Hive Combo stopped after a failed swap.", "Auto xếp Hive Combo đã dừng vì đổi ong không được.") end
@@ -91464,7 +91474,16 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 						local ok, health = pcall(function() return getHumanoid().Health end)
 						if ok then
-							if health <= 0 and not dead then log.Add("The character died", "Nhân vật bị chết") end
+							if health <= 0 and not dead and not (state.kcSelfDie and os.clock() - state.kcSelfDie < 6) then -- b174: tự reset về tổ thì không tính là chết
+								local place = log.place and os.clock() - log.place.at < 20 and log.place.name or nil
+								log.Add("The character died" .. (place and " in " .. place or ""), "Nhân vật bị chết" .. (place and " ở " .. place or ""))
+								state.kcDeaths = state.kcDeaths or {}
+								table.insert(state.kcDeaths, { at = os.clock(), place = place or "?" })
+								if #state.kcDeaths > 30 then table.remove(state.kcDeaths, 1) end
+							end
+							if health > 0 then
+								pcall(function() local f = getFieldAt(getRootPart().Position) if f then log.place = { name = f.Name, at = os.clock() } end end)
+							end
 							dead = health <= 0
 						end
 						-- việc bị cho nghỉ
