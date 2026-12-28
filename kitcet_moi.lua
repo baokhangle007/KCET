@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b202"
+_G.KitcetBuild = "b203"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -90081,6 +90081,7 @@ end
 swap.Real = function(a, b)
 local result = table.pack(pcall(function() return gameApi:Event("SwapHiveSlots", a.x, a.y, b.x, b.y) end))
 local reply, counted, fresh = {}, false, false
+swap.refused = result[1] and result[2] ~= true and type(result[3]) == "string" and result[3] or nil
 for i = 2, result.n do
 local value = result[i]
 if type(value) == "table" then
@@ -90107,12 +90108,18 @@ local before = snapshot()
 local ida, idb = a.x * 100 + a.y, b.x * 100 + b.y
 if swap.how.real then
 swap.Real(a, b)
+if swap.refused == "Far" then
+pcall(walkTo, localPlayer.SpawnPos.Value.Position, true, 6)
+task.wait(0.5)
+swap.Real(a, b)
+end
 local after = snapshot()
 if after[ida] == before[idb] and after[idb] == before[ida] then return true end
 task.wait(2)
 pcall(function() gameApi:CacheUpdate() end)
 after = snapshot()
 if after[ida] == before[idb] and after[idb] == before[ida] then return true end
+if swap.refused then return false, swap.refused end
 swap.noReal, swap.how = true, nil
 task.spawn(swap.Info, "SwapHiveSlots khong duoc, game tra loi: " .. tostring(swap.reply))
 return false
@@ -90325,7 +90332,21 @@ if distanceTo(home, true) > 15 then hc.Say(_G.KcT("Could not reach the hive, try
 for i, move in ipairs(moves) do
 if state.stop or not manual and not cfg.hive.kccombo then hc.Say(_G.KcT("Stopped halfway.", "Đã dừng giữa chừng.")) return end
 hc.Say(_G.KcT("Arranging ", "Đang xếp ") .. pick.name .. " (" .. i .. "/" .. #moves .. ")")
-if not swap.Do(move.cell, move.from) then
+local done, refused = swap.Do(move.cell, move.from)
+if not done and refused then
+local why = ({
+Rolling = _G.KcT("Auto-Jelly is still rolling", "Auto-Jelly đang roll"),
+Challenge = _G.KcT("a challenge is running", "đang trong thử thách"),
+Place = _G.KcT("it cannot be used here", "chỗ này không dùng được"),
+NoHive = _G.KcT("this account has no hive yet", "acc này chưa có tổ"),
+NoItem = _G.KcT("no Slot Swapper left", "hết Slot Swapper"),
+Far = _G.KcT("too far from the hive", "đứng xa tổ quá"),
+})[refused] or _G.KcT("those slots cannot be swapped", "hai ô đó không đổi được")
+hc.rest = os.clock() + ((refused == "Far" or refused == "Rolling") and 60 or 600)
+hc.Say(pick.name .. ": " .. _G.KcT("the game refused the swap: ", "game chưa cho đổi: ") .. why .. _G.KcT(". Trying again later.", ". Lát nữa thử lại."))
+return
+end
+if not done then
 hc.broken = true
 hc.Say(_G.KcT("The swap did not work, so it stopped and will not retry. Turn it off and on to try again, or press Learn again.", "Đổi ong không thành công nên đã dừng, không thử lại. Gạt tắt rồi bật lại để thử, hoặc bấm Học lại.") .. (swap.reply and _G.KcT("\nThe game answered: ", "\nGame trả lời: ") .. swap.reply or ""))
 logger.warn(_G.KcT("Hive Combo: swapping ", "Hive Combo: đổi ong ") .. place(move.cell) .. _G.KcT(" with ", " với ") .. place(move.from) .. _G.KcT(" did not work, stopped", " không thành công, đã dừng"))
@@ -90387,7 +90408,7 @@ if not swap.how then
 hc.Say(swap.hint ~= "" and swap.hint or not (hookfunction and isfunctionhooked) and _G.KcT("This executor does not let the script hear the swap command, so combos cannot be arranged automatically.", "Executor này không cho script nghe lệnh đổi ong nên chưa tự xếp được.") or _G.KcT("Teach it once: swap 2 bees of DIFFERENT types, in different columns and rows, with a Slot Swapper. The script watches and does it by itself later.", "Cần dạy 1 lần: bạn tự đổi 2 ong KHÁC LOẠI, khác cột, khác hàng bằng Slot Swapper. Script nhìn theo rồi tự làm về sau."))
 return
 end
-if hc.broken then return end
+if hc.broken or os.clock() < (hc.rest or 0) then return end
 local needs, any, wanted = hc.Needs()
 hc.shapeNow, hc.freshNow = nil, nil
 local shapes = cfg.beesmas and cfg.beesmas.kcrunecombo and state.kcRune and state.kcRune.On() and state.kcRune.Silent() or {}
@@ -90488,7 +90509,7 @@ end
 local folder = state.kitcetBeesmasFolder("Hive Combo")
 local autoLabel
 controls["Auto Hive Combo"] = folder.AddSwitch("Auto Hive Combo", function(on)
-hc.broken, hc.due, swap.last, swap.noReal = nil, 0, nil, nil
+hc.broken, hc.due, swap.last, swap.noReal, hc.rest = nil, 0, nil, nil, nil
 if not on then hc.Say("Off") return end
 swap.Load()
 hc.Say(_G.KcT("Watching for quests that need a combo", "Đang canh nhiệm vụ cần combo"))
