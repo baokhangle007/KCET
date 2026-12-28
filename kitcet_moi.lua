@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b187"
+_G.KitcetBuild = "b188"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -539,6 +539,11 @@ gummybeacon3 = false,
 wintermm = false,
 kcrune = false,
 kcgift = false,
+kccaton = false,
+kccatalog = false,
+kccatfirst = "None",
+kccatsnow = 0,
+kccatbear = 0,
 kcrunechange = true,
 kcrunecombo = false,
 honeymaskforwreath = false,
@@ -3780,6 +3785,13 @@ local viDict = {
 ["Open gift boxes that are ready"] = "Tự đi mở hộp quà đã đủ điều kiện",
 ["The number is how many characters you must help first."] = "Số đứng đầu là số nhân vật phải giúp trước.",
 ["Walks to each box right after converting and opens it. Some boxes are on roofs, the script may not reach those."] = "Đổi mật xong thì đi tới hộp và mở. Vài hộp nằm trên nóc nhà, script có thể không leo tới.",
+["Bee Bear's Catalog"] = "Catalog của Bee Bear",
+["Buy ticked bundles when affordable"] = "Tự mua gói đã tick khi đủ",
+["Each bundle can be bought once per account. Only Snowflakes and Gingerbread Bears are spent."] = "Mỗi gói mua được 1 lần cho 1 acc. Chỉ tốn Snowflake và Gingerbread Bear.",
+["Bundles to buy"] = "Các gói muốn mua",
+["Save up for this one first"] = "Để dành mua gói này trước",
+["Snowflakes to keep"] = "Snowflake giữ lại",
+["Gingerbread Bears to keep"] = "Gingerbread Bear giữ lại",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -6842,7 +6854,7 @@ Quests = "quest", ["Quest Settings"] = "gear", ["Main Quest Toggles"] = "medal",
 Planters = "planter", ["Planter Timers"] = "clock", Nectar = "drop", ["Monthly Rewards"] = "month",
 Toys = "toys", Miscellaneous = "star", Boosters = "bolt", Dispensers = "vend", ["Memory Match"] = "cards", ["Wind Shrine"] = "windy", Materials = "gem", Stickers = "sticker", Progression = "up", ["Blender queue"] = "blender",
 ["Craft planner"] = "find", ["Dapper Bear Shop"] = "shop", ["Nectar Condenser"] = "flask", ["Auto Moon Amulet"] = "moon", ["Auto Star Amulet"] = "star", Hive = "hive",
-["Beesmas quests"] = "tree", ["Beesmas progress"] = "month", ["Hive Combo"] = "hive", ["Catch Lobs"] = "star", ["Collect Snowflakes"] = "snow", ["Runes & Anomalies"] = "star", ["Beesmas honey convert"] = "coin", ["Beesmas machines & items"] = "snow", ["Gummy Beacon"] = "beacon", ["Beesmas monsters"] = "skull",
+["Beesmas quests"] = "tree", ["Beesmas progress"] = "month", ["Hive Combo"] = "hive", ["Catch Lobs"] = "star", ["Collect Snowflakes"] = "snow", ["Runes & Anomalies"] = "star", ["Bee Bear's Catalog"] = "shop", ["Gift Boxes"] = "coin", ["Beesmas honey convert"] = "coin", ["Beesmas machines & items"] = "snow", ["Gummy Beacon"] = "beacon", ["Beesmas monsters"] = "skull",
 ["Robo Bear Challenge"] = "robot", ["RBC Optimization"] = "bolt", ["Upgrade Settings"] = "up", ["Equipment Settings"] = "wrench", ["Amulet Settings"] = "medal", ["Smart Farming and RBC"] = "farm", ["Combat Tracking"] = "sword",
 ["RBC stats"] = "screen", ["Bee priority by round"] = "cycle", ["Cloud Vial Materials"] = "flask", ["Quest Preferences By Round"] = "quest",
 Webhook = "chat", ["Webhook Settings"] = "gear", ["Graph Settings"] = "up", ["Dashboard Settings"] = "screen", ["Discord Control"] = "robot", ["Web control (whole menu)"] = "globe", ["Daily report + alerts"] = "month",
@@ -93584,6 +93596,177 @@ task.wait(30)
 end
 end)
 end local kcOk, kcErr = pcall(kitcetGiftInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetGiftInit: ", "[KIT_CET] lỗi khởi tạo kitcetGiftInit: ") .. tostring(kcErr)) end end
+
+do local function kitcetCatalogInit()
+
+local T = _G.KcT
+
+local RAW = [==[
+Xmas Present 26|Present|250|10|A festively wrapped gift. Exchange it with an NPC for prizes!
+Xmas Moondust Bundle 26|Moondust Bundle|25|0|1 Glitter, 10 Moon Charms, 1 Royal Jelly.
+Xmas Gumdrops Bundle 26|Sticky Bundle|100|4|1 Marshmallow Bee (Candy), 3 Glues, 5 Royal Jellies, 200 Gumdrops
+Xmas Red Balloon Bundle 26|Red Balloon Bundle|0|5|3 Red Balloons, 10 Red Extracts, 100 Strawberries, 1 Rascal Bee Jelly
+Xmas Slot Swappers 26|Slot Swappers|33|3|3 Slot Swappers. Used to swap the position of 2 bees in the hive.
+Xmas Season's Assortment 26|Season's Assortment|50|5|5 Oils, 5 Enzymes, 5 Hard Waxes, 5 Field Dice, 5 Micro-Converters
+Xmas Festive Planter 26|Festive Planter|750|0|Grows in about 4 hours of playtime. Grants many rewards and x3 Nectar!
+Xmas Drummer Boy Bundle 26|Drummer Boy Bundle|1000|100|1 Toy Drum, 10 Loaded Dice, 25 Tropical Drinks, 50 Neonberries, 1 Gifted Demo Bee Egg
+Xmas Beesmas Blooms 26|Beesmas Blooms|0|75|25 Bloom Shakers. Grows Blooms in the field you're standing in, which grant buff-giving Petals.
+Xmas Winter Princess Pack 26|Winter Princess Pack|3000|0|1 Snow Tiara, 1 Nectar Shower Vial, 3 Star Jellies, 3 White Balloons, 1 Diamond Bee Jelly
+Xmas Battlecry Bundle 26|Battlecry Bundle|0|25|1 Toy Horn, 25 Stingers, 5 Ant Passes, 3 Robo Passes, 1 Gifted Rage Bee Egg
+Xmas Runes of Ruin 26|Runes of Ruin|0|200|10 Rune Shards, 10 Caustic Waxes, 10 Atomic Treats, 1 Invigorating Vial, 1 Demon Bee Jelly
+Xmas Silent Night Bundle 26|Silent Night Bundle|7500|75|10 Night Bells, 10 Swirled Waxes, 100 Honeysuckles, 1 Black Balloon, 1 Gifted Exhausted Bee Egg
+Xmas Beesmas Tree Bundle 26|Beesmas Tree Bundle|150|150|1 Beesmas Tree Hat, 10 Super Smoothies, 10 Glitters, 50 Whirligigs, 50 Neonberries
+Xmas Big Boostin' Bundle 26|Big Boostin' Bundle|1000|50|5 Marshmallow Bees, 5 White Balloons, 10 Purple Potions, 10 Bloom Shakers, 10 Glitters
+Xmas Purple Presents Pack 26|Purpleasant Pack|10000|0|25 Purple Potions, 50 Red Extracts, 50 Blue Extracts, 10 Slot Swappers, 1 Motivating Vial
+Xmas Beesmas Bean Bundle 26|Beesmas Bean Bundle|25000|0|5 Festive Beans, 25 Magic Beans, 100 Jelly Beans
+Xmas Puppy's Reindeer Antlers 26|Puppy's Reindeer Antlers|0|150|A magical Beequip that enhances Puppy Bee's "Fetch" and teaches it "Focus"!
+Xmas Turpentine Trial 26|Wonderful Turpentine|25000|250|1 Turpentine, 10 Festive Planters, 10 Caustic Waxes, 10 Swirled Waxes, 25 Rune Shards, 50 Bloom Shakers
+Xmas Silver Egg 26|Silver Egg|25|5|Hatches into a Rare, Epic, Legendary, or Mythic Bee!
+Xmas Gold Egg 26|Gold Egg|0|10|Hatches into an Epic, Legendary, or Mythic Bee!
+Xmas Diamond Egg 26|Diamond Egg|1000|0|Hatches into a Legendary or Mythic Bee!
+Xmas Mythic Egg 26|Mythic Egg|500|100|Hatches into a random Mythic Bee!
+Xmas Gifted Silver Egg 26|Gifted Silver Egg|2500|10|Hatches into a Gifted Rare, Epic, Legendary, or Mythic Bee!
+Xmas Gifted Gold Egg 26|Gifted Gold Egg|0|100|Hatches into a Gifted Epic, Legendary, or Mythic Bee!
+Xmas Gifted Diamond Egg 26|Gifted Diamond Egg|15000|0|Hatches into a Gifted Legendary or Mythic Bee!
+Xmas Gifted Mythic Egg 26|Gifted Mythic Egg|10000|150|Hatches into a random Gifted Mythic Bee!
+Xmas Star Treat 26|Star Treat|10000|0|Turns a bee into a Gifted Bee!
+Xmas Super Smoothies 26|50 Super Smoothies|0|500|50 Super Smoothies! Grants many boosts for 20 minutes.
+Xmas Random Beesmas Light 26|Random Beesmas Light|400|0|A Beesmas Light sticker that can be stuck to the hive. Color is chosen at random.
+Xmas Wavy Festive Hive Skin 26|Wavy Festive Hive Skin|2500|10|A hive skin with undulating edges in the color scheme of Festive Bee!
+Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker that can be stuck to your hive.]==]
+local cat = { list = {}, names = {}, rest = {}, fails = {}, bought = 0 }
+state.kcCatalog = cat
+for line in string.gmatch(RAW, "[^\n]+") do
+local f = string.split(line, "|")
+local item = { key = f[1], name = f[2], snow = tonumber(f[3]) or 0, bear = tonumber(f[4]) or 0, text = f[5] or "" }
+table.insert(cat.list, item)
+table.insert(cat.names, item.name)
+cat[item.name] = item
+end
+local function module()
+if cat.mod == nil then
+local ok, found = pcall(function() local m = ReplicatedStorage:FindFirstChild("BundleTypes") return m and require(m) end)
+cat.mod = ok and type(found) == "table" and type(found.Get) == "function" and found or false
+end
+return cat.mod
+end
+
+cat.State = function(item)
+local data = gameApi:Cache() or {}
+local eggs = type(data.Eggs) == "table" and data.Eggs or {}
+local mod = module()
+local bundle = mod and select(2, pcall(mod.Get, item.key))
+local snow, bear, gone, done, known = item.snow, item.bear, false, false, false
+if type(bundle) == "table" then
+known = true
+if type(bundle.Cost) == "table" then
+snow, bear = 0, 0
+for _, cost in ipairs(bundle.Cost) do
+if cost.Type == "Snowflake" then snow = tonumber(cost.Amount) or 0
+elseif cost.Type == "GingerbreadBear" then bear = tonumber(cost.Amount) or 0
+else gone = true end
+end
+end
+local bundles = type(data.Totals) == "table" and type(data.Totals.Bundles) == "table" and data.Totals.Bundles or {}
+if bundle.Tag and tonumber(bundle.Limit) then done = (tonumber(bundles[bundle.Tag]) or 0) >= bundle.Limit end
+elseif mod then
+gone = true
+end
+return { snow = snow, bear = bear, done = done, gone = gone, known = known, haveSnow = tonumber(eggs.Snowflake) or 0, haveBear = tonumber(eggs.GingerbreadBear) or 0 }
+end
+local function price(s) return (s.snow > 0 and s.snow .. " Snowflake" or "") .. (s.snow > 0 and s.bear > 0 and " + " or "") .. (s.bear > 0 and s.bear .. " Gingerbread" or "") end
+cat.Next = function()
+local want = type(cfg.beesmas.kccatalog) == "table" and cfg.beesmas.kccatalog or {}
+local keepSnow, keepBear = tonumber(cfg.beesmas.kccatsnow) or 0, tonumber(cfg.beesmas.kccatbear) or 0
+local save = cat[cfg.beesmas.kccatfirst or ""]
+local saveState = type(save) == "table" and save.key and cat.State(save) or nil
+if saveState and (saveState.done or saveState.gone) then saveState = nil end
+local best, bestState
+for _, item in ipairs(cat.list) do
+local first = saveState and item == save
+if (want[item.name] or first) and (cat.rest[item.name] or 0) < os.clock() then
+local s = cat.State(item)
+local snow, bear = keepSnow, keepBear
+
+if saveState and not first then snow += saveState.snow bear += saveState.bear end
+if s.known and not s.done and not s.gone and s.haveSnow - s.snow >= (s.snow > 0 and snow or 0) and s.haveBear - s.bear >= (s.bear > 0 and bear or 0) then
+if first then return item, s end
+local size, old = s.snow + s.bear * 20, best and bestState.snow + bestState.bear * 20
+if not best or size < old then best, bestState = item, s end
+end
+end
+end
+return best, bestState
+end
+cat.Step = function()
+if not cfg.beesmas.kccaton or state.stop or not state.beesmas then return end
+local item, before = cat.Next()
+if not item then return end
+local ok = gameApi:Event("ItemPackageEvent", "Purchase", { Category = "Bundle", Amount = 1, Type = item.key })
+task.wait(1)
+pcall(function() gameApi:CacheUpdate() end)
+task.wait(1)
+local after = cat.State(item)
+if ok and after.done or after.haveSnow < before.haveSnow and before.snow > 0 or after.haveBear < before.haveBear and before.bear > 0 then
+cat.bought += 1
+cat.fails[item.name], cat.note = nil, nil
+cat.rest[item.name] = os.clock() + 120
+if state.kcLog then pcall(state.kcLog.Add, "Bought " .. item.name .. " from the catalog", "Đã mua " .. item.name .. " trong catalog") end
+pcall(ui.Notify, "Bee Bear's Catalog", T("Bought ", "Đã mua ") .. item.name)
+else
+cat.fails[item.name] = (cat.fails[item.name] or 0) + 1
+cat.rest[item.name] = os.clock() + (cat.fails[item.name] >= 3 and 86400 or 600)
+cat.note = T("The game refused: ", "Game không bán: ") .. item.name .. (cat.fails[item.name] >= 3 and T(", stopped trying", ", không thử nữa") or T(", trying again in 10 minutes", ", 10 phút nữa thử lại"))
+end
+end
+cat.Text = function()
+local want = type(cfg.beesmas.kccatalog) == "table" and cfg.beesmas.kccatalog or {}
+local lines = {}
+local any = cat.State(cat.list[1])
+table.insert(lines, T("You have ", "Đang có ") .. any.haveSnow .. " Snowflake, " .. any.haveBear .. " Gingerbread" .. (cat.bought > 0 and T(". Bought by the script: ", ". Script đã mua: ") .. cat.bought or ""))
+if cat.note then table.insert(lines, cat.note) end
+local shown = 0
+for _, item in ipairs(cat.list) do
+local s = cat.State(item)
+local mark = s.done and "✓ " or (want[item.name] or cfg.beesmas.kccatfirst == item.name) and "» " or "    "
+if not s.gone and (mark ~= "    " or shown < 40) then
+shown += 1
+table.insert(lines, mark .. item.name .. (s.done and T(": bought", ": đã mua") or ": " .. price(s)))
+end
+end
+return table.concat(lines, "\n")
+end
+local folder = state.kitcetBeesmasFolder("Bee Bear's Catalog", true)
+folder.AddSwitch("Buy ticked bundles when affordable", function() cat.fails, cat.rest, cat.note = {}, {}, nil end, "beesmas", "kccaton", { Tooltip = "Each bundle can be bought once per account. Only Snowflakes and Gingerbread Bears are spent." })
+folder.AddDropdown("Bundles to buy", cat.names, nil, nil, "beesmas", "kccatalog", { Multiple = true, Width = 250 })
+local first = { "None" }
+for _, name in ipairs(cat.names) do table.insert(first, name) end
+folder.AddDropdown("Save up for this one first", first, nil, nil, "beesmas", "kccatfirst", { Width = 250 })
+folder.AddSlider("Snowflakes to keep", nil, 0, 5000, "beesmas", "kccatsnow", { Left = true })
+folder.AddSlider("Gingerbread Bears to keep", nil, 0, 200, "beesmas", "kccatbear", { Left = true })
+local label = folder.AddLabel("...")
+task.spawn(function()
+task.wait(10)
+local due = 0
+while cfg and state and state.kcCatalog == cat and label.Parent do
+if os.clock() >= due then due = os.clock() + 20 pcall(cat.Step) end
+if label.Visible then
+local ok, text = pcall(cat.Text)
+if ok and label.Text ~= text then
+label.Text = text
+task.wait(0.1)
+pcall(function()
+local _, rows = string.gsub(text, "\n", "")
+label.Size = UDim2.new(1, -6, 0, math.max(math.ceil(label.TextBounds.Y), (rows + 1) * 15, 17))
+folder.Refresh()
+end)
+end
+end
+task.wait(5)
+end
+end)
+end local kcOk, kcErr = pcall(kitcetCatalogInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetCatalogInit: ", "[KIT_CET] lỗi khởi tạo kitcetCatalogInit: ") .. tostring(kcErr)) end end
+
 
 do local function kitcetAdviceInit()
 
