@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b155" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b156" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -63913,6 +63913,21 @@ end
 						if input:pressActivateButton() ~= "Stop Making Honey" then
 							logger.warn("Failed to press convert button")
 							logger.warn("Debug:", input:pressActivateButton())
+							-- b156: tổ không nhận lệnh đổi mật -> bước ra rồi vào lại, chưa được thì hồi sinh về tổ (tối đa 3 lần)
+							local miss = (state.kcHiveMiss or 0) + 1
+							state.kcHiveMiss = miss
+							if miss % 12 == 0 and (state.kcHiveReset or 0) < 3 then
+								state.kcHiveReset = (state.kcHiveReset or 0) + 1
+								logger.warn("Hive does not convert, respawning at the hive")
+								getHumanoid().Health = 0
+								localPlayer.CharacterAdded:Wait()
+								task.wait(1)
+							elseif miss % 4 == 0 then
+								walkTo(localPlayer.SpawnPos.Value.Position + Vector3.new(0, 0, 22), true, 4)
+								task.wait(0.5)
+							end
+						else
+							state.kcHiveMiss, state.kcHiveReset = nil, nil
 						end
 					end
 				end)
@@ -65970,8 +65985,13 @@ do
 		if helpingCommando then
 			goTo(Vector3.new(470, 49, 165))
 
-			while not (not commando.Parent or getHumanoid().Health == 0) do
+			local kcFightAt = os.clock() -- b156: giúp đánh tối đa 10 phút, bấm Stop thì thôi ngay
+			while not (not commando.Parent or getHumanoid().Health == 0) and not state.stop and os.clock() - kcFightAt < 600 do
 				RunService.Heartbeat:Wait()
+			end
+			if commando.Parent and os.clock() - kcFightAt >= 600 then
+				tracked.commando[commando] = nil
+				return
 			end
 
 			local canKillCommando = cfg.combat.killcommando and not mobCooldown(monsterSpawners["Commando Chick"])
@@ -67029,7 +67049,13 @@ do
 						state.stopfasttween = true
 						reportStatus(3)
 
-						while not (not v131.Parent or getHumanoid().Health == 0) do
+						local kcFightAt = os.clock()
+						while not (not v131.Parent or getHumanoid().Health == 0) and not state.stop do
+							if os.clock() - kcFightAt > 1200 then -- b156: đánh 20 phút không chết thì thôi, nửa tiếng sau thử lại
+								setTimer(monsterSpawners.CoconutCrab.Name, os.time() + 1800)
+								logger.warn("Coconut Crab is too strong right now, trying again in 30 min")
+								break
+							end
 							if not RunService.Heartbeat:Wait() then
 								break
 							end
@@ -67147,7 +67173,13 @@ do
 						state.stopfasttween = true
 						reportStatus(3)
 
-						while not (not v131.Parent or getHumanoid().Health == 0) do
+						local kcFightAt = os.clock()
+						while not (not v131.Parent or getHumanoid().Health == 0) and not state.stop do
+							if os.clock() - kcFightAt > 1200 then -- b156: đánh 20 phút không chết thì thôi, nửa tiếng sau thử lại
+								setTimer(monsterSpawners.CoconutCrab.Name, os.time() + 1800)
+								logger.warn("Coconut Crab is too strong right now, trying again in 30 min")
+								break
+							end
 							if not RunService.Heartbeat:Wait() then
 								break
 							end
@@ -67691,7 +67723,11 @@ do
 				RunService.Heartbeat:Wait()
 			end
 
+			local function kcStopWatch()
+				for _, v143 in pairs({ spawner, v135 }) do threads:Cancel(v143.Name) end
+			end
 			if not v141 then
+				kcStopWatch()
 				setTimer(spawner.Name, os.time() + 300)
 				return
 			end
@@ -67742,6 +67778,7 @@ do
 				state.kcMobFail[spawner.Name] = nil
 			end
 
+			kcStopWatch()
 			if exitTo ~= 1 then
 				return
 			end
@@ -90863,6 +90900,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						for name, miss in pairs(state.kcPlantMiss or {}) do
 							if miss.n >= 2 then add("The game refuses to plant " .. name .. " in " .. tostring(miss.field) .. ". Pick another field for it.", "Game không cho đặt " .. name .. " ở " .. tostring(miss.field) .. ". Chọn bãi khác cho nó.") break end
 						end
+						if (state.kcHiveMiss or 0) >= 20 then add("Your hive does not turn pollen into honey. Rejoin the game to fix it.", "Tổ ong không đổi phấn thành mật. Vào lại game để sửa.") end
 						if state.kcSafeUntil and os.clock() < state.kcSafeUntil then add("Something in the farm loop is broken, so only basic farming runs for now. Use Debug > Copy health report.", "Vòng farm đang bị lỗi nên tạm chỉ farm cơ bản. Dùng Debug > Copy phiếu khám.") end
 						if cfg.hive.kccombo and state.kcCombo and state.kcCombo.broken then add("Auto Hive Combo stopped after a failed swap.", "Auto xếp Hive Combo đã dừng vì đổi ong không được.") end
 						if cfg.antilag.tokens then add("Hide Tokens is on, some tokens can be missed.", "Đang bật ẩn token, có thể nhặt sót.") end
