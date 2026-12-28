@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b200" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b201" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -11910,6 +11910,13 @@ local pathLinks = nil
 local cannonLinks = nil
 local jumpLinks = nil
 local handlers = {}
+-- b201: Red Cannon: mở dù sau bao nhiêu giây (đúng số cũ của từng đường); đoạn sau do script lái liên tục tới đích
+local kcCannonOpen = {
+	["Bamboo Field"] = 1.25, ["Blue Flower Field"] = 0.7, ["Blue HQ"] = 0.7, ["Badge Guild"] = 0.95, ["Pine Tree Forest"] = 0.925, ["Pumpkin Patch"] = 0.95,
+	["Cactus Field"] = 0.95, ["Clover Field"] = 0.5, ["Brown Bear"] = 1.4, ["Honey Bee"] = 1.15, ["Pineapple Patch"] = 1.85, ["Treat Dispenser"] = 1.6,
+	["Rose Field"] = 0.55, ["Spider Field"] = 0.9, ["Star Hall"] = 0.75, ["Strawberry Field"] = 0.7, ["Stump Field"] = 1.85, ["20BeeGate"] = 0.6,
+	["Polar Bear"] = 1.2, ["Mythic Meteor Shower"] = 0.95,
+}
 
 local function findPath(from, to, useCannon, nodes, links)
 	-- Không trộn lưới tạm với liên kết của bản đồ chính.
@@ -12055,6 +12062,7 @@ local function findPath(from, to, useCannon, nodes, links)
 			local label = link.label
 			if label == nil then label = "" end
 			if type(label) ~= "string" then continue end
+			if nodes == nil and (kcCannonOpen[label] or label == "Mountain Top Field") and (useCannon == false or state.kcCannonSkip and state.kcCannonSkip[label]) then continue end -- b201
 			local weight = (point-here).Magnitude
 			if discounted and label ~= "" and label ~= "Jump" and label ~= "Jump1"
 				and label ~= "CoconutJump" and label ~= "MultiJump" and label ~= "Drop" and label ~= "Wait" then
@@ -12488,7 +12496,8 @@ do
 
 		waitForLanding()
 		state.break1 = nil
-		local cannon = cfg.vars.cannon and not noCannon
+		local cannon = cfg.vars.cannon and not noCannon or false
+		if cannon and state.kcCannonCheck then pcall(state.kcCannonCheck) end
 		local path = findPath(getRootPart().Position, to, cannon)
 
 		if not path and cfg.vars.kcpath ~= false and state.kcClear and state.kcClear(getRootPart().Position, to) then
@@ -12522,7 +12531,12 @@ do
 			end
 
 			if not (waypoint.Label == "" or waypoint.Label == "Jump" or waypoint.Label == "Jump1") then
-				handlers[waypoint.Label](waypoint.Position)
+				local steer = kcCannonOpen[waypoint.Label] and state.kcCannonFly
+				if steer then
+					if not steer(waypoint.Position, waypoint.Label) then stopMovement() return end -- đáp trượt: tính lại đường từ chỗ đang đứng
+				else
+					handlers[waypoint.Label](waypoint.Position)
+				end
 				continue
 			end
 			local position2 = getRootPart().Position
@@ -12676,10 +12690,11 @@ do
 		end
 		return nil, _G.KcT("It is too high and too far from the Red Cannon.", "Chỗ này cao và quá xa Red Cannon.")
 	end
-	state.kcHopFlight = function(target, name, glider)
+	state.kcHopFlight = function(target, name, glider, openAt)
+		openAt = openAt or 0.3
 		local root, human = getRootPart(), getHumanoid()
 		local startY, began = root.Position.Y, os.clock()
-		local moved, pressed, closedAt, still, lastY, launched = 0, 0, nil, nil, startY, false
+		local moved, pressed, closedAt, still, lastY, launched, top = 0, 0, nil, nil, startY, false, startY
 		local function open() return localPlayer.Character and localPlayer.Character:FindFirstChild(name) ~= nil end
 		while os.clock() - began < 25 and human.Health > 0 and not state.stop do
 			RunService.Heartbeat:Wait()
@@ -12687,6 +12702,7 @@ do
 			local d = math.sqrt((pos.X - target.X) ^ 2 + (pos.Z - target.Z) ^ 2)
 			local high = pos.Y - target.Y
 			if pos.Y - startY > 25 then launched = true end
+			top = math.max(top, pos.Y)
 			if not launched and now - began > 2 then return false, "cannon" end
 			if now - moved > 0.1 then
 				moved = now
@@ -12704,7 +12720,7 @@ do
 				if up and d < 9 then
 					pressed, closedAt = now, now -- tới ngay trên đầu: đóng dù, rơi thẳng xuống
 					input.pressKey(Enum.KeyCode.Space)
-				elseif not up and d > 9 and high > 6 + glider[2] / glider[1] * d and not (closedAt and d < 25) then
+				elseif not up and d > 9 and now - began >= openAt and (high > 6 + glider[2] / glider[1] * d or pos.Y < top - 15 and high > 0) and not (closedAt and d < 25) then
 					pressed = now
 					input.pressKey(Enum.KeyCode.Space)
 					input.pressKey(Enum.KeyCode.Space)
@@ -12716,6 +12732,49 @@ do
 		local off = math.sqrt((pos.X - target.X) ^ 2 + (pos.Z - target.Z) ^ 2)
 		if off > 12 and math.abs(pos.Y - target.Y) < 10 then walkTo(target, true, 6) end
 		return distanceTo(target) <= 13, "missed"
+	end
+	-- Bắn Red Cannon tới 1 bãi / nơi có sẵn trong bản đồ, lái liên tục nên lag hay dù chậm vẫn đáp gần đúng chỗ
+	state.kcCannonFly = function(target, label)
+		local name = gameApi:Cache("EquippedParachute")
+		local glider = kcGliders[name]
+		if not glider then return false end
+		useToyAt("Red Cannon", "Fire the Red Cannon")
+		if label == "Pineapple Patch" then target += Vector3.new(0, 0, 20) end
+		state.kcHopFlight(target, name, glider, kcCannonOpen[label] - 0.05)
+		local pos = getRootPart().Position
+		local ok = math.sqrt((pos.X - target.X) ^ 2 + (pos.Z - target.Z) ^ 2) < 40 and math.abs(pos.Y - target.Y) < 25
+		state.kcFlights = state.kcFlights or { n = 0, miss = 0 }
+		state.kcFlights.n += 1
+		if not ok then
+			state.kcFlights.miss += 1
+			logger.log("Red Cannon landed off target", label)
+		end
+		return ok
+	end
+	-- Không có dù thì không bay được; Parachute bay chậm nên chỉ tới được vài nơi: bỏ các đường không tới nổi ra khỏi bản đồ
+	state.kcCannonCheck = function()
+		local name = gameApi:Cache("EquippedParachute")
+		if state.kcCannonFor == name then return end
+		state.kcCannonFor = name
+		local glider, skip = kcGliders[name], {}
+		if name ~= "Glider" then
+			local from = workspace.Toys["Red Cannon"].Platform.Position
+			for _, links in pairs(cannonLinks) do
+				for node, label in pairs(links) do
+					local target, open = pathNodes[node], kcCannonOpen[label]
+					if open and target then
+						skip[label] = true
+						for step = 0, 20 do
+							local at = open + 0.3 + step * 0.1
+							local x, z = from.X + kcCannonSpeed.X * at, from.Z + kcCannonSpeed.Z * at
+							local y = from.Y + 2 + kcCannonSpeed.Y * at - 98.1 * at * at
+							if glider and y - target.Y - 12 > glider[2] / glider[1] * math.sqrt((x - target.X) ^ 2 + (z - target.Z) ^ 2) then skip[label] = nil break end
+						end
+					end
+				end
+			end
+		end
+		state.kcCannonSkip = skip
 	end
 	state.kcHop = function(target, label)
 		state.kcHopRest = state.kcHopRest or {}
