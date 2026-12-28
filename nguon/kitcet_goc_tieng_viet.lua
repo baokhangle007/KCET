@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b158" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b159" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2175,6 +2175,9 @@ do
 		["Let my other accounts control this one"] = "Cho acc khác của tôi điều khiển acc này",
 		["Only accounts running on this same device.\nThey talk through small files in the workspace folder,\nnothing is sent online."] = "Chỉ các acc chạy trên cùng máy này.\nCác acc báo cho nhau qua file nhỏ trong thư mục workspace,\nkhông gửi gì lên mạng.",
 		["Loot this session"] = "Đồ nhặt được phiên này",
+		["Activity log"] = "Nhật ký hoạt động",
+		["Clear the log"] = "Xoá nhật ký",
+		["Nothing yet. Quests, kills, planters and problems show up here."] = "Chưa có gì. Nhiệm vụ, quái đã giết, planter và trục trặc sẽ hiện ở đây.",
 		["Nothing new yet."] = "Chưa có gì mới.",
 		["Start counting again"] = "Đếm lại từ đầu",
 		["Quest progress"] = "Tiến độ nhiệm vụ",
@@ -5692,7 +5695,7 @@ end))
 		}
 		for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 		local pick = { -- tên mục -> hình
-			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["Suggestions"] = "star", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Quest progress"] = "month",
+			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["Suggestions"] = "star", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 			["Anti Lag"] = "bolt", ["Giảm RAM (điện thoại)"] = "phone",
 			["Acc phụ tự farm + tự lên đồ"] = "follow", ["Danh sách đồ sẽ mua (lộ trình Atlas Premium)"] = "shop", ["Nhiệm vụ sẽ làm"] = "quest", ["Tự tạo danh sách đồ"] = "wrench", ["Dùng trứng Silver / Basic nâng ong"] = "egg",
 			["Màu giao diện (nâng cao)"] = "paint", ["Màu chủ đạo"] = "drop", ["Kiểu giao diện"] = "screen", ["Hình nền khung script"] = "photo", ["Hình tab Home"] = "camera",
@@ -88343,7 +88346,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						"`!preset dem|thuong` – áp preset Treo đêm / Chơi bình thường",
 						"`!route blue|alt|reset` – đổi route Tiến trình (hoặc dán JSON sau `!route`)",
 						"`!inv` – số bee, Royal Jelly, Ticket, Treat, Stinger…",
-						_G.KcT("`!todo` – what needs attention + suggestions | `!loot` – items this session | `!quest` – quest progress | `!team` – accounts on that computer", "`!todo` – việc cần chú ý + gợi ý | `!loot` – đồ nhặt được | `!quest` – tiến độ nhiệm vụ | `!team` – các acc trên máy đó"),
+						_G.KcT("`!todo` – what needs attention + suggestions | `!loot` – items this session | `!log` – what happened while you were away | `!quest` – quest progress | `!team` – accounts on that computer", "`!todo` – việc cần chú ý + gợi ý | `!loot` – đồ nhặt được | `!log` – script đã làm gì lúc bạn vắng | `!quest` – tiến độ nhiệm vụ | `!team` – các acc trên máy đó"),
 						"`!stop` / `!stop off` – dừng hết mọi thứ / chạy lại",
 						"`!stopall` – tắt Autofarm + Tiến trình",
 						"`!mode` – xem chế độ đã lưu | `!mode <tên>` – đổi sang chế độ đó | `!mode luu <tên>` – lưu cài đặt hiện tại | `!mode undo` – về như trước",
@@ -88806,6 +88809,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					end
 					dcCommands.loot = function()
 						dcSend("🎒 " .. _G.KcT("Loot this session", "Đồ nhặt được phiên này") .. "\n" .. string.sub(state.kcTeam and state.kcTeam.loot.Text() or "-", 1, 1700))
+					end
+					dcCommands.log = function()
+						dcSend("🕘 " .. _G.KcT("Activity log", "Nhật ký hoạt động") .. "\n" .. string.sub(state.kcLog and state.kcLog.Text(25) or "-", 1, 1700))
 					end
 					dcCommands.quest = function()
 						dcSend("📜 " .. _G.KcT("Quest progress", "Tiến độ nhiệm vụ") .. "\n" .. string.sub(state.kcTeam and state.kcTeam.Quests() or "-", 1, 1700))
@@ -91049,6 +91055,169 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end
 					end)
 				end local kcOk, kcErr = pcall(kitcetTeamInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetTeamInit: " .. tostring(kcErr)) end end
+
+				do local function kitcetLogInit()
+				-- ===== b159: nhật ký hoạt động - script đã làm gì lúc bạn vắng mặt =====
+					local T = _G.KcT
+					local log = { rows = {}, seenAt = 0 }
+					state.kcLog = log
+					local FILE = "kitcet_log_" .. string.gsub(tostring(localPlayer.Name), "[^%w_]", "") .. ".json"
+					local canFile = writefile and readfile and isfile and true or false
+					local dirty, savedAt = false, 0
+					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+
+					-- cùng một việc xảy ra liên tục trong 15 phút thì gộp thành 1 dòng "x5"
+					log.Add = function(en, vi, n)
+						n = n or 1
+						local rows, now = log.rows, os.time()
+						for i = #rows, math.max(#rows - 5, 1), -1 do
+							local row = rows[i]
+							if row.en == en and now - row.t < 900 then
+								row.n += n
+								row.t = now
+								table.insert(rows, table.remove(rows, i))
+								dirty = true
+								return
+							end
+						end
+						table.insert(rows, { t = now, en = en, vi = vi or en, n = n })
+						while #rows > 80 do table.remove(rows, 1) end
+						dirty = true
+					end
+					log.Text = function(max)
+						local lines, today = {}, os.date("%d/%m")
+						for i = #log.rows, math.max(#log.rows - (max or 14) + 1, 1), -1 do
+							local row = log.rows[i]
+							local day = os.date("%d/%m", row.t)
+							table.insert(lines, (day ~= today and day .. " " or "") .. os.date("%H:%M", row.t) .. "  " .. T(row.en, row.vi) .. (row.n > 1 and " x" .. row.n or ""))
+						end
+						return #lines > 0 and table.concat(lines, "\n") or T("Nothing yet. Quests, kills, planters and problems show up here.", "Chưa có gì. Nhiệm vụ, quái đã giết, planter và trục trặc sẽ hiện ở đây.")
+					end
+					local function save()
+						if not canFile then return end
+						savedAt, dirty = os.clock(), false
+						pcall(function() writefile(FILE, HttpService:JSONEncode({ seen = os.time(), rows = log.rows })) end)
+					end
+
+					-- đọc nhật ký lần trước (thoát game, đổi server vẫn còn)
+					if canFile then
+						pcall(function()
+							if not isfile(FILE) then return end
+							local data = HttpService:JSONDecode(readfile(FILE))
+							if type(data) ~= "table" or type(data.rows) ~= "table" then return end
+							for _, row in ipairs(data.rows) do
+								if type(row) == "table" and type(row.t) == "number" and type(row.en) == "string" and os.time() - row.t < 172800 then
+									table.insert(log.rows, { t = row.t, en = row.en, vi = type(row.vi) == "string" and row.vi or row.en, n = tonumber(row.n) or 1 })
+								end
+							end
+							local gap = type(data.seen) == "number" and os.time() - data.seen or 0
+							if gap > 300 and gap < 172800 then
+								local minutes = math.floor(gap / 60)
+								local long = minutes >= 120 and math.floor(minutes / 60) .. "h" .. string.format("%02d", minutes % 60) or minutes .. " min"
+								log.Add("Back after " .. long .. " offline", "Vào lại sau khi mất kết nối " .. string.gsub(long, " min", " phút"))
+							end
+						end)
+					end
+
+					-- ---------- theo dõi ----------
+					local NAMES = {
+						["Quests Done"] = { "Quest handed in", "Trả xong nhiệm vụ" },
+						["Total Boss Kills"] = { "Boss killed", "Giết boss" },
+						["Total Bug Kills"] = { "Monster killed", "Giết quái" },
+						["Total Vicious Kills"] = { "Vicious Bee killed", "Giết Vicious Bee" },
+						["Total Windy Kills"] = { "Windy Bee killed", "Giết Windy Bee" },
+						["Total Planters"] = { "Planter harvested", "Thu hoạch planter" },
+						["Total Sprouts"] = { "Sprout farmed", "Farm Sprout" },
+						Disconnects = { "Disconnected", "Mất kết nối" },
+					}
+					local last, owned, bees, dead, hour = {}, nil, nil, false, nil
+					local rested, safeAt = {}, nil
+					log.Look = function()
+						for key, name in pairs(NAMES) do
+							local value = tonumber(discord.stats[key])
+							if value then
+								if last[key] and value > last[key] then log.Add(name[1], name[2], value - last[key]) end
+								last[key] = value
+							end
+						end
+						-- đồ mới có
+						local data = gameApi:Cache()
+						if type(data) == "table" then
+							local now, count = {}, 0
+							for _, key in ipairs({ "Accessories", "Collectors", "Backpacks" }) do
+								for _, name in pairs(type(data[key]) == "table" and data[key] or {}) do
+									if type(name) == "string" then now[name] = true count += 1 end
+								end
+							end
+							if count > 0 then
+								for name in pairs(owned and now or {}) do
+									if not owned[name] then log.Add("New item: " .. name, "Có món mới: " .. name) end
+								end
+								owned = now
+							end
+						end
+						local n = tonumber(state.bees)
+						if n and n > 0 then
+							if bees and n > bees then log.Add("The hive has " .. n .. " bees now", "Tổ đã có " .. n .. " ong") end
+							bees = n
+						end
+						local ok, health = pcall(function() return getHumanoid().Health end)
+						if ok then
+							if health <= 0 and not dead then log.Add("The character died", "Nhân vật bị chết") end
+							dead = health <= 0
+						end
+						-- việc bị cho nghỉ
+						for name, guard in pairs(state.kcGuards or {}) do
+							if guard.untilAt and guard.untilAt ~= rested[name] and guard.untilAt > os.clock() then
+								rested[name] = guard.untilAt
+								log.Add(name .. " paused, it did not work", "Tạm nghỉ " .. name .. " vì không làm được")
+							end
+						end
+						if state.kcSafeUntil and state.kcSafeUntil ~= safeAt then
+							safeAt = state.kcSafeUntil
+							log.Add("Switched to basic farming because of an error", "Chuyển sang farm cơ bản vì có lỗi")
+						end
+						-- mật mỗi giờ
+						local honey = localPlayer.CoreStats.Honey.Value
+						if not hour or honey < hour.honey * 0.5 then
+							hour = { at = os.clock(), honey = honey }
+						elseif os.clock() - hour.at >= 3600 then
+							log.Add("Honey in the last hour: " .. short(honey - hour.honey), "Mật trong giờ qua: " .. short(honey - hour.honey))
+							hour = { at = os.clock(), honey = honey }
+						end
+					end
+					log.Tick = function()
+						local ok, err = pcall(log.Look)
+						if not ok then log.err = tostring(err) end
+						if dirty and os.clock() - savedAt > 20 or os.clock() - savedAt > 120 then save() end
+					end
+
+					local folder = controls.home.AddFolder("Activity log", true)
+					local label = folder.AddLabel("Nothing yet. Quests, kills, planters and problems show up here.")
+					folder.AddButton("Clear the log", function()
+						log.rows = {}
+						save()
+					end, 120)
+					log.Add("Script started (" .. tostring(_G.KitcetBuild) .. ")", "Chạy script (" .. tostring(_G.KitcetBuild) .. ")")
+					task.spawn(function()
+						while cfg and state and state.kcLog == log and label.Parent do
+							log.Tick()
+							if label.Visible then
+								local text = log.Text()
+								if label.Text ~= text then
+									label.Text = text
+									task.wait(0.1)
+									pcall(function()
+										local _, rows = string.gsub(text, "\n", "")
+										label.Size = UDim2.new(1, -6, 0, math.max(math.ceil(label.TextBounds.Y), (rows + 1) * 15, 17))
+										folder.Refresh()
+									end)
+								end
+							end
+							task.wait(3)
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetLogInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetLogInit: " .. tostring(kcErr)) end end
 
 				do local function kitcetAdviceInit()
 				-- ===== b143: gợi ý theo túi đồ + tự bật nhặt tuyết / lobs khi nhiệm vụ Beesmas cần =====
