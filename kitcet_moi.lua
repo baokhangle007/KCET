@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b151" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b152" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1971,7 +1971,36 @@ serializeTable = function(value, depth)
 	return table.concat(lines, "\n")
 end
 
+-- b152: các vòng chạy nền này gặp lỗi thì nghỉ một chút rồi chạy lại (trước đây chết hẳn tới khi chạy lại script)
+local kcKeepAlive = {
+	overlap = true, face = true, Stats = true, autodig = true, puffoverride = true, ["Boss Stats"] = true, PlanterStats = true,
+	webhook = true, dashboard = true, walkspeed = true, antistuck = true, kcEggIdle = true, kcAltStatus = true, kcRemote = true,
+	kitcet_errsave = true, kcErrDc = true, kitcet_update = true, kcPlus = true, kcRescue = true, kcOnList = true, kcRoboWatch = true,
+	kitcet_vicscout = true, kitcet_sproutscout = true, Autofarm = true, ["Progression Idle"] = true,
+}
+threads.KcKeep = function(threadId, callback)
+	return function()
+		local fails = 0
+		while true do
+			local began = os.clock()
+			local ok, err = pcall(callback)
+			if ok or not state or not cfg then return end
+			if os.clock() - began > 120 then fails = 0 end
+			fails += 1
+			state.kcRevived = state.kcRevived or {}
+			local info = state.kcRevived[threadId] or { n = 0 }
+			info.n, info.why = info.n + 1, string.sub(tostring(err), 1, 160)
+			state.kcRevived[threadId] = info
+			if state.kcWarn then pcall(state.kcWarn, "Background job " .. tostring(threadId) .. " stopped, restarting:", info.why) end
+			if fails > 8 then return end
+			task.wait(math.min(2 ^ fails, 60))
+			if not state or not cfg then return end
+		end
+	end
+end
+
 threads.Add = function(manager, threadId, callback)
+	if kcKeepAlive[threadId] then callback = manager.KcKeep(threadId, callback) end
 	local thread = task.spawn(callback)
 
 	if thread then
@@ -8664,9 +8693,9 @@ end))
 
 					for i = 1, 5 do
 						for i2 = 1, 10 do
-							local cell = state.hive.Cells["C" .. i .. "," .. i2]
+							local cell = type(state.hive) ~= "nil" and state.hive.Cells and state.hive.Cells["C" .. i .. "," .. i2]
 
-							if cell:FindFirstChild("Faceplate") then
+							if cell and cell:FindFirstChild("Faceplate") then
 								local team = beeTeams[string.gsub(cell.CellType.Value, "Bee", "")]
 								local ImageButton2 = Instance.new("ImageButton")
 								ImageButton2.Name = "Bee"
@@ -10475,7 +10504,7 @@ end))
 		raycastParams.FilterDescendantsInstances = { workspace.FlowerZones }
 		raycastParams.FilterType = Enum.RaycastFilterType.Include
 		local hit = workspace:Raycast(point - Vector3.new(0, 35, 0), Vector3.new(0, 50, 0), raycastParams)
-		if not hit or hit.Instance.Parent.Name ~= "FlowerZones" then
+		if not hit or not hit.Instance.Parent or hit.Instance.Parent.Name ~= "FlowerZones" then
 			return
 		end
 		return hit.Instance
@@ -46765,7 +46794,7 @@ do
 				local candidates = {}
 
 				if cfg.toys.farmwinds then
-					for k, wind in pairs(buffs.Winds) do
+					for k, wind in pairs(buffs.Winds or {}) do
 						if not cfg.toys.windsblacklist or not cfg.toys.windsblacklist[k] then
 							table.insert(candidates, { field = k, amount = wind, wind = true })
 						end
@@ -60472,7 +60501,7 @@ end
 		equipAccessory = function(label, skipRespawn)
 			local isOwned = nil
 
-			for _, ownedItem in ipairs(gameApi:Cache("Accessories")) do
+			for _, ownedItem in ipairs(gameApi:Cache("Accessories") or {}) do
 				if ownedItem == label then
 					isOwned = true
 					break
@@ -74921,12 +74950,12 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
             if group == "backpacks" then
                 -- probe both categories every time; caching a failed probe
                 -- permanently skipped every backpack upgrade
-                local ok, cost = pcall(secureCall, gameApi.ItemPackages.GetCost, { Category = "Backpack", Type = itemName }, data or gameApi:Cache())
+                local ok, cost = pcall(function() return secureCall(gameApi.ItemPackages.GetCost, { Category = "Backpack", Type = itemName }, data or gameApi:Cache()) end)
                 if ok and cost then
                     -- category confirmed by cost probe
                     return "Backpack"
                 end
-                local ok2, cost2 = pcall(secureCall, gameApi.ItemPackages.GetCost, { Category = "Accessory", Type = itemName }, data or gameApi:Cache())
+                local ok2, cost2 = pcall(function() return secureCall(gameApi.ItemPackages.GetCost, { Category = "Accessory", Type = itemName }, data or gameApi:Cache()) end)
                 if not (ok2 and cost2) then return "Backpack" end
                 return "Accessory"
             end
@@ -80326,6 +80355,7 @@ end
 end
 
 logger.log("Started")
+state.kcWarn = logger.warn
 
 if not isfolder("atlas") then
 	makefolder("atlas")
@@ -82230,9 +82260,9 @@ which bees and get all 3 targets if
 					end
 
 					local foundAny = false
-					local stickerFiles = secureCall(gameApi.StickerStack.GetDonatableStickerFiles, gameApi:Cache())
+					local filesOk, stickerFiles = pcall(function() return secureCall(gameApi.StickerStack.GetDonatableStickerFiles, gameApi:Cache()) end)
 
-					for _, stickerFile in ipairs(stickerFiles) do
+					for _, stickerFile in ipairs(filesOk and stickerFiles or {}) do
 						local stickerType = secureCall(stickerFile.GetTypeName, stickerFile)
 
 						if not (not stickerType or not (not string.find(stickerType, "Star Sign") and not string.find(stickerType, "Cub Skin"))) then
@@ -86023,7 +86053,7 @@ Are you sure you want to enable it?]])
 
 				controls["Anti Lag"] = antiLagFolder.AddSwitch("Anti Lag", function(enabled)
 					if not (not enabled or connections:Get("antilag")) then
-						settings().Rendering.QualityLevel = "Level01"
+						pcall(function() settings().Rendering.QualityLevel = "Level01" end) -- b152: máy không cho đổi chất lượng (nhiều máy điện thoại) thì vẫn làm các bước còn lại
 						workspace.Terrain.WaterWaveSize = 0
 						workspace.Terrain.WaterWaveSpeed = 0
 						workspace.Terrain.WaterReflectance = 0
@@ -88104,7 +88134,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							local data = HttpService:JSONDecode(readfile(SWAP_FILE))
 							if type(data) == "table" and type(data.event) == "string" and type(data.args) == "table" and type(data.at) == "table" and #data.at == 4 and LAYOUTS[data.layout] then swap.how = data end
 						end)
-						if not swap.how and not swap.noReal and gameApi.Events:FindFirstChild("SwapHiveSlots") then swap.how = { real = true } end
+						if not swap.how and not swap.noReal and gameApi.Events and gameApi.Events:FindFirstChild("SwapHiveSlots") then swap.how = { real = true } end
 					end
 					swap.Hear = function(call)
 						if swap.how or not cfg.hive.kccombo then return end
@@ -88713,6 +88743,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						add("GUARD", function()
 							local list = {}
 							if state.kcSafeWhy then table.insert(list, "FARM AN TOAN: " .. state.kcSafeWhy) end
+							for name, info in pairs(state.kcRevived or {}) do table.insert(list, "NEN " .. tostring(name) .. " x" .. info.n .. ": " .. info.why) end
 							for name, guard in pairs(state.kcGuards or {}) do if guard.err then table.insert(list, name .. (guard.untilAt and " (nghi)" or "") .. ": " .. guard.err) end end
 							return table.concat(list, " || ")
 						end)
