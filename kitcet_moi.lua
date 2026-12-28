@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b150" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b151" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -12264,6 +12264,7 @@ end
 local mobCooldown
 
 mobCooldown = function(spawner, asText)
+	if not spawner then return asText and "?" or 9999 end -- b151: game đổi tên / bỏ ổ quái thì coi như đang hồi, không làm sập nhiệm vụ và đồng hồ boss
 	if not getTimer(spawner.Name) then
 		local respawnDelay = 20
 
@@ -64106,6 +64107,13 @@ end
 			end
 		end
 
+		-- b151: reset về tổ tối đa 1 lần / 25 giây; reset xong mà vẫn xa tổ thì đi bộ, không chết đi chết lại
+		state.kcResetFar = function()
+			if not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9) then return false end
+			if state.kcResetAt and os.clock() - state.kcResetAt < 25 then return false end
+			state.kcResetAt = os.clock()
+			return true
+		end
 		shouldConvert = function(v124, v125)
 			local bagFill = bagPercent()
 
@@ -64201,7 +64209,7 @@ end
 					local balloonPercent = buffs.Balloon and buffs.Balloon.Percent.Size.Y.Scale * 60 or 0
 
 					if balloonPercent <= cfg.convert.convertHiveBalloonAt then
-						if not (not cfg.convert.resetWhenConverting or not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9)) then
+						if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 							getHumanoid().Health = 0
 							localPlayer.CharacterAdded:Wait()
 							task.wait(1)
@@ -64248,7 +64256,7 @@ end
 								end
 							end
 
-							if not (not cfg.convert.resetWhenConverting or not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9)) then
+							if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 								getHumanoid().Health = 0
 								localPlayer.CharacterAdded:Wait()
 								task.wait(1)
@@ -64294,7 +64302,7 @@ end
 										end
 									end
 
-									if not (not cfg.convert.resetWhenConverting or not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9)) then
+									if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 										getHumanoid().Health = 0
 										localPlayer.CharacterAdded:Wait()
 										task.wait(1)
@@ -64336,7 +64344,7 @@ end
 								end
 							end
 
-							if not (not cfg.convert.resetWhenConverting or not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9)) then
+							if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 								getHumanoid().Health = 0
 								localPlayer.CharacterAdded:Wait()
 								task.wait(1)
@@ -64381,7 +64389,7 @@ end
 							end
 						end
 
-						if not cfg.convert.resetWhenConverting or not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9) then
+						if not cfg.convert.resetWhenConverting or not state.kcResetFar() then
 							return true
 						end
 						getHumanoid().Health = 0
@@ -64447,7 +64455,7 @@ end
 
 							if not (not cfg.convert.convertHiveBalloon or not getHiveBalloon()) then
 								if (buffs.Balloon and buffs.Balloon.Percent.Size.Y.Scale * 60 or 0) <= cfg.convert.convertHiveBalloonAt then
-									if not (not cfg.convert.resetWhenConverting or not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9)) then
+									if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 										getHumanoid().Health = 0
 										localPlayer.CharacterAdded:Wait()
 										task.wait(1)
@@ -64492,7 +64500,7 @@ end
 											end
 										end
 
-										if not (not cfg.convert.resetWhenConverting or not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9)) then
+										if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 											getHumanoid().Health = 0
 											localPlayer.CharacterAdded:Wait()
 											task.wait(1)
@@ -64535,7 +64543,7 @@ end
 												end
 											end
 
-											if not (not cfg.convert.resetWhenConverting or not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9)) then
+											if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 												getHumanoid().Health = 0
 												localPlayer.CharacterAdded:Wait()
 												task.wait(1)
@@ -64577,7 +64585,7 @@ end
 										end
 									end
 
-									if not (not cfg.convert.resetWhenConverting or not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9)) then
+									if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 										getHumanoid().Health = 0
 										localPlayer.CharacterAdded:Wait()
 										task.wait(1)
@@ -64619,7 +64627,7 @@ end
 										end
 									end
 
-									if not cfg.convert.resetWhenConverting or not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9) then
+									if not cfg.convert.resetWhenConverting or not state.kcResetFar() then
 										return true
 									end
 									getHumanoid().Health = 0
@@ -68960,7 +68968,7 @@ do
 					if type(v134) == "string" then
 						table.insert(v133, (k > 1 and " " or "") .. v134)
 					else
-						table.insert(v133, (k > 1 and " " or "") .. v134)
+						table.insert(v133, (k > 1 and " " or "") .. tostring(v134)) -- b151: trước đây giá trị false / bảng làm sập cả phần nhiệm vụ
 					end
 				end
 
@@ -79799,6 +79807,19 @@ end
 		farmStep(opts)
 	end
 
+	-- b151: farm an toàn - chỉ làm việc cốt lõi (vào bãi, nhặt token, đầy túi thì đổi mật), dùng khi vòng farm đầy đủ bị lỗi liên tục
+	state.kcSafeStep = function()
+		local full = cfg.convert.convertHoney and bagPercent() >= math.min(tonumber(cfg.convert.convertHoneyAt) or 100, 100)
+		if full then
+			convertHoney()
+			return
+		end
+		local field = cfg.autofarm.field1
+		if not availableFields[field] then field = availableFields[currentFieldName] and currentFieldName or "Dandelion Field" end
+		setField(field)
+		goToField()
+		farmStep({})
+	end
 	autofarmLoop = function()
 		while RunService.Heartbeat:Wait() do
 			if not state.stop and not state.fasttween and not state.hiveProgression.busy and not state.amuletProgression.busy then
@@ -79812,6 +79833,10 @@ end
 				end
 
 				local n, O = pcall(function()
+					if state.kcSafeUntil then
+						if os.clock() < state.kcSafeUntil and not cfg.misc.kcrobo then state.kcSafeStep() return end
+						if os.clock() >= state.kcSafeUntil then state.kcSafeUntil = nil end
+					end
 					if cfg.misc.kcrobo and state.kcRoboStep then
 						state.kcRoboStep()
 						return
@@ -79839,7 +79864,17 @@ end
 				if not n and O ~= "return" and not string.find(O, "invalid key to 'next'", 1, true) then
 					task.wait()
 					logger.warn(O)
+					state.kcLoopFails = (state.kcLoopFails or 0) + 1
+					if state.kcLoopFails >= 5 and not state.kcSafeUntil then
+						state.kcSafeRests = math.min((state.kcSafeRests or 0) + 1, 4)
+						state.kcSafeUntil = os.clock() + 300 * state.kcSafeRests
+						state.kcSafeWhy = string.sub(tostring(O), 1, 200)
+						state.kcLoopFails = 0
+						logger.warn("Full farm loop keeps failing, farming in safe mode for " .. 5 * state.kcSafeRests .. " minutes:", state.kcSafeWhy)
+					end
 					task.wait(1)
+				elseif n and not state.kcSafeUntil then
+					state.kcLoopFails = 0
 				end
 			end
 		end
@@ -88677,6 +88712,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						add("COMBO", function() return state.kcCombo.status end)
 						add("GUARD", function()
 							local list = {}
+							if state.kcSafeWhy then table.insert(list, "FARM AN TOAN: " .. state.kcSafeWhy) end
 							for name, guard in pairs(state.kcGuards or {}) do if guard.err then table.insert(list, name .. (guard.untilAt and " (nghi)" or "") .. ": " .. guard.err) end end
 							return table.concat(list, " || ")
 						end)
@@ -91616,6 +91652,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						for name, guard in pairs(state.kcGuards or {}) do
 							if guard.untilAt and os.clock() < guard.untilAt then add(name .. " keeps failing and is skipped for now. Farming goes on.", name .. " bị lỗi liên tục nên đang tạm bỏ qua. Farm vẫn chạy.") end
 						end
+						if state.kcSafeUntil and os.clock() < state.kcSafeUntil then add("Something in the farm loop is broken, so only basic farming runs for now. Use Debug > Copy health report.", "Vòng farm đang bị lỗi nên tạm chỉ farm cơ bản. Dùng Debug > Copy phiếu khám.") end
 						if cfg.hive.kccombo and state.kcCombo and state.kcCombo.broken then add("Auto Hive Combo stopped after a failed swap.", "Auto xếp Hive Combo đã dừng vì đổi ong không được.") end
 						if cfg.antilag.tokens then add("Hide Tokens is on, some tokens can be missed.", "Đang bật ẩn token, có thể nhặt sót.") end
 						if cfg.webhook.enabled and (cfg.webhook.url or "") == "" then add("Webhook is on but has no URL.", "Webhook bật nhưng chưa có link.") end
