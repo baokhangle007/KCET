@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b175" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b176" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -63457,6 +63457,23 @@ end
 			state.kcResetAt = os.clock()
 			return true
 		end
+		-- b176: dùng đồ để đổi mật mà phấn không vơi thì ngừng 10 phút, về tổ như thường (không phí Snowflake / Coconut)
+		state.kcPayoff = function(item, limit)
+			state.kcPay = state.kcPay or {}
+			local pay = state.kcPay[item] or { n = 0 }
+			state.kcPay[item] = pay
+			if pay.untilT and os.clock() < pay.untilT then return false end
+			local pollen = localPlayer.CoreStats.Pollen.Value
+			if pay.pollen and pollen >= pay.pollen * 0.98 and os.clock() - pay.at < 120 then pay.n += 1 else pay.n = 0 end
+			pay.pollen, pay.at = pollen, os.clock()
+			if pay.n >= limit then
+				pay.n, pay.pollen, pay.untilT = 0, nil, os.clock() + 600
+				logger.warn(item .. " did not empty the bag, not using it for 10 min")
+				if state.kcLog then state.kcLog.Add(item .. " did not empty the bag, stopped using it for a while", item .. _G.KcT(" did not empty the bag, stopped using it for a while", " không làm vơi túi nên tạm ngừng dùng")) end
+				return false
+			end
+			return true
+		end
 		shouldConvert = function(v124, v125)
 			-- b175: vừa reset về tổ với túi còn đầy thì đổi mật ngay, dù đang bật "chỉ đổi khi ở trong bãi"
 			if cfg.convert.resetWhenConverting and cfg.convert.convertHoney and state.kcResetAt and os.clock() - state.kcResetAt < 20
@@ -63492,7 +63509,7 @@ end
 							end
 
 							if ok23 then
-								if not (not currentField or getFieldAt(getRootPart().Position) ~= currentField or not inventory:Use("Snowflake", true)) then
+								if not (not currentField or getFieldAt(getRootPart().Position) ~= currentField or not state.kcPayoff("Snowflake", 3) or not inventory:Use("Snowflake", true)) then
 									cache.Materials.snowflake = os.time()
 									return
 								end
@@ -63508,7 +63525,7 @@ end
 							end
 
 							if ok22 then
-								if not (not currentField or getFieldAt(getRootPart().Position) ~= currentField or not inventory:Use("Coconut", true)) then
+								if not (not currentField or getFieldAt(getRootPart().Position) ~= currentField or not state.kcPayoff("Coconut", 4) or not inventory:Use("Coconut", true)) then
 									cache.Materials.coconut = os.time()
 									return
 								end

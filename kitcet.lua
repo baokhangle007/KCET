@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b175"
+_G.KitcetBuild = "b176"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -64421,6 +64421,23 @@ if state.kcResetAt and os.clock() - state.kcResetAt < 25 then return false end
 state.kcResetAt = os.clock()
 return true
 end
+
+state.kcPayoff = function(item, limit)
+state.kcPay = state.kcPay or {}
+local pay = state.kcPay[item] or { n = 0 }
+state.kcPay[item] = pay
+if pay.untilT and os.clock() < pay.untilT then return false end
+local pollen = localPlayer.CoreStats.Pollen.Value
+if pay.pollen and pollen >= pay.pollen * 0.98 and os.clock() - pay.at < 120 then pay.n += 1 else pay.n = 0 end
+pay.pollen, pay.at = pollen, os.clock()
+if pay.n >= limit then
+pay.n, pay.pollen, pay.untilT = 0, nil, os.clock() + 600
+logger.warn(item .. " did not empty the bag, not using it for 10 min")
+if state.kcLog then state.kcLog.Add(item .. " did not empty the bag, stopped using it for a while", item .. _G.KcT(" did not empty the bag, stopped using it for a while", " không làm vơi túi nên tạm ngừng dùng")) end
+return false
+end
+return true
+end
 shouldConvert = function(v124, v125)
 
 if cfg.convert.resetWhenConverting and cfg.convert.convertHoney and state.kcResetAt and os.clock() - state.kcResetAt < 20
@@ -64456,7 +64473,7 @@ ok23 = not not (os.time() - snowflake > 3)
 end
 
 if ok23 then
-if not (not currentField or getFieldAt(getRootPart().Position) ~= currentField or not inventory:Use("Snowflake", true)) then
+if not (not currentField or getFieldAt(getRootPart().Position) ~= currentField or not state.kcPayoff("Snowflake", 3) or not inventory:Use("Snowflake", true)) then
 cache.Materials.snowflake = os.time()
 return
 end
@@ -64472,7 +64489,7 @@ ok22 = not not (os.time() - coconut > 10)
 end
 
 if ok22 then
-if not (not currentField or getFieldAt(getRootPart().Position) ~= currentField or not inventory:Use("Coconut", true)) then
+if not (not currentField or getFieldAt(getRootPart().Position) ~= currentField or not state.kcPayoff("Coconut", 4) or not inventory:Use("Coconut", true)) then
 cache.Materials.coconut = os.time()
 return
 end
