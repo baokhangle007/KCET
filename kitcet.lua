@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b153" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b154" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -60754,6 +60754,11 @@ end
 				ok = not not (os.clock() - plantedTime > 30)
 			end
 
+			-- b154: game không cho đặt (bãi có planter khác, chưa đủ điều kiện...) thì nghỉ 1 -> 5 -> 15 phút rồi mới thử lại, không đi đặt lại mãi
+			state.kcPlantMiss = state.kcPlantMiss or {}
+			local miss = state.kcPlantMiss[planterName]
+			if miss and os.clock() < miss.untilT then return end
+
 			if ok then
 				reportStatus(3)
 				logger.log("Planting", planterName, "in", fieldName, suffix and "(" .. suffix .. ")" or "")
@@ -60768,8 +60773,15 @@ end
 						RunService.Heartbeat:Wait()
 					end
 
-					return true
+					if findPlanter(planterName) then
+						state.kcPlantMiss[planterName] = nil
+						return true
+					end
 				end
+				local n = (miss and miss.n or 0) + 1
+				local rest = n == 1 and 60 or n == 2 and 300 or 900
+				state.kcPlantMiss[planterName] = { n = n, untilT = os.clock() + rest, field = fieldName }
+				logger.warn("Could not plant " .. planterName .. " in " .. tostring(fieldName) .. ", trying again in " .. rest // 60 .. " min")
 			end
 		end
 
@@ -60882,7 +60894,61 @@ end
 			return bestPlanter, bestField
 		end
 
+		-- b154: bật Auto Planters mà chưa chọn gì -> tự dùng planter đang có + cả 5 loại nectar (trước đây tự tắt lại, tưởng là hỏng)
+		state.kcPlanterQuick = function()
+			local P = cfg.planters
+			if P.rewards and P.rewards.enabled then return end
+			local function flip(control, target, key)
+				if control and control.Set then pcall(control.Set, true) end
+				target[key] = true
+			end
+			if not P.optimize and P.method == "Manual" then
+				for i = 1, 3 do
+					local slot = P.manual["planter" .. i]
+					if slot.plant or slot.harvest then return end
+				end
+				flip(controls["Optimize Planters"], P, "optimize")
+				state.kcPlanterAuto = true
+			end
+			if not P.optimize then return end
+			local nectar, added = P.nectar, {}
+			if type(nectar.allowedplanters) ~= "table" or not next(nectar.allowedplanters) then
+				local owned, single = {}, {}
+				local function note(name)
+					-- loại dùng 1 lần là mất: chỉ dùng khi không còn loại nào khác
+					if not string.find(name, "Planter") then return end
+					if name == "Ticket Planter" or name == "Festive Planter" or name == "Sticker Planter" then return end
+					if name == "Paper Planter" then single[name] = true else owned[name] = true end
+				end
+				for name, count in pairs(inventory:Fetch() or {}) do
+					if type(name) == "string" and count ~= 0 and count ~= false then note(name) end
+				end
+				for _, planter in ipairs(tracked.planters) do note(planter.name) end
+				if not next(owned) then owned = single end
+				if next(owned) then
+					nectar.allowedplanters = {}
+					for name in pairs(owned) do
+						local control = controls["Allowed Planters"]
+						if control and control.KcPick then pcall(control.KcPick, name) end
+						if type(nectar.allowedplanters) ~= "table" then nectar.allowedplanters = {} end
+						nectar.allowedplanters[name] = true
+						table.insert(added, name)
+					end
+				end
+			end
+			if not nectar.comforting and not nectar.motivating and not nectar.satisfying and not nectar.refreshing and not nectar.invigorating then
+				for _, name in ipairs({ "Comforting", "Motivating", "Satisfying", "Refreshing", "Invigorating" }) do
+					flip(state.kcNectarControls and state.kcNectarControls[name], nectar, string.lower(name))
+				end
+			end
+			if #added > 0 then
+				table.sort(added)
+				saveConfig()
+				ui.Notify("Auto Planters", _G.KcT("Nothing was picked, so it uses the planters you own: ", "Chưa chọn gì nên dùng luôn các planter bạn có: ") .. table.concat(added, ", "))
+			end
+		end
 		planterRewards = function()
+			state.kcPlanterQuick()
 			local method = cfg.planters.optimize and "Nectar" or cfg.planters.method
 			local busyPlanters = {}
 			local lastcycle = nil
@@ -60921,7 +60987,7 @@ end
 
 				if selectedCount == 0 then
 					controls["Auto Planters"].Set(false)
-					ui.Notify("Auto Planters", "You must select at least one planter")
+					ui.Notify("Auto Planters", cfg.planters.optimize and _G.KcT("You do not own a planter yet. Get one first, then turn this on again.", "Bạn chưa có planter nào. Kiếm một cái rồi bật lại.") or "You must select at least one planter")
 					return
 				end
 
@@ -81904,6 +81970,7 @@ which bees and get all 3 targets if
 				controls["Nectar Harvest After Time"] = Nectar.AddSwitch("Harvest After Time", nil, nectar, "harvestaftertime")
 				controls["Nectar Time To Harvest"] = Nectar.AddSlider("Time To Harvest (hours)", nil, 1, 6, nectar, "timetoharvest", { Left = true })
 
+				state.kcNectarControls = nectarControls
 				for _, nectarName in ipairs({ "Comforting", "Motivating", "Satisfying", "Refreshing", "Invigorating" }) do
 					if type(nectar[string.lower(nectarName)]) ~= "boolean" then
 						nectar[string.lower(nectarName)] = false
