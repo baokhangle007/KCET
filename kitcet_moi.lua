@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b194"
+_G.KitcetBuild = "b195"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -89726,6 +89726,16 @@ hc.status = text
 end
 
 local IDS = { HC332 = "Explosively Cool", HC376 = "Blue Team Go!", HC343 = "Mischief Maker", HC375 = "Red Team Go!", HC467 = "Leafy Landmines", HC431 = "Goo Unit", HC378 = "The Handsome" }
+
+local function plain(text) return (string.gsub(string.lower(tostring(text)), "[^%w]", "")) end
+hc.Match = function(text)
+if type(text) ~= "string" then return nil end
+if not hc.plain then
+hc.plain = {}
+for _, combo in ipairs(hc.list) do hc.plain[plain(combo.name)] = combo.name end
+end
+return hc.plain[plain(text)]
+end
 hc.Known = function()
 local data = gameApi:Cache("HiveCombos")
 local ids = type(data) == "table" and type(data.Discovered) == "table" and data.Discovered or {}
@@ -89733,22 +89743,23 @@ if hc.mod == nil then
 local ok, module = pcall(function() local m = ReplicatedStorage:FindFirstChild("HiveCombos") return m and secureCall(require, m) end)
 hc.mod = ok and type(module) == "table" and type(module.Get) == "function" and module or false
 end
-local set, n = {}, 0
+local set, n, blind = {}, 0, 0
 for _, id in pairs(ids) do
 n += 1
 local name = IDS[id]
 if not name and hc.mod then
 local ok, info = pcall(secureCall, hc.mod.Get, id)
-name = ok and type(info) == "table" and type(info.Name) == "string" and info.Name or nil
+
+name = ok and type(info) == "table" and hc.Match(info.PlainName or info.DisplayName or info.Name) or nil
 IDS[id] = name
 end
-if name then set[name] = true end
+if name then set[name] = true else blind += 1 end
 end
-return set, n
+return set, n, blind
 end
 
 hc.Fresh = function(grid, active, used, guard)
-local known, count = hc.Known()
+local known, count, blind = hc.Known()
 local rows = {}
 for i, combo in ipairs(hc.list) do
 if not known[combo.name] and not active[combo.name] and combo.muta == "" then
@@ -89762,7 +89773,7 @@ end
 if i % 25 == 0 then task.wait() end
 end
 table.sort(rows, function(a, b) return a[3] < b[3] or a[3] == b[3] and a[1].name < b[1].name end)
-return rows, count
+return rows, count, blind
 end
 
 hc.Live = function()
@@ -89976,11 +89987,13 @@ end
 
 local hunt = cfg.hive.kcdiscover and not any
 if not pick and (any or hunt and (os.clock() >= (hc.huntDue or 0) or swap.Count() > (hc.huntHad or 0))) then
-local rows, count = hc.Fresh(grid, active, {}, guard)
+local rows, count, blind = hc.Fresh(grid, active, {}, guard)
 if hc.freshAt ~= count then hc.freshAt, hc.freshTry = count, 0 end
 local row = rows[1]
 if not row then
 table.insert(notes, _G.KcT("No undiscovered combo can be made from the bees you have", "Không còn combo mới nào xếp được từ ong đang có"))
+elseif hunt and blind > 0 then
+table.insert(notes, _G.KcT("Could not read the names of ", "Chưa đọc được tên của ") .. blind .. _G.KcT(" discovered combos, so no new combo is arranged on its own.", " combo đã khám phá, nên không tự xếp combo mới."))
 elseif hc.freshTry >= 2 then
 table.insert(notes, _G.KcT("Arranged 2 new combos but the game did not count them, stopped to save Slot Swappers.", "Đã xếp 2 combo mới mà game không tính, dừng để khỏi phí Slot Swapper."))
 elseif hunt and row[3] > (tonumber(cfg.hive.kcdiscmax) or 3) then
