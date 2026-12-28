@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b205"
+_G.KitcetBuild = "b206"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -343,7 +343,7 @@ amuletprogression=false,amuletant=false,amuletmoon=false,amuletstar=false,
 ssa=false,prefercolor=false,color="Blue",keepblue=true,
 giftedcounts={},ungiftedcounts={},giftedtype="Frosty",ungiftedtype="Frosty",giftedcount=1,ungiftedcount=4,
 jellybudget=100,jellyreserve=100,selectedcell="",targettype="Frosty",targetstatus="Gifted",
-kcfeed=false,kcfeedkeep=500,autolevel=false,level=10,catchup=true,levelcolor=false,prioritytypes={},prioritylevels={},celllevels={},prioritytype="Vicious",prioritylevel=12,
+kcfeed=false,kcfeedmoon=false,kcfeedkeep=500,autolevel=false,level=10,catchup=true,levelcolor=false,prioritytypes={},prioritylevels={},celllevels={},prioritytype="Vicious",prioritylevel=12,
 treatbudget=10000,treatreserve=1000,cloud=false,cloudbudget=1,beans=false,beanbudget=1,vicious=false,
 giftedselection={},ungiftedselection={},priorityselection={},viciousmin=1,viciousmax=12,stopviciousafterbuy=true,
 buytreats=false,buyjelly=false,buyjellyamount=100,buyjellymax=false,
@@ -3838,6 +3838,8 @@ local viDict = {
 ["Keep this many of each"] = "Giữ lại mỗi loại",
 ["Feed them now"] = "Cho ăn ngay",
 ["At the hive, feeds Treats, Sunflower Seeds, Strawberries, Blueberries and Pineapples above the amount you keep. Fruit goes first to bees that like it and are not gifted yet: double bond and a chance to become gifted."] = "Khi về tổ, cho ong ăn Treat, Sunflower Seed, Strawberry, Blueberry, Pineapple vượt quá số giữ lại. Trái cây ưu tiên ong thích món đó mà chưa Gifted: gấp đôi điểm gắn bó và có thể ra Gifted.",
+["Feed Moon Charms too"] = "Cho ăn cả Moon Charm",
+["250 bond each. At least 250 are always kept for Moon Amulets."] = "Mỗi cái 250 điểm gắn bó. Luôn giữ ít nhất 250 cái để làm Moon Amulet.",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -94577,6 +94579,11 @@ if spare >= least then
 local cell = lowest(cells, function(bee) return need(bee) ~= nil end)
 if cell then return cell, "Treat", math.min(spare, math.ceil(need(cell.bee) / 10)), "Treat" end
 end
+local moon = cfg.progression.kcfeedmoon and (tonumber(eggs.MoonCharm) or 0) - math.max(keep(), 250) or 0
+if moon >= 1 then
+local cell = lowest(cells, function(bee) return need(bee) ~= nil end)
+if cell then return cell, "MoonCharm", math.min(moon, math.ceil(need(cell.bee) / 250)), "Moon Charm" end
+end
 return nil
 end
 feed.Spare = function()
@@ -94585,6 +94592,8 @@ for _, item in ipairs({ { "Treat", "Treat" }, FRUIT[1], FRUIT[2], FRUIT[3], FRUI
 local spare = (tonumber(eggs[item[1]]) or 0) - (item[1] == "Treat" and math.max(keep(), tonumber(cfg.progression.treatreserve) or 0) or keep())
 if spare > 0 then table.insert(list, spare .. " " .. item[2]) end
 end
+local moon = cfg.progression.kcfeedmoon and (tonumber(eggs.MoonCharm) or 0) - math.max(keep(), 250) or 0
+if moon > 0 then table.insert(list, moon .. " Moon Charm") end
 return list
 end
 feed.Run = function(seconds, least)
@@ -94596,7 +94605,7 @@ while os.clock() - began < seconds and not state.stop and getHumanoid().Health >
 local cell, item, amount, label = feed.Next(least)
 if not cell then break end
 local lvl, was = tonumber(cell.bee.Lvl) or 1, p:Gifted(cell.bee)
-if not p:CellAction(cell, item, amount, { bypassTreatBudget = true }) then
+if not p:CellAction(cell, item, amount, { bypassTreatBudget = true, allowOccupied = true }) then
 misses += 1
 if misses >= 3 then feed.rest = os.clock() + 900 break end
 task.wait(1)
@@ -94639,6 +94648,7 @@ return table.concat(lines, "\n")
 end
 local folder = state.kcLevelFolder
 folder.AddSwitch("Feed spare treats and fruit", nil, "progression", "kcfeed", { Tooltip = "At the hive, feeds Treats, Sunflower Seeds, Strawberries, Blueberries and Pineapples above the amount you keep. Fruit goes first to bees that like it and are not gifted yet: double bond and a chance to become gifted." })
+folder.AddSwitch("Feed Moon Charms too", nil, "progression", "kcfeedmoon", { Tooltip = "250 bond each. At least 250 are always kept for Moon Amulets." })
 folder.AddSlider("Keep this many of each", nil, 0, 10000, "progression", "kcfeedkeep", { Left = true })
 local label = folder.AddLabel("...")
 local sure
@@ -94820,6 +94830,11 @@ do local function kitcetNewsInit()
 
 local T = _G.KcT
 local NEWS = {
+{ "Stick Bug: starts the challenge by itself", "Stick Bug: tự lên nấm mở trận", "Stick Bug Challenge" },
+{ "Find the best field for your hive", "Tìm bãi tốt nhất cho tổ của bạn", "Suggestions" },
+{ "Feed spare treats and fruit to your bees", "Cho ong ăn Treat và trái cây thừa", "Auto Level Up" },
+{ "Redeem every code with one button", "Nhập hết code quà bằng 1 nút", "Codes" },
+{ "Stickers and beequips are saved from the inbox", "Tự cất sticker và beequip trong hộp thư", "Stickers" },
 { "Runes and anomalies are played for you", "Tự bấm rune và chơi anomaly", "Runes & Anomalies" },
 { "Buy from Bee Bear's Catalog when affordable", "Tự mua trong Catalog của Bee Bear khi đủ", "Bee Bear's Catalog" },
 { "Give Presents to characters and open gift boxes", "Tặng Present cho nhân vật và mở hộp quà", "Gift Boxes" },
@@ -94839,14 +94854,14 @@ pcall(ui.Notify, T("What's new", "Có gì mới"), T("That section is hidden rig
 end
 state.kcNews = { list = NEWS, open = open }
 local folder = controls.home.AddFolder("What's new")
-folder.AddLabel(T("Everything here starts turned off. Press one to open it.", "Mọi thứ ở đây mặc định đang tắt. Bấm để mở đúng mục."))
+folder.AddLabel(T("Press one to open its section. Almost everything starts turned off.", "Bấm để mở đúng mục. Hầu hết mặc định đang tắt."))
 for _, item in ipairs(NEWS) do folder.AddButton(T(item[1], item[2]), function() open(item[3]) end, 300) end
-if cfg.kcnews ~= "b192" then
+if cfg.kcnews ~= "b206" then
 local first = cfg.kcnews == nil and not cfg.autofarm.enabled
-cfg.kcnews = "b192"
+cfg.kcnews = "b206"
 if not first then
 task.delay(14, function()
-if state and state.kcNews then pcall(ui.Notify, T("What's new", "Có gì mới"), T("New Beesmas features were added.\nSee Home > What's new.", "Đã thêm tính năng Beesmas mới.\nXem ở Home > Có gì mới.")) end
+if state and state.kcNews then pcall(ui.Notify, T("What's new", "Có gì mới"), T("New features were added.\nSee Home > What's new.", "Đã thêm tính năng mới.\nXem ở Home > Có gì mới.")) end
 end)
 end
 end
@@ -94973,6 +94988,13 @@ if not cfg.vars.cannon and (wear == "Glider" or wear == "Parachute") then add("U
 if cfg.stickbug.enabled and not cfg.stickbug.spawn and state.kcTranslator.Has("StickBugTranslated") then
 local freeAt = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
 if type(freeAt) ~= "number" or workspace:GetServerTimeNow() - freeAt >= 129600 then add("Your free Stick Bug challenge is ready. Combat > Stick Bug Challenge > Auto Spawn starts it.", "Bạn có lượt đánh Stick Bug miễn phí. Bật Combat > Stick Bug Challenge > Auto Spawn để tự mở.") end
+end
+if state.kcTranslator.Bag() > 0 then
+local who = {}
+for _, one in ipairs({ { "Riley Bee", "RileyBeeTranslated", cfg.autoquest.rileybee }, { "Bucko Bee", "BuckoBeeTranslated", cfg.autoquest.buckobee }, { "Stick Bug", "StickBugTranslated", cfg.stickbug.enabled and cfg.stickbug.spawn } }) do
+if state.kcTranslator.Has(one[2]) == false and not one[3] then table.insert(who, one[1]) end
+end
+if #who > 0 then add("You have a Translator that " .. table.concat(who, " / ") .. " still needs. Turn on that quest giver, or Auto Spawn for Stick Bug, and the script hands it over.", "Bạn có Translator mà " .. table.concat(who, " / ") .. " đang cần. Bật nhân vật đó (hoặc Auto Spawn với Stick Bug) thì script tự mang tới.") end
 end
 local better = state.kcFieldWeak and state.kcFieldWeak()
 if better then add(cfg.autofarm.field1 .. " is a starter field, but you have " .. state.bees .. " bees. " .. better .. " should earn much more. Press \"Find the best field\" to test it.", cfg.autofarm.field1 .. " là bãi cho người mới, mà bạn có " .. state.bees .. " ong. " .. better .. " thường cho nhiều hơn hẳn. Bấm \"Tìm bãi tốt nhất\" để thử.") end
