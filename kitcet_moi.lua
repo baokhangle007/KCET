@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b182"
+_G.KitcetBuild = "b183"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -33,7 +33,13 @@ end
 _G.KitcetGet = function(url)
 local name = string.match(url, "/kitcet_cu%.lua$") and "kitcet_cu.lua" or "atlas_kitcet.lua"
 local ok, src = pcall(function() return isfile and isfile(name) and readfile(name) end)
-if ok and type(src) == "string" and #src > 1000 then return src end
+if ok and type(src) == "string" and #src > 1000 then
+
+local mine, file = tonumber(string.match(tostring(_G.KitcetBuild), "%d+")), tonumber(string.match(src, 'KitcetBuild%s*=%s*"b(%d+)"'))
+if name ~= "atlas_kitcet.lua" or not mine or not file or file >= mine then return src end
+local got, fresh = pcall(function() return game:HttpGet(url) end)
+return got and type(fresh) == "string" and #fresh > 100000 and fresh or src
+end
 return game:HttpGet(url)
 end
 
@@ -43,13 +49,14 @@ end
 
 _G.KitcetReloadCode = function(url)
 return 'if _G.KitcetQueuedRun or _G.loading or _G.atlas then return end _G.KitcetQueuedRun=true local U="' .. url .. '" local C="kitcet_cache.lua" local s,f '
-.. 'pcall(function() if isfile and isfile("atlas_kitcet.lua") then f=loadstring(readfile("atlas_kitcet.lua")) end end) '
+.. 'local B=' .. (tonumber(string.match(tostring(_G.KitcetBuild), "%d+")) or 0) .. ' local old pcall(function() if isfile and isfile("atlas_kitcet.lua") then old=readfile("atlas_kitcet.lua") local n=tonumber(old:match(\'KitcetBuild%s*=%s*"b(%d+)"\')) if not n or n>=B then f=loadstring(old) end end end) '
 .. 'pcall(function() if isfile and isfile(C) and isfile(C..".t") and os.time()-(tonumber(readfile(C..".t")) or 0)<1800 and not f then s=readfile(C) end end) '
 .. 'if s then pcall(function() local v=game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/version.txt") v=type(v)=="string" and v:match("b%d+") if v and not s:sub(1,300):find(\'"\'..v..\'"\',1,true) then s=nil end end) end '
 .. 'if s then f=loadstring(s) end '
 .. 'if not f then for i=1,5 do local ok,r=pcall(game.HttpGet,game,U) '
 .. 'if ok and type(r)=="string" then f=loadstring(r) if f then pcall(writefile,C,r) pcall(writefile,C..".t",tostring(os.time())) break end end '
 .. 'task.wait(5*i) end end '
+.. 'if not f and old then f=loadstring(old) end '
 .. _G.KcT('if f then f() else warn("KIT_CET: could not run again. Put atlas_kitcet.lua in the executor workspace folder") end', 'if f then f() else warn("KIT_CET: không chạy lại được. Hãy để file atlas_kitcet.lua vào thư mục workspace của executor") end')
 end
 
@@ -3744,6 +3751,9 @@ local viDict = {
 ["The game lets you change the shape every 2 hours while you have no matching combo. It is free."] = "Game cho đổi hình 2 giờ 1 lần khi bạn chưa có combo đúng hình. Không tốn gì.",
 ["Arrange a combo for silent runes"] = "Xếp combo cho rune đang im",
 ["Needs Auto Hive Combo to be on. It costs Slot Swappers."] = "Phải bật Auto xếp Hive Combo. Có tốn Slot Swapper.",
+["Do these quest givers first"] = "Làm nhiệm vụ của NPC này trước",
+["Start with the menu closed"] = "Mở script thì để menu đóng sẵn",
+["The menu stays hidden after loading. Press the round button to open it."] = "Tải xong menu vẫn ẩn. Bấm nút tròn để mở.",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -13035,10 +13045,26 @@ else
 task.wait(0.5)
 error("return", 0)
 end
-elseif input:pressActivateButton() ~= expectedPrompt then
-controls["Use Red Cannon"].Set(false)
-error("return", 0)
 else
+
+local prompt = input:pressActivateButton()
+for _ = 1, 4 do
+if prompt == expectedPrompt then break end
+task.wait(0.25)
+prompt = input:pressActivateButton()
+end
+if prompt ~= expectedPrompt then
+if toyName == "Red Cannon" then
+state.kcCannonMiss = (state.kcCannonMiss or 0) + 1
+if state.kcCannonMiss >= 3 then
+state.kcCannonMiss = 0
+logger.warn(_G.KcT("Red Cannon did not answer 3 times in a row, turned it off", "Red Cannon không phản hồi 3 lần liền nên đã tắt"))
+controls["Use Red Cannon"].Set(false)
+end
+end
+error("return", 0)
+end
+if toyName == "Red Cannon" then state.kcCannonMiss = 0 end
 secureCall(gameApi.Toys, localPlayer, toy)
 task.wait(toyName == "Red Cannon" and 0.1 or 1)
 end
@@ -72183,6 +72209,11 @@ v140.Type = "Items"
 end
 
 
+if not v140.Type and v139.Type == "Use Toy" and autoquest.toys and state.kcCannons[v139.Toy] then
+table.insert(data2, { Type = "KcCannon", Toy = v139.Toy, Progress = v138, Theme = v136.Theme, Description = tostring(v139.Description), Title = v136.Name })
+end
+
+
 if v139.Type == "Use Items" and state.kcUseKind(v139.Item) then
 if autoquest.kcuseitems then
 v140.Type = nil
@@ -72294,6 +72325,8 @@ if not popStarAura then
 local tool_ = nil
 
 table.sort(data2, function(v134, v135)
+local one, two = state.kcFirstQuest(v134.Title), state.kcFirstQuest(v135.Title)
+if one ~= two then return one end
 return v134.Type == "Ant" and v135.Type == "Rage"
 end)
 
@@ -72374,6 +72407,11 @@ end
 
 
 if autoquest.kcmobpollen == false then return end
+continue
+end
+
+if v134.Type == "KcCannon" then
+state.kcQuestCannon(v134)
 continue
 end
 
@@ -72702,7 +72740,7 @@ if not character:FindFirstChild(v134.Tool) and not autoquest.oldtool then
 name = nil
 tool_2 = v134.Tool
 
-if table.find(gameApi:Cache().Collectors, tool_2) then
+if table.find(gameApi:Cache().Collectors or {}, tool_2) then
 for _, child in ipairs(workspace.Shops:GetChildren()) do
 for _, child2 in ipairs(child.Items:GetChildren()) do
 if child2.Name == v134.Tool then
@@ -72934,7 +72972,7 @@ if not character:FindFirstChild(v134.Tool) and not autoquest.oldtool then
 name = nil
 tool_2 = v134.Tool
 
-if table.find(gameApi:Cache().Collectors, tool_2) then
+if table.find(gameApi:Cache().Collectors or {}, tool_2) then
 for _, child in ipairs(workspace.Shops:GetChildren()) do
 for _, child2 in ipairs(child.Items:GetChildren()) do
 if child2.Name == v134.Tool then
@@ -73159,7 +73197,7 @@ if not character:FindFirstChild(v134.Tool) and not autoquest.oldtool then
 name = nil
 tool_2 = v134.Tool
 
-if table.find(gameApi:Cache().Collectors, tool_2) then
+if table.find(gameApi:Cache().Collectors or {}, tool_2) then
 for _, child in ipairs(workspace.Shops:GetChildren()) do
 for _, child2 in ipairs(child.Items:GetChildren()) do
 if child2.Name == v134.Tool then
@@ -73443,7 +73481,7 @@ if not localPlayer.Character:FindFirstChild(autoquest.oldtool) then
 local name = nil
 local oldtool = autoquest.oldtool
 
-if table.find(gameApi:Cache().Collectors, oldtool) then
+if table.find(gameApi:Cache().Collectors or {}, oldtool) then
 for _, child in ipairs(workspace.Shops:GetChildren()) do
 for _, child2 in ipairs(child.Items:GetChildren()) do
 if child2.Name == autoquest.oldtool then
@@ -73491,7 +73529,7 @@ end
 end
 
 table.sort(data, function(v134, v135)
-if questData.Current then
+if questData.Current and state.kcFirstQuest(v134.Title) == state.kcFirstQuest(v135.Title) then
 if not (v134.Title ~= questData.Current.Title or v134.Description ~= questData.Current.Description) then
 return true
 end
@@ -73501,8 +73539,8 @@ return false
 end
 end
 
-local v136 = 0
-local v137 = 0
+local v136 = state.kcFirstQuest(v134.Title) and 100 or 0
+local v137 = state.kcFirstQuest(v135.Title) and 100 or 0
 
 if v134.Type == "Duped" then
 v136 += 10
@@ -80056,6 +80094,19 @@ end
 end
 
 
+state.kcFirstQuest = function(title)
+local first = cfg.autoquest.kcfirst
+if type(first) ~= "table" or next(first) == nil or type(title) ~= "string" then return false end
+state.kcGiver = state.kcGiver or {}
+local npc = state.kcGiver[title]
+if npc == nil then
+local quest = secureCall(gameApi.Quests.Get, nil, title)
+npc = type(quest) == "table" and quest.NPC or false
+state.kcGiver[title] = npc
+end
+return npc and first[npc] and true or false
+end
+
 local kcDrops = {
 Strawberry = { "Strawberry Field", "Rose Field", "Pepper Patch" },
 Blueberry = { "Pine Tree Forest", "Bamboo Field", "Blue Flower Field" },
@@ -80074,6 +80125,34 @@ local kcUseSafe = {}
 for _, name in ipairs({ "Gumdrops", "Coconut", "Snowflake", "Stinger", "JellyBeans", "FieldDice", "CloudVial", "Glitter", "MicroConverter", "Oil", "Enzymes", "Glue", "RedExtract", "BlueExtract", "TropicalDrink", "MagicBean", "Whirligig" }) do kcUseSafe[string.lower(name)] = true end
 state.kcUseKind = function(item)
 return type(item) == "string" and kcUseSafe[string.lower((string.gsub(item, "[^%a]", "")))] == true
+end
+state.kcCannons = { ["Blue Cannon"] = "Fire the Blue Cannon", ["Yellow Cannon"] = "Fire the Yellow Cannon", ["Red Cannon"] = "Fire the Red Cannon" }
+
+state.kcQuestCannon = function(job)
+if state.stop or not state.kcConvertedAt or os.clock() - state.kcConvertedAt > 20 then return end
+state.kcShots = state.kcShots or {}
+local shot = state.kcShots[job.Toy] or { n = 0 }
+state.kcShots[job.Toy] = shot
+if shot.untilT and os.clock() < shot.untilT then return end
+local done = job.Progress and job.Progress[2]
+if shot.done ~= done then shot.done, shot.n = done, 0 end
+if shot.n >= 6 then
+shot.n, shot.untilT = 0, os.clock() + 1800
+logger.warn(_G.KcT("Used the cannon 6 times but the quest did not move, stopping for 30 min: ", "Bắn 6 phát mà nhiệm vụ không nhích, nghỉ 30 phút: ") .. job.Toy)
+return
+end
+local toy = workspace.Toys:FindFirstChild(job.Toy)
+if not toy or not toy:FindFirstChild("Platform") then return end
+state.kcConvertedAt = nil
+if state.kcSnow then state.kcSnow.quiet = os.clock() + 120 end
+for _ = 1, 3 do
+if state.stop then return end
+questData:Status("Auto Quest: Firing", job.Toy, "(" .. tostring(job.Title) .. ")")
+shot.n += 1
+goTo(toy.Platform.Position, job.Toy)
+useToyAt(job.Toy, state.kcCannons[job.Toy])
+task.wait(2.5)
+end
 end
 state.kcQuestUse = function(task)
 state.kcUses = state.kcUses or {}
@@ -82627,6 +82706,7 @@ end
 
 controls["Auto Claim Quests"] = Quests.AddDropdown("Auto Claim Quests", questNpcs, nil, nil, "autoquest", "claim2", { Multiple = true })
 Quests.Toggle(true)
+questSettingsFolder.AddDropdown("Do these quest givers first", questNpcs, nil, nil, "autoquest", "kcfirst", { Multiple = true, Width = 250 })
 controls.bestbluefield = questSettingsFolder.AddDropdown("Best Blue Field", state.bluefields, true, nil, "autoquest", "bestbluefield", { Field = true, Width = 250 })
 controls.bestredfield = questSettingsFolder.AddDropdown("Best Red Field", state.redfields, true, nil, "autoquest", "bestredfield", { Field = true, Width = 250 })
 controls.bestwhitefield = questSettingsFolder.AddDropdown("Best White Field", state.whitefields, true, nil, "autoquest", "bestwhitefield", { Field = true, Width = 250 })
@@ -85551,6 +85631,7 @@ local config = controls.config
 local Movement = config.AddFolder("Movement")
 Movement.AddSlider("Player Density", nil, 0.1, 5, "vars", "playerdensity", {Left=true,Decimal=true})
 local Settings = config.AddFolder("Settings", true)
+Settings.AddSwitch("Start with the menu closed", nil, "misc", "kcstartmin", { Tooltip = "The menu stays hidden after loading. Press the round button to open it." })
 local cannonSwitch = nil
 local jumpSwitch = nil
 local tweenSpeedSlider = nil
@@ -88487,7 +88568,7 @@ machines.AddButton("All machines off", function() setAll(false) end, 110)
 
 local board = state.kitcetBeesmasFolder("Beesmas progress")
 local boardLabel = board.AddLabel("Reading quests...")
-local MANUAL = { "combo", "sticker", "rosebud", "beequip", "wax", "mutation", "give ", "upgrade", "star jelly", "deliver" }
+local MANUAL = { "combo", "sticker", "beequip", "wax", "mutation", "give ", "upgrade", "star jelly", "deliver" }
 state.kcXmasBoard = function()
 local lines, quests, manual = {}, 0, 0
 local data = gameApi:Cache()
@@ -89507,6 +89588,7 @@ end
 made[pick.name] = not manual or nil
 cfg.hive.kcmade = made
 saveConfig()
+if hc.shapeNow then hc.shapeAt[hc.shapeNow] = os.clock() end
 hc.Say(_G.KcT("Arranged ", "Đã xếp xong ") .. pick.name .. _G.KcT(", used ", ", dùng ") .. #moves .. " Slot Swapper")
 do
 local spots, since, why, now = {}, os.clock(), nil, nil
@@ -89556,6 +89638,7 @@ return
 end
 if hc.broken then return end
 local needs, any, wanted = hc.Needs()
+hc.shapeNow = nil
 local shapes = cfg.beesmas and cfg.beesmas.kcrunecombo and state.kcRune and state.kcRune.On() and state.kcRune.Silent() or {}
 if #needs == 0 and not any and next(shapes) == nil then hc.Say(_G.KcT("Watching. No quest needs a combo right now.", "Đang canh. Chưa có nhiệm vụ nào cần xếp combo.")) return end
 local grid = hc.Grid()
@@ -89621,7 +89704,7 @@ end
 if not fits then table.insert(notes, where .. _G.KcT(": no combo of the rune's shape fits your bees", ": không có combo nào đúng hình rune mà đủ ong")) end
 end
 end
-if pick then hc.shapeAt[hc.shapeNow] = os.clock() end
+if not pick then hc.shapeNow = nil end
 end
 if not pick then hc.Say(#notes > 0 and table.concat(notes, "\n") or _G.KcT("The combo your quest needs is already in the hive.", "Combo nhiệm vụ cần đang có sẵn trong tổ.")) return end
 return hc.Make(pick, plan, notes)
@@ -92860,7 +92943,14 @@ if state.kcSafeUntil and os.clock() < state.kcSafeUntil then add("Something in t
 if cfg.hive.kccombo and state.kcCombo and state.kcCombo.broken then add("Auto Hive Combo stopped after a failed swap.", "Auto xếp Hive Combo đã dừng vì đổi ong không được.") end
 if cfg.antilag.tokens then add("Hide Tokens is on, some tokens can be missed.", "Đang bật ẩn token, có thể nhặt sót.") end
 if cfg.webhook.enabled and (cfg.webhook.url or "") == "" then add("Webhook is on but has no URL.", "Webhook bật nhưng chưa có link.") end
-if isfile and not isfile("atlas_kitcet.lua") then add("atlas_kitcet.lua is not in the workspace folder, the script cannot come back after a server hop.", "Chưa có file atlas_kitcet.lua trong thư mục workspace nên nhảy server xong script không tự chạy lại.") end
+if isfile and not isfile("atlas_kitcet.lua") and not isfile("kitcet_cache.lua") and state.kcLinkOk == false then add("atlas_kitcet.lua is not in the workspace folder, the script cannot come back after a server hop.", "Chưa có file atlas_kitcet.lua trong thư mục workspace nên nhảy server xong script không tự chạy lại.") end
+if state.kcLinkOk == nil then
+state.kcLinkOk = true
+task.spawn(function()
+local ok, text = pcall(function() return game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/version.txt") end)
+if state then state.kcLinkOk = ok and type(text) == "string" and string.find(text, "b%d+") ~= nil end
+end)
+end
 local errors = state.kitcetErrors and #state.kitcetErrors or 0
 if errors > 0 then add(errors .. " script errors were logged. Debug > Errors & Updates > Copy errors.", "Đã ghi " .. errors .. " lỗi script. Debug > Lỗi & Cập nhật > Copy lỗi.") end
 if not hookfunction then add("This executor has no hookfunction, some detection features are off.", "Executor không có hookfunction nên vài chức năng dò không chạy.") end
@@ -93268,7 +93358,7 @@ if string.find(text, "%f[%a]lobs?%f[%A]") then
 if string.find(text, "bounce", 1, true) then need.bounce = true else need.lobs = true end
 end
 if string.find(text, "leaves", 1, true) then need.leaves = true end
-if string.find(text, "anomal", 1, true) or string.find(text, "sunflower beams", 1, true) or string.find(text, "brambles", 1, true) or string.find(text, "bamboo shoots", 1, true) then need.rune = true end
+if string.find(text, "anomal", 1, true) or string.find(text, "sunflower beams", 1, true) or string.find(text, "brambles", 1, true) or string.find(text, "bamboo shoots", 1, true) or string.find(text, "rosebud", 1, true) then need.rune = true end
 end
 end
 end
@@ -93843,7 +93933,7 @@ threads:Cancel("kcOnList")
 threads:Add("kcOnList", function()
 local width = S.mainW
 while cfg and state do
-if uiParts["Home"] and uiParts["Home"].Parent then
+if uiParts["Home"] and uiParts["Home"].Parent and (not mobileToggleButton or mobileToggleButton.Visible) then
 local ok, err = pcall(renderOn)
 if not ok and not state.kcOnErr then state.kcOnErr = true logger.warn(_G.KcT("The list of active features failed:", "Danh sách đang bật lỗi:"), tostring(err)) end
 if S.mainW ~= width then width = S.mainW pcall(render) end
@@ -95377,6 +95467,10 @@ end
 
 configStore.ready=true
 _G.KitcetBuilt=true
+if cfg.misc.kcstartmin and mobileToggleButton then
+local menu = mobileToggleButton
+task.delay(3, function() if cfg and cfg.misc.kcstartmin and menu.Parent and not state.mobiletoggle then menu.Visible = false end end)
+end
 saveConfig()
 configStore:StartAutoSave()
 
