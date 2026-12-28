@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b210"
+_G.KitcetBuild = "b211"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -3843,6 +3843,10 @@ local viDict = {
 ["250 bond each. At least 250 are always kept for Moon Amulets."] = "Mỗi cái 250 điểm gắn bó. Luôn giữ ít nhất 250 cái để làm Moon Amulet.",
 ["Check this account"] = "Kiểm tra acc này",
 ["Check now"] = "Kiểm tra ngay",
+["Set up this account"] = "Cài đặt giúp tôi",
+["Set up for honey"] = "Cài để kiếm mật",
+["Set up for quests and growth"] = "Cài để làm nhiệm vụ, lên cấp",
+["Undo the set up"] = "Hoàn tác",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -89266,6 +89270,7 @@ if on and controls["Auto Toys"] and not cfg.toys.enabled then pcall(controls["Au
 table.clear(toyUse.time)
 pcall(ui.Notify, "Beesmas machines", on and _G.KcT("All on. Locked machines are checked every 5 minutes\nand used as soon as their quest is done.", "Đã bật hết. Máy nào chưa mở khóa thì 5 phút xem lại 1 lần,\nlàm xong nhiệm vụ mở máy là tự lấy đồ.") or _G.KcT("All Beesmas machines are turned off.", "Đã tắt hết máy Beesmas."))
 end
+state.kcXmasAll = setAll
 machines.AddButton("All machines on", function() setAll(true) end, 110)
 machines.AddButton("All machines off", function() setAll(false) end, 110)
 
@@ -94974,6 +94979,7 @@ do local function kitcetNewsInit()
 local T = _G.KcT
 local NEWS = {
 { "Stick Bug: starts the challenge by itself", "Stick Bug: tự lên nấm mở trận", "Stick Bug Challenge" },
+{ "One button sets up the whole account", "1 nút cài đặt giúp cả acc", "Set up this account" },
 { "Find the best field for your hive", "Tìm bãi tốt nhất cho tổ của bạn", "Suggestions" },
 { "Feed spare treats and fruit to your bees", "Cho ong ăn Treat và trái cây thừa", "Auto Level Up" },
 { "Redeem every code with one button", "Nhập hết code quà bằng 1 nút", "Codes" },
@@ -95009,6 +95015,125 @@ end)
 end
 end
 end local kcOk, kcErr = pcall(kitcetNewsInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetNewsInit: ", "[KIT_CET] lỗi khởi tạo kitcetNewsInit: ") .. tostring(kcErr)) end end
+
+
+
+do local function kitcetEasyInit()
+
+local T = _G.KcT
+local easy = {}
+state.kcEasy = easy
+local function control(name)
+local c = controls[name] or _G.KitcetCtl and _G.KitcetCtl[string.lower(name)] and _G.KitcetCtl[string.lower(name)].api
+return c and c.Set and c or nil
+end
+local QUESTS = {
+{ "Auto Black Bear", "blackbear", 0 }, { "Auto Black Bear 2", "blackbear2", 0 }, { "Auto Mother Bear", "motherbear", 0 }, { "Auto Brown Bear", "brownbear", 0 }, { "Auto Panda Bear", "pandabear", 5 },
+{ "Auto Science Bear", "sciencebear", 10 }, { "Auto Polar Bear", "polarbear", 15 }, { "Auto Bucko Bee", "buckobee", 15 }, { "Auto Riley Bee", "rileybee", 15 }, { "Auto Dapper Bear", "dapperbear", 25 },
+{ "Auto Honey Bee", "honeybee", 25 }, { "Auto Onett", "onett", 30 }, { "Auto Spirit Bear", "spiritbear", 35 },
+}
+easy.Plan = function(quests)
+local list, seen = {}, {}
+local function want(off, name)
+if off and not seen[name] and control(name) then seen[name] = true table.insert(list, name) end
+end
+for _, name in ipairs(state.kcAdvice and state.kcAdvice.Free() or {}) do want(true, name) end
+local bees = tonumber(state.bees) or 0
+local eggs, pots = gameApi:Cache("Eggs") or {}, false
+for key, amount in pairs(eggs) do if string.find(tostring(key), "Planter$") and (tonumber(amount) or 0) > 0 then pots = true end end
+want(pots and not cfg.planters.enabled, "Auto Planters")
+local wear = gameApi:Cache("EquippedParachute")
+want((wear == "Glider" or wear == "Parachute") and not cfg.vars.cannon, "Use Red Cannon")
+want(bees >= 20 and not cfg.stickbug.enabled, "Auto Stick Bug")
+want(not cfg.toys.hiddenstickers, "Auto Collect Hidden Stickers")
+if quests then
+for _, one in ipairs(QUESTS) do want(bees >= one[3] and not cfg.autoquest[one[2]], one[1]) end
+end
+
+local at = table.find(list, "Autofarm")
+if at then table.insert(list, table.remove(list, at)) end
+return list
+end
+local MACHINES = { "candles", "snowmachine", "beesmasfeast", "stockings", "samovar", "onettlidart", "gingerbreadhouse" }
+easy.Apply = function(quests)
+local undo = { names = {}, field = cfg.autofarm.field1, best = cfg.kcplus and cfg.kcplus.autobest == true, spawn = cfg.stickbug.spawn == true, alt = type(cfg.kcalt) == "table" and cfg.kcalt.autofield == true }
+for _, name in ipairs(easy.Plan(quests)) do
+local ok = pcall(control(name).Set, true)
+if name == "Auto Rejoin" and not cfg.misc.autorejoin2 then task.wait(0.3) pcall(control(name).Set, true) end
+if ok then table.insert(undo.names, name) end
+end
+if state.beesmas and state.kcXmasAll then
+local on = false
+for _, key in ipairs(MACHINES) do if cfg.beesmas[key] then on = true end end
+if not on then pcall(state.kcXmasAll, true) undo.machines = true end
+end
+local better = state.kcFieldWeak and state.kcFieldWeak()
+if better then
+if quests then
+pcall(state.kcSetField, better)
+undo.moved = better
+else
+pcall(state.kcFindField)
+undo.moved = "test"
+end
+end
+cfg.kcsetup = undo
+saveConfig()
+return undo
+end
+easy.Undo = function()
+local undo = type(cfg.kcsetup) == "table" and cfg.kcsetup
+if not undo or type(undo.names) ~= "table" then return nil end
+for i = #undo.names, 1, -1 do
+local c = control(undo.names[i])
+if c then pcall(c.Set, false) end
+end
+if undo.machines and state.kcXmasAll then pcall(state.kcXmasAll, false) end
+if undo.moved then
+if not undo.best then
+local best = control("Tự thử và chọn field tốt nhất")
+if best then pcall(best.Set, false) end
+end
+pcall(state.kcSetField, undo.field)
+if type(cfg.kcalt) == "table" and undo.alt then cfg.kcalt.autofield = true end
+end
+cfg.stickbug.spawn = undo.spawn == true
+cfg.kcsetup = false
+saveConfig()
+return #undo.names
+end
+local folder = controls.home.AddFolder("Set up this account")
+folder.AddLabel(T("Turns on what suits your bees and items. Only free things, nothing is spent. You can undo it.", "Tự bật những thứ hợp với ong và đồ của bạn. Chỉ gồm thứ miễn phí, không tốn đồ, hoàn tác được."))
+local label = folder.AddLabel("")
+local function names(list)
+if #list <= 12 then return table.concat(list, ", ") end
+return table.concat(list, ", ", 1, 12) .. T(" and ", " và ") .. #list - 12 .. T(" more", " mục nữa")
+end
+local sure = {}
+local function press(kind, run)
+return function()
+if sure.kind == kind and os.clock() - sure.at < 12 then
+sure = {}
+local ok, text = pcall(run)
+label.Text = tostring(text)
+ui.Notify(T("Set up", "Cài đặt giúp"), tostring(text))
+return
+end
+sure = { kind = kind, at = os.clock() }
+local list = easy.Plan(kind == "quest")
+label.Text = #list == 0 and T("Everything that fits is already on.", "Những thứ phù hợp đã bật hết rồi.") or T("Will turn on: ", "Sẽ bật: ") .. names(list)
+ui.Notify(T("Set up", "Cài đặt giúp"), label.Text .. "\n" .. T("Press again to do it.", "Bấm lần nữa để làm."))
+end
+end
+local function report(undo) return T("Done, turned on ", "Xong, đã bật ") .. #undo.names .. T(" things", " mục") .. (undo.moved and undo.moved ~= "test" and T(", field: ", ", bãi: ") .. undo.moved or undo.moved and T(", now testing fields", ", đang thử từng bãi") or "") .. "." end
+folder.AddButton("Set up for honey", press("honey", function() return report(easy.Apply(false)) end), 150)
+folder.AddButton("Set up for quests and growth", press("quest", function() return report(easy.Apply(true)) end), 210)
+folder.AddButton("Undo the set up", function()
+local n = easy.Undo()
+label.Text = n and T("Undone, turned off ", "Đã hoàn tác, tắt ") .. n .. T(" things.", " mục.") or T("Nothing to undo.", "Chưa có gì để hoàn tác.")
+ui.Notify(T("Set up", "Cài đặt giúp"), label.Text)
+end, 150)
+end local kcOk, kcErr = pcall(kitcetEasyInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetEasyInit: ", "[KIT_CET] lỗi khởi tạo kitcetEasyInit: ") .. tostring(kcErr)) end end
 
 
 
