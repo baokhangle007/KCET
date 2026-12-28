@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b193" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b194" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -539,6 +539,7 @@ local cfg = {
 		wintermm = false,
 		kcrune = false,
 		kcgift = false,
+		kcpresent = false,
 		kccaton = false,
 		kccatalog = false,
 		kccatfirst = "None",
@@ -2836,6 +2837,8 @@ do
 		["Rune Shards to keep"] = "Rune Shards giữ lại",
 		["Starts an anomaly on the field right after converting, once every 4 minutes, only while a Beesmas quest needs one."] = "Đổi mật xong thì bật anomaly ngay tại bãi, 4 phút 1 lần, chỉ khi nhiệm vụ Beesmas đang cần.",
 		["What's new"] = "Có gì mới",
+		["Give Presents to characters"] = "Tặng Present cho các nhân vật",
+		["Takes the Presents in your bag to each character once. They give Gingerbread Bears, items and buffs back."] = "Mang Present trong túi tới từng nhân vật, mỗi người 1 lần. Họ tặng lại Gingerbread Bear, đồ và buff.",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -79576,6 +79579,7 @@ end
 			end
 
             if state.kcGift and state.kcGift.Trip then state.kcGuard("Gift Boxes", state.kcGift.Trip) end -- b186
+            if state.kcGift and state.kcGift.GiveTrip then state.kcGuard("Presents", state.kcGift.GiveTrip) end -- b194
             if state.kcRune then state.kcGuard("Runes", state.kcRune.Trip) end -- b182
             if state.kcSnow then state.kcGuard("Snowflakes", state.kcSnow.Trip) end -- b136: qua bãi khác nhặt Snowflake
             if state.kcComboTick and not (state.roboRepair and state.roboRepair:IsActive()) then state.kcComboTick() end -- b134: xếp Hive Combo cho nhiệm vụ
@@ -92681,6 +92685,8 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local where = {}
 						for _, box in ipairs(BOXES) do where[box[2]] = box end
 						local lines = { T("Characters helped: ", "Đã giúp ") .. (helped and "" or "~") .. n .. T(" | opened by the script: ", " nhân vật | script đã mở: ") .. gift.opened }
+						local left, done, presents, readable = gift.People()
+						if readable then table.insert(lines, T("Presents in the bag: ", "Present trong túi: ") .. presents .. T(" | characters who got one: ", " | nhân vật đã nhận: ") .. done .. "/" .. #left + done) end
 						if gift.note then table.insert(lines, gift.note) end
 						if #list == 0 then
 							for _, box in ipairs(BOXES) do table.insert(lines, (n >= box[1] and "✓ " or "    ") .. box[1] .. " " .. box[2] .. ": " .. T(box[3], box[4])) end
@@ -92755,7 +92761,86 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							gift.note = T("The box did not open: ", "Hộp chưa mở được: ") .. pick.name
 						end
 					end
+					-- b194: tặng Present cho từng nhân vật. NPC không hiện dấu chấm than cho việc này nên phải chủ động đi
+					-- { NPC, cờ game ghi khi đã nhận quà, số ong tối thiểu để tới được }
+					local GIVE = {
+						{ "Black Bear", "Black BearXmas2026", 0 }, { "Mother Bear", "Mother BearXmas2026", 0 }, { "Brown Bear", "Brown BearXmas2026", 0 }, { "Panda Bear", "Panda BearXmas2026", 5 },
+						{ "Science Bear", "Science BearXmas2026", 10 }, { "Stick Bug", "Stick BugXmas2026", 10 }, { "Polar Bear", "Polar BearXmas2026", 15 }, { "Bucko Bee", "Gifted Bucko BeeXmas2026", 15 },
+						{ "Riley Bee", "Gifted Riley BeeXmas2026", 15 }, { "Honey Bee", "Honey BeeXmas2026", 25 }, { "Dapper Bear", "Dapper BearXmas2026", 25 }, { "Robo Bear", "Robo BearXmas2026", 25 },
+						{ "Onett", "OnettXmas2026", 30 }, { "Spirit Bear", "Spirit BearXmas2026", 35 }, { "Gummy Bear", "Gummy BearXmas2026", 35 }, { "Sun Bear", "Sun BearXmas2026", 0 }, { "Bubble Bee Man", "Bubble Bee ManXmas2026", 0 },
+					}
+					gift.given, gift.npcRest, gift.npcFail = 0, {}, {}
+					gift.People = function()
+						local data = gameApi:Cache() or {}
+						local has = {}
+						for _, flag in pairs(type(data.Flags) == "table" and data.Flags or {}) do has[flag] = true end
+						local left, done = {}, 0
+						for _, one in ipairs(GIVE) do
+							if has[one[2]] then done += 1 else table.insert(left, one) end
+						end
+						return left, done, type(data.Eggs) == "table" and tonumber(data.Eggs.Present) or 0, type(data.Flags) == "table"
+					end
+					gift.GiveTrip = function()
+						if not cfg.beesmas.kcpresent or not state.beesmas or busy() or not state.kcConvertedAt or os.clock() - state.kcConvertedAt > 20 then return end
+						local left, _, presents, readable = gift.People()
+						if presents < 1 or not readable then return end
+						local pick, model, far
+						for _, one in ipairs(left) do
+							local npc = one[1] == "Onett" and workspace.NPCs:FindFirstChild("Onett With Stickers") or workspace.NPCs:FindFirstChild(one[1])
+							if npc and npc:FindFirstChild("Platform") and state.bees >= one[3] and (gift.npcRest[one[1]] or 0) < os.clock() and (gift.npcFail[one[1]] or 0) < 2 then
+								local gap = distanceTo(npc.Platform.Position)
+								if not far or gap < far then pick, model, far = one, npc, gap end
+							end
+						end
+						if not pick then return end
+						local name = pick[1]
+						state.kcConvertedAt = nil
+						gift.npcRest[name] = os.clock() + 1800
+						gift.note = T("Taking a Present to ", "Đang mang Present tới ") .. name
+						if state.kcSnow then state.kcSnow.quiet = os.clock() + 240 end
+						local ok, err = pcall(goTo, model.Platform.Position, name)
+						if not ok and err ~= "return" then gift.note = nil error(err, 0) end
+						state.stopface = nil
+						local dialog, pressed = gameGui.Dialog, false
+						if distanceTo(model.Platform.Position) < 14 then
+							secureCall(gameApi.NPCs, localPlayer, model)
+							local since = os.clock()
+							while not dialog.Visible and os.clock() - since < 2 do RunService.Heartbeat:Wait() end
+							since = os.clock()
+							while dialog.Visible and os.clock() - since < 25 and not state.stop do
+								if dialog.OptionFrame.Visible then
+									local give, last
+									for i = 1, 3 do
+										local option = dialog.OptionFrame:FindFirstChild("Option" .. i)
+										if option and option.Visible then
+											last = option
+											if string.find(string.lower(option.Text), "give present", 1, true) then give = option end
+										end
+									end
+									if give then pressed = true end
+									if give or last then input:pressButton(give or last, true, true) end
+								else
+									local nextLine = localPlayer.PlayerGui.Camera.Controllers.NPC.IncrementDialogue
+									secureCall(nextLine.Invoke, nextLine)
+								end
+								RunService.Heartbeat:Wait()
+							end
+						end
+						pcall(function() gameApi:CacheUpdate() end)
+						local after, _, now = gift.People()
+						local still = false
+						for _, one in ipairs(after) do if one[1] == name then still = true end end
+						if not still or now < presents then
+							gift.given += 1
+							gift.note, gift.npcFail[name] = nil, nil
+							if state.kcLog then pcall(state.kcLog.Add, "Gave a Present to " .. name, "Đã tặng Present cho " .. name) end
+						else
+							gift.npcFail[name] = (gift.npcFail[name] or 0) + 1
+							gift.note = (pressed and T("The Present was not accepted by ", "Chưa tặng được Present cho ") or T("Could not offer a Present to ", "Chưa mời được Present cho ")) .. name
+						end
+					end
 					local folder = state.kitcetBeesmasFolder("Gift Boxes", true)
+					folder.AddSwitch("Give Presents to characters", function() gift.npcFail, gift.npcRest = {}, {} end, "beesmas", "kcpresent", { Tooltip = "Takes the Presents in your bag to each character once. They give Gingerbread Bears, items and buffs back." })
 					folder.AddSwitch("Open gift boxes that are ready", function() gift.fails, gift.rest = {}, {} end, "beesmas", "kcgift", { Tooltip = "Walks to each box right after converting and opens it. Some boxes are on roofs, the script may not reach those." })
 					folder.AddLabel("The number is how many characters you must help first.")
 					local label = folder.AddLabel("Reading quests...")
@@ -92955,7 +93040,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					local NEWS = {
 						{ "Runes and anomalies are played for you", "Tự bấm rune và chơi anomaly", "Runes & Anomalies" },
 						{ "Buy from Bee Bear's Catalog when affordable", "Tự mua trong Catalog của Bee Bear khi đủ", "Bee Bear's Catalog" },
-						{ "Open gift boxes that are ready", "Tự đi mở hộp quà", "Gift Boxes" },
+						{ "Give Presents to characters and open gift boxes", "Tặng Present cho nhân vật và mở hộp quà", "Gift Boxes" },
 						{ "Discover new hive combos for their first reward", "Khám phá dần Hive Combo để lấy quà lần đầu", "Hive Combo" },
 						{ "Choose which quest givers come first", "Chọn NPC làm nhiệm vụ trước", "Quest Settings" },
 						{ "Hidden stickers without flying", "Nhặt sticker ẩn bằng cách đi bộ", "Stickers" },
