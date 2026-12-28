@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b146" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b147" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2072,6 +2072,26 @@ end
 local i18n
 do
 	local viDict = {
+		["Show"] = "Xem",
+		["Main account"] = "Acc chính",
+		["Require Boosts For Smiley"] = "Cần đủ buff mới ăn smiley",
+		["Configure Boosts"] = "Chọn các buff cần có",
+		["Sprout Server Hop"] = "Nhảy server tìm Sprout",
+		["Wait For Sprout"] = "Chờ Sprout (giây)",
+		["Max Players"] = "Số người tối đa",
+		["Hop Now"] = "Nhảy server ngay",
+		["Vicious Server Hop"] = "Nhảy server tìm Vicious",
+		["Wait For Vicious"] = "Chờ Vicious (giây)",
+		["Auto Robo Bear Repair"] = "Tự sửa Robo Bear",
+		["Auto Use Boost Materials"] = "Tự dùng đồ tăng sức",
+		["Speed Up Blender With Tickets"] = "Dùng Ticket xay nhanh",
+		["Use Tickets For Stick Bug"] = "Dùng Ticket đánh Stick Bug",
+		["Reset Robo Repair Progress"] = "Đặt lại tiến độ sửa Robo Bear",
+		["Priority chain: Broken Drive > White > Red > Blue > Glitched > Robo Bear. Other quests pause while this is on."] = "Thứ tự: Broken Drive > White > Red > Blue > Glitched > Robo Bear. Đang bật thì các nhiệm vụ khác tạm ngưng.",
+		["Auto Blender Queue"] = "Tự chạy hàng chờ Blender",
+		["Loop Queue"] = "Lặp lại hàng chờ",
+		["Show RBC Upgrades Panel"] = "Hiện bảng nâng cấp RBC",
+		["Channel ID"] = "ID kênh Discord",
 		["Turn on the free basics"] = "Bật các mục miễn phí",
 		["Suggestions"] = "Gợi ý",
 		["Looking at your bag..."] = "Đang xem túi đồ...",
@@ -80240,7 +80260,7 @@ which bees and get all 3 targets if
 						ui.Notify("Alt Robo", v and ("Đang theo " .. tostring(cfg.misc.kcrobomain) .. ". Các việc khác tạm bỏ qua.") or "Đã tắt, farm lại như bình thường.")
 					end
 				end, "misc", "kcrobo")
-				roboFolder.AddDropdown("Acc main", "Players", nil, function()
+				roboFolder.AddDropdown("Main account", "Players", nil, function()
 					state.kcRoboField = nil
 				end, "misc", "kcrobomain", { Start = "None" })
 				roboFolder.AddSwitch("Đứng gần acc main", nil, "misc", "kcrobostick", { Tooltip = "Bật: farm quanh chỗ main đang đứng. Tắt: farm khắp field của main." })
@@ -87476,7 +87496,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					local again = true
 					local label
 					local views
-					views = folder.AddDropdown("Xem", VIEWS, nil, function(choice)
+					views = folder.AddDropdown("Show", VIEWS, nil, function(choice)
 						if type(choice) == "string" and table.find(VIEWS, choice) then hc.view = choice again = true end
 					end)
 					pcall(views.Set, VIEWS[1])
@@ -89805,6 +89825,8 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						return sha
 					end
 					if type(cfg.kcupdate) ~= "table" then cfg.kcupdate = { auto = false } end
+					-- b147: chạy bằng file trong máy thì mặc định tự lên bản mới khi có file mới (bật 1 lần, bạn tắt thì giữ nguyên tắt)
+					if not cfg.kcupdate.localv1 and isfile and isfile("atlas_kitcet.lua") then cfg.kcupdate.localv1 = true cfg.kcupdate.auto = true end
 					folder.AddSwitch("Tự cập nhật khi có bản mới", nil, "kcupdate", "auto", { Tooltip = "Có bản mới (trên GitHub hoặc file mới trong thư mục workspace) thì đợi lúc rảnh (không đánh Vicious, không RBC, không Robo Repair)\nrồi tự chạy bản mới." })
 					local function busyNow()
 						if state.viciousHop and state.viciousHop.fighting then return true end
