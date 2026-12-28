@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b171" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b172" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -59989,6 +59989,7 @@ end
 				end
 				local n = (miss and miss.n or 0) + 1
 				local rest = n == 1 and 60 or n == 2 and 300 or 900
+				if n == 2 and state.kcLog then state.kcLog.Add("The game refused to plant " .. planterName .. " in " .. tostring(fieldName), "Game không cho đặt " .. planterName .. " ở " .. tostring(fieldName)) end
 				state.kcPlantMiss[planterName] = { n = n, untilT = os.clock() + rest, field = fieldName }
 				logger.warn("Could not plant " .. planterName .. " in " .. tostring(fieldName) .. ", trying again in " .. rest // 60 .. " min")
 			end
@@ -62158,6 +62159,7 @@ end
 			local n = try and now - try.pause < 600 and try.n + 1 or 1
 			local rest = ({ 45, 180, 600, 1200 })[n] or 2400
 			state.kcToyTry[name] = { n = n, pause = now + rest }
+			if n == 3 and state.kcLog then state.kcLog.Add(name .. " does not respond, trying less often", name .. " không phản hồi, sẽ thử thưa hơn") end
 			if n >= 3 then logger.warn(name .. " does not respond, trying again in " .. rest // 60 .. " min") end
 			return false
 		end
@@ -68368,7 +68370,7 @@ do
 				else
 					local texttime = v132.texttime
 
-					if os.clock() - texttime > 30 then
+					if os.clock() - texttime > 600 then -- b172: cùng một dòng thì 10 phút ghi 1 lần (trước đây 30 giây)
 						v132.text = text
 						v132.texttime = os.clock()
 						logger.log(text)
@@ -91142,7 +91144,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						if farm and not state.stop and not cfg.rbc.enabled and state.kcHoneyRate and os.clock() - team.startedAt > 600 and state.kcHoneyRate() <= 0 then add("No new honey for a while.", "Đã lâu không có thêm mật.") end
 						if cfg.autofarm.kcsnowfar and not cfg.autofarm.kcsnow then add("\"Go to other fields for Snowflakes\" needs \"Auto collect Snowflakes\".", "\"Qua bãi khác nhặt Snowflake\" cần bật thêm \"Auto nhặt Snowflake\".") end
 						for name, guard in pairs(state.kcGuards or {}) do
-							if guard.untilAt and os.clock() < guard.untilAt then add(name .. " keeps failing and is skipped for now. Farming goes on.", name .. " bị lỗi liên tục nên đang tạm bỏ qua. Farm vẫn chạy.") end
+							if guard.untilAt and os.clock() < guard.untilAt then add(string.gsub(name, "^Machine ", "") .. " keeps failing and is skipped for now. Farming goes on.", name .. " bị lỗi liên tục nên đang tạm bỏ qua. Farm vẫn chạy.") end
 						end
 						for _, trip in ipairs(state.kcTripTop and state.kcTripTop() or {}) do
 							if trip.n >= 10 and trip.to ~= "Hive" and trip.to ~= currentFieldName and not availableFields[trip.to] then
@@ -91431,7 +91433,8 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						for name, guard in pairs(state.kcGuards or {}) do
 							if guard.untilAt and guard.untilAt ~= rested[name] and guard.untilAt > os.clock() then
 								rested[name] = guard.untilAt
-								log.Add(name .. " paused, it did not work", "Tạm nghỉ " .. name .. " vì không làm được")
+								local short_ = string.gsub(name, "^Machine ", "")
+								log.Add(short_ .. " paused, it did not work", "Tạm nghỉ " .. short_ .. " vì không làm được")
 							end
 						end
 						if state.kcSafeUntil and state.kcSafeUntil ~= safeAt then

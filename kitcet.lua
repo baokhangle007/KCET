@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b171"
+_G.KitcetBuild = "b172"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -69332,7 +69332,7 @@ logger.log(text)
 else
 local texttime = v132.texttime
 
-if os.clock() - texttime > 30 then
+if os.clock() - texttime > 600 then
 v132.text = text
 v132.texttime = os.clock()
 logger.log(text)
