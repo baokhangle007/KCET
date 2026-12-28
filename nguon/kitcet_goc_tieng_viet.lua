@@ -1,9 +1,17 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b196" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b197" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
+-- b197: bảng trận (Stick Bug, Robo Bear Challenge) có đang hiện trên màn hình không.
+-- Game cũ: hiện = Scale 0, ẩn = Scale 1. Game mới xếp bảng bằng Offset: Scale vẫn là 1 kể cả khi ĐANG HIỆN (Offset âm).
+_G.KitcetNoSpeed = true -- b197: tắt + ẩn Walk Speed; đổi thành false là có lại như cũ
+_G.KitcetShown = function(gui)
+	if not gui or not gui.Visible then return false end
+	local x = gui.Position.X
+	return x.Scale < 0.9 or x.Offset < -20
+end
 -- b136: câu ghép có sẵn 2 thứ tiếng, mặc định tiếng Anh
 _G.KcLangVi = false
 _G.KcT = function(en, vi) return _G.KcLangVi and vi or en end
@@ -1727,6 +1735,7 @@ end
 function configStore:Ground(c) -- KIT_CET b129: đưa mọi mục Tween trong config về tắt, tốc độ chạy tối đa 45
 	if type(c)~="table" then return end
 	if type(c.misc)=="table" and c.misc.kcenglish~=true then c.misc.kcenglish=true c.misc.vietnamese=false end
+	if _G.KitcetNoSpeed and type(c.vars)=="table" and c.vars.walkspeedenabled then c.vars.walkspeedenabled=false end
 	if type(c.vars)=="table" and c.vars.walkspeed~=nil then c.vars.walkspeed=math.clamp(tonumber(c.vars.walkspeed) or 45,30,45) end
 	if not _G.KitcetNoFly then return end
 	for group,keys in pairs({
@@ -2839,6 +2848,8 @@ do
 		["What's new"] = "Có gì mới",
 		["Give Presents to characters"] = "Tặng Present cho các nhân vật",
 		["Takes the Presents in your bag to each character once. They give Gingerbread Bears, items and buffs back."] = "Mang Present trong túi tới từng nhân vật, mỗi người 1 lần. Họ tặng lại Gingerbread Bear, đồ và buff.",
+		["Walks to Stick Bug and starts the challenge with your free entry, every 36 hours."] = "Đi bộ tới Stick Bug và mở trận bằng lượt miễn phí, 36 giờ 1 lần.",
+		["Costs 50 Tickets each time the free entry is not ready."] = "Tốn 50 Ticket mỗi lần khi lượt miễn phí chưa hồi.",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -11283,7 +11294,7 @@ do
 		end)
 		if not ok or not snapshot or (not self.previous and not next(snapshot)) then return false end
 		local now=os.clock()
-		local active=cfg and cfg.rbc and cfg.rbc.enabled and gameGui and gameGui.RBChallenge.Visible and gameGui.RBChallenge.Position.X.Scale<0.9
+		local active=cfg and cfg.rbc and cfg.rbc.enabled and gameGui and gameGui.RBChallenge.Visible and _G.KitcetShown(gameGui.RBChallenge)
 		if active and self.rbcActive and self.rbcObserved then self.rbcSeconds+=math.max(0,now-self.rbcObserved) end
 		self.rbcActive,self.rbcObserved=active,now
 		return self:Observe(snapshot, now)
@@ -57525,7 +57536,7 @@ local qolIcons = {
 
 	function combat:AutoGlitter(round, tasks)
 		if type(tasks)~="table" then return false end
-		if not cfg.rbc.autoglitter or not cfg.rbc.enabled or not gameGui.RBChallenge.Visible or gameGui.RBChallenge.Position.X.Scale>0.9 then return false end
+		if not cfg.rbc.autoglitter or not cfg.rbc.enabled or not gameGui.RBChallenge.Visible or not _G.KitcetShown(gameGui.RBChallenge) then return false end
 		local field=getFieldAt(getRootPart().Position)
 		if not field or not cfg.rbc.glitterfields or not cfg.rbc.glitterfields[field.Name]
 			or not cfg.rbc.glitterrounds or not cfg.rbc.glitterrounds["Round "..tostring(round)] then return false end
@@ -57941,7 +57952,7 @@ local qolIcons = {
 
 	function combat:FlamePlan(field)
 		if not cfg.rbc.betterrefreshflames or not cfg.rbc.enabled or not gameGui.RBChallenge.Visible
-			or gameGui.RBChallenge.Position.X.Scale > 0.9 or gameApi:Cache("EquippedCollector") ~= "Dark Scythe" then return nil, false end
+			or not _G.KitcetShown(gameGui.RBChallenge) or gameApi:Cache("EquippedCollector") ~= "Dark Scythe" then return nil, false end
 		local scorch = buffs and buffs["Scorching Star Aura"]
 		local now = os.clock()
 		local best, remaining, waiting
@@ -58724,7 +58735,7 @@ local qolIcons = {
 		local character = localPlayer.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-		if not cfg.rbc.enabled or not gameGui.RBChallenge.Visible or gameGui.RBChallenge.Position.X.Scale > 0.9
+		if not cfg.rbc.enabled or not gameGui.RBChallenge.Visible or not _G.KitcetShown(gameGui.RBChallenge)
 			or not root or not humanoid or humanoid.Health <= 0 then self:Release(); return false end
 		local field = getFieldAt(root.Position)
 		if not field or field ~= currentField then self:Release(); return false end
@@ -58820,7 +58831,7 @@ local qolIcons = {
 			combat:ApplyTheme()
 			combat:UpdatePanels()
 		end
-		if not cfg or not cfg.rbc.enabled or not gameGui.RBChallenge.Visible or gameGui.RBChallenge.Position.X.Scale > 0.9 then
+		if not cfg or not cfg.rbc.enabled or not gameGui.RBChallenge.Visible or not _G.KitcetShown(gameGui.RBChallenge) then
 			if combat.highlight then combat.highlight:Destroy(); combat.highlight=nil end
 			combat.target = nil
 		end
@@ -63987,7 +63998,7 @@ end
 	do
 		local function instantConvert()
 			if cfg.convert.instantType["Honey Wreath"] then
-				if (not gameGui.RBChallenge.Visible or gameGui.RBChallenge.Position.X.Scale > 0.9) and not (not toyUse:Do("Honey Wreath", true) or not (not cfg.convert.convertField or not ((not currentField or getFieldAt(getRootPart().Position) ~= currentField) and not (distanceTo(workspace.Toys["Honey Wreath"].Platform.Position) < 20)))) then
+				if (not gameGui.RBChallenge.Visible or not _G.KitcetShown(gameGui.RBChallenge)) and not (not toyUse:Do("Honey Wreath", true) or not (not cfg.convert.convertField or not ((not currentField or getFieldAt(getRootPart().Position) ~= currentField) and not (distanceTo(workspace.Toys["Honey Wreath"].Platform.Position) < 20)))) then
 					local v123 = toyUse:Do("Honey Wreath")
 
 					if v123 ~= "error" then
@@ -65671,7 +65682,7 @@ do
 	state.kcStickPanel = function()
 		local ok, info = pcall(function()
 			local panel = localPlayer.PlayerGui.ScreenGui.ChallengeInfo:FindFirstChild("SBChallengeInfo")
-			return panel and panel.Visible and panel.Position.X.Scale < 0.9 and panel or nil
+			return panel and panel.Visible and _G.KitcetShown(panel) and panel or nil
 		end)
 		return ok and info or nil
 	end
@@ -65748,6 +65759,7 @@ do
 	end
 
 	local function kcStickMobs(fieldName)
+		state.kcStickBoss()
 		local boss, nymphs = nil, {}
 		for mob in pairs(tracked.stickbug) do
 			local part = mob.Parent and mob:FindFirstChild("HumanoidRootPart")
@@ -65868,6 +65880,83 @@ do
 		state.kcStickStatus("Hết trận")
 	end
 
+	-- b197: tự mở trận: đi bộ tới Stick Bug, chọn lượt miễn phí (hoặc trả Ticket nếu bạn bật)
+	state.kcStickReady = function()
+		if not cfg.stickbug.spawn or os.clock() < (state.kcStickOpenAt or 0) then return false end
+		local npc = workspace.NPCs:FindFirstChild("Stick Bug")
+		if not npc or not npc:FindFirstChild("Platform") then return false end
+		local freeAt = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
+		if type(freeAt) ~= "number" or workspace:GetServerTimeNow() - freeAt >= 129600 then return "free" end
+		local eggs = gameApi:Cache("Eggs")
+		if cfg.stickbug.tickets and type(eggs) == "table" and (tonumber(eggs.Ticket) or 0) >= 50 then return "ticket" end
+		return false
+	end
+	state.kcStickOpen = function()
+		local how = state.kcStickReady()
+		if not how then return false end
+		local npc = workspace.NPCs["Stick Bug"]
+		state.kcStickOpenAt = os.clock() + 900
+		state.kcStickStatus(_G.KcT("Walking to Stick Bug to start the challenge", "Đang đi tới Stick Bug để mở trận"))
+		reportStatus(3)
+		if state.kcSnow then state.kcSnow.quiet = os.clock() + 240 end
+		local ok, err = pcall(goTo, npc.Platform.Position, "Stick Bug")
+		state.stopface = nil
+		if not ok and err ~= "return" then error(err, 0) end
+		if state.kcStickBattle() then return true end
+		local function miss(text)
+			state.kcStickMiss = (state.kcStickMiss or 0) + 1
+			state.kcStickOpenAt = os.clock() + (state.kcStickMiss >= 3 and 7200 or 900)
+			state.kcStickStatus(text)
+			state.kcStickHold = state.kcStickOpenAt -- giữ lý do này tới lần thử sau
+			return false
+		end
+		if distanceTo(npc.Platform.Position) > 14 then
+			return miss(_G.KcT("Could not walk up to Stick Bug. Talk to it yourself, the script then fights.", "Không đi bộ lên chỗ Stick Bug được. Bạn tự lên nói chuyện, script sẽ đánh."))
+		end
+		local dialog = gameGui.Dialog
+		secureCall(gameApi.NPCs, localPlayer, npc)
+		local since = os.clock()
+		while not dialog.Visible and os.clock() - since < 2 do RunService.Heartbeat:Wait() end
+		local questionBox, started, seen = localPlayer.PlayerGui.ScreenGui.QuestionBox, false, ""
+		since = os.clock()
+		while (dialog.Visible or questionBox.Visible) and os.clock() - since < 30 and not state.stop do
+			if questionBox.Visible then
+				local asked = string.lower(tostring(questionBox.Box.TextBox.Text))
+				local yes = how == "ticket" and string.find(asked, "ticket", 1, true) ~= nil and string.find(asked, "50", 1, true) ~= nil
+				input:pressButton(yes and questionBox.Box.YesButton or questionBox.Box.NoButton, true, true)
+			elseif dialog.OptionFrame.Visible then
+				local start, talk, last
+				for i = 1, 3 do
+					local option = dialog.OptionFrame:FindFirstChild("Option" .. i)
+					if option and option.Visible then
+						last = option
+						local text = string.lower(option.Text)
+						seen = text
+						if option.TextTransparency < 0.3 then
+							if how == "free" and string.find(text, "free entry", 1, true) or how == "ticket" and string.find(text, "tickets to start", 1, true) then start = option end
+							if string.find(text, "talk to", 1, true) then talk = option end
+						end
+					end
+				end
+				if start then started = true end
+				if start or talk or last then input:pressButton(start or talk or last, true, true) end
+			else
+				local nextLine = localPlayer.PlayerGui.Camera.Controllers.NPC.IncrementDialogue
+				secureCall(nextLine.Invoke, nextLine)
+			end
+			RunService.Heartbeat:Wait()
+		end
+		since = os.clock()
+		while not state.kcStickBattle() and os.clock() - since < 8 do RunService.Heartbeat:Wait() end
+		pcall(function() gameApi:CacheUpdate() end)
+		if state.kcStickBattle() then
+			state.kcStickMiss = nil
+			state.kcStickStatus(_G.KcT("Challenge started", "Đã mở trận"))
+			return true
+		end
+		return miss(started and _G.KcT("Stick Bug did not start the challenge, trying again later", "Stick Bug chưa mở trận, lát nữa thử lại") or _G.KcT("Stick Bug does not offer a challenge now. New accounts must give it a Translator first.", "Stick Bug chưa cho mở trận. Acc mới phải đưa nó Translator trước."))
+	end
+
 	-- b132: canh trận riêng, không chờ Autofarm rảnh. Autofarm bận thì ngắt để đi đánh ngay, Autofarm tắt thì tự đánh.
 	state.kcStickWatch = function()
 		if not cfg.stickbug.enabled then
@@ -65880,6 +65969,15 @@ do
 		end
 		if not state.kcStickBattle() then
 			state.kcStickFrom = nil
+			if state.kcStickReady() then
+				if cfg.autofarm.enabled or state.kcStickOpening then return end -- vòng Autofarm sẽ tự đi mở
+				state.kcStickOpening = true
+				local ok, err = pcall(state.kcStickOpen)
+				state.kcStickOpening = nil
+				if not ok and err ~= "return" then state.kcStickStatus("Lỗi: " .. string.sub(tostring(err), 1, 120)) end
+				return
+			end
+			if os.clock() < (state.kcStickHold or 0) then return end
 			state.kcStickStatus("Chưa có trận. Bạn lên nấm cao nói chuyện với Stick Bug để mở")
 			if not state.kcStickCheck or os.clock() > state.kcStickCheck then
 				state.kcStickCheck = os.clock() + 60
@@ -65899,7 +65997,7 @@ do
 			return
 		end
 		local busy = cfg.misc.kcrobo and "Alt Robo" or state.viciousHop and state.viciousHop:IsActive() and "Vicious Hop" or state.sproutHop and state.sproutHop:IsActive() and "Sprout Hop"
-			or state.roboRepair and state.roboRepair:IsActive() and not state.roboRepair.forceStickBug and "Robo Bear Repair" or gameGui.RBChallenge.Visible and gameGui.RBChallenge.Position.X.Scale < 0.9 and "Robo Bear Challenge"
+			or state.roboRepair and state.roboRepair:IsActive() and not state.roboRepair.forceStickBug and "Robo Bear Repair" or gameGui.RBChallenge.Visible and _G.KitcetShown(gameGui.RBChallenge) and "Robo Bear Challenge"
 			or (state.hiveProgression and state.hiveProgression.busy or state.amuletProgression and state.amuletProgression.busy) and "việc nâng tổ / amulet"
 		if busy then
 			state.kcStickStatus("Có trận ở " .. target .. " nhưng đang chạy " .. busy .. " nên không đánh")
@@ -65936,6 +66034,7 @@ do
 
 	stickBugChallenge = function()
 		if _G.KitcetNoFly or cfg.vars.movement ~= "Tween" then
+			if not state.stop and not state.kcStickActive() then state.kcStickOpen() end
 			if state.kcStickActive() then
 				state.kcStickThread = coroutine.running()
 				local ok, err = pcall(kcStickWalk)
@@ -65949,7 +66048,7 @@ do
 		end
 		local sbChallengeInfo = localPlayer.PlayerGui.ScreenGui.ChallengeInfo.SBChallengeInfo
 
-		if not sbChallengeInfo.Visible or not (sbChallengeInfo.Position.X.Scale < 0.9) then
+		if not sbChallengeInfo.Visible or not (_G.KitcetShown(sbChallengeInfo)) then
 			if cfg.stickbug.spawn or (state.roboRepair and state.roboRepair.forceStickBug) then
 				local ok = not (not (cfg.stickbug.tickets or (state.roboRepair and state.roboRepair.forceStickBug and cfg.autoquest.roborepairtickets)) and getTimer("Stick Bug"))
 
@@ -66090,11 +66189,11 @@ do
 							if not v122 then
 								local now2 = os.clock()
 
-								while (not sbChallengeInfo.Visible or sbChallengeInfo.Position.X.Scale > 0.9) and os.clock() - now2 < 4 do
+								while (not sbChallengeInfo.Visible or not _G.KitcetShown(sbChallengeInfo)) and os.clock() - now2 < 4 do
 									RunService.Heartbeat:Wait()
 								end
 
-								if not (not sbChallengeInfo.Visible or not (sbChallengeInfo.Position.X.Scale < 0.9)) then
+								if not (not sbChallengeInfo.Visible or not (_G.KitcetShown(sbChallengeInfo))) then
 									stickBugChallenge()
 								end
 							end
@@ -66154,7 +66253,7 @@ do
 			threads:Cancel("stickbugfield")
 
 			threads:Add("stickbugfield", function()
-				while not (not sbChallengeInfo.Visible or not (sbChallengeInfo.Position.X.Scale < 0.9) or not (os.clock() - now < 600)) do
+				while not (not sbChallengeInfo.Visible or not (_G.KitcetShown(sbChallengeInfo)) or not (os.clock() - now < 600)) do
 					if RunService.Heartbeat:Wait() then
 						local match = findMatch(availableFields, targetValue.Text, true)
 
@@ -70511,7 +70610,7 @@ do
 		if not self:IsActive() then
 			return false
 		end
-		if gameGui.RBChallenge.Visible and gameGui.RBChallenge.Position.X.Scale < 0.9 then
+		if gameGui.RBChallenge.Visible and _G.KitcetShown(gameGui.RBChallenge) then
 			self:Status("Đang chờ Robo Bear Challenge kết thúc")
 			return false
 		end
@@ -73890,7 +73989,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 			local now = os.clock()
 
 			if not visible then
-				while (not rbc.challenge.Visible or rbc.challenge.Position.X.Scale > 0.9) and os.clock() - now < 2 do
+				while (not rbc.challenge.Visible or not _G.KitcetShown(rbc.challenge)) and os.clock() - now < 2 do
 					RunService.Heartbeat:Wait()
 				end
 			elseif v132 > 4 then
@@ -73899,10 +73998,10 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 				end
 			end
 
-			if not (not cfg.rbc.enabled and not (not visible and not (not rbc.challenge.Visible or not (rbc.challenge.Position.X.Scale < 0.9)))) then
+			if not (not cfg.rbc.enabled and not (not visible and not (not rbc.challenge.Visible or not (_G.KitcetShown(rbc.challenge))))) then
 				rbcAmuletCheck()
 			end
-		elseif not (not rbc.challenge.Visible or not (rbc.challenge.Position.X.Scale < 0.9)) then
+		elseif not (not rbc.challenge.Visible or not (_G.KitcetShown(rbc.challenge))) then
 			if not rbc.disableusedrives and not (not cfg.rbc.usedrives.Blue and not cfg.rbc.usedrives.Red and not cfg.rbc.usedrives.White and not cfg.rbc.usedrives.Glitched) then
 				local exitTo = nil
 
@@ -73916,7 +74015,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 				if exitTo == 1 then
 					local now = os.clock()
 
-					while not (not rbc.challenge.Visible or not (rbc.challenge.Position.X.Scale < 0.9) or not (os.clock() - now < 300)) do
+					while not (not rbc.challenge.Visible or not (_G.KitcetShown(rbc.challenge)) or not (os.clock() - now < 300)) do
 						if RunService.Heartbeat:Wait() then
 							local hasSpareDrive = nil
 
@@ -73967,7 +74066,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 					local now = os.clock()
 					gameApi:Event("RoboBearRoundEnd", true)
 
-					while not (not rbc.challenge.Visible or not (rbc.challenge.Position.X.Scale < 0.9) or not (os.clock() - now < 2)) do
+					while not (not rbc.challenge.Visible or not (_G.KitcetShown(rbc.challenge)) or not (os.clock() - now < 2)) do
 						RunService.Heartbeat:Wait()
 					end
 
@@ -74048,7 +74147,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 			local exitTo2 = nil
 
 			while true do
-				if not rbc.challenge.Visible or not (rbc.challenge.Position.X.Scale < 0.9) or not (os.clock() - now < 300) then
+				if not rbc.challenge.Visible or not (_G.KitcetShown(rbc.challenge)) or not (os.clock() - now < 300) then
 					exitTo2 = 1
 					break
 				else
@@ -81910,11 +82009,11 @@ which bees and get all 3 targets if
 				local circleSwitch = stickBugFolder.AddSwitch("Tween In Circle", nil, "stickbug", "circle", { Tooltip = "This is to avoid sticknymphs launching\nup and killing you" })
 				stickBugFolder.AddSwitch("Destroy Totems", nil, "stickbug", "totem")
 				stickBugFolder.AddSwitch("Collect Loot", nil, "stickbug", "loot")
-				local spawnSwitch = stickBugFolder.AddSwitch("Auto Spawn", nil, "stickbug", "spawn")
-				local ticketSwitch = stickBugFolder.AddSwitch("Use Tickets", nil, "stickbug", "tickets")
+				local spawnSwitch = stickBugFolder.AddSwitch("Auto Spawn", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil end, "stickbug", "spawn", { Tooltip = "Walks to Stick Bug and starts the challenge with your free entry, every 36 hours." })
+				local ticketSwitch = stickBugFolder.AddSwitch("Use Tickets", nil, "stickbug", "tickets", { Tooltip = "Costs 50 Tickets each time the free entry is not ready." })
 				local maintainSwitch = stickBugFolder.AddSwitch("Maintain Nymph Blessing", nil, "stickbug", "maintain")
 				if _G.KitcetNoFly then
-					for _, item in ipairs({ circleSwitch, spawnSwitch, ticketSwitch, maintainSwitch }) do item.SetVisible(false) end
+					for _, item in ipairs({ circleSwitch, maintainSwitch }) do item.SetVisible(false) end
 				end
 				stickBugFolder.AddSwitch("Auto Stick Bug Amulet", nil, "amulet", "sb")
 				stickBugFolder.AddSwitch("Auto Keep Old", nil, "amulet", "sb2")
@@ -84358,7 +84457,7 @@ more accurate dodging]],
 					end
 					local function currentRound()
 						local g = gui("info")
-						if not g or not g.Visible or g.Position.X.Scale >= 0.9 then return nil end
+						if not g or not g.Visible or not _G.KitcetShown(g) then return nil end
 						local r = nil
 						pcall(function() r = tonumber(string.match(g.MainFrame.RoundLabel.Text, "%d+")) end)
 						return r
@@ -85014,6 +85113,7 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 				end
 
 				local walkSpeedSwitch = Movement.AddSwitch("Enable Walk Speed", function(enabled)
+					if _G.KitcetNoSpeed then enabled = false end
 					-- b134: chỉ nâng khi game đang chậm hơn mức đặt, không bao giờ quá 45; tắt thì trả lại tốc độ của game
 					local speed = state.kcSpeed or {}
 					state.kcSpeed = speed
@@ -85056,13 +85156,18 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 				local dynamicSpeedSwitch = Movement.AddSwitch("Dynamic Walk Speed", function(n)
 					if walkSpeedSlider then
 						walkSpeedSlider.SetTitle(n and "Maximum Walk Speed" or "Walk Speed")
-						multiplierSlider.SetVisible(n)
+						multiplierSlider.SetVisible(n and not _G.KitcetNoSpeed)
 						Movement.Refresh()
 					end
 				end, "vars", "walkdynamic")
 
 				walkSpeedSlider = Movement.AddSlider("Walk Speed", nil, 30, 45, "vars", "walkspeed", { Left = true })
 				multiplierSlider = Movement.AddSlider("Walk Speed Multiplier", nil, 1, 2, "vars", "walkspeed2", { Left = true, Decimal = true })
+
+				if _G.KitcetNoSpeed then
+					cfg.vars.walkspeedenabled = false
+					for _, item in ipairs({ walkSpeedSwitch, dynamicSpeedSwitch, walkSpeedSlider, multiplierSlider }) do item.SetVisible(false) end
+				end
 
 				tweenSpeedSlider = Movement.AddSlider("Tween Speed", function()
 					if threads:Get("Autofarm") then
@@ -87668,7 +87773,7 @@ Are you sure you want to enable it?]])
 				end
 				local function busy()
 					if state.stop then return true end
-					local ok, inside = pcall(function() return gameGui.RBChallenge.Visible and gameGui.RBChallenge.Position.X.Scale < 0.9 end)
+					local ok, inside = pcall(function() return gameGui.RBChallenge.Visible and _G.KitcetShown(gameGui.RBChallenge) end)
 					return ok and inside or buffs.AntChallenge ~= nil and buffs.AntChallenge ~= false
 				end
 				task.spawn(function()
@@ -91553,7 +91658,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local inRbc = false
 						pcall(function()
 							local g = localPlayer.PlayerGui.ScreenGui.ChallengeInfo.RBChallengeInfo
-							inRbc = g.Visible and g.Position.X.Scale < 0.9
+							inRbc = g.Visible and _G.KitcetShown(g)
 						end)
 						return inRbc
 					end
@@ -93352,7 +93457,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					if state.kcCopying then return "đang chép cài đặt" end
 					if threads.kcExclusive and threads.kcExclusive() then return "đang làm việc riêng" end
 					if (cfg.vicscout and cfg.vicscout.role == "Scout") or (cfg.sproutscout and cfg.sproutscout.role == "Scout") then return "acc này làm Scout" end
-					local ok, inside = pcall(function() return gameGui.RBChallenge.Visible and gameGui.RBChallenge.Position.X.Scale < 0.9 end)
+					local ok, inside = pcall(function() return gameGui.RBChallenge.Visible and _G.KitcetShown(gameGui.RBChallenge) end)
 					if ok and inside then return "đang trong RBC" end
 					if buffs.AntChallenge then return "đang Ant Challenge" end
 					return nil
@@ -94811,7 +94916,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						local inRbc = false
 						pcall(function()
 							local g = localPlayer.PlayerGui.ScreenGui.ChallengeInfo.RBChallengeInfo
-							inRbc = g.Visible and g.Position.X.Scale < 0.9
+							inRbc = g.Visible and _G.KitcetShown(g)
 						end)
 						return inRbc
 					end
