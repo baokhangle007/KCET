@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b234" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b235" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -5933,12 +5933,13 @@ end))
 				if key == "hive" then S.popIn() end
 			end
 			local PAGES = {
-				{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
+				{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
 				{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
 			}
 			local open = {}
 			for _, one in ipairs(PAGES) do
 				local key = one[1]
+				if key == "beesmas" and not (state and state.beesmas) then continue end -- hết mùa thì trang này tự ẩn
 				if key == "hive" or key == "map" and not S.deckBad or S.pages and S.pages[key] and not S.pageBad[key] then table.insert(open, one) end
 			end
 			local first = nil
@@ -7598,6 +7599,108 @@ end))
 				end
 			end
 
+			-- ---------- trang Beesmas (b235): 15 nhiệm vụ của sự kiện, bấm vào để xem từng việc ----------
+			do
+				local v = { tiles = {}, tasks = {} }
+				local GREEN = hex(0x8fe08a)
+				local TINT = { done = GREEN, ready = HONEY, active = hex(0x8fd0ff), take = hex(0xffb077), locked = hex(0x5a6a63) }
+				local HOW = { done = GREEN, auto = GREEN, off = HONEY, hand = hex(0xf0a08e) }
+				local function layout(w, h, tall)
+					local top = tall and 62 or 44
+					put(v.top, 0, 0, w, top)
+					local bw = tall and 160 or 108
+					v.head.TextSize, v.sub.TextSize = tall and 17 or 13, tall and 12 or 9
+					put(v.head, 14, tall and 9 or 5, w - bw - 34, tall and 22 or 16)
+					put(v.sub, 14, tall and 33 or 23, w - bw - 34, tall and 18 or 14)
+					put(v.run, w - bw - 12, tall and 14 or 8, bw, tall and 34 or 28)
+					v.run.TextSize = tall and 12 or 9
+					local gap = tall and 7 or 4
+					local lw = math.floor(w * 0.5)
+					local y0 = top + (tall and 8 or 5)
+					local tw, th = (lw - gap * 2) / 3, (h - y0 - gap * 4) / 5
+					for i, t in ipairs(v.tiles) do
+						put(t.box, (i - 1) % 3 * (tw + gap), y0 + math.floor((i - 1) / 3) * (th + gap), tw, th)
+						put(t.fill, 0, th - (tall and 5 or 3), 0, tall and 5 or 3)
+						t.wide, t.low = tw, th
+						t.name.TextSize, t.sub.TextSize = tall and 12 or 9, tall and 11 or 8
+						put(t.name, 9, tall and math.max(5, th / 2 - 19) or 2, tw - 14, tall and 17 or 12)
+						put(t.sub, 9, tall and math.max(22, th / 2 - 1) or 13, tw - 14, tall and 15 or 10)
+					end
+					local rw = w - lw - (tall and 12 or 7)
+					put(v.side, w - rw, y0, rw, h - y0)
+					v.title.TextSize, v.gives.TextSize, v.state.TextSize = tall and 14 or 11, tall and 12 or 9, tall and 12 or 9
+					put(v.title, 12, tall and 8 or 4, rw - 24, tall and 19 or 14)
+					put(v.gives, 12, tall and 28 or 17, rw - 24, tall and 16 or 11)
+					put(v.state, 12, tall and 45 or 28, rw - 24, tall and 16 or 11)
+					local fh = tall and 34 or 24
+					put(v.fix, 12, h - y0 - (tall and 38 or 24), rw - 24, tall and 30 or 19)
+					v.fix.TextSize = tall and 12 or 9
+					for i, r in ipairs(v.tasks) do
+						local y = (tall and 68 or 41) + (i - 1) * fh
+						r.fits = y + fh <= h - y0 - (tall and 42 or 25)
+						r.name.TextSize, r.how.TextSize = tall and 11 or 9, tall and 10 or 8
+						put(r.dot, 12, y + (tall and 5 or 3), tall and 8 or 6, tall and 8 or 6)
+						put(r.name, tall and 27 or 23, y, rw - (tall and 39 or 33), tall and 16 or 12)
+						put(r.how, tall and 27 or 23, y + (tall and 15 or 11), rw - (tall and 39 or 33), tall and 14 or 10)
+					end
+				end
+				local function draw(at)
+					local d = at.Beesmas()
+					v.head.Text, v.sub.Text = d.head, d.sub
+					v.run.Text = d.on and _G.KcT("Quests are being done", "Đang làm nhiệm vụ") or _G.KcT("Do Beesmas quests", "Làm nhiệm vụ Beesmas")
+					v.run.BackgroundColor3, v.run.TextColor3 = d.on and HONEY or CHIP, d.on and COCOA or INK
+					for i, t in ipairs(v.tiles) do
+						local one = d.rows[i]
+						t.box.Visible = one ~= nil
+						if one then
+							t.q = one.q
+							t.name.Text, t.sub.Text = one.n, one.s
+							t.sub.TextColor3 = one.st == "done" and GREEN or one.st == "ready" and HONEY or SOFT
+							t.fill.BackgroundColor3 = TINT[one.st] or DIM
+							t.fill.Size = UDim2.new(0, math.max(0, (t.wide or 0) * (one.st == "take" and 0.06 or one.p)), 0, t.fill.Size.Y.Offset)
+							t.box.BackgroundTransparency = one.sel and 0 or one.st == "locked" and 0.5 or 0.2
+							t.rim.Transparency = one.sel and 0 or 1
+						end
+					end
+					v.title.Text, v.gives.Text, v.state.Text = d.title or "", d.gives or "", d.state or ""
+					for i, r in ipairs(v.tasks) do
+						local one = r.fits and d.tasks[i] or nil
+						r.dot.Visible, r.name.Visible, r.how.Visible = one ~= nil, one ~= nil, one ~= nil
+						if one then
+							r.dot.BackgroundColor3 = HOW[one.st] or DIM
+							r.name.Text = (one.p > 0 and one.p < 1 and math.floor(one.p * 100) .. "%  " or "") .. one.t
+							r.name.TextColor3 = one.st == "done" and DIM or INK
+							r.how.Text = one.how
+						end
+					end
+					v.fix.Visible = (d.off or 0) > 0
+					v.fix.Text = _G.KcT("Turn on what it needs (", "Bật những gì nó cần (") .. (d.off or 0) .. ")"
+				end
+				local body = page("beesmas", layout, draw)
+				local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then at[name](...) end end
+				v.top = panel(body, "Top")
+				v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+				v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+				v.run = button(v.top, "Run", false, function() call("BmRun") end)
+				for i = 1, 15 do
+					local box = keep(new("TextButton", { Name = "Bear", AutoButtonColor = false, Text = "", BackgroundColor3 = DARK, BackgroundTransparency = 0.2, ClipsDescendants = true, Visible = false }, body))
+					round(box, 9)
+					local t = { box = box, rim = new("UIStroke", { Color = HONEY, Thickness = 1.5, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, box), fill = keep(new("Frame", { Name = "Fill", BackgroundColor3 = HONEY }, box)), name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)) }
+					box.MouseButton1Click:Connect(function() if t.q then call("BmPick", t.q) S.pageDue = 0 S.pageTick() end end)
+					v.tiles[i] = t
+				end
+				v.side = panel(body, "Detail")
+				v.title = cut(text({ Name = "Title", Text = "" }, "ExtraBold", v.side))
+				v.gives = cut(text({ Name = "Gives", Text = "", TextColor3 = hex(0xffd98a) }, "Bold", v.side))
+				v.state = cut(text({ Name = "State", Text = "", TextColor3 = SOFT }, "Bold", v.side))
+				for i = 1, 13 do
+					local dot = keep(new("Frame", { Name = "Dot", BackgroundColor3 = DIM }, v.side))
+					round(dot)
+					v.tasks[i] = { dot = dot, name = cut(text({ Name = "Task", Text = "" }, "Bold", v.side)), how = cut(text({ Name = "How", Text = "", TextColor3 = DIM }, "Bold", v.side)) }
+				end
+				v.fix = button(v.side, "Fix", true, function() call("BmFix") end)
+			end
+
 			S.pageFail = function(key, err)
 				if S.pageBad[key] then return end
 				S.pageBad[key] = true
@@ -7621,7 +7724,7 @@ end))
 			S.pageTick = function()
 				local key = S.view()
 				local p, at = S.pages[key], uiParts.kcDeck or key == "all" and { Bees = true } or nil
-				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or os.clock() < (S.pageDue or 0) then return end
+				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or os.clock() < (S.pageDue or 0) then return end
 				S.pageDue = os.clock() + 1.5
 				local ok, err = pcall(p.draw, at)
 				if not ok then S.pageFail(key, err) end
@@ -68890,10 +68993,15 @@ do
 			return miss(why and "Stick Bug: " .. why or _G.KcT("Could not walk up to Stick Bug. Talk to it yourself, the script then fights.", "Không đi bộ lên chỗ Stick Bug được. Bạn tự lên nói chuyện, script sẽ đánh."))
 		end
 		local dialog = gameGui.Dialog
-		secureCall(gameApi.NPCs, localPlayer, npc)
 		local since = os.clock()
-		while not dialog.Visible and os.clock() - since < 2 do RunService.Heartbeat:Wait() end
 		local questionBox, started, seen = localPlayer.PlayerGui.ScreenGui.QuestionBox, false, ""
+		local talks = 0
+		while talks < 4 and not started and not state.kcStickBattle() and not state.stop and getHumanoid().Health > 0 and distanceTo(npc.Platform.Position) <= 14 do
+		talks += 1
+		secureCall(gameApi.NPCs, localPlayer, npc)
+		since = os.clock()
+		while not dialog.Visible and os.clock() - since < 2 do RunService.Heartbeat:Wait() end
+		if not dialog.Visible and talks > 1 then break end
 		since = os.clock()
 		while (dialog.Visible or questionBox.Visible) and os.clock() - since < 30 and not state.stop do
 			if questionBox.Visible then
@@ -68923,6 +69031,9 @@ do
 			end
 			RunService.Heartbeat:Wait()
 		end
+		if not started then task.wait(0.8) end
+		end
+		state.kcStickTalks = talks
 		if how == "translator" and started then
 			task.wait(1)
 			pcall(function() gameApi:CacheUpdate() end)
@@ -96845,6 +96956,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Beesmas page: all 15 event quests, what is left and who does it", "Trang Beesmas: 15 nhiệm vụ sự kiện, còn gì và ai làm", "Beesmas" },
 						{ "Quests: what finishes first, how long it takes, which reward", "Nhiệm vụ: cái nào xong trước, còn bao lâu, thưởng gì", "Quest plan" },
 						{ "Stick Bug: climbs the mushrooms by jumping, no flying", "Stick Bug: tự nhảy leo lên nấm, không bay", "Stick Bug board" },
 						{ "History: who changed which setting, undo with one tap", "Lịch sử: ai đổi cài đặt nào, một chạm hoàn tác", "Settings history" },
@@ -100701,6 +100813,237 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						end
 					end)
 				end local kcOk, kcErr = pcall(kitcetPlanInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetPlanInit: " .. tostring(kcErr)) end end
+
+
+
+				do local function kitcetRoadInit()
+				-- ===== b235: Đường Beesmas 2026: mọi nhiệm vụ của sự kiện, cái nào xong / nhận được / còn khoá vì gì, việc nào script tự làm, việc nào phải làm tay =====
+					local T = _G.KcT
+					local S, deck = uiParts.kcShell, uiParts.kcDeck
+					local B = { pick = nil }
+					state.kcBeesmasRoad = B
+					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+					local function pretty(key) return (string.gsub(tostring(key), "(%l)(%u)", "%1 %2")) end
+					-- tên nhiệm vụ trong game, NPC, vật trang trí nhận được, điều kiện nhận
+					local ROAD = {
+						{ q = "MotherBearXmas26", who = "Mother Bear", gives = "Gingerbread House" }, { q = "BlackBearXmas26", who = "Black Bear", gives = "Honey Wreath" }, { q = "BrownBearXmas26", who = "Brown Bear", gives = "Stockings" },
+						{ q = "PandaBearXmas26", who = "Panda Bear", gives = "Snowbear", bees = 5 }, { q = "ScienceBearXmas26", who = "Science Bear", gives = "Beesmas Lights", bees = 10 }, { q = "PolarBearXmas26", who = "Polar Bear", gives = "Beesmas Feast", bees = 15 },
+						{ q = "HoneyBeeXmas26", who = "Honey Bee", gives = "Honey Bee Wreath", bees = 15, after = { "BlackBearXmas26", "Black Bear" } }, { q = "DapperBearXmas26", who = "Dapper Bear", gives = "Samovar", flag = "MetDapper" }, { q = "BuckoXmas26", who = "Bucko Bee", gives = "Snow Machine", flag = "BuckoBeeTranslated", translator = true },
+						{ q = "RileyXmas26", who = "Riley Bee", gives = "Honeyday Candles", flag = "RileyBeeTranslated", translator = true }, { q = "OnettXmas26", who = "Onett", gives = "Onett's Lid Art", bees = 30 }, { q = "StickBugXmas26", who = "Stick Bug", gives = "Festive Nymphs", flag = "StickBugTranslated", translator = true, up = true },
+						{ q = "SpiritBearXmas26", who = "Spirit Bear", gives = "Galentine's Shrine", bees = 35, after = { "Spirit's Starter", "Spirit's Starter" } }, { q = "GummyBearXmas26", who = "Gummy Bear", gives = "Gummy Beacon", wear = { "Gummy Mask", "Gummy Boots" }, self = true }, { q = "RoboBearXmas26", who = "Robo Bear", gives = "Robo Party Cake", after = { "Robo1", "Robo Bear" }, self = true },
+					}
+					local PRESENTS = { "Mother Bear", "Black Bear", "Brown Bear", "Panda Bear", "Science Bear", "Polar Bear", "Gifted Bucko Bee", "Onett", "Gifted Riley Bee", "Dapper Bear", "Stick Bug", "Robo Bear", "Spirit Bear", "Gummy Bear", "Honey Bee", "Bubble Bee Man", "Sun Bear" }
+					local function find(list, value) for _, one in pairs(type(list) == "table" and list or {}) do if one == value then return true end end return false end
+					local function owns(data, name) for _, key in ipairs({ "Accessories", "Collectors", "Backpacks" }) do if find(data[key], name) then return true end end return false end
+
+					-- ---------- việc này ai làm: công tắc nào, tự có khi farm, hay phải làm tay ----------
+					local FARM = { Strawberry = true, Blueberry = true, SunflowerSeed = true, Pineapple = true }
+					local TYPE = { ["Collect Goo"] = "autoquest.goo", ["Defeat Puffshrooms"] = "autoquest.puffshrooms", ["Collect Nectar"] = "planters.enabled", ["Discover Hive Combos"] = "hive.kccombo", ["Earn Badges"] = "autofarm.badgesclaim", ["Complete RBC Quests"] = "rbc.enabled", ["Complete RBC Round"] = "rbc.enabled", ["Match Pairs"] = "autoquest.memorymatch", ["Share Jelly Beans"] = "autoquest.sharebeans", ["Donate To Wind Shrine"] = "autoquest.windshrine", ["Use Toy"] = "autoquest.toys", ["Use Items"] = "autoquest.kcuseitems" }
+					local WORDS = { { "petal", "autofarm.farmpetals" }, { "lob", "autofarm.kclobs" }, { "firefl", "autofarm.farmfireflies" }, { "sunflower beams", "beesmas.kcrune" }, { "bramble", "beesmas.kcrune" }, { "rosebud", "beesmas.kcrune" }, { "bamboo shoot", "beesmas.kcrune" }, { "anomal", "beesmas.kcrune" }, { "robo bear", "rbc.enabled" }, { "stick bug", "stickbug.enabled" } }
+					local PASSIVE = { ["Make Honey"] = true, ["Collect Flame Heat"] = true, ["Convert Pollen"] = true, Playtime = true, ["Catch Falling Coconuts"] = true, ["Pop Bubbles"] = true }
+					B.How = function(task) -- trả về: "auto" | "off" | "hand", câu ngắn, công tắc
+						local kind, low = tostring(task.Type), string.lower(tostring(task.Description))
+						local tag = type(task.Tag) == "string" and task.Tag or ""
+						local id
+						if string.find(low, "discarding", 1, true) or kind == "Obtain To Give" then return "hand", T("By hand", "Làm tay") end
+						if kind == "Collect Pollen" then
+							if type(task.Zone) == "string" and not availableFields[task.Zone] then return "hand", T("That field is not open yet", "Chưa mở được bãi này") end
+							id = tag ~= "" and "autoquest.tools" or "autoquest.pollen"
+						elseif kind == "Collect Items" then
+							if task.Item == "Snowflake" then id = "autofarm.kcsnow" elseif FARM[task.Item] then id = "autoquest.kcitems" elseif task.Item == "Cog" then id = "rbc.enabled" else return "auto", T("Comes while farming", "Tự có khi farm") end
+						elseif kind == "Collect Tokens" then
+							if tag == "Snowflake" then id = "autofarm.kcsnow" elseif tag == "Stick Bug" or tag == "Defense Totem" then id = "stickbug.enabled" elseif string.find(low, "lob", 1, true) then id = "autofarm.kclobs" else return "auto", T("Comes while farming", "Tự có khi farm") end
+						elseif kind == "Defeat Monsters" then
+							local mob = tostring(task.MonsterType)
+							id = string.find(mob, "Vicious", 1, true) and "combat.killvicious" or string.find(mob, "ogmower", 1, true) and "rbc.enabled" or string.find(mob, "Ant", 1, true) and "ant.enabled" or string.find(mob, "Stick", 1, true) and "stickbug.enabled" or "autoquest.mobs"
+						elseif kind == "Have Total" then
+							for _, one in ipairs(WORDS) do if string.find(low, one[1], 1, true) then id = one[2] break end end
+							if not id then return "hand", T("Watch this one yourself", "Bạn tự để ý việc này") end
+						elseif PASSIVE[kind] then return "auto", T("Comes while farming", "Tự có khi farm")
+						else id = TYPE[kind] end
+						if not id then return "hand", T("By hand", "Làm tay") end
+						local src, key = string.match(id, "^([%w_]+)%.([%w_]+)$")
+						local e = S.findSwitch(src, key)
+						if not e then return "hand", T("By hand", "Làm tay") end
+						if (id == "rbc.enabled" or id == "ant.enabled") and e.api.Get() ~= true then return "hand", T("Turn on yourself: ", "Bạn tự bật: ") .. ui.Tr(e.t) end -- đổi hẳn kiểu chơi và tốn vé, không bật giúp
+						return e.api.Get() == true and "auto" or "off", e.api.Get() == true and T("The script does it", "Script tự làm") or T("Needs ", "Cần bật ") .. ui.Tr(e.t), id
+					end
+
+					-- ---------- đọc tình trạng ----------
+					local function lockOf(one, data)
+						if one.bees and (tonumber(state.bees) or 0) < one.bees then return T("Needs ", "Cần ") .. one.bees .. T(" bees", " ong") end
+						if one.after and not find(data.Quests and data.Quests.Completed, one.after[1]) then return T("Finish ", "Phải xong ") .. one.after[2] .. T(" first", " trước") end
+						if one.flag and not find(data.Flags, one.flag) then return one.translator and T("Needs a Translator", "Cần đưa Translator") or T("Meet them first", "Gặp 1 lần trước") end
+						if one.wear and not owns(data, one.wear[1]) and not owns(data, one.wear[2]) then return T("Needs ", "Cần ") .. one.wear[1] .. T(" or ", " hoặc ") .. one.wear[2] end
+					end
+					B.Read = function()
+						if B.list and os.clock() - B.at < 4 then return B.list end
+						local data, list = gameApi:Cache() or {}, {}
+						local active = {}
+						for _, one in ipairs(data.Quests and data.Quests.Active or {}) do active[one.Name] = true end
+						for i, one in ipairs(ROAD) do
+							local quest = secureCall(gameApi.Quests.Get, nil, one.q)
+							if type(quest) == "table" then
+								local row = { i = i, q = one.q, who = one.who, gives = one.gives, n = tostring(quest.DisplayName or one.q), quest = quest, up = one.up, self = one.self, tasks = {}, p = 0 }
+								if find(data.Quests and data.Quests.Completed, one.q) then row.st, row.p = "done", 1
+								else
+									local progress = active[one.q] and secureCall(gameApi.Quests.Progress, nil, one.q, data)
+									local count, sum = 0, 0
+									for k = 1, 20 do
+										local task = state.kcTask(quest, k, data)
+										if task.Type == "" then break end
+										local part = type(progress) == "table" and progress[k]
+										local p = type(part) == "table" and math.clamp(tonumber(part[1]) or 0, 0, 1) or 0
+										local st, how, id = B.How(task)
+										count += 1
+										sum += p
+										table.insert(row.tasks, { t = task.Description ~= "" and tostring(task.Description) or T("new task", "việc mới"), p = p, st = p >= 1 and "done" or st, how = how, id = id })
+									end
+									row.p = count > 0 and sum / count or 0
+									if type(progress) == "table" then row.st = count > 0 and sum >= count and "ready" or "active" else
+										row.lock = lockOf(one, data)
+										row.st = row.lock and "locked" or "take"
+									end
+								end
+								table.insert(list, row)
+							end
+						end
+						local gifts = 0
+						for _, name in ipairs(PRESENTS) do if find(data.Flags, name .. "Xmas2026") then gifts += 1 end end
+						local ok, stop = pcall(function() return ReplicatedStorage:FindFirstChild("Xmas2026Deadline").Value end)
+						B.left = ok and tonumber(stop) and tonumber(stop) - workspace:GetServerTimeNow() or nil
+						B.gifts, B.bag, B.list, B.at = gifts, type(data.Eggs) == "table" and data.Eggs or {}, list, os.clock()
+						return list
+					end
+					local ORDER = { ready = 0, active = 1, take = 2, locked = 3, done = 4 }
+					local function picked(list)
+						local best
+						for _, row in ipairs(list) do
+							if row.q == B.pick then return row end
+							if not best or ORDER[row.st] < ORDER[best.st] or ORDER[row.st] == ORDER[best.st] and row.p > best.p then best = row end
+						end
+						return best
+					end
+					local function state_(row)
+						if row.st == "done" then return T("Done", "Xong") end
+						if row.st == "ready" then return T("Hand it in", "Đi trả được") end
+						if row.st == "active" then return math.floor(row.p * 100) .. "%" end
+						if row.st == "take" then return T("Can be taken", "Nhận được") end
+						return row.lock and string.find(row.lock, "Gummy Mask", 1, true) and T("Needs Gummy gear", "Cần đồ Gummy") or row.lock
+					end
+
+					-- ---------- trang Beesmas ----------
+					deck.BmPick = function(q) B.pick = q end
+					deck.BmRun = function()
+						local e = S.findSwitch("beesmas", "kitcetquests")
+						if e then e.api.KcClick() end
+						B.at = -9
+					end
+					deck.BmFix = function() -- bật những công tắc nhiệm vụ đang xem cần
+						local row = picked(B.Read())
+						local n = 0
+						for _, task in ipairs(row and row.tasks or {}) do
+							if task.st == "off" and task.id then
+								local src, key = string.match(task.id, "^([%w_]+)%.([%w_]+)$")
+								local e = S.findSwitch(src, key)
+								if e and e.api.Get() ~= true then e.api.KcClick() if e.api.Get() == true then n += 1 end end
+							end
+						end
+						B.at = -9
+						ui.Notify("Beesmas", n > 0 and T("Turned on ", "Đã bật ") .. n .. T(" switches", " công tắc") or T("Nothing to turn on", "Không có gì cần bật"))
+						return n
+					end
+					deck.Beesmas = function()
+						local list = B.Read()
+						local out = { rows = {}, tasks = {}, on = cfg.beesmas and cfg.beesmas.kitcetquests == true }
+						local done = 0
+						local now = picked(list)
+						for _, row in ipairs(list) do
+							if row.st == "done" then done += 1 end
+							table.insert(out.rows, { q = row.q, n = row.who, s = state_(row), st = row.st, p = row.p, sel = row == now })
+						end
+						out.head = done .. T(" of ", " trên ") .. #list .. T(" Beesmas quests done", " nhiệm vụ Beesmas đã xong")
+						out.sub = (B.left and B.left > 0 and math.ceil(B.left / 86400) .. T(" days left. ", " ngày nữa hết. ") or "") .. T("Presents given: ", "Đã tặng quà: ") .. (B.gifts or 0) .. T(" of ", " trên ") .. #PRESENTS .. ", Snowflake " .. short(B.bag.Snowflake or 0) .. ", Gingerbread Bear " .. short(B.bag.GingerbreadBear or 0)
+						if now then
+							local off, hand = 0, 0
+							local RANK = { off = 0, hand = 1, auto = 2, done = 3 }
+							local tasks = table.clone(now.tasks) -- việc cần bạn để ý lên đầu, việc xong xuống cuối
+							for k, task in ipairs(tasks) do task.k = k end
+							table.sort(tasks, function(a, b) return RANK[a.st] < RANK[b.st] or RANK[a.st] == RANK[b.st] and a.k < b.k end)
+							for _, task in ipairs(tasks) do
+								if task.st == "off" then off += 1 elseif task.st == "hand" then hand += 1 end
+								table.insert(out.tasks, { t = task.t, p = task.p, st = task.st, how = task.st == "done" and T("Done", "Xong") or task.how })
+							end
+							out.title, out.gives, out.off, out.hand = now.n, T("Gives: ", "Nhận được: ") .. now.gives, off, hand
+							out.state = now.st == "take" and (now.up and T("Taken when the script climbs up to Stick Bug", "Nhận lúc script leo lên chỗ Stick Bug") or now.self and T("Take it yourself from ", "Bạn tự tới nhận ở ") .. now.who or out.on and T("The script goes and takes it", "Script sẽ tự đi nhận") or T("Turn on Beesmas quests to take it", "Bật nhiệm vụ Beesmas để tự nhận"))
+								or now.st == "ready" and (now.self and T("Hand it in yourself to ", "Bạn tự trả cho ") .. now.who or T("Ready to hand in", "Đi trả được rồi")) or now.st == "locked" and now.lock or now.st == "done" and T("Finished", "Đã xong") or hand > 0 and hand .. T(hand == 1 and " task needs you" or " tasks need you", " việc phải làm tay") or T("The script can do all of it", "Script tự làm được hết")
+						end
+						return out
+					end
+					B.Text = function(max)
+						B.at = -9
+						local d = deck.Beesmas()
+						local lines = { d.head .. ". " .. d.sub }
+						local rows = table.clone(d.rows)
+						table.sort(rows, function(a, b) return ORDER[a.st] < ORDER[b.st] or ORDER[a.st] == ORDER[b.st] and (a.p > b.p or a.p == b.p and a.n < b.n) end)
+						for i = 1, math.min(max or 7, #rows) do table.insert(lines, rows[i].n .. ": " .. tostring(rows[i].s)) end
+						return table.concat(lines, "\n")
+					end
+
+					-- ---------- Trợ lý, web, phiếu khám ----------
+					local ask, live, acts, check = state.kcAsk, state.kcLive, state.kcRemoteActions, state.kcCheck
+					if ask and ask.Tools then
+						local answer, has, clean = ask.Answer, ask.Tools.has, ask.Tools.clean
+						ask.Answer = function(raw)
+							local text = clean(raw)
+							if has(text, "beesmas", "giang sinh", "xmas") and not has(text, "bat", "tat", "turn on", "turn off", "khi", "when") then
+								if not state.beesmas then return T("Beesmas is not running now.", "Hiện không có Beesmas.") end
+								for _, one in ipairs(ROAD) do
+									if string.find(text, clean(one.who), 1, true) then
+										B.pick = one.q
+										local d = deck.Beesmas()
+										local lines = { tostring(d.title) .. ": " .. tostring(d.state) .. ". " .. tostring(d.gives) }
+										for _, task in ipairs(d.tasks) do table.insert(lines, math.floor(task.p * 100) .. "%  " .. task.t .. " (" .. task.how .. ")") end
+										return table.concat(lines, "\n")
+									end
+								end
+								return B.Text(8)
+							end
+							return answer(raw)
+						end
+					end
+					if live and live.Extra then
+						local extra = live.Extra
+						live.Extra = function(out)
+							extra(out)
+							if not out.hp or not state.beesmas then return end
+							local d = deck.Beesmas()
+							out.bm = { head = d.head, sub = d.sub, on = d.on, title = d.title, gives = d.gives, state = d.state, off = d.off, rows = {}, tasks = {} }
+							for i, r in ipairs(d.rows) do out.bm.rows[i] = { q = r.q, n = r.n, s = r.s, st = r.st, p = math.floor(r.p * 100), sel = r.sel } end
+							for i = 1, math.min(13, #d.tasks) do local r = d.tasks[i] out.bm.tasks[i] = { t = string.sub(r.t, 1, 110), p = math.floor(r.p * 100), st = r.st, how = r.how } end
+						end
+					end
+					if type(acts) == "table" then
+						acts.bmas = function(cmd)
+							if live then live.sig = nil end
+							if cmd.x == "pick" and type(cmd.q) == "string" then deck.BmPick(cmd.q) return true, ""
+							elseif cmd.x == "fix" then local n = deck.BmFix() return n > 0, n .. T(" switches turned on", " công tắc đã bật")
+							elseif cmd.x == "run" then if (cfg.beesmas.kitcetquests == true) ~= (cmd.on == true) then deck.BmRun() end return true, cfg.beesmas.kitcetquests and T("Beesmas quests are on", "Đã bật nhiệm vụ Beesmas") or T("Beesmas quests are off", "Đã tắt nhiệm vụ Beesmas") end
+							return false, T("Unknown command", "Không rõ lệnh")
+						end
+					end
+					if check and check.Write then
+						local write = check.Write
+						check.Write = function()
+							local text = tostring(write() or check.last)
+							local ok, said = pcall(B.Text, 15)
+							text ..= "\nBEESMAS " .. (string.gsub(tostring(said), "\n", " | "))
+							check.last = text
+							if writefile then pcall(writefile, "kitcet_check_" .. localPlayer.Name .. ".txt", text) end
+							return text
+						end
+					end
+				end local kcOk, kcErr = pcall(kitcetRoadInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetRoadInit: " .. tostring(kcErr)) end end
 
 
 
