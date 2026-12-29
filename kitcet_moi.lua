@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b222"
+_G.KitcetBuild = "b223"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -93968,6 +93968,7 @@ live.trial = nil
 db.bestAt = os.time()
 return
 end
+if state.kcBurst and state.kcBurst.on then return end
 tr.wall += dt
 if at == name then
 if tr.warm < 30 then tr.warm += dt else tr.g += gain tr.t += dt end
