@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b232"
+_G.KitcetBuild = "b233"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1013,6 +1013,7 @@ loot = true,
 spawn = false,
 kcspawnv1 = false,
 tickets = false,
+kccannon = false,
 maintain = false,
 },
 toys = {
@@ -3827,7 +3828,7 @@ local viDict = {
 ["What's new"] = "Có gì mới",
 ["Give Presents to characters"] = "Tặng Present cho các nhân vật",
 ["Takes the Presents in your bag to each character once. They give Gingerbread Bears, items and buffs back."] = "Mang Present trong túi tới từng nhân vật, mỗi người 1 lần. Họ tặng lại Gingerbread Bear, đồ và buff.",
-["Uses the Red Cannon and your Parachute or Glider to land next to Stick Bug, then starts the challenge with your free entry, every 36 hours."] = "Dùng Red Cannon và Parachute hoặc Glider để đáp xuống cạnh Stick Bug, rồi mở trận bằng lượt miễn phí, 36 giờ 1 lần.",
+["Climbs the mushrooms by jumping, no flying, and starts the challenge with your free entry, every 36 hours."] = "Tự nhảy leo lên nấm, không bay, rồi mở trận bằng lượt miễn phí, 36 giờ 1 lần.", ["Uses the Red Cannon and your Parachute or Glider to land next to Stick Bug, then starts the challenge with your free entry, every 36 hours."] = "Dùng Red Cannon và Parachute hoặc Glider để đáp xuống cạnh Stick Bug, rồi mở trận bằng lượt miễn phí, 36 giờ 1 lần.",
 ["Costs 50 Tickets each time the free entry is not ready."] = "Tốn 50 Ticket mỗi lần khi lượt miễn phí chưa hồi.",
 ["Save stickers and beequips from the inbox"] = "Tự cất sticker và beequip trong hộp thư",
 ["Things that arrive when your Sticker Book or Beequip Storage is full wait in the inbox and are deleted after 2 days. This moves them as soon as there is room."] = "Đồ nhận lúc sổ sticker hoặc kho beequip đầy sẽ nằm trong hộp thư và bị xoá sau 2 ngày. Công tắc này chuyển ra ngay khi có chỗ trống.",
@@ -3903,6 +3904,9 @@ local viDict = {
 ["Open the history page"] = "Mở trang Lịch sử",
 ["Save a restore point"] = "Lưu điểm khôi phục",
 ["Undo the last change"] = "Hoàn tác lần đổi cuối",
+["Stick Bug board"] = "Bảng Stick Bug",
+["Allow the Red Cannon and parachute"] = "Cho dùng Red Cannon và dù",
+["Off: only walks and jumps. On: if it cannot climb up, it may glide there from the Red Cannon."] = "Tắt: chỉ đi bộ và nhảy. Bật: không leo được thì cho bay dù từ Red Cannon tới.",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -8512,7 +8516,7 @@ coin = { b = { { 0, 0, 29, 29, 15 }, { 0, 0, 5, 15, 1, 0, true } }, m = { { 0, 0
 for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 S.signs = signs
 local pick = {
-["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 ["Anti Lag"] = "bolt", ["Less RAM (phone)"] = "phone",
 ["Alt auto farm + gear up"] = "follow", ["Items to buy (Atlas Premium route)"] = "shop", ["Quests to do"] = "quest", ["Make your own item list"] = "wrench", ["Use Silver / Basic Eggs on the hive"] = "egg",
 ["Menu colors (advanced)"] = "paint", ["Main color"] = "drop", ["Menu style"] = "screen", ["Menu background image"] = "photo", ["Home tab image"] = "camera",
@@ -9244,7 +9248,7 @@ end
 S.addSec = function(tab, card, header, parent, raw)
 local sec = { tab = tab, card = card, on = {}, raw = raw }
 
-local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Machine board"] = 1, ["Quest board"] = 1, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 round(sec.btn, 11)
@@ -15465,7 +15469,7 @@ end
 
 waitForLanding()
 state.break1 = nil
-local cannon = cfg.vars.cannon and not noCannon or false
+local cannon = cfg.vars.cannon and not noCannon and not (state.kcOnFoot and os.clock() - state.kcOnFoot < 60) or false
 if cannon and state.kcCannonCheck then pcall(state.kcCannonCheck) end
 local path = findPath(getRootPart().Position, to, cannon)
 
@@ -15797,6 +15801,303 @@ return false
 end
 
 end
+do
+
+
+local climb = { bad = {}, rest = 0 }
+state.kcClimber = climb
+local CELL = 3
+local rays = 0
+local function breathe(n)
+rays += n
+if rays >= 260 then rays = 0 RunService.Heartbeat:Wait() end
+end
+local function flat(a, b) return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2) end
+climb.Power = function()
+local human = getHumanoid()
+local g = tonumber(workspace.Gravity) or 196.2
+if human.UseJumpPower == false and tonumber(human.JumpHeight) then return math.sqrt(2 * g * human.JumpHeight), g end
+return tonumber(human.JumpPower) or 50, g
+end
+local function filter()
+local p = RaycastParams.new()
+p.FilterType = Enum.RaycastFilterType.Exclude
+local skip = {}
+for _, one in ipairs(getService("Players"):GetPlayers()) do if one.Character then table.insert(skip, one.Character) end end
+for _, name in ipairs({ "Particles", "Monsters", "Bees", "Collectibles", "Balloons" }) do local folder = workspace:FindFirstChild(name) if folder then table.insert(skip, folder) end end
+p.FilterDescendantsInstances = skip
+p.RespectCanCollide = true
+pcall(function() p.CollisionGroup = getRootPart().CollisionGroup end)
+return p
+end
+
+
+climb.Scan = function(target)
+local old = climb.map
+if old and (old.target - target).Magnitude < 4 and os.clock() - old.at < 1800 then return old end
+local x1, x2, z1, z2 = target.X - 45, target.X + 45, target.Z - 45, target.Z + 45
+for _, zone in ipairs(workspace.FlowerZones:GetChildren()) do
+if zone:IsA("BasePart") and math.abs(zone.Position.X - target.X) < zone.Size.X / 2 + 15 and math.abs(zone.Position.Z - target.Z) < zone.Size.Z / 2 + 15 then
+x1, x2 = math.min(x1, zone.Position.X - zone.Size.X / 2 - 15), math.max(x2, zone.Position.X + zone.Size.X / 2 + 15)
+z1, z2 = math.min(z1, zone.Position.Z - zone.Size.Z / 2 - 15), math.max(z2, zone.Position.Z + zone.Size.Z / 2 + 15)
+end
+end
+local map = { target = target, at = os.clock(), cells = {}, list = {}, ground = {} }
+local p = filter()
+local near = {}
+for _, point in pairs(pathNodes) do if point.X > x1 - 8 and point.X < x2 + 8 and point.Z > z1 - 8 and point.Z < z2 + 8 then table.insert(near, point) end end
+local floor = math.huge
+for _, point in ipairs(near) do floor = math.min(floor, point.Y) end
+if floor == math.huge then return nil end
+local top = target.Y + 25
+for ix = 0, math.floor((x2 - x1) / CELL) do
+for iz = 0, math.floor((z2 - z1) / CELL) do
+local x, z, y = x1 + ix * CELL, z1 + iz * CELL, top
+local cell, above = {}, nil
+for _ = 1, 7 do
+breathe(1)
+local hit = workspace:Raycast(Vector3.new(x, y, z), Vector3.new(0, floor - 6 - y, 0), p)
+if not hit then break end
+local at = hit.Position
+if hit.Normal.Y > 0.7 and at.Y < target.Y + 8 then
+local clear = above == nil
+if above then
+breathe(1)
+local lid = above - at.Y > 5.5 and workspace:Raycast(at + Vector3.new(0, 0.3, 0), Vector3.new(0, above - at.Y - 0.35, 0), p)
+clear = lid and lid.Position.Y - at.Y > 5.2 or false
+end
+local ground = nil
+for _, point in ipairs(near) do if math.abs(point.Y - at.Y) < 5 and math.abs(point.X - x) < 8 and math.abs(point.Z - z) < 8 then ground = point break end end
+local wide = 4
+if clear and not ground then
+wide = 0
+for _, off in ipairs({ Vector3.new(1.2, 0, 0), Vector3.new(-1.2, 0, 0), Vector3.new(0, 0, 1.2), Vector3.new(0, 0, -1.2) }) do
+breathe(1)
+if workspace:Raycast(at + off + Vector3.new(0, 1.6, 0), Vector3.new(0, -3.2, 0), p) then wide += 1 end
+end
+end
+if clear and wide >= 3 then
+local node = { id = #map.list + 1, at = at, ground = ground, wide = wide }
+table.insert(cell, node)
+table.insert(map.list, node)
+end
+end
+above = at.Y
+y = at.Y - 0.6
+if y < floor - 4 then break end
+end
+if #cell > 0 then map.cells[ix * 1000 + iz] = cell for _, node in ipairs(cell) do node.ix, node.iz = ix, iz end end
+end
+end
+climb.map = map
+return map
+end
+
+
+local function sweep(from, to, p, wide)
+breathe(2)
+local way = to - from
+if way.Magnitude < 0.05 then return true end
+local ok, hit = pcall(function() return workspace:Spherecast(from, wide or 0.9, way, p) end)
+if not ok then hit = workspace:Raycast(from, way, p) end
+return hit == nil
+end
+local SIDES = { Vector3.new(1.4, 0, 0), Vector3.new(-1.4, 0, 0), Vector3.new(0, 0, 1.4), Vector3.new(0, 0, -1.4), Vector3.new(1, 0, 1), Vector3.new(-1, 0, 1), Vector3.new(1, 0, -1), Vector3.new(-1, 0, -1) }
+local function roomy(node, p)
+if node.room == nil then
+node.room = true
+for _, high in ipairs({ 1.2, 4 }) do
+for _, side in ipairs(SIDES) do
+breathe(1)
+if workspace:Raycast(node.at + Vector3.new(0, high, 0) - side * 0.3, side * 1.3, p) then node.room = false return false end
+end
+end
+end
+return node.room
+end
+climb.Plan = function(map, power, g, speed)
+local p = filter()
+local high = power * power / (2 * g) - 0.9
+local up = Vector3.new(0, 1, 0)
+local function canJump(a, b, d, dh)
+if dh > high then return false end
+local rise = math.max(dh, 0) + 0.8
+local root = math.sqrt(math.max(power * power - 2 * g * rise, 0))
+local total = (power + math.sqrt(math.max(power * power - 2 * g * dh, 0))) / g
+
+if d <= speed * total * 0.82 then
+local ok, last = true, a.at + up * 2.4
+local need = d / speed
+for i = 1, 5 do
+local t = need * i / 5
+local at = a.at + (b.at - a.at) * (i / 5)
+local y = math.max(a.at.Y + power * t - g * t * t / 2, i == 5 and b.at.Y or -1e9)
+local spot = Vector3.new(at.X, y + 2.4, at.Z)
+if not sweep(last, spot, p) then ok = false break end
+last = spot
+end
+if ok then return "arc" end
+end
+
+if dh > 0 and d <= speed * (2 * root / g) * 0.75 then
+local over = Vector3.new(a.at.X, b.at.Y + 2.5, a.at.Z)
+return sweep(a.at + up * 2.4, over, p, 1.25) and sweep(over, b.at + up * 2.5, p) and "over"
+end
+return false
+end
+local reach = math.ceil(math.min(speed * (2 * power / g) * 0.95, 21) / CELL)
+local cost, nextOf, done, open = {}, {}, {}, {}
+for _, node in ipairs(map.list) do
+if flat(node.at, map.target) < 10 and math.abs(node.at.Y - map.target.Y) < 6 then cost[node], open[node] = flat(node.at, map.target), true end
+end
+if next(open) == nil then return nil, "top" end
+while true do
+local b, best = nil, math.huge
+for node in pairs(open) do if cost[node] < best then b, best = node, cost[node] end end
+if not b then return nil, "jump" end
+open[b], done[b] = nil, true
+if b.ground then
+local steps, at = {}, b
+while at do table.insert(steps, { at = at.at, node = at, jump = at ~= b and nextOf[steps[#steps].node].jump or false }) at = nextOf[at] and nextOf[at].to end
+return { steps = steps, start = b.ground, cost = best }
+end
+for cx = b.ix - reach, b.ix + reach do
+for cz = b.iz - reach, b.iz + reach do
+for _, a in ipairs(map.cells[cx * 1000 + cz] or {}) do
+if not done[a] and not climb.bad[a.id .. ">" .. b.id] then
+local d, dh = flat(a.at, b.at), b.at.Y - a.at.Y
+local walk = d <= CELL * 1.5 + 0.1 and math.abs(dh) <= 1.7
+local hard = walk and 0 or (math.max(dh, 0) / high) ^ 3 * 26 + (d / (speed * 2 * power / g)) ^ 2 * 22 + (b.wide < 4 and 5 or 0) + 9
+local total = best + d + hard
+if dh > -16 and total < (cost[a] or math.huge) and roomy(a, p) then
+local fine = walk and sweep(a.at + up * 2.7, b.at + up * 2.7, p)
+local jump = false
+if not fine then fine = canJump(a, b, d, dh) jump = fine if walk then total += 9 end end
+if fine and total < (cost[a] or math.huge) then cost[a], nextOf[a], open[a] = total, { to = b, jump = jump }, true end
+end
+end
+end
+end
+end
+end
+end
+
+
+local function stay() return getHumanoid().Health > 0 and not state.stop end
+climb.Walk = function(at, near, limit)
+local human, began = getHumanoid(), os.clock()
+while stay() and os.clock() - began < (limit or 4) do
+local pos = getRootPart().Position
+if flat(pos, at) <= near then return true end
+human:MoveTo(Vector3.new(at.X, pos.Y, at.Z))
+RunService.Heartbeat:Wait()
+end
+return flat(getRootPart().Position, at) <= near + 1
+end
+local function onFloor() local ok, air = pcall(function() return getHumanoid().FloorMaterial == Enum.Material.Air end) return not (ok and air) end
+climb.Leap = function(from, to, over)
+local human = getHumanoid()
+if not climb.Walk(from, over and 0.4 or 0.8, 3) then return false end
+human:MoveTo(getRootPart().Position)
+local wait = os.clock()
+while stay() and not onFloor() and os.clock() - wait < 1 do RunService.Heartbeat:Wait() end
+task.wait(0.12)
+local body = getRootPart().Position.Y - from.Y
+human.Jump = true
+local began, air = os.clock(), false
+while stay() and os.clock() - began < 2.6 do
+local pos = getRootPart().Position
+local go = not over or pos.Y - body > to.Y + 0.15 or air and os.clock() - began > 0.9
+human:MoveTo(go and Vector3.new(to.X, pos.Y, to.Z) or Vector3.new(from.X, pos.Y, from.Z))
+RunService.Heartbeat:Wait()
+human.Jump = os.clock() - began < 0.12 and onFloor()
+if not onFloor() then air = true elseif air and os.clock() - began > 0.25 then break end
+end
+human.Jump = false
+pcall(climb.Walk, to, 1, 1)
+local pos = getRootPart().Position
+return flat(pos, to) < 3.5 and math.abs(pos.Y - body - to.Y) < 2.6
+end
+climb.Boots = { { 55, nil }, { 65, "Hiking Boots" }, { 75, "Beekeeper's Boots" }, { 77, "Coconut Clogs" } }
+
+climb.Check = function(target)
+if climb.busy then return climb.report end
+climb.busy = true
+local ok, err = pcall(function()
+local power, g = climb.Power()
+local speed = math.max(16, tonumber(getHumanoid().WalkSpeed) or 16)
+local map = climb.Scan(target)
+local plan = map and climb.Plan(map, power, g, speed)
+climb.power, climb.can, climb.needs = power, plan ~= nil, nil
+if plan then
+climb.jumps = 0
+for _, step in ipairs(plan.steps) do if step.jump then climb.jumps += 1 end end
+climb.report = _G.KcT("Can climb up with ", "Leo lên được bằng ") .. climb.jumps .. _G.KcT(" jumps", " lần nhảy")
+else
+for _, one in ipairs(map and climb.Boots or {}) do if one[1] > power + 1 and climb.Plan(map, one[1], g, speed) then climb.needs = one[2] break end end
+climb.report = climb.needs and _G.KcT("Needs ", "Cần ") .. climb.needs or _G.KcT("No way up by jumping was found.", "Không tìm được đường nhảy lên.")
+end
+end)
+climb.busy = nil
+climb.checkedAt = os.clock()
+if not ok then climb.can, climb.report = nil, "?" .. string.sub(tostring(err), 1, 80) end
+return climb.report
+end
+climb.Go = function(target, label)
+climb.why = nil
+local power, g = climb.Power()
+if os.clock() < climb.rest and math.abs(power - (climb.power or 0)) < 1 then climb.why = climb.lastWhy return false end
+climb.power = power
+local function give(why, minutes) climb.why, climb.lastWhy, climb.rest = why, why, os.clock() + minutes * 60 climb.can, climb.report = false, why return false end
+local map = climb.Scan(target)
+if not map then return give(_G.KcT("The way up could not be read.", "Không đọc được đường lên."), 10) end
+for try = 1, 5 do
+if not stay() then return false end
+local speed = math.max(16, tonumber(getHumanoid().WalkSpeed) or 16)
+local plan, why = climb.Plan(map, power, g, speed)
+if not plan then
+climb.map = nil
+if try > 1 then break end
+if why == "top" then return give(_G.KcT("The top of the mushroom is not loaded yet.", "Chưa thấy mặt nấm trên cao, lát nữa thử lại."), 5) end
+for _, one in ipairs(climb.Boots) do
+if one[1] > power + 1 and climb.Plan(map, one[1], g, speed) then
+climb.needs = one[2]
+return give(_G.KcT("You cannot jump high enough yet. ", "Bạn nhảy chưa đủ cao. ") .. one[2] .. _G.KcT(" is enough to climb up.", " là đủ để leo lên."), 30)
+end
+end
+return give(_G.KcT("No way up by jumping was found.", "Không tìm được đường nhảy lên."), 30)
+end
+climb.needs = nil
+climb.plan = plan
+local jumps = 0
+for _, step in ipairs(plan.steps) do if step.jump then jumps += 1 end end
+climb.jumps = jumps
+logger.log(_G.KcT("Climbing to ", "Đang leo lên ") .. tostring(label) .. ", " .. jumps .. _G.KcT(" jumps", " lần nhảy"))
+if flat(getRootPart().Position, plan.start) > 9 then travelTo(plan.start, label, true) end
+local ok = climb.Walk(plan.steps[1].at, 1.2, 6)
+if ok then
+for i = 2, #plan.steps do
+local a, b = plan.steps[i - 1], plan.steps[i]
+climb.step = i
+if b.jump then ok = climb.Leap(a.at, b.at, b.jump == "over") else ok = climb.Walk(b.at, 1.2, 3) and math.abs(getRootPart().Position.Y - b.at.Y) < 7 end
+if not ok then
+local key = a.node.id .. ">" .. b.node.id
+climb.miss = climb.miss or {}
+climb.miss[key] = (climb.miss[key] or 0) + 1
+if climb.miss[key] >= 2 then climb.bad[key] = true end
+break
+end
+end
+end
+if ok and distanceTo(target) <= 13 then climb.done = (climb.done or 0) + 1 climb.rest = 0 climb.can, climb.report = true, _G.KcT("Climbed up with ", "Đã leo lên bằng ") .. jumps .. _G.KcT(" jumps", " lần nhảy") return true end
+if not stay() then return false end
+local wait = os.clock()
+while not onFloor() and os.clock() - wait < 3 do RunService.Heartbeat:Wait() end
+end
+climb.bad, climb.miss = {}, {}
+return give(_G.KcT("Fell off while climbing, trying again later.", "Leo bị trượt, lát nữa thử lại."), 8)
+end
+end
 local kcHopDone = false
 goTo = function(target, label, gentleTween)
 if state.kcPingPong then state.kcPingPong(target, label) end
@@ -15819,7 +16120,9 @@ end
 
 if cfg.vars.movement ~= "Tween" then
 kcHopDone = false
-local kcHopped = state.kcHighSpot(target) and state.kcHop(target, label)
+local kcTall = state.kcHighSpot(target)
+local kcHopped = kcTall and (state.kcClimber.Go(target, label) or cfg.stickbug.kccannon == true and not state.stop and state.kcHop(target, label))
+if kcTall and not kcHopped then error("return", 0) end
 kcHopDone = kcHopped
 if not kcHopped then travelTo(target, label) end
 if not kcHopped and distanceTo(target) > 10 and getHumanoid().Health > 0 and not state.stop then
@@ -69078,6 +69381,40 @@ return panel and panel.Visible and _G.KitcetShown(panel) and panel or nil
 end)
 return ok and info or nil
 end
+state.kcStickInfo = function()
+local info = nil
+pcall(function()
+local panel = state.kcStickPanel()
+if not panel then return end
+local target = tostring(panel.TargetValue.Text)
+info = { lvl = tonumber(string.match(target, "Lvl (%d+)")), field = string.match(target, " at (.+)$"), time = "?" }
+info.score = tonumber((string.gsub(tostring(panel.ScoreValue.Text), "[^%d]", "")))
+info.time = tostring(panel.TimeValue.Text)
+end)
+if info then
+local fight = state.kcStickFight
+if not fight or os.clock() - fight.seen > 60 then fight = { began = os.clock(), lvl = 0, score = 0 } state.kcStickFight = fight end
+fight.seen, fight.done = os.clock(), nil
+fight.lvl, fight.score, fight.time, fight.field = math.max(fight.lvl, info.lvl or 0), math.max(fight.score, info.score or 0), info.time, info.field
+end
+return info
+end
+state.kcStickClose = function()
+local fight = state.kcStickFight
+if not fight or fight.done or os.clock() - fight.seen < 12 then return end
+fight.done = true
+if fight.lvl < 1 and fight.score < 1 then return end
+if type(cfg.kcrecord) ~= "table" then cfg.kcrecord = {} end
+local best = fight.lvl > (tonumber(cfg.kcrecord.sticklvl) or 0) or fight.lvl == cfg.kcrecord.sticklvl and fight.score > (tonumber(cfg.kcrecord.stickscore) or 0)
+if best then cfg.kcrecord.sticklvl, cfg.kcrecord.stickscore = fight.lvl, fight.score end
+cfg.kcrecord.sticklast = { l = fight.lvl, s = fight.score, t = os.time() }
+pcall(saveConfig)
+local ok, score = pcall(formatNumber, fight.score)
+local said = _G.KcT("Stick Bug fight over: level ", "Hết trận Stick Bug: cấp ") .. fight.lvl .. _G.KcT(", score ", ", điểm ") .. tostring(ok and score or fight.score) .. (best and _G.KcT(", your best", ", cao nhất từ trước tới nay") or "")
+if state.kcLog then pcall(state.kcLog.Add, said, said) end
+pcall(ui.Notify, "Stick Bug", said)
+if state.kcSendEmbed then task.spawn(function() pcall(state.kcSendEmbed, { title = said, color = 0x9BE29A, footer = { text = localPlayer.Name .. " • Atlas Premium " .. tostring(_G.KitcetBuild or "?") } }) end) end
+end
 state.kcStickBoss = function()
 local now = os.clock()
 if not state.kcStickScan or now - state.kcStickScan > 1 then
@@ -69172,6 +69509,7 @@ while state.kcStickActive() and os.clock() - startedAt < 660 do
 RunService.Heartbeat:Wait()
 if alone and cfg.autofarm.enabled then return end
 state.kcStickRun = os.clock()
+state.kcOnFoot = not cfg.stickbug.kccannon and os.clock() or nil
 if getHumanoid().Health <= 0 then return end
 local target, seenField = state.kcStickField()
 if not target and not seenField and label then target = label end
@@ -69268,6 +69606,7 @@ farmStep({ skipoverlap = true, avoid = avoid, origin = bar and bar.Position or n
 end
 end
 end
+state.kcOnFoot = nil
 stopMovement()
 state.kcStickStatus(_G.KcT("Fight over", "Hết trận"))
 end
@@ -69323,6 +69662,7 @@ end
 end
 
 state.kcStickReady = function()
+if state.kcStickPower and state.kcStickOpenAt and state.kcClimber.Power() > state.kcStickPower + 1 then state.kcStickOpenAt, state.kcStickPower, state.kcStickMiss, state.kcStickHold, state.kcClimber.rest = nil, nil, nil, nil, 0 end
 if not cfg.stickbug.spawn or os.clock() < (state.kcStickOpenAt or 0) then return false end
 local npc = workspace.NPCs:FindFirstChild("Stick Bug")
 if not npc or not npc:FindFirstChild("Platform") then return false end
@@ -69346,7 +69686,15 @@ state.kcStickOpenAt = os.clock() + 900
 state.kcStickStatus(_G.KcT("Going to Stick Bug to start the challenge", "Đang tới chỗ Stick Bug để mở trận"))
 reportStatus(3)
 if state.kcSnow then state.kcSnow.quiet = os.clock() + 240 end
+
+if cfg.convert.convertHoney and localPlayer.CoreStats.Pollen.Value > localPlayer.CoreStats.Capacity.Value * 0.4 then
+local okC, errC = pcall(convertHoney)
+if not okC and errC ~= "return" then logger.log("Stick Bug:", tostring(errC)) end
+if state.stop or getHumanoid().Health <= 0 then state.kcStickOpenAt = os.clock() + 30 return false end
+end
+state.kcOnFoot = not cfg.stickbug.kccannon and os.clock() or nil
 local ok, err = pcall(goTo, npc.Platform.Position, "Stick Bug")
+state.kcOnFoot = nil
 state.stopface = nil
 if not ok and err ~= "return" then error(err, 0) end
 if state.kcStickBattle() then return true end
@@ -69358,7 +69706,13 @@ state.kcStickHold = state.kcStickOpenAt
 return false
 end
 if distanceTo(npc.Platform.Position) > 14 then
-return miss(state.kcHopWhy and "Stick Bug: " .. state.kcHopWhy or _G.KcT("Could not walk up to Stick Bug. Talk to it yourself, the script then fights.", "Không đi bộ lên chỗ Stick Bug được. Bạn tự lên nói chuyện, script sẽ đánh."))
+local why = state.kcClimber.why or cfg.stickbug.kccannon and state.kcHopWhy
+if state.kcClimber.needs then state.kcStickPower = state.kcClimber.Power() end
+if why and not state.kcStickTold then
+state.kcStickTold = true
+pcall(ui.Notify, "Stick Bug", why .. _G.KcT("\nYou can also go up yourself: once the fight starts, the script joins in.", "\nBạn tự lên mở cũng được: có trận là script vào đánh."))
+end
+return miss(why and "Stick Bug: " .. why or _G.KcT("Could not walk up to Stick Bug. Talk to it yourself, the script then fights.", "Không đi bộ lên chỗ Stick Bug được. Bạn tự lên nói chuyện, script sẽ đánh."))
 end
 local dialog = gameGui.Dialog
 secureCall(gameApi.NPCs, localPlayer, npc)
@@ -69416,6 +69770,8 @@ end
 
 
 state.kcStickWatch = function()
+pcall(state.kcStickInfo)
+pcall(state.kcStickClose)
 if not cfg.stickbug.enabled then
 state.kcStickStatus("Off")
 return
@@ -85556,8 +85912,9 @@ end
 local circleSwitch = stickBugFolder.AddSwitch("Tween In Circle", nil, "stickbug", "circle", { Tooltip = "This is to avoid sticknymphs launching\nup and killing you" })
 stickBugFolder.AddSwitch("Destroy Totems", nil, "stickbug", "totem")
 stickBugFolder.AddSwitch("Collect Loot", nil, "stickbug", "loot")
-local spawnSwitch = stickBugFolder.AddSwitch("Auto Spawn", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil end, "stickbug", "spawn", { Tooltip = "Uses the Red Cannon and your Parachute or Glider to land next to Stick Bug, then starts the challenge with your free entry, every 36 hours." })
+local spawnSwitch = stickBugFolder.AddSwitch("Auto Spawn", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil end, "stickbug", "spawn", { Tooltip = "Climbs the mushrooms by jumping, no flying, and starts the challenge with your free entry, every 36 hours." })
 state.kcSpawnSwitch = spawnSwitch
+if _G.KitcetNoFly then stickBugFolder.AddSwitch("Allow the Red Cannon and parachute", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold, state.kcClimber.rest = nil, nil, nil, 0 end, "stickbug", "kccannon", { Tooltip = "Off: only walks and jumps. On: if it cannot climb up, it may glide there from the Red Cannon." }) end
 local ticketSwitch = stickBugFolder.AddSwitch("Use Tickets", nil, "stickbug", "tickets", { Tooltip = "Costs 50 Tickets each time the free entry is not ready." })
 local maintainSwitch = stickBugFolder.AddSwitch("Maintain Nymph Blessing", nil, "stickbug", "maintain")
 if _G.KitcetNoFly then
@@ -93040,7 +93397,7 @@ return table.concat(list, ", ")
 end)
 add("CONVERT", function() return "lan=" .. tostring(state.conversions) .. " bot cho=" .. math.floor(state.kcConvertSaved or 0) .. "s" end)
 add("PICK", function() local p = state.kcPick return p.mode .. (p.locked and " (chot)" or "") .. " a=" .. math.floor(p.a.n) .. "/" .. math.floor(p.a.miss) .. " b=" .. p.b.n .. "/" .. p.b.miss end)
-add("STICK", function() return state.kcStickText end)
+add("STICK", function() local c = state.kcClimber return tostring(state.kcStickText) .. " | leo: " .. tostring(c.report or c.lastWhy) .. " suc nhay=" .. tostring(c.power) .. " nhay=" .. tostring(c.jumps) .. " da len=" .. tostring(c.done) .. " mat dung=" .. tostring(c.map and #c.map.list) end)
 add("RESCUE", function() return state.kcRescueText end)
 add("ICONS", function()
 local list = {}
@@ -96940,9 +97297,9 @@ local text = { math.floor(spot.X) .. "," .. math.floor(spot.Y) .. "," .. math.fl
 local good = true
 if state.kcTranslator.Has("StickBugTranslated") == false then good = "look" table.insert(text, state.kcTranslator.Bag() > 0 and T("has a Translator to hand over", "có Translator chưa đưa") or T("needs a Translator", "cần Translator")) end
 if state.kcHighSpot(spot) then
-local plan, why = state.kcHopPlan(spot)
-if not plan then good = "look" end
-table.insert(text, plan and T("reachable by cannon", "lên được bằng pháo") or tostring(why))
+local said = state.kcClimber.Check(spot)
+if not state.kcClimber.can then good = "look" end
+table.insert(text, tostring(said))
 end
 local freeAt = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
 local wait = type(freeAt) == "number" and 129600 - (workspace:GetServerTimeNow() - freeAt) or 0
@@ -97307,6 +97664,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Stick Bug: climbs the mushrooms by jumping, no flying", "Stick Bug: tự nhảy leo lên nấm, không bay", "Stick Bug board" },
 { "History: who changed which setting, undo with one tap", "Lịch sử: ai đổi cài đặt nào, một chạm hoàn tác", "Settings history" },
 { "Team: every account on this device, one page", "Nhóm: mọi acc trên máy này trong một trang", "My accounts" },
 { "Rules: when this happens, do that, then put it back", "Luật: khi có chuyện này thì làm việc kia, xong trả lại", "Rules" },
@@ -98687,6 +99045,36 @@ tile.mark = on and tile.hot
 table.insert(list, tile)
 end
 end
+return list
+end)
+
+
+add(controls.combat, "Stick Bug board", 170, 1, function()
+local list, climb = {}, state.kcClimber
+local npc = workspace.NPCs:FindFirstChild("Stick Bug")
+local spot = npc and npc:FindFirstChild("Platform") and npc.Platform.Position
+local info = state.kcStickInfo()
+table.insert(list, { icon = "stick", title = "Auto Stick Bug", on = cfg.stickbug.enabled == true, mark = info ~= nil, hot = info ~= nil, click = flip("stickbug", "enabled"),
+sub = info and T("Level ", "Cấp ") .. tostring(info.lvl or "?") .. ", " .. short(info.score or 0) .. T(" points, ", " điểm, còn ") .. tostring(info.time) .. T(" left", "") or cfg.stickbug.enabled and ui.Tr(tostring(state.kcStickText or "")) or OFF() })
+local free = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
+local rest = type(free) == "number" and 129600 - (workspace:GetServerTimeNow() - free) or 0
+table.insert(list, { icon = "clock", title = T("Free entry", "Lượt miễn phí"), on = rest <= 0, part = math.clamp(1 - rest / 129600, 0, 1), hot = rest <= 0, sub = rest <= 0 and T("Ready", "Có rồi") or T("In ", "Sau ") .. clock(rest) })
+local gave = state.kcTranslator.Has("StickBugTranslated")
+if gave == false then table.insert(list, { icon = "chat", title = "Translator", bad = state.kcTranslator.Bag() < 1, on = state.kcTranslator.Bag() > 0, sub = state.kcTranslator.Bag() > 0 and T("Will be handed over", "Sẽ tự đưa cho nó") or T("Science Bear gives one", "Science Bear thưởng") }) end
+table.insert(list, { icon = "route", title = T("Way up", "Đường lên"), on = climb.can == true, hot = climb.can == true, bad = climb.can == false, sub = climb.busy and T("Looking...", "Đang xem...") or climb.report or T("Tap to check", "Bấm để kiểm tra"), click = function()
+if not spot or climb.busy then return end
+task.spawn(function() climb.map = nil ui.Notify("Stick Bug", tostring(climb.Check(spot)) .. T("\nJump power: ", "\nSức nhảy: ") .. math.floor(climb.Power())) end)
+end })
+table.insert(list, { icon = "bolt", title = T("Start it now", "Mở trận ngay"), on = cfg.stickbug.spawn == true, sub = not cfg.stickbug.spawn and T("Needs Auto Spawn", "Cần bật Auto Spawn") or rest > 0 and not cfg.stickbug.tickets and T("No entry yet", "Chưa có lượt") or T("Tap: climb up and start", "Bấm: leo lên rồi mở"), click = function()
+if state.stop then ui.Notify("Atlas Premium", T("Everything is stopped, press Resume first.", "Đang dừng hết, bấm Chạy lại trước.")) return end
+if not cfg.stickbug.enabled then flip("stickbug", "enabled")() end
+if not cfg.stickbug.spawn then flip("stickbug", "spawn")() end
+state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold, climb.rest = nil, nil, nil, 0
+end })
+table.insert(list, { icon = "gem", title = T("Pick up loot", "Nhặt đồ rơi"), on = cfg.stickbug.loot == true, sub = cfg.stickbug.loot and T("On", "Đang bật") or OFF(), click = flip("stickbug", "loot") })
+local record = type(cfg.kcrecord) == "table" and cfg.kcrecord or {}
+local last = type(record.sticklast) == "table" and record.sticklast
+if last then table.insert(list, { icon = "goal", title = T("Last fight: level ", "Trận trước: cấp ") .. tostring(last.l), on = true, sub = short(last.s) .. T(" points, best level ", " điểm, cao nhất cấp ") .. tostring(record.sticklvl or last.l) }) end
 return list
 end)
 
