@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b230" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b231" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2937,6 +2937,14 @@ do
 		["What is wrong"] = "Có gì sai",
 		["What to buy"] = "Cần mua gì",
 		["Weakest bees"] = "Ong yếu nhất",
+		["Rules"] = "Luật của bạn",
+		["Run my rules"] = "Chạy luật của mình",
+		["Open the rules page"] = "Mở trang Luật",
+		["Delete all rules"] = "Xoá hết luật",
+		["Health check"] = "Khám sức khoẻ",
+		["Restart a stuck feature by itself"] = "Tự chạy lại chức năng bị kẹt",
+		["Open the health page"] = "Mở trang Khám",
+		["When a feature that is on shows no result for too long, it is switched off and on again. At most 3 times each."] = "Chức năng đang bật mà quá lâu không có kết quả thì tự tắt rồi bật lại. Mỗi cái nhiều nhất 3 lần.",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -5881,10 +5889,12 @@ end))
 			if sig == S.dockSig then return end
 			S.dockSig = sig
 			for _, o in ipairs(dock:GetChildren()) do if o:IsA("GuiObject") then o:Destroy() end end
-			local size = S.pillH >= 36 and 13 or 12
+			local size = S.pillH >= 36 and width >= 640 and 13 or 12
+			local slim = width < 540
+			if width < 440 then size = 10 end
 			local used = 0
 			local function pill(name, order, main, click)
-				local wide = math.floor((utf8.len(name) or #name) * size * 0.56) + (size >= 13 and 28 or 16)
+				local wide = math.floor((utf8.len(name) or #name) * size * 0.56) + (size >= 13 and 28 or slim and 9 or 16)
 				used += wide + 8
 				local b = keep(new("TextButton", { Name = "KcPillBtn", AutoButtonColor = false, BackgroundColor3 = main and HONEY or PANEL, BackgroundTransparency = main and 0 or 0.3, Text = name, TextColor3 = main and COCOA or INK, TextSize = size, LayoutOrder = order, Size = UDim2.new(0, wide, 0, S.pillH) }, dock))
 				round(b)
@@ -5903,7 +5913,7 @@ end))
 			end
 			-- b225: 5 trang của Home; mục nào không vừa thì nằm trong "Tất cả"
 			local shown = S.view()
-			for order, one in ipairs({ { "map", _G.KcT("Map", "Bản đồ") }, { "bees", _G.KcT("Bees", "Tổ ong") }, { "journey", _G.KcT("Journey", "Lên đồ") }, { "stats", _G.KcT("Stats", "Thống kê") }, { "lab", _G.KcT("Lab", "Thử") }, { "hive", _G.KcT("Switches", "Công tắc") } }) do
+			for order, one in ipairs({ { "map", _G.KcT("Map", "Bản đồ") }, { "bees", _G.KcT("Bees", "Tổ ong") }, { "journey", _G.KcT("Journey", "Lên đồ") }, { "stats", _G.KcT("Stats", "Thống kê") }, { "lab", _G.KcT("Lab", "Thử") }, { "rules", _G.KcT("Rules", "Luật") }, { "health", _G.KcT("Health", "Khám") }, { "hive", _G.KcT("Switches", "Công tắc") } }) do
 				local key = one[1]
 				if key == "hive" or key == "map" and not S.deckBad or S.pages and S.pages[key] and not S.pageBad[key] then
 					pill(one[2], order - 10, key == shown, function()
@@ -5920,7 +5930,7 @@ end))
 				if sec.btn.Visible then
 					first = first or sec
 					local name = i == 1 and "Cài đặt nhanh" or sec.label.Text
-					if used + math.floor((utf8.len(name) or #name) * size * 0.56) + 28 > width - (size >= 13 and 100 or 46) then
+					if used + math.floor((utf8.len(name) or #name) * size * 0.56) + 28 > width - (size >= 13 and 100 or slim and 30 or 46) then
 						pill(size >= 13 and _G.KcT("More...", "Tất cả...") or "...", 99, false, openSec(first))
 						break
 					end
@@ -6912,6 +6922,287 @@ end))
 				end
 			end
 
+			-- ---------- trang Luật (b231): danh sách luật, luật có sẵn, và tạo luật bằng cách bấm từng bước ----------
+			do
+				local u = { rows = {}, tiles = {}, at = 1, page = 1 }
+				local GREEN = hex(0x8fe08a)
+				local function layout(w, h, tall)
+					local top = tall and 62 or 44
+					put(u.top, 0, 0, w, top)
+					local bw = tall and 128 or 88
+					u.head.TextSize, u.sub.TextSize = tall and 17 or 13, tall and 12 or 10
+					put(u.head, 14, tall and 9 or 5, w - bw * 2 - 44, tall and 22 or 16)
+					put(u.sub, 14, tall and 33 or 23, w - bw * 2 - 44, tall and 18 or 14)
+					put(u.one, w - bw - 12, tall and 14 or 8, bw, tall and 34 or 28)
+					put(u.two, w - bw * 2 - 20, tall and 14 or 8, bw, tall and 34 or 28)
+					u.one.TextSize, u.two.TextSize = tall and 13 or 11, tall and 13 or 11
+					-- danh sách
+					local cols = w >= 460 and 2 or 1
+					local gap = tall and 8 or 6
+					local cw, rh = (w - gap * (cols - 1)) / cols, tall and 82 or 52
+					u.fit = 0
+					for i, r in ipairs(u.rows) do
+						local x, y = (i - 1) % cols * (cw + gap), top + gap + math.floor((i - 1) / cols) * (rh + gap)
+						r.fits = y + rh <= h - (tall and 32 or 23)
+						if r.fits then u.fit = i end
+						put(r.box, x, y, cw, rh)
+						put(r.mark, 0, 0, 5, rh)
+						local side = tall and 84 or 62
+						r.when.TextSize, r.act.TextSize, r.state.TextSize = tall and 13 or 11, tall and 13 or 11, tall and 11 or 9
+						put(r.when, 14, tall and 9 or 4, cw - side - 26, tall and 18 or 14)
+						put(r.act, 14, tall and 30 or 19, cw - side - 26, tall and 18 or 14)
+						put(r.state, 14, tall and 55 or 35, cw - side - 26, tall and 16 or 13)
+						put(r.flip, cw - side - 8, tall and 10 or 5, side, tall and 28 or 20)
+						put(r.up, cw - side - 8, tall and 45 or 28, (side - 6) / 2, tall and 26 or 19)
+						put(r.drop, cw - side - 8 + (side + 6) / 2, tall and 45 or 28, (side - 6) / 2, tall and 26 or 19)
+						r.flip.TextSize, r.up.TextSize, r.drop.TextSize = tall and 12 or 9, tall and 12 or 9, tall and 12 or 9
+						r.wide = cw
+					end
+					-- ô lựa chọn
+					local tc = math.max(2, math.floor(w / (tall and 172 or 150)))
+					local tw, th = (w - gap * (tc - 1)) / tc, tall and 58 or 36
+					u.tileFit = 0
+					for i, t in ipairs(u.tiles) do
+						local x, y = (i - 1) % tc * (tw + gap), top + gap + math.floor((i - 1) / tc) * (th + gap)
+						t.fits = y + th <= h - (tall and 34 or 23)
+						if t.fits then u.tileFit = i end
+						put(t.box, x, y, tw, th)
+						t.name.TextSize, t.sub.TextSize = tall and 13 or 11, tall and 11 or 9
+						t.tall = th
+						put(t.name, 11, tall and 11 or 5, tw - 20, tall and 18 or 14)
+						put(t.sub, 11, tall and 31 or 19, tw - 20, tall and 15 or 12)
+					end
+					local ny = h - (tall and 28 or 20)
+					put(u.prev, 0, ny, tall and 84 or 66, tall and 28 or 20)
+					put(u.next, w - (tall and 84 or 66), ny, tall and 84 or 66, tall and 28 or 20)
+					put(u.where, tall and 94 or 72, ny, w - (tall and 188 or 144), tall and 28 or 20)
+					u.prev.TextSize, u.next.TextSize, u.where.TextSize = tall and 12 or 10, tall and 12 or 10, tall and 12 or 10
+				end
+				local function pager(n, fit)
+					local pages = math.max(1, math.ceil(n / math.max(1, fit)))
+					u.page = math.clamp(u.page, 1, pages)
+					u.prev.Visible, u.next.Visible = u.page > 1, u.page < pages
+					u.where.Text = pages > 1 and u.page .. " / " .. pages or ""
+					return (u.page - 1) * fit
+				end
+				local function draw(at)
+					local d = at.Rules()
+					local step = d.step
+					local mode = step and "step" .. step.key or "list"
+					if u.mode ~= mode then u.mode, u.page = mode, 1 end
+					if step then
+						u.head.Text, u.sub.Text = step.title, step.said
+						u.one.Text, u.two.Text = _G.KcT("Cancel", "Huỷ"), _G.KcT("Back", "Lùi lại")
+						u.one.BackgroundColor3, u.one.TextColor3 = hex(0x2a3a36), INK
+						local from = pager(#step.tiles, u.tileFit)
+						for i, t in ipairs(u.tiles) do
+							local one = t.fits and step.tiles[from + i] or nil
+							t.box.Visible = one ~= nil
+							if one then
+								t.value, t.has = one.v, true
+								t.name.Text, t.sub.Text = one.n, one.s or ""
+								t.name.Position = UDim2.new(0, 11, 0, (one.s or "") == "" and math.floor((t.tall - t.name.Size.Y.Offset) / 2) or S.tall and 11 or 5)
+							end
+						end
+						for _, r in ipairs(u.rows) do r.box.Visible = false end
+					else
+						u.head.Text, u.sub.Text = d.head, d.sub
+						u.one.Text, u.two.Text = _G.KcT("New rule", "Luật mới"), d.on and _G.KcT("Pause all", "Tạm nghỉ") or _G.KcT("Run rules", "Chạy luật")
+						u.one.BackgroundColor3, u.one.TextColor3 = HONEY, COCOA
+						for _, t in ipairs(u.tiles) do t.box.Visible = false end
+						local all = {}
+						for _, one in ipairs(d.rows) do table.insert(all, one) end
+						for _, one in ipairs(d.ready) do table.insert(all, one) end
+						local from = pager(#all, u.fit)
+						for i, r in ipairs(u.rows) do
+							local one = r.fits and all[from + i] or nil
+							r.box.Visible = one ~= nil
+							if one then
+								local mine = one.s ~= nil
+								r.i, r.mine = one.i, mine
+								r.when.Text, r.act.Text = one.w, one.d
+								r.state.Text = mine and one.s or _G.KcT("Ready to use", "Có sẵn, bấm để thêm")
+								r.state.TextColor3 = one.live and GREEN or DIM
+								r.mark.BackgroundColor3 = one.live and GREEN or mine and one.on and HONEY or hex(0x46564f)
+								r.box.BackgroundTransparency = mine and 0.12 or 0.42
+								r.flip.Text = not mine and _G.KcT("Add", "Thêm") or one.on and _G.KcT("On", "Đang bật") or _G.KcT("Off", "Đang tắt")
+								r.flip.BackgroundColor3, r.flip.TextColor3 = mine and one.on and HONEY or hex(0x2a3a36), mine and one.on and COCOA or INK
+								r.up.Visible, r.drop.Visible = mine and one.i > 1, mine
+								r.up.Text = _G.KcT("Up", "Lên")
+								r.drop.Text = u.sure == one.i and os.clock() - u.sureAt < 6 and _G.KcT("Sure?", "Xoá?") or _G.KcT("Del", "Xoá")
+							end
+						end
+					end
+				end
+				local body = page("rules", layout, draw)
+				local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then at[name](...) end end
+				u.top = panel(body, "Top")
+				u.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", u.top))
+				u.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", u.top))
+				u.one = button(u.top, "One", true, function() u.sure = nil if u.mode ~= "list" then call("RuleCancel") else call("RuleNew") end end)
+				u.two = button(u.top, "Two", false, function()
+					if u.mode ~= "list" then call("RuleUndo") return end
+					local e = S.findSwitch("kcrules", "on")
+					if e then e.api.KcClick() end
+				end)
+				for i = 1, 12 do
+					local box = keep(new("Frame", { Name = "Rule", BackgroundColor3 = DARK, BackgroundTransparency = 0.24, ClipsDescendants = true, Visible = false }, body))
+					round(box, 12)
+					local r = { box = box, mark = keep(new("Frame", { Name = "Mark", BackgroundColor3 = HONEY }, box)) }
+					r.when = cut(text({ Name = "When", Text = "" }, "ExtraBold", box))
+					r.act = cut(text({ Name = "Act", Text = "", TextColor3 = SOFT }, "Bold", box))
+					r.state = cut(text({ Name = "State", Text = "", TextColor3 = DIM }, "Bold", box))
+					r.flip = button(box, "Flip", false, function() u.sure = nil if r.mine then call("RuleFlip", r.i) else call("RuleReady", r.i) end end)
+					r.up = button(box, "Up", false, function() u.sure = nil call("RuleUp", r.i) end)
+					r.drop = button(box, "Drop", false, function()
+						if u.sure == r.i and os.clock() - u.sureAt < 6 then u.sure = nil call("RuleDrop", r.i) else u.sure, u.sureAt = r.i, os.clock() end
+					end)
+					u.rows[i] = r
+				end
+				for i = 1, 30 do
+					local box = keep(new("TextButton", { Name = "Choice", AutoButtonColor = false, Text = "", BackgroundColor3 = DARK, BackgroundTransparency = 0.18, Visible = false }, body))
+					round(box, 12)
+					local t = { box = box, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = DIM }, "Bold", box)) }
+					box.MouseEnter:Connect(function() box.BackgroundTransparency = 0 end)
+					box.MouseLeave:Connect(function() box.BackgroundTransparency = 0.18 end)
+					box.MouseButton1Click:Connect(function()
+						if not t.has then return end
+						task.spawn(function() local ok, err = pcall(call, "RulePick", t.value) if not ok then warn("[KIT_CET] tạo luật lỗi: " .. tostring(err)) end S.pageDue = 0 S.pageTick() end)
+					end)
+					u.tiles[i] = t
+				end
+				u.prev = button(body, "Prev", false, function() u.page -= 1 end)
+				u.next = button(body, "Next", false, function() u.page += 1 end)
+				u.prev.Text, u.next.Text = _G.KcT("Previous", "Trang trước"), _G.KcT("Next", "Trang sau")
+				u.where = mid(text({ Name = "Where", Text = "", TextColor3 = SOFT }, "Bold", body))
+			end
+
+			-- ---------- trang Khám (b231): 3 giờ gần nhất theo cột 5 phút + đèn từng chức năng ----------
+			do
+				local v = { cols = {}, rows = {}, keys = {}, page = 1 }
+				local TINT = { HONEY, hex(0x5c9df2), hex(0xb48cf0), hex(0x7fb89a), hex(0x5a6a63) }
+				local LIGHT = { ok = hex(0x8fe08a), wait = hex(0xc9cfc6), slow = HONEY, bad = hex(0xf0705f) }
+				local function layout(w, h, tall)
+					local top = tall and 62 or 44
+					put(v.top, 0, 0, w, top)
+					local bw = tall and 190 or 128
+					v.head.TextSize, v.sub.TextSize = tall and 17 or 13, tall and 12 or 10
+					put(v.head, 14, tall and 9 or 5, w - bw - 34, tall and 22 or 16)
+					put(v.sub, 14, tall and 33 or 23, w - bw - 34, tall and 18 or 14)
+					put(v.auto, w - bw - 12, tall and 14 or 8, bw, tall and 34 or 28)
+					v.auto.TextSize = tall and 13 or 10
+					local ch = tall and 128 or 66
+					put(v.chart, 0, top + (tall and 8 or 5), w, ch)
+					v.ctitle.TextSize, v.ctop.TextSize = tall and 12 or 10, tall and 12 or 10
+					put(v.ctitle, 14, tall and 8 or 5, w * 0.6, tall and 16 or 13)
+					put(v.ctop, w * 0.6, tall and 8 or 5, w * 0.4 - 14, tall and 16 or 13)
+					local barTop, barLow = tall and 30 or 18, tall and 42 or 24
+					v.tallest = ch - barTop - barLow
+					local cw = (w - 28) / 36
+					for i, c in ipairs(v.cols) do
+						put(c.box, 14 + (i - 1) * cw, barTop, math.max(2, cw - (tall and 3 or 2)), v.tallest)
+					end
+					local kx, ky = 14, ch - (tall and 22 or 14)
+					for i, k in ipairs(v.keys) do
+						k.text.TextSize = tall and 11 or 9
+						local kw = (w - 28) / 5 * (i == 3 and 1.6 or 0.85)
+						put(k.dot, kx, ky + (tall and 4 or 3), tall and 9 or 7, tall and 9 or 7)
+						put(k.text, kx + (tall and 14 or 11), ky, kw - 18, tall and 16 or 13)
+						kx += kw
+					end
+					v.from.TextSize, v.to.TextSize = tall and 10 or 8, tall and 10 or 8
+					put(v.from, 14, ch - barLow + 1, 80, tall and 14 or 9)
+					put(v.to, w - 94, ch - barLow + 1, 80, tall and 14 or 9)
+					local cols, gap = w >= 520 and 2 or 1, tall and 8 or 5
+					local rw, rh = (w - 10 * (cols - 1)) / cols, tall and 46 or 34
+					v.fit = 0
+					local y0 = top + ch + (tall and 16 or 10)
+					for i, r in ipairs(v.rows) do
+						local x, y = (i - 1) % cols * (rw + 10), y0 + math.floor((i - 1) / cols) * (rh + gap)
+						r.fits = y + rh <= h
+						if r.fits then v.fit = i end
+						put(r.box, x, y, rw, rh)
+						put(r.light, 13, rh / 2 - 5, 10, 10)
+						r.name.TextSize, r.sub.TextSize = tall and 13 or 11, tall and 11 or 9
+						put(r.name, 34, tall and 7 or 4, rw - (tall and 118 or 98), tall and 17 or 14)
+						put(r.sub, 34, tall and 24 or 18, rw - (tall and 118 or 98), tall and 15 or 12)
+						r.fix.TextSize = tall and 12 or 10
+						put(r.fix, rw - (tall and 76 or 60), rh / 2 - (tall and 13 or 11), tall and 68 or 54, tall and 26 or 22)
+					end
+				end
+				local function draw(at)
+					local d = at.Health()
+					v.head.Text = d.head
+					v.head.TextColor3 = d.bad > 0 and hex(0xffb0a4) or INK
+					v.sub.Text = #d.rows == 0 and _G.KcT("Turn on Autofarm or Autopilot and come back in a few minutes.", "Bật Autofarm hoặc Tự lái rồi vài phút nữa quay lại xem.") or _G.KcT("Judged by real results, not by the switch.", "Xét theo kết quả thật, không phải theo công tắc.")
+					v.auto.Text = d.fix and _G.KcT("Self-restart is on", "Đang tự chạy lại") or _G.KcT("Turn on self-restart", "Bật tự chạy lại")
+					v.auto.BackgroundColor3, v.auto.TextColor3 = d.fix and HONEY or hex(0x2a3a36), d.fix and COCOA or INK
+					v.ctitle.Text, v.ctop.Text, v.from.Text, v.to.Text = _G.KcT("Honey every 5 minutes, and what it was doing", "Mật mỗi 5 phút, và lúc đó đang làm gì"), d.top, d.from, d.to
+					local first = 36 - #d.slots
+					for i, c in ipairs(v.cols) do
+						local one = d.slots[i - first]
+						c.box.Visible = one ~= nil
+						if one then
+							local size = math.max(4, math.floor(v.tallest * math.clamp(one.h, 0, 1)))
+							c.bar.Size = UDim2.new(1, 0, 0, size)
+							local y = 1
+							for k, piece in ipairs(c.parts) do
+								local part = one.p[k] or 0
+								y -= part
+								piece.Position, piece.Size = UDim2.new(0, 0, y, 0), UDim2.new(1, 0, part, 0)
+							end
+						end
+					end
+					for i, k in ipairs(v.keys) do k.text.Text = d.kinds[i] end
+					for i, r in ipairs(v.rows) do
+						local one = r.fits and d.rows[i] or nil
+						r.box.Visible = one ~= nil
+						if one then
+							r.key = one.key
+							r.name.Text, r.sub.Text = one.n, one.s
+							r.light.BackgroundColor3 = LIGHT[one.st] or DIM
+							r.sub.TextColor3 = one.st == "bad" and hex(0xffb0a4) or SOFT
+							r.fix.Visible = one.can and (one.st == "bad" or one.st == "slow")
+							r.fix.Text = _G.KcT("Restart", "Chạy lại")
+						end
+					end
+				end
+				local body = page("health", layout, draw)
+				v.top = panel(body, "Top")
+				v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+				v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+				v.auto = button(v.top, "Auto", false, function() if uiParts.kcDeck and uiParts.kcDeck.HealthAuto then uiParts.kcDeck.HealthAuto() end end)
+				v.chart = panel(body, "Chart")
+				v.ctitle = cut(text({ Name = "Title", Text = "" }, "ExtraBold", v.chart))
+				v.ctop = cut(text({ Name = "Best", Text = "", TextColor3 = SOFT }, "Bold", v.chart))
+				v.ctop.TextXAlignment = Enum.TextXAlignment.Right
+				v.from = text({ Name = "From", Text = "", TextColor3 = DIM }, "Bold", v.chart)
+				v.to = text({ Name = "To", Text = "", TextColor3 = DIM }, "Bold", v.chart)
+				v.to.TextXAlignment = Enum.TextXAlignment.Right
+				for i = 1, 36 do
+					local box = new("Frame", { Name = "Slot", BackgroundTransparency = 1, Visible = false }, v.chart)
+					local bar = keep(new("Frame", { Name = "Bar", BackgroundColor3 = TINT[5], AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 4), ClipsDescendants = true }, box))
+					round(bar, 2)
+					local parts = {}
+					for k = 1, 5 do parts[k] = keep(new("Frame", { Name = "Part", BackgroundColor3 = TINT[k], Size = UDim2.new(1, 0, 0, 0) }, bar)) end
+					v.cols[i] = { box = box, bar = bar, parts = parts }
+				end
+				for i = 1, 5 do
+					local dot = keep(new("Frame", { Name = "Key", BackgroundColor3 = TINT[i] }, v.chart))
+					round(dot, 3)
+					v.keys[i] = { dot = dot, text = cut(text({ Name = "KeyText", Text = "", TextColor3 = SOFT }, "Bold", v.chart)) }
+				end
+				for i = 1, 14 do
+					local box = keep(new("Frame", { Name = "Part", BackgroundColor3 = DARK, BackgroundTransparency = 0.24, Visible = false }, body))
+					round(box, 12)
+					local light = keep(new("Frame", { Name = "Light", BackgroundColor3 = DIM }, box))
+					round(light)
+					local r = { box = box, light = light, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)) }
+					r.fix = button(box, "Fix", true, function() if r.key and uiParts.kcDeck then uiParts.kcDeck.HealthFix(r.key) end end)
+					v.rows[i] = r
+				end
+			end
+
 			S.pageFail = function(key, err)
 				if S.pageBad[key] then return end
 				S.pageBad[key] = true
@@ -6935,7 +7226,7 @@ end))
 			S.pageTick = function()
 				local key = S.view()
 				local p, at = S.pages[key], uiParts.kcDeck
-				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or os.clock() < (S.pageDue or 0) then return end
+				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or os.clock() < (S.pageDue or 0) then return end
 				S.pageDue = os.clock() + 1.5
 				local ok, err = pcall(p.draw, at)
 				if not ok then S.pageFail(key, err) end
@@ -7005,7 +7296,7 @@ end))
 		for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 		S.signs = signs
 		local pick = { -- tên mục -> hình
-			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 			["Anti Lag"] = "bolt", ["Giảm RAM (điện thoại)"] = "phone",
 			["Acc phụ tự farm + tự lên đồ"] = "follow", ["Danh sách đồ sẽ mua (lộ trình Atlas Premium)"] = "shop", ["Nhiệm vụ sẽ làm"] = "quest", ["Tự tạo danh sách đồ"] = "wrench", ["Dùng trứng Silver / Basic nâng ong"] = "egg",
 			["Màu giao diện (nâng cao)"] = "paint", ["Màu chủ đạo"] = "drop", ["Kiểu giao diện"] = "screen", ["Hình nền khung script"] = "photo", ["Hình tab Home"] = "camera",
@@ -7737,7 +8028,7 @@ end))
 		S.addSec = function(tab, card, header, parent, raw)
 			local sec = { tab = tab, card = card, on = {}, raw = raw }
 			-- b212: các mục hay cần nằm trên cùng, còn lại theo thứ tự cũ
-			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Machine board"] = 1, ["Quest board"] = 1, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Machine board"] = 1, ["Quest board"] = 1, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 			sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 			sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 			round(sec.btn, 11)
@@ -58952,6 +59243,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
             local humanoid = getHumanoid()
             local root = getRootPart()
             if not point or not root or not humanoid or humanoid.Health <= 0 then
+                if not point and tokenWalk and tokenWalk.token == token then state.kcTokens = (state.kcTokens or 0) + 1 end -- vừa tới gần là token biến mất: đã nhặt
                 tokenWalk = nil
                 tracked.tokenlink[token], tracked.tokens[token] = nil, nil
                 return false
@@ -58959,6 +59251,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
             local now = os.clock()
             local delta = point - root.Position
             local distance = Vector3.new(delta.X, 0, delta.Z).Magnitude
+            if tokenWalk and tokenWalk.token ~= token and not tracked.tokens[tokenWalk.token] and not tracked.tokenlink[tokenWalk.token] then state.kcTokens = (state.kcTokens or 0) + 1 end -- token đang nhắm đã biến mất khi tới gần: nhặt được
             if not tokenWalk or tokenWalk.token ~= token then
                 tokenWalk = {
                     token = token,
@@ -59000,7 +59293,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
                 if state.kcSpeed and state.kcMissed and state.kcMissed[token] and distance < 12 then state.kcSpeed.slow = now + 0.15 end
             end
             if distance < 4 or crossed or now >= tokenWalk.deadline or delta.Magnitude > 200 then
-                if distance < 4 or crossed then pick.Done(token, careful and "b" or "a") end
+                if distance < 4 or crossed then state.kcTokens = (state.kcTokens or 0) + 1 pick.Done(token, careful and "b" or "a") end
                 tracked.tokenlink[token], tracked.tokens[token] = nil, nil
                 tokenWalk = nil
                 nextMoveTime = nil
@@ -81763,7 +82056,7 @@ end
 				end
 			end
 
-            local ingredientField = state.kcCraftField or cfg.toys.prog and state.routeBuilder and state.routeBuilder.farmField
+            local ingredientField = state.kcRules and state.kcRules.field or state.kcCraftField or cfg.toys.prog and state.routeBuilder and state.routeBuilder.farmField
 			setField(ingredientField and availableFields[ingredientField] and ingredientField or autofarm.field1)
 			local options = { blooms = autofarm.farmblooms }
 
@@ -82064,7 +82357,7 @@ end
 			end
 
             if state.roboRepair and state.roboRepair:IsActive() and state.roboRepair.farmField then setField(state.roboRepair.farmField) end
-            local ingredientField = state.kcCraftField or cfg.toys.prog and state.routeBuilder and state.routeBuilder.farmField
+            local ingredientField = state.kcRules and state.kcRules.field or state.kcCraftField or cfg.toys.prog and state.routeBuilder and state.routeBuilder.farmField
             if ingredientField and availableFields[ingredientField] and not (state.roboRepair and state.roboRepair:IsActive()) then setField(ingredientField) end
             reportStatus(1, currentFieldName)
             if not (state.hiveProgression and state.hiveProgression.hiveWork) then goToField() end
@@ -93431,6 +93724,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							return false
 						end
 						rc.started = true
+						state.kcRemoteAt = os.clock()
 						for line in string.gmatch(tostring(res.Body or ""), "[^\n]+") do
 							local okL, ev = pcall(HttpService.JSONDecode, HttpService, line)
 							if okL and type(ev) == "table" and ev.event == "message" and ev.id then
@@ -93976,6 +94270,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local tr = live.trial
 						if not opt.autobest then live.trial = nil bestStatus = "Đang tắt" return end
 						if state.kcCraftField then bestStatus = "Tạm nghỉ khi farm nguyên liệu" return end
+						if state.kcRules and state.kcRules.field then bestStatus = _G.KcT("On hold, a rule has picked the field", "Tạm nghỉ, một luật đang chọn bãi") return end
 						if state.stop or not cfg.autofarm.enabled then bestStatus = "Chờ bật Autofarm" return end
 						if cfg.rbc.enabled then bestStatus = "Tạm nghỉ khi làm RBC" return end
 						if not tr then
@@ -95793,6 +96088,8 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Rules: when this happens, do that, then put it back", "Luật: khi có chuyện này thì làm việc kia, xong trả lại", "Rules" },
+						{ "Health: see which features really work, restart stuck ones", "Khám: chức năng nào chạy thật, kẹt thì chạy lại", "Health check" },
 						{ "Ask Atlas: type a question or an order", "Trợ lý: gõ câu hỏi hoặc ra lệnh", "Ask Atlas" },
 						{ "Trophies: 12 goals with levels", "Cúp thành tích: 12 mục tiêu nhiều bậc", "Trophies" },
 						{ "Eight colour sets for the whole menu", "8 bộ màu cho cả menu", "Colour sets" },
@@ -96358,7 +96655,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					pilot.Want = function()
 						local list, seen = {}, {}
 						local function want(name)
-							if not seen[name] and not opt.skip[name] and not (state.kcLab and state.kcLab.held[name]) and control(name) and control(name).Get() ~= true then seen[name] = true table.insert(list, name) end
+							if not seen[name] and not opt.skip[name] and not (state.kcLab and state.kcLab.held[name] or state.kcRules and state.kcRules.held[name]) and control(name) and control(name).Get() ~= true then seen[name] = true table.insert(list, name) end
 						end
 						for _, name in ipairs(state.kcEasy and state.kcEasy.Plan(opt.goal == "grow") or {}) do if name ~= "Autofarm" then want(name) end end
 						want("Stay in the field during a boost")
@@ -96477,7 +96774,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						local keep, lost = {}, {}
 						for _, name in ipairs(opt.did) do
 							local c = control(name)
-							if c and (c.Get() == true or state.kcLab and state.kcLab.held[name]) then table.insert(keep, name) elseif c then table.insert(lost, name) end
+							if c and (c.Get() == true or state.kcLab and state.kcLab.held[name] or state.kcRules and state.kcRules.held[name]) then table.insert(keep, name) elseif c then table.insert(lost, name) end
 						end
 						if #lost >= 6 and #lost >= #opt.did * 0.6 then -- vừa bấm tắt hết
 							opt.did = keep
@@ -96500,7 +96797,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							note("Autopilot turned on " .. text, "Tự lái bật " .. text)
 						end
 						-- chọn bãi: bãi khởi đầu quá yếu, hoặc vừa mở được bãi mới hợp hơn
-						if not opt.pin and state.kcHiveFields and not cfg.rbc.enabled and not (cfg.misc and cfg.misc.kcrobo) then
+						if not opt.pin and not (state.kcRules and state.kcRules.field) and state.kcHiveFields and not cfg.rbc.enabled and not (cfg.misc and cfg.misc.kcrobo) then
 							local better = state.kcFieldWeak and state.kcFieldWeak()
 							local list = state.kcHiveFields()
 							local ranked = state.kcFieldRank and #state.kcFieldRank() or 0
@@ -96991,6 +97288,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							local ok, here = pcall(function() return getFieldAt(getRootPart().Position) end)
 							if ok and here then kind = "farm" end
 						end
+						pilot.kind = kind
 						use[kind] += dt
 					end
 					local NAMES = {
@@ -97048,6 +97346,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 								out.zones = {}
 								for _, f in ipairs((deck.World() or { fields = {} }).fields) do table.insert(out.zones, { f.n, math.floor(f.x), math.floor(f.z), math.floor(f.w), math.floor(f.d) }) end
 							end
+							if live.Extra then pcall(live.Extra, out) end
 							return "L|" .. HttpService:JSONEncode(out)
 						end
 						state.kcLive = live
@@ -97897,6 +98196,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						return tostring(text)
 					end
 
+					ask.Tools = { clean = clean, has = has, field = fieldIn, switch = ask.Switch }
 					local folder = controls.home.AddFolder("Ask Atlas")
 					folder.AddLabel(T("Type a question or an order, in English or Vietnamese. It answers from this account and never sends anything out.", "Gõ câu hỏi hoặc lệnh, có dấu hay không dấu đều được. Trả lời bằng số liệu của acc này, không gửi gì ra ngoài."))
 					local label
@@ -97946,6 +98246,861 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						end
 					end
 				end local kcOk, kcErr = pcall(kitcetAskInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetAskInit: " .. tostring(kcErr)) end end
+
+
+
+				do local function kitcetRulesInit()
+				-- ===== b231: Luật của bạn: "Khi ... thì ...". Tự làm khi điều kiện đúng, hết điều kiện thì trả lại như cũ =====
+					local T = _G.KcT
+					local S, deck, pilot = uiParts.kcShell, uiParts.kcDeck, state.kcPilot
+					if type(cfg.kcrules) ~= "table" then cfg.kcrules = {} end
+					local opt = cfg.kcrules
+					if type(opt.on) ~= "boolean" then opt.on = true end
+					if type(opt.list) ~= "table" then opt.list = {} end
+					if type(opt.base) ~= "table" then opt.base = {} end
+					local MAX = 12
+					local R = { held = {}, field = nil, live = {}, quiet = {}, startedAt = os.clock() }
+					state.kcRules = R
+					local function two(en, vi) return { en, vi } end
+					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+					local function note(en, vi) if state.kcLog then state.kcLog.Add(en, vi) end end
+					local function monsters(word)
+						local folder = workspace:FindFirstChild("Monsters")
+						for _, mob in ipairs(folder and folder:GetChildren() or {}) do if string.find(mob.Name, word, 1, true) then return mob end end
+					end
+					local function clock() local ok, n = pcall(uiParts.kcClock or function() return game:GetService("Lighting").ClockTime end) return ok and tonumber(n) or 12 end
+					local function items() -- tên đúng như trong game -> số lượng
+						if R.bag and os.clock() - R.bagAt < 2 then return R.bag end
+						local ok, bag = pcall(function() return inventory:Fetch() end)
+						if not ok or type(bag) ~= "table" or next(bag) == nil then
+							bag = {}
+							for key, n in pairs(gameApi:Cache("Eggs") or {}) do if type(key) == "string" and (tonumber(n) or 0) > 0 then bag[(string.gsub(key, "(%l)(%u)", "%1 %2"))] = n end end
+						end
+						R.bag, R.bagAt = bag, os.clock()
+						return bag
+					end
+
+					-- ---------- KHI: mỗi điều kiện trả lời đúng / sai, kèm tên bãi nếu có ----------
+					local MOBS = { "Vicious", "Windy", "Mondo Chick", "King Beetle", "Tunnel Bear", "Stump Snail", "Coconut Crab", "Commando" }
+					local WHEN = {
+						{ key = "boost", ask = "field", any = true, n = T("A field is boosted", "Bãi được boost"), say = function(a) return a == "any" and T("any field gets a boost", "có bãi được boost") or ui.Tr(a) .. T(" gets a boost", " được boost") end, test = function(a)
+							local best, top = nil, 0
+							for name in pairs(buffs and buffs.Fields or {}) do
+								if availableFields[name] and (a == "any" or a == name) then
+									local much = state.kcBurst and state.kcBurst.Boost(name)
+									if much and (much > top or much == top and (name == currentFieldName or name < best and best ~= currentFieldName)) then best, top = name, much end
+								end
+							end
+							return best ~= nil, best
+						end },
+						{ key = "sprout", ask = "field", any = true, n = T("A sprout is out", "Có Sprout mọc"), say = function(a) return a == "any" and T("a sprout is out", "có Sprout mọc") or T("a sprout is out in ", "có Sprout ở ") .. ui.Tr(a) end, test = function(a)
+							local folder = workspace:FindFirstChild("Sprouts")
+							for _, one in ipairs(folder and folder:GetChildren() or {}) do
+								local zone = one.Name == "Sprout" and getFieldAt(one.Position)
+								if zone and availableFields[zone.Name] and (a == "any" or a == zone.Name) then return true, zone.Name end
+							end
+							return false
+						end },
+						{ key = "mob", ask = "mob", n = T("A monster shows up", "Quái xuất hiện"), say = function(a) return a .. T(" shows up", " xuất hiện") end, test = function(a)
+							local mob = monsters(a)
+							local body = mob and (mob:FindFirstChild("HumanoidRootPart") or mob:FindFirstChildWhichIsA("BasePart"))
+							local zone = body and getFieldAt(body.Position)
+							return mob ~= nil, zone and availableFields[zone.Name] and zone.Name or nil
+						end },
+						{ key = "night", n = T("Night falls", "Trời tối"), say = function() return T("it is night", "trời tối") end, test = function() local h = clock() return h >= 19 or h <= 5 end },
+						{ key = "day", n = T("Day breaks", "Trời sáng"), say = function() return T("it is day", "trời sáng") end, test = function() local h = clock() return h > 6 and h < 18.5 end },
+						{ key = "bag", ask = "part", n = T("The bag fills up", "Balo gần đầy"), say = function(a) return T("the bag is ", "balo đầy ") .. a .. T("% full", "%") end, test = function(a) return localPlayer.CoreStats.Pollen.Value / math.max(1, localPlayer.CoreStats.Capacity.Value) * 100 >= a end },
+						{ key = "honey", ask = "honey", n = T("Honey hits a goal", "Mật đạt mức"), say = function(a) return T("honey reaches ", "mật đạt ") .. short(a) end, test = function(a) return localPlayer.CoreStats.Honey.Value >= a end },
+						{ key = "item", ask = "item", ask2 = "count", n = T("Enough of an item", "Đủ số món đồ"), say = function(a, b) return T("I have ", "có ") .. short(b) .. " " .. a end, test = function(a, b) return (tonumber(items()[a]) or 0) >= b end },
+						{ key = "bees", ask = "bees", n = T("Enough bees", "Tổ đủ số ong"), say = function(a) return T("the hive has ", "tổ có ") .. a .. T(" bees", " ong") end, test = function(a) return (tonumber(state.bees) or 0) >= a end },
+						{ key = "slow", ask = "slow", n = T("Honey slows down", "Mật chậm lại"), say = function(a) return T("honey drops below ", "mật còn dưới ") .. a .. T("% of usual", "% bình thường") end, hold = 120, test = function(a)
+							local rate = state.kcHoneyRate and state.kcHoneyRate() or 0
+							return R.usual ~= nil and cfg.autofarm.enabled and not state.stop and rate < R.usual * a / 100
+						end },
+						{ key = "still", ask = "mins", n = T("Farming earns nothing", "Farm đứng yên"), say = function(a) return T("no pollen comes in for ", "không có phấn suốt ") .. a .. T(" minutes", " phút") end, test = function(a) return cfg.autofarm.enabled and not state.stop and os.clock() - (R.pickedAt or os.clock()) >= a * 60 end },
+						{ key = "crowd", ask = "crowd", n = T("Players in my field", "Có người vào bãi"), hold = 15, say = function(a) return a .. T(" or more players are in my field", " người trở lên vào bãi mình") end, test = function(a)
+							local me = getRootPart()
+							local zone, n = me and getFieldAt(me.Position), 0
+							if not zone then return false end
+							for _, one in ipairs(getService("Players"):GetPlayers()) do
+								local body = one ~= localPlayer and one.Character and one.Character:FindFirstChild("HumanoidRootPart")
+								local at = body and getFieldAt(body.Position)
+								if at and at.Name == zone.Name then n += 1 end
+							end
+							return n >= a, zone.Name
+						end },
+						{ key = "died", ask = "times", n = T("I keep dying", "Chết nhiều lần"), say = function(a) return T("I die ", "chết ") .. a .. T(" times in 10 minutes", " lần trong 10 phút") end, test = function(a)
+							local n = 0
+							for _, one in ipairs(state.kcDeaths or {}) do if os.clock() - one.at < 600 then n += 1 end end
+							return n >= a
+						end },
+						{ key = "pot", n = T("A planter is grown", "Planter chín"), say = function() return T("a planter is fully grown", "có planter chín") end, test = function()
+							for i = 1, 3 do
+								local pot = tracked.planters[i]
+								local ok, grown = pcall(function() return pot.percent.Value end)
+								if pot and ok and tonumber(grown) and grown >= 1 then return true, pot.field end
+							end
+							return false
+						end },
+						{ key = "mate", n = T("An account is silent", "Acc khác im lặng"), say = function() return T("one of my accounts goes silent", "một acc của mình im lặng") end, test = function()
+							for _, mate in ipairs(state.kcTeam and state.kcTeam.list or {}) do if mate.id ~= tostring(localPlayer.UserId) and mate.age > 180 and mate.age < 3600 then return true end end
+							return false
+						end },
+					}
+					-- ---------- THÌ ----------
+					local USABLE = { "Blue Extract", "Red Extract", "Oil", "Enzymes", "Glue", "Glitter", "Tropical Drink", "Purple Potion", "Super Smoothie", "Gumdrops", "Jelly Beans", "Coconut", "Stinger", "Magic Bean", "Micro-Converter", "Whirligig", "Snowflake", "Marshmallow Bee", "Field Dice", "Smooth Dice", "Loaded Dice", "Cloud Vial", "Star Jelly" }
+					USABLE[#USABLE] = nil -- Star Jelly dùng lên ong, không dùng kiểu này
+					local THEN = {
+						{ key = "field", ask = "goal", back = true, n = T("Farm a field", "Farm một bãi"), say = function(a) return a == "that" and T("farm that field", "farm bãi đó") or T("farm ", "farm ") .. ui.Tr(a) end },
+						{ key = "on", ask = "switch", back = true, n = T("Turn a switch on", "Bật công tắc"), say = function(a) return T("turn on ", "bật ") .. R.Title(a) end },
+						{ key = "off", ask = "switch", back = true, n = T("Turn a switch off", "Tắt công tắc"), say = function(a) return T("turn off ", "tắt ") .. R.Title(a) end },
+						{ key = "use", ask = "use", n = T("Use an item", "Dùng món đồ"), say = function(a) return T("use 1 ", "dùng 1 ") .. a end },
+						{ key = "tell", n = T("Tell me", "Báo cho mình"), say = function() return T("tell me on screen and on Discord", "báo trên màn hình và Discord") end },
+						{ key = "stop", n = T("Stop everything", "Dừng hết"), say = function() return T("stop everything", "dừng hết") end },
+					}
+					local whenBy, thenBy = {}, {}
+					for _, one in ipairs(WHEN) do whenBy[one.key] = one end
+					for _, one in ipairs(THEN) do thenBy[one.key] = one end
+
+					-- công tắc hay dùng trong luật; tên lưu là "nhóm.khoá" nên đổi ngôn ngữ vẫn đúng
+					local SWITCHES = { "combat.killvicious", "combat.killwindy", "combat.killmondochick", "combat.killkingbeetle", "combat.killtunnelbear", "combat.killcrab", "combat.snail", "combat.avoidmobs", "autoquest.enabled", "planters.enabled", "boosters.enabled2", "toys.enabled", "toys.materials", "toys.kcboost", "convert.convertHiveBalloon", "convert.resetWhenConverting", "autofarm.farmpetals", "autofarm.farmbubbles", "autofarm.farmfuzzbombs", "autofarm.farmmeteorshowers", "autofarm.patternenabled", "autofarm.kcburst", "autofarm.kcsnow", "autofarm.kclobs", "sprouts.enabled", "puffshrooms.enabled", "progression.kcfeed", "toys.prog", "stickbug.enabled", "autofarm.enabled" }
+					local NEVER = { ["toys.discardstickers"] = true, ["misc.bqdel2"] = true, ["misc.bqdelconf"] = true, ["kcrules.on"] = true, ["kcremote.enabled"] = true }
+					local function item(id)
+						local src, key = string.match(tostring(id), "^([%w_]+)%.([%w_]+)$")
+						if not src or NEVER[id] then return nil end
+						return S.findSwitch(src, key)
+					end
+					R.Item = item
+					R.Title = function(id) local e = item(id) return e and ui.Tr(e.t) or tostring(id) end
+
+					-- ---------- câu chữ, kiểm tra luật ----------
+					R.Good = function(rule)
+						if type(rule) ~= "table" then return false end
+						local w, d = whenBy[rule.w], thenBy[rule.d]
+						if not w or not d then return false end
+						local NUMBER = { part = true, honey = true, bees = true, slow = true, mins = true, crowd = true, times = true }
+						if w.ask and rule.wa == nil or w.ask2 and tonumber(rule.wb) == nil or d.ask and type(rule.da) ~= "string" then return false end
+						if NUMBER[w.ask] and tonumber(rule.wa) == nil then return false end
+						if not NUMBER[w.ask] and w.ask and type(rule.wa) ~= "string" then return false end
+						if w.ask == "field" and rule.wa ~= "any" and not workspace.FlowerZones:FindFirstChild(rule.wa) then return false end
+						if rule.d == "field" and rule.da ~= "that" and not workspace.FlowerZones:FindFirstChild(rule.da) then return false end
+						if rule.d == "field" and rule.da == "that" and not R.HasField(rule.w) then return false end
+						if d.ask == "switch" and not item(rule.da) then return false end
+						return true
+					end
+					R.HasField = function(key) return key == "boost" or key == "sprout" or key == "mob" or key == "pot" end
+					R.When = function(rule) return whenBy[rule.w].say(rule.wa, rule.wb) end
+					R.Then = function(rule) return thenBy[rule.d].say(rule.da) end
+					R.Say = function(rule) return T("When ", "Khi ") .. R.When(rule) .. T(", ", " thì ") .. R.Then(rule) .. (rule.back and T(", then back", ", hết thì về cũ") or "") end
+					R.Same = function(a, b) return a.w == b.w and a.wa == b.wa and a.wb == b.wb and a.d == b.d and a.da == b.da end
+					R.Add = function(rule)
+						if not R.Good(rule) then return false, T("This rule is not complete", "Luật này chưa đủ") end
+						if #opt.list >= MAX then return false, T("At most 12 rules", "Nhiều nhất 12 luật") end
+						for _, one in ipairs(opt.list) do if R.Same(one, rule) then return false, T("You already have this rule", "Bạn có luật này rồi") end end
+						local new = { w = rule.w, wa = rule.wa, wb = rule.wb, d = rule.d, da = rule.da, on = true, back = thenBy[rule.d].back and rule.back ~= false or nil, n = 0 }
+						table.insert(opt.list, new)
+						R.due = 0
+						saveConfig()
+						note("New rule: when " .. "" .. R.When(new) .. ", " .. R.Then(new), "Luật mới: khi " .. R.When(new) .. " thì " .. R.Then(new))
+						return true, R.Say(new)
+					end
+
+					-- ---------- làm theo luật ----------
+					-- mỗi "chỗ" (bãi đang farm, từng công tắc) chỉ 1 luật được giữ: luật đứng trên thắng. Hết luật nào giữ thì trả về giá trị trước đó
+					local function readSpot(spot)
+						if spot == "field" then return cfg.autofarm.field1 end
+						local src, key = string.match(spot, "^([%w_]+)%.([%w_]+)$")
+						return type(cfg[src]) == "table" and cfg[src][key] == true
+					end
+					local function writeSpot(spot, value)
+						if readSpot(spot) == value then return true end
+						if spot == "field" then
+							if not availableFields[value] then return false end
+							local auto = type(cfg.kcalt) == "table" and cfg.kcalt.autofield
+							local ok, good = pcall(state.kcSetField, value)
+							if type(cfg.kcalt) == "table" then cfg.kcalt.autofield = auto end
+							return ok and good == true
+						end
+						local one = item(spot)
+						if not one then return false end
+						local busy = state.kcModeBusy
+						state.kcModeBusy = true
+						local ok = pcall(one.api.Set, value)
+						state.kcModeBusy = busy
+						return ok and readSpot(spot) == value
+					end
+					local function release(spot)
+						local base = opt.base[spot]
+						opt.base[spot] = nil
+						if spot == "field" then R.field = nil else local e = item(spot) if e then R.held[e.t] = nil end end
+						if not base then return end
+						if readSpot(spot) == base.put and base.back then
+							writeSpot(spot, base.was)
+							note("Rule over, " .. (spot == "field" and "back to " .. tostring(base.was) or R.Title(spot) .. " is as before"), "Hết luật, " .. (spot == "field" and "về lại " .. tostring(base.was) or R.Title(spot) .. " như cũ"))
+						end
+					end
+					local function fire(rule)
+						rule.n = (tonumber(rule.n) or 0) + 1
+						rule.at = os.time()
+						note("Rule: " .. R.When(rule) .. ", " .. R.Then(rule), "Luật: " .. R.When(rule) .. " thì " .. R.Then(rule))
+					end
+					local function once(rule, live)
+						if rule.d == "tell" then
+							local text = T("Rule: ", "Luật: ") .. R.When(rule) .. (live.where and " (" .. ui.Tr(live.where) .. ")" or "")
+							ui.Notify("Atlas Premium", text)
+							if state.kcSendEmbed then task.spawn(function() pcall(state.kcSendEmbed, { title = "🔔 " .. text, color = 0xFFCB45, footer = { text = localPlayer.Name .. " • Atlas Premium " .. tostring(_G.KitcetBuild or "?") } }) end) end
+							return true
+						elseif rule.d == "use" then
+							if (tonumber(items()[rule.da]) or 0) < 1 then live.why = two("no " .. rule.da .. " left", "hết " .. rule.da) return false end
+							local ok, used = pcall(function() return inventory:Use(rule.da) end)
+							if not ok or not used then live.why = two("the item could not be used yet", "chưa dùng được món này") return false end
+							return true
+						elseif rule.d == "stop" then
+							local c = controls["Stop Everything"]
+							if c and not state.stop then c.Set(true) end
+							return true
+						end
+					end
+					R.Look = function()
+						local now = os.clock()
+						-- mốc để biết "bình thường" và "đứng yên"
+						local picked = state.kcPicked and state.kcPicked() or 0
+						if picked ~= R.picked or not cfg.autofarm.enabled or state.stop then R.picked, R.pickedAt = picked, now end
+						local rate = state.kcHoneyRate and state.kcHoneyRate() or 0
+						if now - R.startedAt > 900 and rate > 0 then R.usual = R.usual and (rate > R.usual and R.usual + (rate - R.usual) * 0.02 or R.usual + (rate - R.usual) * 0.0005) or rate end
+
+						local claims = {}
+						for i = #opt.list, 1, -1 do if not whenBy[opt.list[i].w] or not thenBy[opt.list[i].d] then table.remove(opt.list, i) end end
+						for _, rule in ipairs(opt.list) do
+							local live = R.live[rule]
+							if not live then live = { was = now - R.startedAt < 5 } R.live[rule] = live end
+							live.bad = not R.Good(rule)
+							local yes, where = false, nil
+							if opt.on and rule.on and not live.bad then
+								local w = whenBy[rule.w]
+								local ok, a, b = pcall(w.test, rule.wa, rule.wb)
+								if ok then yes, where = a == true, b elseif not live.err then live.err = true logger.warn("Rule:", tostring(a)) end
+								if yes then live.since = live.since or now else live.since = nil end
+								if yes and now - live.since < (w.hold or 2) then yes = live.yes == true end -- phải đúng liên tục một lúc mới tính
+								if not yes and live.yes and now - (live.lastAt or 0) < 6 then yes, where = true, live.where end -- chớp tắt vài giây thì bỏ qua
+								if a == true then live.lastAt = now end
+							end
+							local d = thenBy[rule.d]
+							if yes and not live.yes then live.at, live.done, live.why = now, nil, nil end
+							live.yes, live.where = yes, yes and (where or live.where) or nil
+							if yes and d.back then
+								if state.stop then live.why = two("everything is stopped", "đang dừng hết")
+								else
+									live.why = nil
+									local spot = rule.d == "field" and "field" or rule.da
+									local value
+									if rule.d == "field" then value = rule.da == "that" and live.where or rule.da else value = rule.d == "on" end
+									if value == nil then live.why = two("the field is not known", "chưa rõ bãi nào")
+									elseif spot == "field" and not availableFields[value] then live.why = two(value .. " is not open yet", ui.Tr(value) .. " chưa mở được")
+									elseif claims[spot] then live.why = two("a rule above it goes first", "luật đứng trên được ưu tiên")
+									else claims[spot] = { rule = rule, live = live, value = value } end
+								end
+							elseif yes and not live.done then
+								if state.stop and rule.d ~= "tell" then live.why = two("everything is stopped", "đang dừng hết")
+								elseif rule.at and rule.d == "use" and os.time() - rule.at < 60 then live.why = two("used a moment ago", "vừa dùng xong")
+								elseif now >= (live.again or 0) then
+									live.again = now + 35
+									if once(rule, live) then live.done, live.why = true, nil fire(rule) saveConfig() end
+								end
+							end
+						end
+						for rule in pairs(R.live) do if not table.find(opt.list, rule) then R.live[rule] = nil end end
+
+						for spot, claim in pairs(claims) do
+							local key = claim.rule.w .. tostring(claim.rule.wa) .. tostring(claim.live.at)
+							local base = opt.base[spot]
+							if base and base.put ~= nil and readSpot(spot) ~= base.put then -- bạn đã tự đổi: theo ý bạn tới hết lượt này
+								R.quiet[spot] = key
+								opt.base[spot], base = nil, nil
+								if spot == "field" then R.field = nil else local e = item(spot) if e then R.held[e.t] = nil end end
+							end
+							if R.quiet[spot] == key then
+								claim.live.why = two("you changed it, so it stays your way", "bạn đã tự đổi nên để theo ý bạn")
+							else
+								R.quiet[spot] = nil
+								local was = readSpot(spot)
+								if not base then base = { was = was } opt.base[spot] = base end
+								base.back = claim.rule.back == true
+								if spot == "field" then R.field = claim.value else local e = item(spot) if e then R.held[e.t] = true end end
+								if was ~= claim.value or base.put == nil then
+									base.put = claim.value
+									if writeSpot(spot, claim.value) then
+										if claim.live.fired ~= claim.live.at then claim.live.fired = claim.live.at fire(claim.rule) end
+									else
+										claim.live.why = two("the game did not allow it", "chưa đổi được")
+										opt.base[spot] = nil
+										if spot == "field" then R.field = nil else local e = item(spot) if e then R.held[e.t] = nil end end
+										R.quiet[spot] = key
+									end
+									saveConfig()
+								end
+							end
+						end
+						local free = {}
+						for spot in pairs(opt.base) do if not claims[spot] then table.insert(free, spot) end end
+						if #free > 0 and not state.stop and now - R.startedAt > 20 then for _, spot in ipairs(free) do release(spot) end saveConfig() end
+						for spot in pairs(R.quiet) do if not claims[spot] then R.quiet[spot] = nil end end
+					end
+
+					-- ---------- luật có sẵn ----------
+					local READY = {
+						{ w = "boost", wa = "any", d = "field", da = "that", back = true },
+						{ w = "sprout", wa = "any", d = "field", da = "that", back = true },
+						{ w = "night", d = "on", da = "combat.killvicious", back = true },
+						{ w = "died", wa = 3, d = "on", da = "combat.avoidmobs", back = false },
+						{ w = "still", wa = 5, d = "tell" },
+						{ w = "slow", wa = 50, d = "tell" },
+						{ w = "mob", wa = "Vicious", d = "tell" },
+						{ w = "mob", wa = "Windy", d = "tell" },
+						{ w = "crowd", wa = 2, d = "tell" },
+						{ w = "mate", d = "tell" },
+						{ w = "honey", wa = 1e9, d = "tell" },
+						{ w = "boost", wa = "any", d = "use", da = "Glitter" },
+					}
+
+					-- ---------- trang Luật: màn hình chỉ vẽ, mọi lựa chọn lấy từ đây ----------
+					local function fieldTiles(first)
+						local out = {}
+						if first then table.insert(out, first) end
+						local names = {}
+						for _, zone in ipairs(workspace.FlowerZones:GetChildren()) do if zone:IsA("BasePart") and not table.find(names, zone.Name) then table.insert(names, zone.Name) end end
+						table.sort(names, function(a, b) local x, y = availableFields[a] and 0 or 1, availableFields[b] and 0 or 1 return x < y or x == y and a < b end)
+						for _, name in ipairs(names) do table.insert(out, { v = name, n = ui.Tr(name), s = name == cfg.autofarm.field1 and T("your field now", "bãi đang farm") or availableFields[name] and "" or T("not open yet", "chưa mở được") }) end
+						return out
+					end
+					local function numbers(list, show) local out = {} for _, n in ipairs(list) do table.insert(out, { v = n, n = show(n), s = "" }) end return out end
+					local ASK = {
+						field = function() return fieldTiles({ v = "any", n = T("Any field", "Bãi nào cũng được"), s = T("the best one", "chọn bãi tốt nhất") }) end,
+						goal = function(draft) return fieldTiles(R.HasField(draft.w) and { v = "that", n = T("That field", "Chính bãi đó"), s = T("where it happens", "nơi xảy ra") } or nil) end,
+						mob = function() local out = {} for _, name in ipairs(MOBS) do table.insert(out, { v = name, n = name, s = monsters(name) and T("here now", "đang có") or "" }) end return out end,
+						part = function() return numbers({ 50, 70, 80, 90, 95, 100 }, function(n) return n .. "%" end) end,
+						slow = function() return numbers({ 25, 40, 50, 60, 75 }, function(n) return n .. "%" end) end,
+						honey = function()
+							local now, list = localPlayer.CoreStats.Honey.Value, {}
+							local ten = 10 ^ math.max(6, math.floor(math.log10(math.max(now, 1))))
+							for _, k in ipairs({ 1, 2.5, 5, 10, 25, 50, 100, 250, 500, 1000 }) do if ten * k > now then table.insert(list, ten * k) end end
+							return numbers(list, short)
+						end,
+						item = function()
+							local out = {}
+							for name, n in pairs(items()) do if type(name) == "string" and (tonumber(n) or 0) > 0 then table.insert(out, { v = name, n = name, s = short(n) .. T(" owned", " cái"), much = tonumber(n) }) end end
+							table.sort(out, function(a, b) return a.much > b.much or a.much == b.much and a.n < b.n end)
+							return out
+						end,
+						count = function() return numbers({ 1, 5, 10, 25, 50, 100, 250, 500, 1000, 5000, 10000 }, short) end,
+						bees = function() return numbers({ 5, 10, 15, 20, 25, 30, 35, 40, 45, 50 }, tostring) end,
+						mins = function() return numbers({ 3, 5, 10, 15, 30 }, function(n) return n .. T(" minutes", " phút") end) end,
+						crowd = function() return numbers({ 1, 2, 3, 4 }, function(n) return n .. (n == 1 and T(" player", " người") or T(" players", " người")) end) end,
+						times = function() return numbers({ 2, 3, 5 }, function(n) return n .. T(" times", " lần") end) end,
+						use = function() local out, bag = {}, items() for _, name in ipairs(USABLE) do table.insert(out, { v = name, n = name, s = (tonumber(bag[name]) or 0) > 0 and short(bag[name]) .. T(" owned", " cái") or T("none yet", "chưa có") }) end table.sort(out, function(a, b) local x, y = tonumber(bag[a.v]) or 0, tonumber(bag[b.v]) or 0 return x > y or x == y and a.n < b.n end) return out end,
+						switch = function(draft)
+							local out = {}
+							for _, id in ipairs(SWITCHES) do local e = item(id) if e then table.insert(out, { v = id, n = ui.Tr(e.t), s = e.api.Get() == true and T("on now", "đang bật") or T("off now", "đang tắt") }) end end
+							return out
+						end,
+					}
+					R.Step = function(draft) -- bước kế tiếp của luật đang tạo
+						local w, d = whenBy[draft.w], thenBy[draft.d]
+						local said = w and T("When ", "Khi ") .. (w.ask and draft.wa == nil and "..." or w.ask2 and draft.wb == nil and tostring(draft.wa) .. "..." or R.When(draft)) or T("When ...", "Khi ...")
+						if d then said ..= T(", ", " thì ") .. (d.ask and draft.da == nil and "..." or R.Then(draft)) end
+						local out = { said = said, tiles = {} }
+						if not w then
+							out.key, out.title = "w", T("1. When does it start?", "1. Khi nào thì làm?")
+							for _, one in ipairs(WHEN) do table.insert(out.tiles, { v = one.key, n = one.n, s = "" }) end
+						elseif w.ask and draft.wa == nil then out.key, out.title, out.tiles = "wa", w.n .. T(": which one?", ": chọn gì?"), ASK[w.ask](draft)
+						elseif w.ask2 and draft.wb == nil then out.key, out.title, out.tiles = "wb", T("How many ", "Bao nhiêu ") .. tostring(draft.wa) .. "?", ASK[w.ask2](draft)
+						elseif not d then
+							out.key, out.title = "d", T("2. What should it do?", "2. Làm gì?")
+							for _, one in ipairs(THEN) do table.insert(out.tiles, { v = one.key, n = one.n, s = "" }) end
+						elseif d.ask and draft.da == nil then out.key, out.title, out.tiles = "da", d.n .. T(": which one?", ": chọn gì?"), ASK[d.ask](draft)
+						elseif d.back and draft.back == nil then
+							out.key, out.title = "back", T("3. And when that is over?", "3. Hết điều kiện thì sao?")
+							out.tiles = { { v = true, n = T("Put it back", "Trả lại như cũ"), s = T("as it was before", "đúng như trước đó") }, { v = false, n = T("Leave it", "Để nguyên"), s = T("keep the new setting", "giữ cài đặt mới") } }
+						else out.done = true end
+						return out
+					end
+					R.Kit = function() -- danh sách cho ô chọn trên web
+						local kit = { sw = {}, use = USABLE, mobs = MOBS, items = {} }
+						for _, id in ipairs(SWITCHES) do local e = item(id) if e then table.insert(kit.sw, { id, ui.Tr(e.t) }) end end
+						for _, one in ipairs(ASK.item()) do if #kit.items < 60 then table.insert(kit.items, one.v) end end
+						return kit
+					end
+					local ORDER = { "w", "wa", "wb", "d", "da", "back" }
+					deck.RuleNew = function() R.draft = {} R.told = nil end
+					deck.RuleCancel = function() R.draft = nil end
+					deck.RuleUndo = function() -- lùi 1 bước
+						if not R.draft then return end
+						for i = #ORDER, 1, -1 do if R.draft[ORDER[i]] ~= nil then R.draft[ORDER[i]] = nil return end end
+						R.draft = nil
+					end
+					deck.RulePick = function(value)
+						if not R.draft then return end
+						local step = R.Step(R.draft)
+						if step.done then return end
+						R.draft[step.key] = value
+						if R.Step(R.draft).done then
+							local ok, text = R.Add(R.draft)
+							R.told, R.toldAt, R.draft = text, os.clock(), nil
+							ui.Notify(T("Rules", "Luật"), (ok and T("Saved.\n", "Đã lưu.\n") or "") .. text)
+						end
+					end
+					deck.RuleReady = function(i)
+						local one = READY[i]
+						if not one then return end
+						local ok, text = R.Add(one)
+						R.told, R.toldAt = text, os.clock()
+						if not ok then ui.Notify(T("Rules", "Luật"), text) end
+					end
+					deck.RuleFlip = function(i)
+						local rule = opt.list[i]
+						if not rule then return end
+						rule.on = rule.on ~= true
+						R.due = 0
+						saveConfig()
+					end
+					deck.RuleDrop = function(i)
+						if not opt.list[i] then return end
+						table.remove(opt.list, i)
+						R.due = 0
+						saveConfig()
+					end
+					deck.RuleUp = function(i)
+						if i <= 1 or not opt.list[i] then return end
+						table.insert(opt.list, i - 1, table.remove(opt.list, i))
+						R.due = 0
+						saveConfig()
+					end
+					deck.Rules = function()
+						local out = { on = opt.on == true, rows = {}, ready = {}, max = MAX }
+						local active = 0
+						for i, rule in ipairs(opt.list) do
+							local live = R.live[rule] or {}
+							if whenBy[rule.w] and thenBy[rule.d] then
+								if live.yes then active += 1 end
+								table.insert(out.rows, {
+									i = i, on = rule.on == true, live = live.yes == true and rule.on == true and opt.on == true,
+									w = T("When ", "Khi ") .. R.When(rule), d = R.Then(rule) .. (rule.back and T(", then back", ", hết thì về cũ") or ""),
+									s = live.bad and T("Does not work on this account", "Không dùng được ở acc này") or rule.on ~= true and T("Off", "Đang tắt") or live.why and T("Waiting: ", "Đang chờ: ") .. T(live.why[1], live.why[2]) or live.yes and T("Working now", "Đang làm") or (tonumber(rule.n) or 0) > 0 and T("Watching, done ", "Đang canh, đã làm ") .. rule.n .. T("x", " lần") or T("Watching", "Đang canh"),
+								})
+							end
+						end
+						for i, one in ipairs(READY) do
+							local have = false
+							for _, rule in ipairs(opt.list) do if R.Same(rule, one) then have = true end end
+							if not have and R.Good(one) then table.insert(out.ready, { i = i, w = T("When ", "Khi ") .. R.When(one), d = R.Then(one) }) end
+						end
+						out.head = #out.rows == 0 and T("Make your own rules", "Tự đặt luật cho acc") or #out.rows .. T(" rules, ", " luật, ") .. active .. T(" working now", " đang làm")
+						out.sub = R.told and os.clock() - R.toldAt < 8 and R.told or #out.rows == 0 and T("Pick a ready one below or press New rule.", "Chọn luật có sẵn ở dưới hoặc bấm Luật mới.") or T("The rule on top goes first. What you change yourself always wins.", "Luật đứng trên được ưu tiên. Bạn tự đổi gì thì theo ý bạn.")
+						if R.draft then out.step = R.Step(R.draft) end
+						return out
+					end
+
+					-- ---------- gõ câu "khi ... thì ..." cho Trợ lý ----------
+					local WORDS = { -- thứ tự có ý: "balo đầy" bỏ dấu giống "day", "tổ có 30 ong" có chữ giống "tối"
+						{ "boost", { "boost", "duoc boost", "boosted" } }, { "sprout", { "sprout", "sprouts" } }, { "bag", { "balo", "ba lo", "bag", "backpack" } }, { "died", { "chet", "die", "died", "dying" } },
+						{ "slow", { "cham", "slow", "slows", "drops" } }, { "still", { "dung yen", "khong co phan", "nothing", "stuck", "ket" } }, { "pot", { "planter", "chau" } }, { "mate", { "im lang", "silent", "acc khac", "other account" } },
+						{ "crowd", { "nguoi", "player", "players" } }, { "bees", { "ong", "bees" } }, { "honey", { "mat", "honey" } }, { "night", { "troi toi", "ban dem", "dem", "night", "toi" } }, { "day", { "troi sang", "ban ngay", "sang", "day", "daytime", "morning" } },
+					}
+					local USUAL = { bag = 90, bees = 25, slow = 50, still = 5, crowd = 1, died = 3 }
+					local SIZE = { k = 1e3, m = 1e6, b = 1e9, t = 1e12, tr = 1e6, ty = 1e9 }
+					R.Read = function(raw, tools) -- trả về luật, hoặc nil + lý do
+						local text = tools.clean(raw)
+						local a, b
+						for _, cut in ipairs({ " thi ", " then " }) do
+							local from, to = string.find(text, cut, 1, true)
+							if from then a, b = string.sub(text, 1, from), string.sub(text, to) break end
+						end
+						if not a then
+							local x, y = string.match(tostring(raw), "^(.-),(.+)$")
+							if x then a, b = tools.clean(x), tools.clean(y) end
+						end
+						if not a then return nil, T("Say it like: when any field gets a boost, farm that field", "Gõ kiểu: khi có boost thì farm bãi đó") end
+						local rule = {}
+						local n, unit = string.match(string.gsub(string.lower(tostring(raw)), ",", "."), "(%d+%.?%d*)%s*(%a*)")
+						n = tonumber(n)
+						for _, name in ipairs(MOBS) do if string.find(a, tools.clean(name), 1, true) then rule.w, rule.wa = "mob", name end end
+						if not rule.w and n and string.find(a, "%d") then -- "có 100 ticket"
+							for name in pairs(items()) do if type(name) == "string" and string.find(a, " " .. string.gsub(tools.clean(name), "%s", "") .. " ", 1, true) or type(name) == "string" and string.find(a, tools.clean(name), 1, true) then if not rule.w or #name > #rule.wa then rule.w, rule.wa, rule.wb = "item", name, n end end end
+						end
+						if not rule.w then
+							for _, one in ipairs(WORDS) do
+								if tools.has(a, table.unpack(one[2])) then
+									rule.w = one[1]
+									local w = whenBy[rule.w]
+									if w.ask == "field" then rule.wa = tools.field(a) or "any"
+									elseif rule.w == "honey" then
+										if not n then return nil, T("How much honey? For example 5B.", "Bao nhiêu mật? Ví dụ 5B.") end
+										rule.wa = n * (SIZE[unit] or 1)
+									elseif w.ask then rule.wa = string.find(a, "%d") and n or USUAL[rule.w] end
+									break
+								end
+							end
+						end
+						if not rule.w then return nil, T("I did not get the \"when\" part. Try: boost, night, bag, honey, bees, Vicious, sprout.", "Mình chưa hiểu phần \"khi\". Thử: boost, trời tối, balo, mật, ong, Vicious, sprout.") end
+						local field = tools.field(b)
+						local off = tools.has(b, "tat", "turn off", "disable")
+						local on = tools.has(b, "bat", "turn on", "enable")
+						if tools.has(b, "bao", "nhan", "tell", "notify", "message", "discord") and not on and not off then rule.d = "tell"
+						elseif tools.has(b, "dung het", "dung lai", "stop", "stop everything") then rule.d = "stop"
+						elseif on or off then
+							local e, score = tools.switch(b)
+							if not e or score < 0.45 then return nil, T("I found no switch with that name.", "Mình không thấy công tắc nào tên vậy.") end
+							rule.d, rule.da, rule.back = off and "off" or "on", e.cs .. "." .. e.ck, true
+						elseif field then rule.d, rule.da, rule.back = "field", field, true
+						elseif tools.has(b, "bai do", "that field", "there", "qua do", "toi do", "o do", "di toi") then rule.d, rule.da, rule.back = "field", "that", true
+						else
+							for _, name in ipairs(USABLE) do if string.find(b, tools.clean(name), 1, true) then rule.d, rule.da = "use", name end end
+						end
+						if not rule.d then return nil, T("I did not get the \"do\" part. Try: farm that field, turn on ..., turn off ..., use ..., tell me, stop.", "Mình chưa hiểu phần \"thì\". Thử: farm bãi đó, bật ..., tắt ..., dùng ..., báo mình, dừng hết.") end
+						return rule
+					end
+
+					local folder = controls.home.AddFolder("Rules")
+					folder.AddLabel(T("Your own \"when this happens, do that\". Make them on Home > Rules, or type one to Ask Atlas: when any field gets a boost, farm that field.", "Tự đặt \"khi có chuyện này thì làm việc kia\". Tạo ở Home > Luật, hoặc gõ cho Trợ lý: khi có boost thì farm bãi đó."))
+					folder.AddSwitch("Run my rules", function() R.due = 0 end, "kcrules", "on")
+					folder.AddButton("Open the rules page", function() cfg.misc.kcview = "rules" S.classic = false S.stageSync() end, 170)
+					folder.AddButton("Delete all rules", function()
+						if not R.sure or os.clock() - R.sure > 6 then R.sure = os.clock() ui.Notify(T("Rules", "Luật"), T("Press again to delete all rules", "Bấm lần nữa để xoá hết luật")) return end
+						R.sure, opt.list = nil, {}
+						R.due = 0
+						saveConfig()
+					end, 150)
+
+					threads:Cancel("kcRules")
+					threads:Add("kcRules", function()
+						local bad = 0
+						while cfg and state and state.kcRules == R do
+							if os.clock() >= (R.due or 0) and not state.kcModeBusy then
+								R.due = os.clock() + 2
+								if #opt.list > 0 or next(opt.base) ~= nil or #opt.list == 0 and R.usual == nil then
+									local ok, err = pcall(R.Look)
+									if not ok then bad += 1 if bad <= 3 then logger.warn("Rules:", tostring(err)) end end
+								end
+								R.beat = os.clock()
+							end
+							task.wait(0.5)
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetRulesInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetRulesInit: " .. tostring(kcErr)) end end
+
+
+
+				do local function kitcetHealthInit()
+				-- ===== b231: Khám sức khoẻ: chức năng nào đang bật thì có làm được việc thật không, kẹt thì gỡ. Dựa vào kết quả thật, không dựa vào công tắc =====
+					local T = _G.KcT
+					local S, deck, pilot = uiParts.kcShell, uiParts.kcDeck, state.kcPilot
+					if type(cfg.kchealth) ~= "table" then cfg.kchealth = {} end
+					local opt = cfg.kchealth
+					local H = { seen = {}, fixes = {}, slots = {}, startedAt = os.clock() }
+					state.kcHealth = H
+					local stats = function(name) return tonumber(discord.stats[name]) or 0 end
+					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+					local function ago(sec)
+						sec = math.max(0, math.floor(sec))
+						if sec < 60 then return sec .. T(" s", " giây") end
+						if sec < 3600 then return math.floor(sec / 60) .. T(" min", " phút") end
+						return math.floor(sec / 3600) .. T(" h ", " giờ ") .. math.floor(sec / 60) % 60 .. T(" min", " phút")
+					end
+					local function any(group, ...) for _, key in ipairs({ ... }) do if type(cfg[group]) == "table" and cfg[group][key] == true then return true end end return false end
+					local function timers(list) -- giờ hồi của máy đổi nghĩa là vừa dùng được máy
+						local sum = 0
+						for _, name in ipairs(list) do
+							local ok, at = pcall(getTimer, name)
+							if ok and tonumber(at) then sum += math.floor(at / 20) end
+						end
+						return sum
+					end
+					local function questSum()
+						if H.questAt and os.clock() - H.questAt < 9 then return H.quest end
+						H.questAt = os.clock()
+						local sum, data = stats("Quests Done") * 1000, gameApi:Cache()
+						for _, active in ipairs(data and data.Quests and data.Quests.Active or {}) do
+							local quest = secureCall(gameApi.Quests.Get, nil, active.Name)
+							for _, part in pairs(quest and secureCall(gameApi.Quests.Progress, nil, quest.Name, data) or {}) do sum += math.floor((type(part) == "table" and tonumber(part[1]) or 0) * 200) / 200 end
+						end
+						H.quest = sum
+						return sum
+					end
+					local farming = function() return cfg.autofarm.enabled == true end
+					-- key, tên, đang bật?, con số thay đổi mỗi khi làm được việc, bao nhiêu phút không đổi thì đáng ngờ, công tắc để bật lại, tên việc trong vòng farm
+					local PARTS = {
+						{ key = "farm", n = { "Collecting pollen", "Thu phấn" }, on = farming, beat = function() return math.floor(state.kcPicked and state.kcPicked() or 0) end, idle = 4, sw = "autofarm.enabled" },
+						{ key = "honey", n = { "Turning pollen into honey", "Đổi phấn thành mật" }, on = function() return farming() and any("convert", "convertHoney", "convertHiveBalloon", "instantToggle") end, beat = function() return tostring(state.conversions) .. " " .. math.floor(state.kcGained and state.kcGained() or 0) end, idle = 25, sw = "convert.convertHoney", word = "honey" },
+						{ key = "token", n = { "Picking up tokens", "Nhặt token" }, on = farming, beat = function() return state.kcTokens end, idle = 10, word = "token", soft = true },
+						{ key = "quest", n = { "Doing quests", "Làm nhiệm vụ" }, on = function() return farming() and cfg.autoquest.enabled == true end, beat = questSum, idle = 40, sw = "autoquest.enabled", word = "quest", jobs = { "Quests" } },
+						{ key = "pot", n = { "Growing planters", "Trồng planter" }, on = function() return cfg.planters.enabled == true end, beat = function()
+							local sum = stats("Total Planters") * 100 + #tracked.planters * 10
+							for i = 1, 3 do local ok, grown = pcall(function() return tracked.planters[i].percent.Value end) if ok and tonumber(grown) then sum += math.floor(math.min(grown, 1) * 500) / 500 end end
+							return sum
+						end, idle = 45, sw = "planters.enabled", word = "plant", jobs = { "Planters" } },
+						{ key = "mob", n = { "Killing monsters", "Đánh quái" }, on = function() return farming() and any("combat", "killRhinoBeetle", "killLadybug", "killSpider", "killMantis", "killScorpion", "killWerewolf") end, beat = function() return stats("Total Bug Kills") end, idle = 40, jobs = { "Monsters" }, soft = true },
+						{ key = "boss", n = { "Killing bosses", "Đánh boss" }, on = function() return farming() and any("combat", "killkingbeetle", "killtunnelbear", "killcrab", "killmondochick", "killcommando", "snail", "killvicious", "killwindy") end, beat = function() return stats("Total Boss Kills") + stats("Total Vicious Kills") + stats("Total Windy Kills") end, idle = 240, jobs = { "Bosses", "Stump Snail" }, soft = true },
+						{ key = "machine", n = { "Using machines", "Dùng máy phát đồ" }, on = function() return farming() and cfg.toys.enabled == true end, beat = function() return timers({ "Wealth Clock", "Honey Dispenser", "Blueberry Dispenser", "Strawberry Dispenser", "Treat Dispenser", "Coconut Dispenser", "Glue Dispenser", "Free Ant Pass Dispenser", "Free Robo Pass Dispenser", "Free Royal Jelly Dispenser" }) end, idle = 150, sw = "toys.enabled", jobs = { "Dispensers", "Wealth Clock" }, soft = true },
+						{ key = "booster", n = { "Using field boosters", "Dùng máy boost bãi" }, on = function() return farming() and cfg.boosters.enabled2 == true end, beat = function() return timers({ "Field Booster", "Blue Field Booster", "Red Field Booster" }) end, idle = 150, sw = "boosters.enabled2", jobs = { "Field Boosters" }, soft = true },
+						{ key = "xmas", n = { "Beesmas machines", "Máy Beesmas" }, on = function() return farming() and state.beesmas == true and any("beesmas", "candles", "snowmachine", "beesmasfeast", "stockings", "samovar", "onettlidart", "gingerbreadhouse") end, beat = function() return timers({ "Honeyday Candles", "Snow Machine", "Beesmas Feast", "Stockings", "Samovar", "Onett's Lid Art", "Gingerbread House" }) end, idle = 240, soft = true },
+						{ key = "web", n = { "Web control", "Điều khiển từ web" }, on = function() return type(cfg.kcremote) == "table" and cfg.kcremote.enabled == true end, beat = function() return state.kcRemoteAt end, idle = 3, sw = "kcremote.enabled" },
+						{ key = "pilot", n = { "Autopilot", "Tự lái" }, on = function() return cfg.kcpilot.on == true and not state.stop end, beat = function() return pilot.due end, idle = 4 },
+						{ key = "rules", n = { "Your rules", "Luật của bạn" }, on = function() return cfg.kcrules and cfg.kcrules.on == true and #cfg.kcrules.list > 0 end, beat = function() return state.kcRules and state.kcRules.beat end, idle = 2 },
+					}
+					local byKey = {}
+					for _, one in ipairs(PARTS) do byKey[one.key] = one end
+					H.parts = PARTS
+
+					local function resting(part) -- vòng farm đang tạm bỏ qua việc này vì lỗi?
+						for _, name in ipairs(part.jobs or {}) do
+							local guard = state.kcGuards and state.kcGuards[name]
+							if guard and guard.untilAt and os.clock() < guard.untilAt then return guard end
+						end
+					end
+					local function reason(part)
+						if not part.word then return nil end
+						for _, one in ipairs(state.kcTeam and state.kcTeam.Doctor() or {}) do if string.find(string.lower(one.en), part.word, 1, true) then return T(one.en, one.vi) end end
+					end
+					H.Look = function() -- vài giây 1 lần
+						local now = os.clock()
+						local dt = math.min(now - (H.at or now), 15)
+						H.at = now
+						for _, part in ipairs(PARTS) do
+							local one = H.seen[part.key]
+							local okOn, on = pcall(part.on)
+							if not okOn or on ~= true then H.seen[part.key] = nil
+							else
+								if not one then one = { since = now, idle = 0, n = 0 } H.seen[part.key] = one end
+								local ok, value = pcall(part.beat)
+								one.err = not ok and tostring(value) or nil
+								if ok and value ~= nil then
+									if one.value ~= nil and one.value ~= value then one.beat, one.idle, one.n = now, 0, one.n + 1 end
+									one.value = value
+								end
+								local paused = state.stop or cfg.rbc.enabled or cfg.misc.kcrobo or part.key ~= "farm" and part.key ~= "web" and part.key ~= "pilot" and part.key ~= "rules" and state.kcBurst and state.kcBurst.on
+								if part.key == "web" or part.key == "pilot" or part.key == "rules" then paused = false end
+								one.paused = paused and true or false
+								if not paused and one.beat ~= now then one.idle += dt end
+								local guard = resting(part)
+								if guard then one.state, one.why = "bad", string.sub(tostring(guard.err), 1, 110)
+								elseif paused then one.state = "wait"
+								elseif one.idle >= part.idle * 60 then one.state = part.soft and "slow" or "bad"
+								elseif one.beat then one.state = "ok"
+								else one.state = "wait" end
+								if (one.state == "bad" or one.state == "slow") and not guard and (not one.whyAt or now - one.whyAt > 20) then
+									one.whyAt = now
+									local okWhy, text = pcall(reason, part)
+									one.why = okWhy and text or nil
+								elseif one.state == "ok" or one.state == "wait" then one.why = nil end
+								if one.state == "bad" and opt.fix == true and not state.stop and part.key ~= "web" and not (part.key == "farm" and cfg.kcplus.rescue) then
+									local fix = H.fixes[part.key] or { n = 0, at = -9999 }
+									if fix.n < 3 and now - fix.at > 1500 then H.Fix(part.key, true) end
+								end
+							end
+						end
+					end
+					H.Fix = function(key, own) -- xoá thời gian nghỉ rồi bật lại đúng chức năng đó
+						local part, one = byKey[key], H.seen[key]
+						if not part or state.stop then return false end
+						local fix = H.fixes[key] or { n = 0, at = -9999 }
+						fix.n, fix.at = fix.n + 1, os.clock()
+						H.fixes[key] = fix
+						for _, name in ipairs(part.jobs or {}) do
+							local guard = state.kcGuards and state.kcGuards[name]
+							if guard then guard.untilAt, guard.fails, guard.rests = nil, 0, math.max(0, (guard.rests or 1) - 1) end
+						end
+						local src, ck = string.match(part.sw or "", "^([%w_]+)%.([%w_]+)$")
+						local e = src and S.findSwitch(src, ck)
+						if e and e.api.Get() == true then
+							local busy = state.kcModeBusy
+							state.kcModeBusy = true
+							pcall(e.api.Set, false)
+							task.wait(0.6)
+							pcall(e.api.Set, true)
+							state.kcModeBusy = busy
+						elseif farming() and threads:Get("Autofarm") then
+							threads:Cancel("Autofarm")
+							pcall(stopMovement)
+							threads:Add("Autofarm", autofarmLoop)
+						end
+						if one then one.idle, one.since, one.state, one.why = 0, os.clock(), "wait", nil end
+						if state.kcLog then state.kcLog.Add("Restarted: " .. part.n[1] .. (own and ", it was stuck" or ""), "Chạy lại: " .. part.n[2] .. (own and " vì bị kẹt" or "")) end
+						return true
+					end
+
+					-- ---------- 3 giờ gần nhất, mỗi cột 5 phút ----------
+					local KIND = { "farm", "hive", "job", "road", "rest" }
+					local function slot() return { farm = 0, hive = 0, job = 0, road = 0, rest = 0, g = 0, at = os.time() } end
+					H.slots[1] = slot()
+					local use = pilot.Use
+					pilot.Use = function(dt)
+						if use then use(dt) end
+						local now = H.slots[#H.slots]
+						if os.time() - now.at >= 300 then
+							now = slot()
+							table.insert(H.slots, now)
+							while #H.slots > 36 do table.remove(H.slots, 1) end
+						end
+						local kind = pilot.kind or "road"
+						local job = state.kcJob and state.kcJob.name
+						if (kind == "road" or kind == "farm") and job and job ~= "Sprinkler" and job ~= "Materials" and job ~= "Avoid Mobs" then kind = "job" end
+						now[kind] = (now[kind] or 0) + dt
+						local total = state.kcGained and state.kcGained() or 0
+						now.g += math.max(0, total - (H.gained or total))
+						H.gained = total
+					end
+
+					-- ---------- trang Khám ----------
+					deck.HealthFix = function(key)
+						if state.stop then ui.Notify(T("Health", "Khám"), T("Everything is stopped. Resume first.", "Đang dừng hết. Bấm chạy lại trước.")) return end
+						local ok = H.Fix(key)
+						if ok then ui.Notify(T("Health", "Khám"), T(byKey[key].n[1], byKey[key].n[2]) .. T(": restarted", ": đã chạy lại")) end
+					end
+					deck.HealthAuto = function()
+						opt.fix = opt.fix ~= true
+						local c = S.findSwitch("kchealth", "fix")
+						if c and c.api.Get() ~= opt.fix then pcall(c.api.Set, opt.fix) end
+						saveConfig()
+					end
+					deck.Health = function()
+						local out = { rows = {}, slots = {}, fix = opt.fix == true, kinds = { T("farming", "farm"), T("making honey", "đổi mật"), T("quests, bosses, machines", "nhiệm vụ, boss, máy"), T("walking", "đi đường"), T("stopped", "dừng") } }
+						local good, bad, wait = 0, 0, 0
+						for order, part in ipairs(PARTS) do
+							local one = H.seen[part.key]
+							if one then
+								local text
+								if state.stop and one.paused then text = T("Stopped by you", "Bạn đang dừng")
+								elseif one.paused then text = T("On hold, something else is going on", "Tạm hoãn, đang có việc khác")
+								elseif one.state == "ok" then text = T("Works, last time ", "Chạy tốt, lần cuối ") .. ago(os.clock() - one.beat) .. T(" ago", " trước")
+								elseif one.state == "wait" then text = T("Watching, no result yet (", "Đang theo dõi, chưa có kết quả (") .. ago(os.clock() - one.since) .. ")"
+								elseif one.state == "slow" then text = one.why or T("Nothing for ", "Chưa làm được gì ") .. ago(one.idle) .. T(", may be normal", ", có thể là bình thường")
+								else text = one.why or T("No result for ", "Không có kết quả ") .. ago(one.idle) end
+								if one.state == "ok" then good += 1 elseif one.state == "bad" then bad += 1 else wait += 1 end
+								table.insert(out.rows, { key = part.key, n = T(part.n[1], part.n[2]), s = text, st = one.state, o = (one.state == "bad" and 0 or one.state == "slow" and 100 or one.state == "ok" and 200 or 300) + order, can = part.key ~= "pilot" and part.key ~= "rules" })
+							end
+						end
+						table.sort(out.rows, function(a, b) return a.o < b.o end)
+						local all = good + bad + wait
+						out.bad = bad
+						out.head = all == 0 and T("Nothing is turned on yet", "Chưa bật chức năng nào") or bad > 0 and bad .. T(" of ", " trên ") .. all .. T(" features need a look", " chức năng cần xem lại") or good == all and T("All ", "Cả ") .. all .. T(" features work", " chức năng đều chạy") or good .. T(" of ", " trên ") .. all .. T(" features proven, the rest is being watched", " đã thấy chạy thật, còn lại đang theo dõi")
+						local top = 1
+						for _, one in ipairs(H.slots) do top = math.max(top, one.g) end
+						for i, one in ipairs(H.slots) do
+							local sum = 0
+							for _, kind in ipairs(KIND) do sum += one[kind] end
+							local cell = { h = one.g / top, p = {} }
+							for k, kind in ipairs(KIND) do cell.p[k] = sum > 0 and one[kind] / sum or 0 end
+							out.slots[i] = cell
+						end
+						out.from = os.date("%H:%M", H.slots[1].at)
+						out.to = T("now", "bây giờ")
+						out.top = short(top * 12) .. T(" / hour at best", " / giờ lúc cao nhất")
+						return out
+					end
+					H.Text = function()
+						local d = deck.Health()
+						local lines = { d.head }
+						for i = 1, math.min(#d.rows, 8) do table.insert(lines, (d.rows[i].st == "bad" and "✗ " or d.rows[i].st == "ok" and "✓ " or "… ") .. d.rows[i].n .. ": " .. d.rows[i].s) end
+						return table.concat(lines, "\n")
+					end
+
+					local folder = controls.home.AddFolder("Health check")
+					folder.AddLabel(T("Shows which features really do their job, by looking at results: pollen, honey, kills, planters, machine timers. See Home > Health.", "Cho biết chức năng nào làm được việc thật, nhìn vào kết quả: phấn, mật, quái chết, planter, giờ máy. Xem ở Home > Khám."))
+					folder.AddSwitch("Restart a stuck feature by itself", nil, "kchealth", "fix", { Tooltip = "When a feature that is on shows no result for too long, it is switched off and on again. At most 3 times each." })
+					folder.AddButton("Open the health page", function() cfg.misc.kcview = "health" S.classic = false S.stageSync() end, 170)
+
+					-- ---------- Trợ lý và web dùng chung ----------
+					local ask, acts = state.kcAsk, state.kcRemoteActions
+					local R = state.kcRules
+					if ask and ask.Tools then
+						local answer = ask.Answer
+						ask.Answer = function(raw)
+							local text = ask.Tools.clean(raw)
+							local start = string.match(text, "^ (%S+)")
+							if R and (start == "khi" or start == "neu" or start == "when" or start == "if" or start == "whenever") and (string.find(text, " thi ", 1, true) or string.find(text, " then ", 1, true) or string.find(raw, ",", 1, true)) then
+								local rule, why = R.Read(raw, ask.Tools)
+								if not rule then return why end
+								local ok, said = R.Add(rule)
+								return (ok and T("New rule: ", "Luật mới: ") or "") .. said
+							end
+							if ask.Tools.has(text, "luat", "rules", "rule") then
+								local d = deck.Rules()
+								local lines = { d.head }
+								for i = 1, math.min(8, #d.rows) do table.insert(lines, i .. ". " .. d.rows[i].w .. T(", ", " thì ") .. d.rows[i].d .. " (" .. d.rows[i].s .. ")") end
+								return table.concat(lines, "\n")
+							end
+							if ask.Tools.has(text, "kham", "suc khoe", "health", "chay tot", "co chay", "working", "works") and not ask.Tools.has(text, "bat", "tat", "turn on", "turn off") then return H.Text() end
+							return answer(raw)
+						end
+					end
+					local live = state.kcLive
+					if live and live.Extra == nil then
+						live.Extra = function(out) -- gói gửi trang web
+							local d, r = deck.Health(), deck.Rules()
+							-- gói nhỏ gửi mỗi 5 giây; phần này dài nên chỉ kèm khi có thay đổi hoặc mỗi 30 giây
+							local sig = tostring(r.on) .. tostring(d.fix) .. #r.rows .. #d.rows
+							for _, row in ipairs(r.rows) do sig ..= row.w .. row.d .. tostring(row.on) .. tostring(row.live) end
+							for _, row in ipairs(d.rows) do sig ..= row.key .. tostring(row.st) end
+							if not out.zones and sig == live.sig and os.clock() - (live.sigAt or 0) < 28 then return end
+							live.sig, live.sigAt = sig, os.clock()
+							if out.zones then out.kit = R.Kit() end
+							out.hp = { head = d.head, fix = d.fix, rows = {} }
+							for i, row in ipairs(d.rows) do out.hp.rows[i] = { k = row.key, n = row.n, s = row.s, st = row.st } end
+							out.rules = { on = r.on, head = r.head, rows = {}, ready = {} }
+							for i, row in ipairs(r.rows) do out.rules.rows[i] = { i = row.i, on = row.on, live = row.live, w = row.w, d = row.d, s = row.s } end
+							for i = 1, math.min(8, #r.ready) do out.rules.ready[i] = { i = r.ready[i].i, w = r.ready[i].w, d = r.ready[i].d } end
+						end
+					end
+					if type(acts) == "table" then
+						acts.healthfix = function(cmd)
+							if not byKey[cmd.key] then return false, T("Unknown feature", "Không có chức năng này") end
+							if state.stop then return false, T("Everything is stopped", "Đang dừng hết") end
+							H.Fix(cmd.key)
+							return true, T(byKey[cmd.key].n[1], byKey[cmd.key].n[2]) .. T(": restarted", ": đã chạy lại")
+						end
+						acts.healthauto = function(cmd) if (opt.fix == true) ~= (cmd.on == true) then deck.HealthAuto() end return true, opt.fix and T("Stuck features restart by themselves", "Chức năng kẹt sẽ tự chạy lại") or T("Automatic restart is off", "Đã tắt tự chạy lại") end
+						acts.rule = function(cmd)
+							local i = tonumber(cmd.i)
+							if cmd.x == "ready" then
+								local before = #cfg.kcrules.list
+								deck.RuleReady(i)
+								return #cfg.kcrules.list > before, tostring(R.told)
+							elseif cmd.x == "add" then
+								if type(cmd.r) ~= "table" then return false, T("This rule is not complete", "Luật này chưa đủ") end
+								return R.Add(cmd.r)
+							end
+							local rule = i and cfg.kcrules.list[i]
+							-- trang web có thể đang cũ: phải đúng câu của luật đó mới làm
+							if not rule or type(cmd.w) == "string" and cmd.w ~= T("When ", "Khi ") .. R.When(rule) then return false, T("The list has changed, try again", "Danh sách vừa đổi, thử lại") end
+							if cmd.x == "flip" then deck.RuleFlip(i) return true, rule.on and T("Rule is on", "Đã bật luật") or T("Rule is off", "Đã tắt luật")
+							elseif cmd.x == "drop" then deck.RuleDrop(i) return true, T("Rule deleted", "Đã xoá luật")
+							elseif cmd.x == "up" then deck.RuleUp(i) return true, T("Moved up", "Đã đưa lên trên") end
+							return false, T("Unknown command", "Không rõ lệnh")
+						end
+					end
+					local check = state.kcCheck
+					if check and check.Write then
+						local write = check.Write
+						check.Write = function()
+							local text = write()
+							text = tostring(text or check.last) .. "\nHEALTH " .. (string.gsub(H.Text(), "\n", " | ")) .. "\nRULES " .. tostring(#cfg.kcrules.list)
+							for i, rule in ipairs(cfg.kcrules.list) do local ok, said = pcall(R.Say, rule) text ..= "\n  " .. i .. ". " .. tostring(ok and said) .. " x" .. tostring(rule.n) end
+							check.last = text
+							if writefile then pcall(writefile, "kitcet_check_" .. localPlayer.Name .. ".txt", text) end
+							return text
+						end
+					end
+
+					threads:Cancel("kcHealth")
+					threads:Add("kcHealth", function()
+						local bad = 0
+						while cfg and state and state.kcHealth == H do
+							local ok, err = pcall(H.Look)
+							if not ok then bad += 1 if bad <= 3 then logger.warn("Health check:", tostring(err)) end end
+							task.wait(4)
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetHealthInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetHealthInit: " .. tostring(kcErr)) end end
 
 
 

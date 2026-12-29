@@ -189,6 +189,15 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .lpilot.on{background:#ffcb45;color:#3a2606;box-shadow:0 4px 0 #c08a13}.lpilot.on span{color:#6b4a12}.lpilot.on i{background:#3a2606}.lpilot.on i::after{left:26px;background:#ffcb45}.lpilot:active{transform:translateY(3px);box-shadow:none}
 .lgoal{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lgoal button{border:0;border-radius:10px;padding:9px;background:#0b1614;color:#f6f1e4;font-weight:700}.lgoal button.on{background:#f3e3bd;color:#3a2606}
 .lrows{background:#0b1614;border-radius:14px;padding:10px 14px}.lrows div{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:4px 0;font-size:14px}.lrows b{color:#ffcb45;font-variant-numeric:tabular-nums}.lrows .hot b{color:#8fe08a}
+.lbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-width:0}.lbox.wide{grid-column:1/-1}.lbox[hidden]{display:none}
+.hprow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.hprow:first-child{border-top:0}.hprow i{width:10px;height:10px;border-radius:50%;background:#c9cfc6;flex:none}.hprow i.ok{background:#8fe08a}.hprow i.slow{background:#ffcb45}.hprow i.bad{background:#f0705f}
+.hprow div{flex:1;min-width:0}.hprow b{display:block;font-size:14px}.hprow span{display:block;font-size:13px;color:var(--muted);overflow-wrap:anywhere}.hprow .bad{color:#ffb0a4}
+.hpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));column-gap:24px;margin-top:8px}
+.sbtn{border:0;border-radius:9px;padding:7px 12px;background:#2a3a36;color:#f6f1e4;font-weight:700;font-size:13px;flex:none}.sbtn.on{background:#ffcb45;color:#3a2606}.sbtn:disabled{opacity:.5}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:12px}
+.rcard{background:#0b1614;border-radius:12px;padding:11px 14px;border-left:5px solid #46564f;min-width:0}.rcard.on{border-color:#ffcb45}.rcard.live{border-color:#8fe08a}.rcard.ready{opacity:.8}
+.rcard b{display:block;font-size:14px}.rcard p{margin:2px 0;font-size:14px;color:#cdd0c8}.rcard small{color:var(--muted);font-size:12.5px}.rcard .b{display:flex;gap:6px;margin-top:9px}
+.rnew{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.rnew select,.rnew input{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 10px;color:var(--ink);font:inherit;min-width:0;max-width:240px;margin:0}.rnew label{display:flex;gap:6px;align-items:center;font-size:14px}
 .lask{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}.lask form{display:flex;gap:8px;margin-top:8px}.lask input{flex:1;min-width:0;margin:0}.lask .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.lask .chips button{border:0;border-radius:99px;padding:6px 12px;background:#2a3a36;color:#f6f1e4;font-weight:600;font-size:13px}.lans{display:flex;flex-direction:column;gap:10px;margin-top:12px}.lans div{background:#0b1614;border-radius:12px;padding:10px 14px;white-space:pre-line}.lans b{display:block;color:#ffcb45;margin-bottom:3px}
 .lroad{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
 .ltrail{display:flex;gap:3px;margin:10px 0 14px}.ltrail i{flex:1;height:8px;border-radius:99px;background:#38453f}.ltrail i.d{background:#ffcb45}.ltrail i.n{background:#fff}
@@ -226,6 +235,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
     <div class="lgoal"><button data-goal="honey">Honey</button><button data-goal="grow">Growth</button></div>
     <div class="lrows" id="lRows"></div>
   </div>
+  <div class="lbox wide" id="lHp" hidden><div class="fhead"><h2 id="hHead">Health</h2><span class="spacer"></span><button class="sbtn" id="hAuto"></button></div><div class="sub">Judged by real results: pollen, honey, kills, planters and machine timers.</div><div class="hpgrid" id="hRows"></div></div>
+  <div class="lbox wide" id="lRules" hidden><div class="fhead"><h2 id="rHead">Rules</h2></div><div class="sub">When this happens, do that, then put it back. The rule on top goes first.</div>
+    <form class="rnew" id="rNew"><b>When</b><select id="rW" aria-label="When"></select><span id="rWA"></span><span id="rWB"></span><b>then</b><select id="rD" aria-label="Do"></select><span id="rDA"></span><label id="rBackL"><input type="checkbox" id="rBack" checked> put it back after</label><button class="btn">Add rule</button></form>
+    <div class="rgrid" id="rRows"></div></div>
   <div class="lask"><h2>Ask Atlas</h2><div class="sub">Type a question or an order, in English or Vietnamese. The game answers in a few seconds.</div><form id="lAsk"><input class="search" id="lQ" maxlength="180" placeholder="farm pine tree, how much honey, why no planters..." aria-label="Ask Atlas"><button class="btn">Ask</button></form><div class="chips" id="lChips"></div><div class="lans" id="lAns"></div></div>
   <div class="lteam" id="lTeam" hidden><div class="fhead"><h2>All accounts</h2><span class="spacer"></span><button class="btn" data-all="pilot">Autopilot on, all</button><button class="btn" data-all="farm">Farm on, all</button><button class="btn danger" data-all="stop">Stop all</button></div><div class="big" id="lSum"></div><div class="lgrid" id="lGrid"></div></div>
   <div class="lroad"><div class="fhead"><h2 id="lHead">Road to better gear</h2><span class="spacer"></span><button class="btn" id="lBuy">Turn on auto buy</button></div><div class="ltrail" id="lTrail"></div><div class="lcards" id="lCards"></div></div>
@@ -650,7 +663,7 @@ if(LIVE) setInterval(()=>{if(!document.hidden&&CAP&&CAP.includes("farmget"))send
 function onMsg(text){
   if (typeof text!=="string") return;
   if (text.startsWith("F|")) { try{FARM=JSON.parse(text.slice(2));ASTATE[KEY]=FARM;addAcc(KEY,FARM.acc);renderFarm();renderAccs()}catch(e){} return }
-  if (text.startsWith("L|")) { try{const d=JSON.parse(text.slice(2));if(d&&d.live){if(Array.isArray(d.zones)&&d.zones.length){ZONES=d.zones;drawLand()}LSTATE=d;liveAt=Date.now();LACC[KEY]={d,at:Date.now()};renderTeam();renderLive()}}catch(e){} return }
+  if (text.startsWith("L|")) { try{const d=JSON.parse(text.slice(2));if(d&&d.live){if(Array.isArray(d.zones)&&d.zones.length){ZONES=d.zones;drawLand()}for(const x of ["hp","rules"])if(!d[x]&&LSTATE)d[x]=LSTATE[x];if(d.kit){KIT=d.kit;ruleForm()}LSTATE=d;liveAt=Date.now();renderHp();LACC[KEY]={d,at:Date.now()};renderTeam();renderLive()}}catch(e){} return }
   if (text.startsWith("M|")) { try{setMenu(JSON.parse(text.slice(2)))}catch(e){toast("Menu lỗi: "+e.message,true)} return }
   if (text.startsWith("V|")) { try{setValues(JSON.parse(text.slice(2)))}catch(e){} return }
   if (text.startsWith("S|")) {
@@ -922,6 +935,38 @@ document.querySelectorAll("[data-all]").forEach(b=>b.onclick=()=>{const w=b.data
 if(LIVE)setInterval(teamWatch,45000);
 if(!LIVE){LACC.demo1={at:Date.now()+1e9,d:{acc:"AccChinh",r:1.24e9,farm:true,stop:false,live:LSTATE.live}};LACC.demo2={at:Date.now()+1e9,d:{acc:"AccPhu",r:4.6e8,farm:true,stop:false,live:{rate:"460M / hour",caption:"Turning pollen into honey",on:false,me:{x:110,z:60}}}}}
 setInterval(()=>{if(!$("#vLive").hidden)renderTeam()},15000);
+
+// ---------- health and rules ----------
+let KIT={sw:[],use:[],mobs:["Vicious","Windy","Mondo Chick"],items:[]};
+const RW=[["boost","a field gets a boost","field"],["sprout","a sprout is out","field"],["mob","a monster shows up","mob"],["night","it is night"],["day","it is day"],["bag","the bag is this full (%)","n",90],["honey","honey reaches","honey","5B"],["item","I have an item","item"],["bees","the hive has bees","n",30],["slow","honey drops below % of usual","n",50],["still","no pollen for minutes","n",5],["crowd","other players in my field","n",1],["died","I die in 10 minutes, times","n",3],["pot","a planter is fully grown"],["mate","another account goes silent"]];
+const RD=[["field","farm","goal"],["on","turn on","sw"],["off","turn off","sw"],["use","use 1","use"],["tell","tell me on Discord and screen"],["stop","stop everything"]];
+const HASF=["boost","sprout","mob","pot"];
+function pickEl(list){const s=el("select");s.append(...list.map(o=>{const[v,t]=Array.isArray(o)?o:[o,o];const x=el("option","",t);x.value=v;return x}));return s}
+function argEl(kind,def,when){const f=ZONES.map(z=>z[0]).sort();
+  if(kind==="field")return pickEl([["any","any field"],...f]);if(kind==="goal")return pickEl([...(HASF.includes(when)?[["that","that field"]]:[]),...f]);
+  if(kind==="mob")return pickEl(KIT.mobs);if(kind==="item")return pickEl(KIT.items.length?KIT.items:["Ticket"]);if(kind==="use")return pickEl(KIT.use);if(kind==="sw")return pickEl(KIT.sw);
+  const i=el("input");i.size=6;i.value=def;i.setAttribute("aria-label","Number");return i}
+const bigN=t=>{const m=String(t).trim().toLowerCase().match(/^([\d.]+)\s*([kmbt]?)$/);return m?+m[1]*({k:1e3,m:1e6,b:1e9,t:1e12}[m[2]]||1):NaN};
+function ruleArgs(){const w=RW.find(x=>x[0]===$("#rW").value),d=RD.find(x=>x[0]===$("#rD").value);
+  $("#rWA").replaceChildren(...(w[2]?[argEl(w[2],w[3])]:[]));$("#rWB").replaceChildren(...(w[0]==="item"?[argEl("n",50)]:[]));$("#rDA").replaceChildren(...(d[2]?[argEl(d[2],"",w[0])]:[]));$("#rBackL").style.display=["field","on","off"].includes(d[0])?"":"none"}
+function ruleForm(){const w=$("#rW").value,d=$("#rD").value;$("#rW").replaceChildren(...pickEl(RW).childNodes);$("#rD").replaceChildren(...pickEl(RD).childNodes);$("#rW").value=w||"boost";$("#rD").value=d||"field";ruleArgs()}
+$("#rW").onchange=$("#rD").onchange=ruleArgs;
+$("#rNew").onsubmit=e=>{e.preventDefault();const w=RW.find(x=>x[0]===$("#rW").value),d=RD.find(x=>x[0]===$("#rD").value),val=s=>{const x=$(s).firstChild;return x?x.value:undefined},r={w:w[0],d:d[0]};
+  if(w[2]){r.wa=val("#rWA");if(w[2]==="n"||w[2]==="honey"){r.wa=bigN(r.wa);if(!(r.wa>0)){toast("Type a number, for example 50 or 5B.",true);return}}}
+  if(w[0]==="item"){r.wb=bigN(val("#rWB"));if(!(r.wb>0)){toast("How many? Type a number.",true);return}}
+  if(d[2])r.da=val("#rDA");if(["field","on","off"].includes(d[0]))r.back=$("#rBack").checked;
+  liveCmd({a:"rule",x:"add",r},()=>toast("Preview only."))};
+function renderHp(){const st=LSTATE;if(!st)return;const h=st.hp,r=st.rules;$("#lHp").hidden=!h;$("#lRules").hidden=!r;
+  if(h){$("#hHead").textContent=h.head;$("#hAuto").textContent=h.fix?"Self-restart is on":"Turn on self-restart";$("#hAuto").className="sbtn"+(h.fix?" on":"");$("#hAuto").onclick=()=>liveCmd({a:"healthauto",on:!h.fix},()=>{h.fix=!h.fix;renderHp()});
+    $("#hRows").replaceChildren(...(h.rows||[]).map(x=>{const o=el("div","hprow"),d=el("div");d.append(el("b","",x.n),el("span",x.st==="bad"?"bad":"",x.s));o.append(el("i",x.st),d);if((x.st==="bad"||x.st==="slow")&&x.k!=="pilot"&&x.k!=="rules"){const b=el("button","sbtn on","Restart");b.onclick=()=>liveCmd({a:"healthfix",key:x.k},()=>{x.st="wait";x.s="Watching, no result yet (0 s)";renderHp()});o.append(b)}return o}))}
+  if(r){$("#rHead").textContent=r.head;const send=(x,o)=>()=>liveCmd({a:"rule",x:o,i:x.i,w:x.w},()=>{if(o==="flip"){x.on=!x.on;x.s=x.on?"Watching":"Off";x.live=false}else if(o==="drop")r.rows=r.rows.filter(y=>y!==x);renderHp()});
+    $("#rRows").replaceChildren(...(r.rows||[]).map((x,n)=>{const c=el("div","rcard"+(x.on?" on":"")+(x.live?" live":""));c.append(el("b","",x.w),el("p","",x.d),el("small","",x.s));const b=el("div","b"),f=el("button","sbtn"+(x.on?" on":""),x.on?"On":"Off"),u=el("button","sbtn","Move up"),k=el("button","sbtn","Delete");f.onclick=send(x,"flip");u.onclick=send(x,"up");u.hidden=n===0;k.onclick=()=>confirmBox("Delete this rule?",x.w+", "+x.d,send(x,"drop"));b.append(f,u,k);c.append(b);return c}),
+      ...(r.ready||[]).map(x=>{const c=el("div","rcard ready");c.append(el("b","",x.w),el("p","",x.d),el("small","","Ready to use"));const b=el("div","b"),a=el("button","sbtn","Add");a.onclick=()=>liveCmd({a:"rule",x:"ready",i:x.i},()=>{r.ready=r.ready.filter(y=>y!==x);r.rows.push({i:r.rows.length+1,on:true,w:x.w,d:x.d,s:"Watching"});renderHp()});b.append(a);c.append(b);return c}))}
+}
+if(!LIVE){KIT={sw:[["combat.killvicious","Auto Kill Vicious Bee"],["combat.avoidmobs","Auto Avoid Mobs"],["autofarm.farmpetals","Farm Petals"]],use:["Glitter","Blue Extract","Oil"],mobs:["Vicious","Windy","Mondo Chick"],items:["Ticket","Treat","Blueberry"]};
+  LSTATE.hp={head:"1 of 7 features need a look",fix:false,rows:[{k:"pot",n:"Growing planters",s:"Auto Planters is on and waiting: this account has no planter yet.",st:"bad"},{k:"farm",n:"Collecting pollen",s:"Works, last time 2 s ago",st:"ok"},{k:"honey",n:"Turning pollen into honey",s:"Works, last time 48 s ago",st:"ok"},{k:"token",n:"Picking up tokens",s:"Works, last time 5 s ago",st:"ok"},{k:"quest",n:"Doing quests",s:"Works, last time 1 min ago",st:"ok"},{k:"machine",n:"Using machines",s:"Works, last time 22 min ago",st:"ok"},{k:"web",n:"Web control",s:"Watching, no result yet (12 s)",st:"wait"}]};
+  LSTATE.rules={on:true,head:"2 rules, 1 working now",rows:[{i:1,on:true,live:true,w:"When any field gets a boost",d:"farm that field, then back",s:"Working now"},{i:2,on:true,w:"When it is night",d:"turn on Auto Kill Vicious Bee, then back",s:"Watching, done 3x"}],ready:[{i:2,w:"When a sprout is out",d:"farm that field"},{i:5,w:"When no pollen comes in for 5 minutes",d:"tell me on screen and on Discord"}]}}
+ruleForm();renderHp();
 drawLand();renderTeam();renderLive();
 {let v="live";try{v=localStorage.getItem("kitcet_view")||v}catch(e){}show(["live","menu","farm","hive"].includes(v)?v:"live")}
 if(LIVE){renderMenu();startLive();accPull(false)} else {setMenu(demoMenu);renderAll()}
