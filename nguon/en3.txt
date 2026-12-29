@@ -46,3 +46,5 @@ Bản mới bị lỗi, đang mở bản dự phòng	The new version failed, ope
 [KIT_CET] lỗi khởi tạo kitcetPagesInit: 	[KIT_CET] failed to start kitcetPagesInit: 
 [KIT_CET] một trang trên Home lỗi, quay về bản đồ: 	[KIT_CET] a Home page failed, going back to the map: 
 [KIT_CET] các trang mới trên Home lỗi lúc dựng: 	[KIT_CET] the new Home pages could not be built: 
+[KIT_CET] lỗi khởi tạo kitcetBoardsInit: 	[KIT_CET] failed to start kitcetBoardsInit: 
+[KIT_CET] một bảng hình lỗi, đã ẩn: 	[KIT_CET] a board failed and is hidden: 
