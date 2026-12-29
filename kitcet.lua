@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b243"
+_G.KitcetBuild = "b244"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -3937,6 +3937,11 @@ local viDict = {
 ["Leave a monster alone after losing twice"] = "Thua liền 2 trận thì tạm thôi đánh con đó",
 ["Open the fights page"] = "Mở trang Trận đánh",
 ["Two losses in a row: that monster is skipped for 30 minutes, then longer each time, up to 4 hours. A win resets it. Vicious, Windy and Mondo are not skipped."] = "Thua liền 2 trận: bỏ qua con đó 30 phút, lần sau lâu hơn, nhiều nhất 4 giờ. Thắng thì tính lại từ đầu. Không áp dụng cho Vicious, Windy và Mondo.",
+["Report"] = "Báo cáo",
+["Send a report to Discord every 6 hours"] = "Cứ 6 giờ gửi báo cáo lên Discord",
+["Open the report page"] = "Mở trang Báo cáo",
+["Send a report now"] = "Gửi báo cáo ngay",
+["Uses the webhook from the Webhook tab. The first one comes 6 hours after you turn this on."] = "Dùng webhook ở tab Webhook. Bật xong 6 giờ sau gửi cái đầu tiên.",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -6913,7 +6918,7 @@ S.stageSync()
 if key == "hive" then S.popIn() end
 end
 local PAGES = {
-{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "advice", _G.KcT("Advice", "Nên làm gì"), _G.KcT("What to do next, one press each", "Việc nên làm, bấm là xong") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "bag", _G.KcT("Bag", "Túi đồ"), _G.KcT("Items, what is short", "Đồ đang có, đang thiếu") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
+{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "advice", _G.KcT("Advice", "Nên làm gì"), _G.KcT("What to do next, one press each", "Việc nên làm, bấm là xong") }, { "report", _G.KcT("Report", "Báo cáo"), _G.KcT("While you were away", "Lúc bạn đi vắng") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "bag", _G.KcT("Bag", "Túi đồ"), _G.KcT("Items, what is short", "Đồ đang có, đang thiếu") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
 { "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "boost", "Boost", _G.KcT("Buffs now, boost one field", "Buff đang có, dồn boost 1 bãi") }, { "fights", _G.KcT("Fights", "Trận đánh"), _G.KcT("Won, lost and loot", "Thắng, thua, đồ rơi") }, { "time", _G.KcT("Time", "Thời gian"), _G.KcT("Where every minute goes", "Từng phút đi đâu") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
 }
 local open = {}
@@ -9640,6 +9645,134 @@ v.recent[i] = { light = light, name = cut(text({ Name = "Name", Text = "" }, "Ex
 end
 end)
 
+
+lazy("report", function()
+local v = { bars = {}, facts = {}, loot = {}, notes = {} }
+local GREEN = hex(0x8fe08a)
+local function layout(w, h, tall)
+local top = tall and 58 or 42
+v.big, v.w = tall, w
+put(v.top, 0, 0, w, top)
+local bw, sw = tall and 132 or 92, tall and 112 or 0
+v.head.TextSize, v.sub.TextSize, v.view.TextSize, v.send.TextSize = tall and 18 or 13, tall and 12 or 9, tall and 12 or 9, 12
+put(v.head, 14, tall and 7 or 4, w - bw - sw - 42, tall and 23 or 16)
+put(v.sub, 14, tall and 32 or 22, w - bw - sw - 42, tall and 18 or 13)
+put(v.view, w - bw - 12, tall and 12 or 8, bw, tall and 34 or 26)
+put(v.send, w - bw - sw - 20, 12, sw, 34)
+v.send.Visible = sw > 0
+local gap = tall and 8 or 5
+local y0, ch = top + gap, tall and 118 or math.clamp(h - 134, 34, 62)
+put(v.chart, 0, y0, w, ch)
+v.room, v.foot = ch - (tall and 46 or 26), tall and 22 or 13
+local y1 = y0 + ch + gap
+local cols, fh = 4, tall and 48 or 30
+local lw = math.floor(w * 0.62)
+local fw = (lw - 6 * (cols - 1)) / cols
+for i, f in ipairs(v.facts) do
+put(f.box, (i - 1) % cols * (fw + 6), y1 + math.floor((i - 1) / cols) * (fh + (tall and 6 or 3)), fw, fh)
+f.name.TextSize, f.much.TextSize = tall and 10 or 8, tall and 15 or 10
+put(f.name, 10, tall and 6 or 3, fw - 14, tall and 14 or 10)
+put(f.much, 10, tall and 22 or 13, fw - 14, tall and 20 or 14)
+end
+local y2 = y1 + fh * 2 + (tall and 6 or 3) + gap
+put(v.low, 0, y2, lw, math.max(0, h - y2))
+v.low.Visible = h - y2 >= 13
+local nh = tall and 18 or 12
+for i, r in ipairs(v.notes) do
+local y = (tall and 8 or 3) + (i - 1) * nh
+r.fits = y + nh <= h - y2
+r.time.TextSize, r.name.TextSize = tall and 11 or 8, tall and 11 or 8
+put(r.time, 12, y, tall and 40 or 30, nh)
+put(r.name, tall and 54 or 44, y, lw - (tall and 66 or 54), nh)
+end
+v.quiet.TextSize = tall and 11 or 8
+put(v.quiet, 12, tall and 8 or 4, lw - 24, tall and 18 or 12)
+local rx, rw = lw + (tall and 12 or 7), w - lw - (tall and 12 or 7)
+put(v.side, rx, y1, rw, h - y1)
+v.title.TextSize = tall and 13 or 10
+put(v.title, 12, tall and 7 or 3, rw - 24, tall and 18 or 13)
+local lh = tall and 19 or 12
+for i, r in ipairs(v.loot) do
+local y = (tall and 29 or 17) + (i - 1) * lh
+r.fits = y + lh <= h - y1 - 2
+r.name.TextSize, r.much.TextSize = tall and 12 or 9, tall and 12 or 9
+put(r.name, 12, y, rw - (tall and 92 or 66), lh)
+put(r.much, rw - (tall and 80 or 58), y, tall and 68 or 48, lh)
+end
+end
+local function draw(at)
+local d = at.Report()
+v.head.Text, v.sub.Text, v.view.Text = d.head, d.sub, d.button
+v.sub.TextColor3 = d.up and (d.up >= 1.03 and GREEN or d.up <= 0.97 and hex(0xffb0a4)) or SOFT
+v.send.Text = _G.KcT("To Discord", "Gửi Discord")
+local n = math.max(1, #d.bars)
+local step = ((v.w or 600) - 28) / n
+for i, b in ipairs(v.bars) do
+local one = d.bars[i]
+b.bar.Visible, b.hour.Visible, b.much.Visible = one ~= nil, one ~= nil and (n <= 12 or (i - 1) % 3 == 0), one ~= nil and one.v ~= "" and (n <= 12 or one.best)
+if one then
+local x, tall = 14 + (i - 1) * step, math.max(2, one.p * (v.room or 60))
+b.bar.Position, b.bar.Size = UDim2.new(0, x + 1, 1, -(v.foot or 20)), UDim2.new(0, math.max(2, step - (v.big and 5 or 3)), 0, tall)
+b.bar.BackgroundColor3 = one.best and HONEY or one.now and GREEN or hex(0x5f8f86)
+b.hour.Text, b.much.Text = one.h, one.v
+b.hour.TextSize, b.much.TextSize = v.big and 10 or 7, v.big and 10 or 7
+b.much.TextColor3 = one.best and HONEY or SOFT
+b.hour.Position, b.hour.Size = UDim2.new(0, x - 10, 1, -(v.foot or 20) + 3), UDim2.new(0, step + 18, 0, v.big and 14 or 9)
+b.much.Position, b.much.Size = UDim2.new(0, x - 20, 1, -(v.foot or 20) - tall - (v.big and 16 or 10)), UDim2.new(0, step + 38, 0, v.big and 14 or 9)
+end
+end
+for i, f in ipairs(v.facts) do
+local one = d.facts[i]
+f.box.Visible = one ~= nil
+if one then f.name.Text, f.much.Text = one.n, one.v end
+end
+v.quiet.Visible = #d.notes == 0
+v.quiet.Text = _G.KcT("Nothing special happened", "Không có chuyện gì đặc biệt")
+for i, r in ipairs(v.notes) do
+local one = r.fits and d.notes[i] or nil
+r.time.Visible, r.name.Visible = one ~= nil, one ~= nil
+if one then r.time.Text, r.name.Text = one.t, one.n end
+end
+v.title.Text = d.kinds > 0 and _G.KcT("Items picked up", "Đồ nhặt được") .. " (" .. d.kinds .. ")" or _G.KcT("No new item", "Chưa có đồ mới")
+for i, r in ipairs(v.loot) do
+local one = r.fits and d.loot[i] or nil
+r.name.Visible, r.much.Visible = one ~= nil, one ~= nil
+if one then
+r.name.Text, r.much.Text = one.n, one.v
+r.name.TextColor3 = one.rare and HONEY or INK
+end
+end
+end
+local body = page("report", layout, draw)
+local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then at[name](...) end end
+v.top = panel(body, "Top")
+v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+v.view = button(v.top, "View", true, function() call("ReportView") end)
+v.send = button(v.top, "Send", false, function() call("ReportSend") end)
+v.chart = panel(body, "Chart")
+for i = 1, 24 do
+local bar = keep(new("Frame", { Name = "Bar", BackgroundColor3 = DIM, AnchorPoint = Vector2.new(0, 1), Visible = false }, v.chart))
+round(bar, 4)
+v.bars[i] = { bar = bar, hour = mid(text({ Name = "Hour", Text = "", TextColor3 = DIM }, "Bold", v.chart)), much = mid(text({ Name = "Much", Text = "" }, "ExtraBold", v.chart)) }
+end
+for i = 1, 8 do
+local box = panel(body, "Fact")
+box.Visible = false
+v.facts[i] = { box = box, name = cut(text({ Name = "Name", Text = "", TextColor3 = SOFT }, "Bold", box)), much = cut(text({ Name = "Much", Text = "" }, "ExtraBold", box)) }
+end
+v.low = panel(body, "Notes")
+v.quiet = text({ Name = "Quiet", Text = "", TextColor3 = SOFT }, "Bold", v.low)
+for i = 1, 6 do v.notes[i] = { time = text({ Name = "Time", Text = "", TextColor3 = DIM }, "Bold", v.low), name = cut(text({ Name = "Note", Text = "", TextColor3 = SOFT }, "Bold", v.low)) } end
+v.side = panel(body, "Loot")
+v.title = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.side))
+for i = 1, 14 do
+local much = text({ Name = "Much", Text = "", TextColor3 = SOFT }, "ExtraBold", v.side)
+much.TextXAlignment = Enum.TextXAlignment.Right
+v.loot[i] = { name = cut(text({ Name = "Name", Text = "" }, "Bold", v.side)), much = much }
+end
+end)
+
 S.pageFail = function(key, err)
 if S.pageBad[key] then return end
 S.pageBad[key] = true
@@ -9684,7 +9817,7 @@ end
 S.pageTick = function()
 local key = S.view()
 local p, at = S.pages[key], uiParts.kcDeck or key == "all" and { Bees = true } or nil
-if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or key == "fights" and not at.Fights or os.clock() < (S.pageDue or 0) then return end
+if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or key == "fights" and not at.Fights or key == "report" and not at.Report or os.clock() < (S.pageDue or 0) then return end
 local made, why = S.buildPage(key)
 if not made then S.pageFail(key, why) return end
 S.pageDue = os.clock() + 1.5 * math.min(2, state and state.kcPace or 1)
@@ -9756,7 +9889,7 @@ coin = { b = { { 0, 0, 29, 29, 15 }, { 0, 0, 5, 15, 1, 0, true } }, m = { { 0, 0
 for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 S.signs = signs
 local pick = {
-["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 ["Anti Lag"] = "bolt", ["Less RAM (phone)"] = "phone",
 ["Alt auto farm + gear up"] = "follow", ["Items to buy (Atlas Premium route)"] = "shop", ["Quests to do"] = "quest", ["Make your own item list"] = "wrench", ["Use Silver / Basic Eggs on the hive"] = "egg",
 ["Menu colors (advanced)"] = "paint", ["Main color"] = "drop", ["Menu style"] = "screen", ["Menu background image"] = "photo", ["Home tab image"] = "camera",
@@ -10496,7 +10629,7 @@ end
 S.addSec = function(tab, card, header, parent, raw)
 local sec = { tab = tab, card = card, on = {}, raw = raw }
 
-local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Report"] = 3, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 round(sec.btn, 11)
@@ -98939,6 +99072,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Report: what the account earned while you were away", "Báo cáo: lúc bạn đi vắng acc kiếm được gì", "Report" },
 { "Fights: won, lost, time and loot, no more dying to the same boss", "Trận đánh: thắng, thua, bao lâu, rơi gì, thôi chết hoài vì 1 con", "Fights" },
 { "Advice: every tip in one list with a button, measured afterwards", "Nên làm gì: mọi gợi ý 1 chỗ, bấm là làm, xong đo lại", "What to do next" },
 { "Boost: see every buff, stack your items in one field, measure the gain", "Boost: xem mọi buff, dồn đồ vào 1 bãi, đo xem lời bao nhiêu", "Boost one field" },
@@ -105192,6 +105326,282 @@ task.wait(0.5 * math.min(2, state.kcPace or 1))
 end
 end)
 end local kcOk, kcErr = pcall(kitcetFightInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetFightInit: ", "[KIT_CET] lỗi khởi tạo kitcetFightInit: ") .. tostring(kcErr)) end end
+
+
+
+do local function kitcetReportInit()
+
+local T = _G.KcT
+local S, deck = uiParts.kcShell, uiParts.kcDeck
+if type(cfg.kcreport) ~= "table" then cfg.kcreport = {} end
+local opt = cfg.kcreport
+if type(opt.every) ~= "boolean" then opt.every = false end
+local WANT = { "away", "today", "day", "before" }
+if not table.find(WANT, opt.view) then opt.view = "away" end
+local SLOT, KEEP = 600, 288
+local FILE = "kitcet_baocao_" .. string.gsub(tostring(localPlayer.Name), "[^%w_]", "") .. ".json"
+local canFile = writefile and readfile and isfile and true or false
+local R = { slots = {}, seen = tonumber(opt.seen) or 0, last = {}, savedAt = os.clock() }
+state.kcReport = R
+R.Now = function() return os.time() end
+local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+local function span(sec)
+sec = math.max(0, math.floor(sec / 60 + 0.5))
+if sec >= 60 then return sec // 60 .. T(" h", " giờ") .. (sec % 60 > 0 and " " .. sec % 60 .. T(" min", " phút") or "") end
+return sec .. T(" min", " phút")
+end
+local NUMS = { "g", "p", "f", "t", "q", "w", "l", "d", "k", "r" }
+R.Load = function()
+if not canFile then return end
+pcall(function()
+if not isfile(FILE) then return end
+local data = HttpService:JSONDecode(readfile(FILE))
+for _, one in ipairs(type(data) == "table" and type(data.slots) == "table" and data.slots or {}) do
+local id = type(one) == "table" and tonumber(one.h)
+if id and R.Now() - id * SLOT < KEEP * SLOT and id * SLOT <= R.Now() + 60 then
+local slot = { h = id, b = {}, i = {} }
+for _, key in ipairs(NUMS) do slot[key] = tonumber(one[key]) end
+for _, key in ipairs({ "b", "i" }) do for name, n in pairs(type(one[key]) == "table" and one[key] or {}) do if type(name) == "string" and tonumber(n) then slot[key][name] = tonumber(n) end end end
+table.insert(R.slots, slot)
+end
+end
+table.sort(R.slots, function(a, b) return a.h < b.h end)
+end)
+end
+R.Load()
+local function save()
+if not canFile then return end
+R.savedAt, R.dirty = os.clock(), false
+pcall(function() writefile(FILE, HttpService:JSONEncode({ v = 1, slots = R.slots })) end)
+end
+R.Save = save
+local function slotNow()
+local id = R.Now() // SLOT
+local slot = R.slots[#R.slots]
+if not slot or slot.h < id then
+slot = { h = id, b = {}, i = {} }
+table.insert(R.slots, slot)
+while #R.slots > KEEP or R.slots[1] and R.Now() - R.slots[1].h * SLOT > KEEP * SLOT do table.remove(R.slots, 1) end
+end
+return slot
+end
+R.Step = function()
+local now = os.clock()
+local dt = math.min(now - (R.at or now), 60)
+R.at = now
+local slot, last = slotNow(), R.last
+local function grow(key, value)
+value = tonumber(value) or 0
+local more = value - (last[key] or value)
+last[key] = value
+if more > 0 then slot[key] = (slot[key] or 0) + more end
+return math.max(more, 0)
+end
+if not R.started then R.started = true slot.r = (slot.r or 0) + 1 end
+slot.t = (slot.t or 0) + dt
+grow("g", state.kcGained and state.kcGained())
+local pollen = grow("p", state.kcPicked and state.kcPicked())
+grow("f", state.kcTime and state.kcTime.farm)
+grow("q", discord.stats["Quests Done"])
+grow("w", state.kcFight and state.kcFight.won)
+grow("l", state.kcFight and state.kcFight.lost)
+grow("k", state.kcTokens)
+local newest = state.kcDeaths and state.kcDeaths[#state.kcDeaths]
+if newest and newest ~= last.death then if last.death ~= nil or now - newest.at < 30 then slot.d = (slot.d or 0) + 1 end last.death = newest end
+if pollen > 0 and currentFieldName then slot.b[currentFieldName] = (slot.b[currentFieldName] or 0) + math.floor(pollen) end
+local loot = state.kcTeam and state.kcTeam.loot and state.kcTeam.loot.got
+if type(loot) == "table" then
+last.loot = last.loot or table.clone(loot)
+for name, n in pairs(loot) do
+local more = n - (last.loot[name] or 0)
+if more > 0 then slot.i[name] = (slot.i[name] or 0) + more end
+last.loot[name] = n
+end
+end
+R.dirty = true
+if now - R.savedAt > 60 then save() end
+if opt.every and cfg.webhook.enabled then
+if R.Now() - (tonumber(opt.sent) or 0) >= 21600 then
+local first = opt.sent == nil
+opt.sent = R.Now()
+saveConfig()
+if not first then R.Send(21600) end
+end
+end
+end
+
+
+R.Sum = function(from, to)
+local sum = { b = {}, i = {}, n = 0, best = nil }
+for _, key in ipairs(NUMS) do sum[key] = 0 end
+local hours = {}
+for _, slot in ipairs(R.slots) do
+local at = slot.h * SLOT
+if at + SLOT > from and at < to then
+sum.n += 1
+for _, key in ipairs(NUMS) do sum[key] += slot[key] or 0 end
+for _, key in ipairs({ "b", "i" }) do for name, n in pairs(slot[key]) do sum[key][name] = (sum[key][name] or 0) + n end end
+hours[at // 3600] = (hours[at // 3600] or 0) + (slot.g or 0)
+end
+end
+for hour, g in pairs(hours) do if g > 0 and (not sum.best or g > hours[sum.best]) then sum.best = hour end end
+sum.hours = hours
+return sum
+end
+local function midnight(at) local d = os.date("*t", at) return at - d.hour * 3600 - d.min * 60 - d.sec end
+R.Range = function(view)
+local now = R.Now()
+if view == "today" then return midnight(now), now, T("today", "hôm nay"), midnight(now) - 86400, now - 86400, T("yesterday at this time", "giờ này hôm qua") end
+if view == "day" then return now - 86400, now, T("in 24 hours", "trong 24 giờ"), now - 172800, now - 86400, T("the 24 hours before", "24 giờ trước đó") end
+if view == "before" then return midnight(now) - 86400, midnight(now), T("yesterday", "hôm qua") end
+local from = R.from or R.seen
+if from <= 0 or now - from > KEEP * SLOT then from = R.slots[1] and R.slots[1].h * SLOT or now end
+return from, now, T("since you last looked", "từ lần bạn xem trước"), from - (now - from), from, T("the time before", "khoảng trước đó")
+end
+
+
+deck.ReportView = function() opt.view = WANT[table.find(WANT, opt.view) % #WANT + 1] saveConfig() end
+deck.Report = function(peek)
+
+local clockNow = os.clock()
+if not peek then
+if not R.lookAt or clockNow - R.lookAt > 300 then R.from = R.seen end
+R.lookAt = clockNow
+if R.Now() - (tonumber(opt.seen) or 0) > 60 then opt.seen = R.Now() R.seen = opt.seen saveConfig() end
+end
+local from, to, word, from2, to2, word2 = R.Range(opt.view)
+local sum = R.Sum(from, to)
+local out = { view = opt.view, facts = {}, bars = {}, loot = {}, notes = {} }
+out.button = ({ away = T("Since last look", "Từ lần trước"), today = T("Today", "Hôm nay"), day = T("Last 24 hours", "24 giờ qua"), before = T("Yesterday", "Hôm qua") })[opt.view]
+out.head = sum.t < 60 and T("Nothing recorded ", "Chưa ghi được gì ") .. word or "+" .. short(sum.g) .. T(" honey ", " mật ") .. word
+local before = from2 and R.Sum(from2, to2) or nil
+local same = before and before.t > 600 and sum.t > 600 and before.g > 0 and (sum.g / sum.t) / (before.g / before.t) or nil
+out.sub = sum.t < 60 and T("It writes a line every 10 minutes while the script runs.", "Script chạy thì cứ 10 phút ghi 1 lần.") or T("Ran ", "Đã chạy ") .. span(sum.t) .. T(", ", ", ") .. short(sum.g / math.max(sum.t, 1) * 3600) .. T(" honey an hour", " mật mỗi giờ") .. (same and (math.abs(same - 1) < 0.03 and T(", same as ", ", bằng ") or ", " .. (same > 1 and "+" or "") .. math.floor((same - 1) * 100 + 0.5) .. T("% against ", "% so với ")) .. word2 or "") .. "."
+out.up = same
+
+local last = (to - 1) // 3600
+local first = math.max(from // 3600, last - 23)
+if last - first < 5 then first = last - 5 end
+local top = 1
+for hour = first, last do top = math.max(top, sum.hours[hour] or 0) end
+for hour = first, last do
+local g = sum.hours[hour] or 0
+table.insert(out.bars, { p = g / top, v = g > 0 and short(g) or "", h = os.date("%H", hour * 3600), best = hour == sum.best and g > 0, now = hour == R.Now() // 3600 })
+end
+local function fact(n, v) table.insert(out.facts, { n = n, v = v }) end
+if sum.t >= 60 then
+fact(T("Farming", "Đang farm"), math.min(100, math.floor(sum.f / sum.t * 100 + 0.5)) .. "%")
+fact(T("Pollen", "Phấn"), short(sum.p))
+fact(T("Quests done", "Nhiệm vụ xong"), tostring(sum.q))
+fact(T("Fights won", "Trận thắng"), sum.w .. (sum.l > 0 and T(" of ", " trên ") .. (sum.w + sum.l) or ""))
+fact(T("Tokens", "Token"), short(sum.k))
+fact(T("Deaths", "Chết"), tostring(sum.d))
+local field
+for name, n in pairs(sum.b) do if not field or n > sum.b[field] then field = name end end
+fact(T("Best field", "Bãi tốt nhất"), field and (string.gsub(string.gsub(string.gsub(ui.Tr(field), " Field$", ""), " Forest$", ""), " Patch$", "")) or "-")
+fact(T("Best hour", "Giờ tốt nhất"), sum.best and os.date("%H:00", sum.best * 3600) or "-")
+end
+local list = {}
+for name, n in pairs(sum.i) do table.insert(list, { name, n }) end
+local RARE = { "Mythic", "Star", "Diamond", "Gifted", "Bitterberry", "Neonberry", "Translator", "Turpentine", "Ticket", "Cloud", "Loaded", "Super", "Atomic", "Silver", "Gold" }
+local function rare(name) for i, word_ in ipairs(RARE) do if string.find(name, word_, 1, true) then return i end end return 99 end
+table.sort(list, function(a, b) local x, y = rare(a[1]), rare(b[1]) if x ~= y then return x < y end return a[2] > b[2] or a[2] == b[2] and a[1] < b[1] end)
+for i = 1, math.min(14, #list) do out.loot[i] = { n = list[i][1], v = "+" .. short(list[i][2]), rare = rare(list[i][1]) < 99 } end
+out.kinds = #list
+local rows = state.kcLog and state.kcLog.rows or {}
+for i = #rows, 1, -1 do
+local row = rows[i]
+if #out.notes < 6 and type(row.t) == "number" and row.t >= from and row.t <= to and not string.find(row.en, "^Honey in the last hour") then table.insert(out.notes, { t = os.date("%H:%M", row.t), n = T(row.en, row.vi) .. ((row.n or 1) > 1 and " x" .. row.n or "") }) end
+end
+if sum.r > 1 then table.insert(out.notes, 1, { t = "", n = T("The script started ", "Script đã chạy lại ") .. sum.r .. T(" times", " lần") }) end
+return out
+end
+R.Text = function(view)
+local was = opt.view
+if view then opt.view = view end
+local ok, d = pcall(deck.Report, true)
+opt.view = was
+if not ok then return tostring(d) end
+local lines, facts, loot = { d.head .. ". " .. d.sub }, {}, {}
+for _, one in ipairs(d.facts) do table.insert(facts, one.n .. " " .. one.v) end
+for i, one in ipairs(d.loot) do if i <= 6 then table.insert(loot, one.v .. " " .. one.n) end end
+if #facts > 0 then table.insert(lines, table.concat(facts, ", ") .. ".") end
+if #loot > 0 then table.insert(lines, T("Got: ", "Nhặt được: ") .. table.concat(loot, ", ") .. ".") end
+return table.concat(lines, "\n")
+end
+R.Send = function(sec)
+if not cfg.webhook.enabled or not state.kcSendEmbed then return false, T("Set up the webhook first (Webhook tab)", "Cài webhook trước đã (tab Webhook)") end
+local now = R.Now()
+local sum = R.Sum(now - (sec or 86400), now)
+local loot = {}
+for name, n in pairs(sum.i) do table.insert(loot, { name, n }) end
+table.sort(loot, function(a, b) return a[2] < b[2] or a[2] == b[2] and a[1] < b[1] end)
+local got = {}
+for i = 1, math.min(8, #loot) do got[i] = "+" .. short(loot[i][2]) .. " " .. loot[i][1] end
+local text = T("Honey: ", "Mật: ") .. "+" .. short(sum.g) .. T("\nAn hour: ", "\nMỗi giờ: ") .. short(sum.g / math.max(sum.t, 1) * 3600) .. T("\nFarming: ", "\nĐang farm: ") .. math.min(100, math.floor(sum.f / math.max(sum.t, 1) * 100 + 0.5)) .. "%" .. T("\nQuests: ", "\nNhiệm vụ: ") .. sum.q .. T("\nFights: ", "\nTrận đánh: ") .. sum.w .. T(" won, ", " thắng, ") .. sum.l .. T(" lost", " thua") .. T("\nDeaths: ", "\nChết: ") .. sum.d .. (#got > 0 and T("\nGot: ", "\nNhặt được: ") .. table.concat(got, ", ") or "")
+task.spawn(function() pcall(state.kcSendEmbed, { title = T("Report, last ", "Báo cáo, ") .. span(sec or 86400) .. T("", " qua"), description = text, color = 0xFFCB45, footer = { text = localPlayer.Name .. " • Atlas Premium " .. tostring(_G.KitcetBuild or "?") } }) end)
+return true, T("Report sent to Discord", "Đã gửi báo cáo lên Discord")
+end
+deck.ReportSend = function() local _, said = R.Send(86400) ui.Notify(T("Report", "Báo cáo"), said) end
+
+local folder = controls.home.AddFolder("Report")
+folder.AddLabel(T("What the account earned while you were away: honey by hour, quests, fights and items. Kept for 48 hours, also after leaving the game. See Home > Report.", "Lúc bạn đi vắng acc kiếm được gì: mật từng giờ, nhiệm vụ, trận đánh, đồ nhặt. Giữ 48 giờ, thoát game vẫn còn. Xem ở Home > Báo cáo."))
+folder.AddSwitch("Send a report to Discord every 6 hours", nil, "kcreport", "every", { Tooltip = "Uses the webhook from the Webhook tab. The first one comes 6 hours after you turn this on." })
+folder.AddButton("Open the report page", function() cfg.misc.kcview = "report" S.classic = false S.stageSync() end, 150)
+folder.AddButton("Send a report now", deck.ReportSend, 140)
+
+
+local ask, live, acts, check = state.kcAsk, state.kcLive, state.kcRemoteActions, state.kcCheck
+if ask and ask.Tools then
+local answer, has, clean = ask.Answer, ask.Tools.has, ask.Tools.clean
+ask.Answer = function(raw)
+local text = clean(raw)
+if not has(text, "khi", "when", "neu") then
+if has(text, "hom qua", "yesterday") then return R.Text("before") end
+if has(text, "dem qua", "24 gio", "last night", "24 hours", "overnight") then return R.Text("day") end
+if has(text, "bao cao", "luc toi di", "luc di vang", "report", "while i was away") then return R.Text(has(text, "hom nay", "today") and "today" or "away") end
+end
+return answer(raw)
+end
+end
+if live and live.Extra then
+local extra = live.Extra
+live.Extra = function(out)
+extra(out)
+if not out.hp then return end
+local was = opt.view
+opt.view = "day"
+local ok, d = pcall(deck.Report, true)
+opt.view = was
+if not ok then return end
+out.report = { head = d.head, sub = d.sub, up = d.up, facts = d.facts, bars = {}, loot = d.loot, notes = d.notes, hook = cfg.webhook.enabled == true }
+for i, one in ipairs(d.bars) do out.report.bars[i] = { math.floor(one.p * 100), one.h, one.v, one.best and 1 or nil } end
+end
+end
+if type(acts) == "table" then acts.report = function() return R.Send(86400) end end
+if check and check.Write then
+local write = check.Write
+check.Write = function()
+local text = tostring(write() or check.last)
+task.wait()
+local ok, said = pcall(R.Text, "day")
+text ..= "\nREPORT slots=" .. #R.slots .. " file=" .. tostring(canFile) .. " " .. (string.gsub(tostring(said), "\n", "\n  "))
+check.last = text
+check.Save(text)
+return text
+end
+end
+
+threads:Cancel("kcReport")
+threads:Add("kcReport", function()
+local bad = 0
+while cfg and state and state.kcReport == R do
+local ok, err = pcall(R.Step)
+if not ok then bad += 1 if bad <= 3 then logger.warn("Report:", tostring(err)) end end
+task.wait(10)
+end
+end)
+end local kcOk, kcErr = pcall(kitcetReportInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetReportInit: ", "[KIT_CET] lỗi khởi tạo kitcetReportInit: ") .. tostring(kcErr)) end end
 
 
 
