@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b245" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b246" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2991,6 +2991,9 @@ do
 		["Sleep mode"] = "Chế độ ngủ",
 		["Go to sleep now"] = "Đi ngủ ngay",
 		["Open the sleep page"] = "Mở trang Đi ngủ",
+		["Search and pages"] = "Tìm nhanh và ghim trang",
+		["Open search"] = "Mở ô tìm",
+		["Put the page buttons back to normal"] = "Trả hàng nút về như cũ",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -5079,11 +5082,12 @@ end))
 
 		local windowExpanded = true
 
-		local function toggleWindow()
+		local toggleWindow
+		function toggleWindow()
 			windowExpanded = not windowExpanded
 			local ok, err = pcall(function()
 				ImageLabel.ClipsDescendants = true
-				if uiParts.kcShell then uiParts.kcShell.mini = not windowExpanded end
+				if uiParts.kcShell then uiParts.kcShell.mini = not windowExpanded uiParts.kcShell.restore = toggleWindow end -- b246: mở lại từ chỗ khác
 				ImageLabel.Size = windowExpanded and UDim2.new(0, vector22.X, 0, vector22.Y) or UDim2.new(0, vector22.X, 0, uiParts.kcBarH)
 				indicator.Rotation = windowExpanded and 90 or 180
 				-- KIT_CET: thu nhỏ thì ẩn hẳn nội dung (khung tab có chiều cao âm sẽ lộ ra dưới thanh tiêu đề)
@@ -5931,7 +5935,7 @@ end))
 			for _, sec in ipairs(tab.list) do if sec.btn.Visible then table.insert(names, sec.label.Text) end end
 			if not S.pillH or not S.tabW then return end
 			local width = math.max(0, ImageLabel.Size.X.Offset - S.tabW - (ImageLabel.Size.X.Offset >= 700 and 44 or 20))
-			local sig = table.concat(names, "|") .. S.pillH .. S.view() .. width .. tostring(S.deckBad) .. _G.KcT("en", "vi")
+			local sig = table.concat(names, "|") .. S.pillH .. S.view() .. width .. tostring(S.deckBad) .. _G.KcT("en", "vi") .. table.concat(cfg and cfg.misc and type(cfg.misc.kcpins) == "table" and cfg.misc.kcpins or {}, ",")
 			if sig == S.dockSig then return end
 			S.dockSig = sig
 			for _, o in ipairs(dock:GetChildren()) do if o:IsA("GuiObject") then o:Destroy() end end
@@ -5978,9 +5982,10 @@ end))
 			end
 			local first = nil
 			for _, sec in ipairs(tab.list) do if sec.btn.Visible then first = first or sec end end
+			local every = open
 			S.allList = function()
 				local list = {}
-				for _, one in ipairs(open) do table.insert(list, { n = one[2], s = one[3], big = true, open = function() go(one[1]) end }) end
+				for _, one in ipairs(every) do table.insert(list, { n = one[2], s = one[3], big = true, key = one[1], pin = table.find(cfg and cfg.misc and type(cfg.misc.kcpins) == "table" and cfg.misc.kcpins or {}, one[1]), open = function() go(one[1]) end }) end
 				for k, sec in ipairs(tab.list) do if sec.btn.Visible then table.insert(list, { n = k == 1 and _G.KcT("Quick settings", "Cài đặt nhanh") or sec.label.Text, s = _G.KcT("Settings", "Mục cài đặt"), open = openSec(sec) }) end end
 				return list
 			end
@@ -5988,6 +5993,13 @@ end))
 			local all = S.pages and S.pages.all and not S.pageBad.all
 			local last = _G.KcT("All", "Tất cả")
 			local room = width - need(last)
+			local pins = cfg and cfg.misc and type(cfg.misc.kcpins) == "table" and cfg.misc.kcpins or {}
+			if #pins > 0 then -- b246: trang bạn ghim đứng trước, còn chỗ mới tới trang khác
+				local bar = {}
+				for _, key in ipairs(pins) do for _, one in ipairs(open) do if one[1] == key then table.insert(bar, one) end end end
+				for _, one in ipairs(open) do if not table.find(pins, one[1]) then table.insert(bar, one) end end
+				open = bar
+			end
 			for _, one in ipairs(open) do if one[1] == shown then room -= need(one[2]) end end -- trang đang xem luôn có nút
 			for order, one in ipairs(open) do
 				if one[1] == shown then pill(one[2], order, true, function() end)
@@ -7457,30 +7469,91 @@ end))
 			end)
 
 			-- ---------- trang Tất cả (b232): mở mọi trang và mọi mục của Home, thay cho hàng nút dài ----------
-			lazy("all", function()
-				local v = { tiles = {}, page = 1, fit = 1 }
+			lazy("all", function() -- b246: ô tìm ở trên, chưa gõ gì thì hiện mọi trang, bấm Sửa hàng nút để ghim
+				local v = { tiles = {}, rows = {}, page = 1, fit = 1, q = "" }
+				local TEAL = hex(0x5f8f86)
 				local function layout(w, h, tall)
+					local top = tall and 44 or 30
+					local bw = tall and 116 or 78
+					put(v.top, 0, 0, w - bw - (tall and 8 or 5), top)
+					put(v.box, 14, 0, w - bw - (tall and 36 or 30), top)
+					put(v.edit, w - bw, 0, bw, top)
+					v.box.TextSize, v.edit.TextSize = tall and 14 or 11, tall and 12 or 9
 					local gap = tall and 8 or 5
+					local y0 = top + gap
 					local cols = math.max(3, math.floor(w / (tall and 172 or 130)))
-					local tw, th = (w - gap * (cols - 1)) / cols, tall and 56 or 38
+					local tw, th = (w - gap * (cols - 1)) / cols, tall and 52 or 34
 					v.fit = 0
 					for i, t in ipairs(v.tiles) do
-						local x, y = (i - 1) % cols * (tw + gap), math.floor((i - 1) / cols) * (th + gap)
+						local x, y = (i - 1) % cols * (tw + gap), y0 + math.floor((i - 1) / cols) * (th + gap)
 						t.fits = y + th <= h - (tall and 34 or 22)
 						if t.fits then v.fit = i end
 						put(t.box, x, y, tw, th)
 						put(t.mark, 0, 0, 5, th)
 						t.name.TextSize, t.sub.TextSize = tall and 13 or 11, tall and 11 or 8
-						put(t.name, 14, tall and 10 or 5, tw - 20, tall and 18 or 14)
-						put(t.sub, 14, tall and 30 or 20, tw - 20, tall and 15 or 11)
+						put(t.name, 14, tall and 8 or 4, tw - 20, tall and 18 or 14)
+						put(t.sub, 14, tall and 28 or 18, tw - 20, tall and 15 or 11)
 					end
 					local ny = h - (tall and 28 or 19)
 					put(v.prev, 0, ny, tall and 100 or 74, tall and 28 or 19)
 					put(v.next, w - (tall and 100 or 74), ny, tall and 100 or 74, tall and 28 or 19)
 					v.prev.TextSize, v.next.TextSize = tall and 12 or 9, tall and 12 or 9
+					local ah = tall and 92 or 56
+					put(v.said, 0, y0, w, ah)
+					v.words.TextSize = tall and 12 or 9
+					put(v.words, 14, tall and 9 or 5, w - 28, ah - (tall and 18 or 10))
+					v.y0, v.ah, v.h, v.wide, v.rh, v.gap, v.tall = y0, ah + gap, h, w, tall and 40 or 26, tall and 5 or 3, tall
 				end
-				local function draw()
+				local function rowsAt(low) -- có câu trả lời thì danh sách lùi xuống
+					local y0, aw = v.y0 + (low and v.ah or 0), v.tall and 92 or 62
+					for i, r in ipairs(v.rows) do
+						local y = y0 + (i - 1) * (v.rh + v.gap)
+						r.fits = y + v.rh <= v.h
+						put(r.box, 0, y, v.wide, v.rh)
+						r.name.TextSize, r.sub.TextSize, r.act.TextSize = v.tall and 13 or 10, v.tall and 11 or 8, v.tall and 11 or 8
+						put(r.name, 14, v.tall and 4 or 1, v.wide - aw - 32, v.tall and 18 or 13)
+						put(r.sub, 14, v.tall and 21 or 13, v.wide - aw - 32, v.tall and 15 or 10)
+						put(r.act, v.wide - aw - 6, v.tall and 6 or 3, aw, v.rh - (v.tall and 12 or 6))
+					end
+				end
+				local function draw(at)
+					local seek = string.find(v.q, "%S") ~= nil and at and at.Find ~= nil
+					v.seek = seek
+					v.edit.Text = seek and _G.KcT("Clear", "Xoá") or v.editing and _G.KcT("Done", "Xong") or _G.KcT("Edit bar", "Sửa hàng nút")
+					v.edit.BackgroundColor3, v.edit.TextColor3 = v.editing and HONEY or CHIP, v.editing and COCOA or INK
+					v.said.Visible = seek and v.answer ~= nil
+					v.words.Text = v.answer or ""
+					if seek then
+						for _, t in ipairs(v.tiles) do t.box.Visible = false end
+						v.prev.Visible, v.next.Visible = false, false
+						rowsAt(v.answer ~= nil)
+						local list = at.Find(v.q)
+						for i, r in ipairs(v.rows) do
+							local one = r.fits and list[i] or nil
+							r.box.Visible = one ~= nil
+							if one then
+								r.id = one.id
+								r.name.Text, r.sub.Text = one.n, one.s
+								r.act.Visible = one.b ~= nil
+								r.act.Text = one.b or ""
+								local lit = one.on or not one.flip and i == 1
+								r.act.BackgroundColor3, r.act.TextColor3 = lit and HONEY or CHIP, lit and COCOA or INK
+							end
+						end
+						v.first = list[1] and list[1].id
+						if #list == 0 then
+							v.rows[1].box.Visible, v.rows[1].id = true, nil
+							v.rows[1].name.Text, v.rows[1].sub.Text, v.rows[1].act.Visible = _G.KcT("Nothing found", "Không tìm thấy gì"), _G.KcT("Try a shorter word", "Thử từ ngắn hơn"), false
+						end
+						return
+					end
+					for _, r in ipairs(v.rows) do r.box.Visible = false end
 					local list = S.allList and S.allList() or {}
+					if v.editing then
+						local only = {}
+						for _, one in ipairs(list) do if one.key then table.insert(only, one) end end
+						list = only
+					end
 					local pages = math.max(1, math.ceil(#list / math.max(1, v.fit)))
 					v.page = math.clamp(v.page, 1, pages)
 					v.prev.Visible, v.next.Visible = v.page > 1, v.page < pages
@@ -7488,22 +7561,59 @@ end))
 						local one = t.fits and list[(v.page - 1) * v.fit + i] or nil
 						t.box.Visible = one ~= nil
 						if one then
-							t.open = one.open
-							t.name.Text, t.sub.Text = one.n, one.s
-							t.mark.BackgroundColor3 = one.big and HONEY or hex(0x46564f)
+							t.open, t.key = one.open, one.key
+							t.name.Text = one.n
+							t.sub.Text = v.editing and (one.pin and _G.KcT("On the bar, number ", "Trên hàng nút, số ") .. one.pin or _G.KcT("Tap to add", "Bấm để thêm")) or one.s
+							t.mark.BackgroundColor3 = one.pin and HONEY or one.big and TEAL or hex(0x46564f)
 						end
 					end
 				end
 				local body = page("all", layout, draw)
+				local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then return at[name](...) end end
+				local function again() S.pageDue = 0 S.pageTick() end
+				local function run(id)
+					if not id then return end
+					local said, stay = call("FindRun", id)
+					v.answer = said
+					if not said and not stay then v.q = "" v.box.Text = "" end
+					again()
+				end
+				v.top = panel(body, "Search")
+				v.box = keep(new("TextBox", { Name = "Box", BackgroundTransparency = 1, ClearTextOnFocus = false, Text = "", PlaceholderText = _G.KcT("Find a page, switch, field, item, or ask something", "Tìm trang, công tắc, bãi, món đồ, hoặc hỏi gì đó"), PlaceholderColor3 = DIM, TextColor3 = INK, TextXAlignment = Enum.TextXAlignment.Left }, v.top))
+				S.font(v.box, "Bold")
+				S.findBox = v.box
+				v.box:GetPropertyChangedSignal("Text"):Connect(function()
+					if v.box.Text == v.q then return end
+					v.q, v.answer, v.editing = v.box.Text, nil, false
+					again()
+				end)
+				v.box.FocusLost:Connect(function(enter) if enter and v.first then run(v.first) end end)
+				v.edit = button(body, "Edit", false, function()
+					if v.seek then v.q, v.answer = "", nil v.box.Text = "" else v.editing = not v.editing v.page = 1 end
+				end)
 				for i = 1, 40 do
 					local box = keep(new("TextButton", { Name = "Open", AutoButtonColor = false, Text = "", BackgroundColor3 = DARK, BackgroundTransparency = 0.18, ClipsDescendants = true, Visible = false }, body))
 					round(box, 11)
 					local t = { box = box, mark = keep(new("Frame", { Name = "Mark", BackgroundColor3 = HONEY }, box)), name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = DIM }, "Bold", box)) }
 					box.MouseEnter:Connect(function() box.BackgroundTransparency = 0 end)
 					box.MouseLeave:Connect(function() box.BackgroundTransparency = 0.18 end)
-					box.MouseButton1Click:Connect(function() if t.open then t.open() end end)
+					box.MouseButton1Click:Connect(function()
+						if v.editing then if t.key then call("PinPage", t.key) again() end
+						elseif t.open then t.open() end
+					end)
 					v.tiles[i] = t
 				end
+				for i = 1, 12 do
+					local box = panel(body, "Hit")
+					box.Visible = false
+					local r = { box = box, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)) }
+					r.act = button(box, "Act", false, function() run(r.id) end)
+					v.rows[i] = r
+				end
+				v.said = panel(body, "Answer")
+				v.said.Visible = false
+				v.words = text({ Name = "Words", Text = "", TextWrapped = true }, "Bold", v.said)
+				v.words.TextYAlignment = Enum.TextYAlignment.Top
 				v.prev = button(body, "Prev", false, function() v.page -= 1 end)
 				v.next = button(body, "Next", false, function() v.page += 1 end)
 				v.prev.Text, v.next.Text = _G.KcT("Previous", "Trang trước"), _G.KcT("Next", "Trang sau")
@@ -9028,7 +9138,7 @@ end))
 		for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 		S.signs = signs
 		local pick = { -- tên mục -> hình
-			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Sleep mode"] = "clock", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Sleep mode"] = "clock", ["Search and pages"] = "find", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 			["Anti Lag"] = "bolt", ["Giảm RAM (điện thoại)"] = "phone",
 			["Acc phụ tự farm + tự lên đồ"] = "follow", ["Danh sách đồ sẽ mua (lộ trình Atlas Premium)"] = "shop", ["Nhiệm vụ sẽ làm"] = "quest", ["Tự tạo danh sách đồ"] = "wrench", ["Dùng trứng Silver / Basic nâng ong"] = "egg",
 			["Màu giao diện (nâng cao)"] = "paint", ["Màu chủ đạo"] = "drop", ["Kiểu giao diện"] = "screen", ["Hình nền khung script"] = "photo", ["Hình tab Home"] = "camera",
@@ -9768,7 +9878,7 @@ end))
 		S.addSec = function(tab, card, header, parent, raw)
 			local sec = { tab = tab, card = card, on = {}, raw = raw }
 			-- b212: các mục hay cần nằm trên cùng, còn lại theo thứ tự cũ
-			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Report"] = 3, ["Sleep mode"] = 3, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Report"] = 3, ["Sleep mode"] = 3, ["Search and pages"] = 3, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 			sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 			sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 			round(sec.btn, 11)
@@ -98211,6 +98321,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Search: find any page, switch, field or item, or ask. Ctrl + K", "Tìm nhanh: trang, công tắc, bãi, món đồ, hoặc hỏi. Ctrl + K", "Search and pages" },
 						{ "Sleep mode: one press gets the account ready for the night", "Chế độ ngủ: 1 nút chuẩn bị treo qua đêm", "Sleep mode" },
 						{ "Report: what the account earned while you were away", "Báo cáo: lúc bạn đi vắng acc kiếm được gì", "Report" },
 						{ "Fights: won, lost, time and loot, no more dying to the same boss", "Trận đánh: thắng, thua, bao lâu, rơi gì, thôi chết hoài vì 1 con", "Fights" },
@@ -105018,6 +105129,140 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						close()
 					end)
 				end local kcOk, kcErr = pcall(kitcetSleepInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetSleepInit: " .. tostring(kcErr)) end end
+
+
+
+				do local function kitcetFinderInit()
+				-- ===== b246: Tìm nhanh: gõ vài chữ ra trang, công tắc, bãi, món đồ, câu hỏi; bấm là mở hoặc bật luôn =====
+					local T = _G.KcT
+					local S, deck = uiParts.kcShell, uiParts.kcDeck
+					if type(cfg.misc.kcpins) ~= "table" then cfg.misc.kcpins = {} end
+					local F = { by = {} }
+					state.kcFinder = F
+					local plain = S.plain or function(s) return string.lower(tostring(s)) end
+					local function trim(s) return (string.gsub(string.gsub(string.gsub(s, "^%s+", ""), "%s+$", ""), "%s+", " ")) end
+					local WORDS = { -- gõ kiểu gì cũng ra đúng trang
+						map = "dao tu lai autopilot island", advice = "goi y suggest tips improve", report = "di vang dem qua away overnight honey", bees = "tu ong hive egg", journey = "do sap mua gear items buy", quests = "nhiem vu", beesmas = "noel giang sinh christmas",
+						bag = "tui do kho items inventory", rules = "luat tu dong if when", health = "kham loi hong broken", history = "hoan tac undo", stats = "thong ke", boost = "buff glitter", sleep = "treo dem night afk ngu", fights = "boss quai thua thang death", time = "phi thoi gian errands",
+						soon = "dong ho timer cooldown sap toi", trial = "test thu", smooth = "lag fps muot", team = "acc phu alt account", lab = "thu nghiem compare", hive = "to ong",
+					}
+					local function score(q, words, name) -- 0 là không khớp
+						local n = plain(name)
+						if n == q then return 100 end
+						if string.sub(n, 1, #q + 1) == q .. " " then return 90 end
+						if string.sub(n, 1, #q) == q then return 80 end
+						if string.find(n, " " .. q, 1, true) then return 65 end
+						if string.find(n, q, 1, true) then return 50 end
+						if #words > 1 then
+							for _, word in ipairs(words) do if not string.find(n, word, 1, true) then return 0 end end
+							return 42
+						end
+						return 0
+					end
+					local function best(q, words, ...) local top = 0 for i = 1, select("#", ...) do local name = select(i, ...) if name then top = math.max(top, score(q, words, name)) end end return top end
+
+					F.Search = function(raw)
+						local q = trim(plain(raw or ""))
+						F.by = {}
+						if q == "" then return {} end
+						local words, rows = string.split(q, " "), {}
+						local function add(row, points) if points > 0 then row.w = points table.insert(rows, row) end end
+						for _, one in ipairs(S.allList and S.allList() or {}) do
+							local points = best(q, words, one.n, one.key or "")
+							if points == 0 and one.key and WORDS[one.key] and #q >= 3 then
+								local hits = 0
+								for _, word in ipairs(words) do if string.find(" " .. WORDS[one.key], " " .. word, 1, true) then hits += 1 end end
+								points = hits == #words and 74 or 0
+							end
+							if one.big then add({ id = "page " .. tostring(one.key or one.n), n = one.n, s = T("Page, ", "Trang, ") .. one.s, b = T("Open", "Mở"), run = one.open }, points > 0 and points + 12 or 0) end
+						end
+						for name in pairs(availableFields or {}) do
+							local here = cfg.autofarm.field1 == name
+							add({ id = "field " .. name, n = ui.Tr(name), s = here and T("Field, you farm here", "Bãi, đang farm ở đây") or T("Field", "Bãi"), b = not here and T("Farm here", "Farm ở đây") or nil, run = function() deck.Field(name) return state.kcPilot and state.kcPilot.say end }, best(q, words, name, ui.Tr(name)) > 0 and best(q, words, name, ui.Tr(name)) + 6 or 0)
+						end
+						local seen = {}
+						for _, folder in ipairs(uiParts.kcMenu and uiParts.kcMenu.folders or {}) do
+							local okF, open = pcall(function() return folder.name ~= "What's new" and folder.kcSec and folder.tabOn() and not folder.hid() end)
+							if okF and open then
+								local where = ui.Tr(folder.tab) .. " > " .. ui.Tr(folder.name)
+								add({ id = "folder " .. folder.tab .. folder.name, n = ui.Tr(folder.name), s = T("Settings in ", "Mục cài đặt ở ") .. ui.Tr(folder.tab), b = T("Open", "Mở"), run = function() S.open(folder.tab, folder.kcSec) end }, best(q, words, folder.name, ui.Tr(folder.name)))
+								for _, e in ipairs(folder.items) do
+									if e.k ~= "l" and type(e.t) == "string" and #e.t > 1 and e.inst and e.inst.Visible then
+										local points = best(q, words, e.t, ui.Tr(e.t))
+										local id = e.k .. " " .. folder.tab .. folder.name .. e.t
+										if points > 0 and not seen[id] then
+											seen[id] = true
+											local row = { id = id, n = ui.Tr(e.t), s = where, b = T("Show", "Tới đó"), run = function() S.open(folder.tab, folder.kcSec, e.inst) end }
+											if e.k == "s" and e.api and e.api.Get and e.api.KcClick then
+												row.on = e.api.Get() == true
+												row.b, row.flip = row.on and T("On", "Đang bật") or T("Off", "Đang tắt"), true
+												row.run = function()
+													if state.stop then return T("Everything is stopped. Press Resume first.", "Đang dừng hết. Bấm Chạy lại trước.") end
+													e.api.KcClick()
+													return ui.Tr(e.t) .. (e.api.Get() == true and T(" is on", ": đã bật") or T(" is off", ": đã tắt"))
+												end
+											end
+											add(row, points + (e.k == "s" and 4 or 0))
+										end
+									end
+								end
+							end
+						end
+						if #q >= 3 and state.kcBag then
+							local ok, list = pcall(state.kcBag.Read)
+							for _, item in ipairs(ok and list or {}) do
+								add({ id = "item " .. item.k, n = item.n, s = T("Item, you have ", "Món đồ, đang có ") .. tostring(item.have), b = T("Open", "Mở"), run = function() deck.BagPick(item.k) cfg.misc.kcview = "bag" S.classic = false S.stageSync() end }, best(q, words, item.n))
+							end
+						end
+						table.sort(rows, function(a, b) if a.w ~= b.w then return a.w > b.w end if #a.n ~= #b.n then return #a.n < #b.n end return a.id < b.id end)
+						while #rows > 20 do table.remove(rows) end
+						if #q >= 3 and state.kcAsk and state.kcAsk.Say then -- câu dài thì chắc là câu hỏi: đưa lên đầu
+							local row = { id = "ask", n = T("Ask Atlas: ", "Hỏi Atlas: ") .. trim(raw), s = T("Answers here, or does what you say", "Trả lời ngay tại đây, hoặc làm theo lời bạn"), b = T("Ask", "Hỏi"), ask = true, run = function() return state.kcAsk.Say(trim(raw)), true end }
+							table.insert(rows, (#words >= 3 and (not rows[1] or rows[1].w < 80)) and 1 or #rows + 1, row)
+						end
+						for _, row in ipairs(rows) do F.by[row.id] = row end
+						return rows
+					end
+					deck.Find = function(raw) return F.Search(raw) end
+					deck.FindRun = function(id) -- trả lời: chữ để hiện, và có giữ nguyên ô tìm không
+						local row = F.by[id]
+						if not row then return end
+						local ok, said, stay = pcall(row.run)
+						if not ok then logger.warn("Search:", tostring(said)) return T("That did not work", "Chưa làm được"), true end
+						return type(said) == "string" and said or nil, stay or row.flip
+					end
+
+					-- ---------- ghim trang xuống hàng nút dưới ----------
+					deck.PinPage = function(key)
+						local pins = cfg.misc.kcpins
+						local at = table.find(pins, key)
+						if at then table.remove(pins, at) elseif #pins < 8 then table.insert(pins, key) else ui.Notify("Atlas Premium", T("At most 8 pages on the bar", "Nhiều nhất 8 trang trên hàng nút")) return end
+						saveConfig()
+						S.dockSig = nil
+						if S.fillDock then pcall(S.fillDock) end
+					end
+
+					local folder = controls.home.AddFolder("Search and pages")
+					folder.AddLabel(T("Home > All has a search box: pages, switches, fields, items, or a question. On a computer press Ctrl + K. Press Edit bar there to choose which pages stay at the bottom.", "Home > Tất cả có ô tìm: trang, công tắc, bãi, món đồ hoặc câu hỏi. Trên máy tính bấm Ctrl + K. Bấm Sửa hàng nút ở đó để chọn trang nằm bên dưới."))
+					folder.AddButton("Open search", function() S.openFind() end, 110)
+					folder.AddButton("Put the page buttons back to normal", function() cfg.misc.kcpins = {} saveConfig() S.dockSig = nil if S.fillDock then pcall(S.fillDock) end end, 230)
+					S.openFind = function()
+						if S.mini and S.restore then pcall(S.restore) end
+						S.classic = false
+						if S.open then pcall(S.open, "Home") end
+						cfg.misc.kcview = "all"
+						S.stageSync()
+						task.delay(0.1, function() if S.findBox then pcall(function() S.findBox:CaptureFocus() end) end end)
+					end
+					connections:Cancel("kcFindKey")
+					pcall(function()
+						local input = game:GetService("UserInputService")
+						connections:Add("kcFindKey", input.InputBegan:Connect(function(key, busy)
+							if busy or key.KeyCode ~= Enum.KeyCode.K then return end
+							if input:IsKeyDown(Enum.KeyCode.LeftControl) or input:IsKeyDown(Enum.KeyCode.RightControl) then S.openFind() end
+						end))
+					end)
+				end local kcOk, kcErr = pcall(kitcetFinderInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetFinderInit: " .. tostring(kcErr)) end end
 
 
 
