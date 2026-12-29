@@ -239,7 +239,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
     <div class="lgoal"><button data-goal="honey">Honey</button><button data-goal="grow">Growth</button></div>
     <div class="lrows" id="lRows"></div>
   </div>
-  <div class="lbox wide" id="lHp" hidden><div class="fhead"><h2 id="hHead">Health</h2><span class="spacer"></span><button class="sbtn" id="hAuto"></button></div><div class="sub">Judged by real results: pollen, honey, kills, planters and machine timers.</div><div class="hpgrid" id="hRows"></div></div>
+  <div class="lbox wide" id="lHp" hidden><div class="fhead"><h2 id="hHead">Health</h2><span class="spacer"></span><button class="sbtn" id="hAuto"></button></div><div class="sub">Judged by real results: pollen, honey, kills, planters and machine timers.</div><div class="sub" id="hFps"></div><div class="hpgrid" id="hRows"></div></div>
   <div class="lbox wide" id="lQuests" hidden><div class="fhead"><h2 id="qHead">Quests</h2><span class="spacer"></span><select id="qWant" aria-label="Reward to go for"></select><button class="sbtn" id="qSmart"></button></div><div class="sub" id="qSub"></div>
     <div class="hsplit"><div id="qRows"></div><div><b>Fields, best first</b><div id="qFields"></div></div></div></div>
   <div class="lbox wide" id="lBm" hidden><div class="fhead"><h2 id="bHead">Beesmas</h2><span class="spacer"></span><button class="sbtn" id="bRun"></button></div><div class="sub" id="bSub"></div>
@@ -674,7 +674,7 @@ if(LIVE) setInterval(()=>{if(!document.hidden&&CAP&&CAP.includes("farmget"))send
 function onMsg(text){
   if (typeof text!=="string") return;
   if (text.startsWith("F|")) { try{FARM=JSON.parse(text.slice(2));ASTATE[KEY]=FARM;addAcc(KEY,FARM.acc);renderFarm();renderAccs()}catch(e){} return }
-  if (text.startsWith("L|")) { try{const d=JSON.parse(text.slice(2));if(d&&d.live){if(Array.isArray(d.zones)&&d.zones.length){ZONES=d.zones;drawLand()}for(const x of ["hp","rules","hist","quests","bm","bag"])if(!d[x]&&LSTATE)d[x]=LSTATE[x];if(d.kit){KIT=d.kit;ruleForm()}LSTATE=d;liveAt=Date.now();renderHp();LACC[KEY]={d,at:Date.now()};renderTeam();renderLive()}}catch(e){} return }
+  if (text.startsWith("L|")) { try{const d=JSON.parse(text.slice(2));if(d&&d.live){if(Array.isArray(d.zones)&&d.zones.length){ZONES=d.zones;drawLand()}for(const x of ["hp","rules","hist","quests","bm","bag","fps"])if(!d[x]&&LSTATE)d[x]=LSTATE[x];if(d.kit){KIT=d.kit;ruleForm()}LSTATE=d;liveAt=Date.now();renderHp();LACC[KEY]={d,at:Date.now()};renderTeam();renderLive()}}catch(e){} return }
   if (text.startsWith("M|")) { try{setMenu(JSON.parse(text.slice(2)))}catch(e){toast("Menu lỗi: "+e.message,true)} return }
   if (text.startsWith("V|")) { try{setValues(JSON.parse(text.slice(2)))}catch(e){} return }
   if (text.startsWith("S|")) {
@@ -968,7 +968,7 @@ $("#rNew").onsubmit=e=>{e.preventDefault();const w=RW.find(x=>x[0]===$("#rW").va
   if(d[2])r.da=val("#rDA");if(["field","on","off"].includes(d[0]))r.back=$("#rBack").checked;
   liveCmd({a:"rule",x:"add",r},()=>toast("Preview only."))};
 function renderHp(){const st=LSTATE;if(!st)return;const h=st.hp,r=st.rules;$("#lHp").hidden=!h;$("#lRules").hidden=!r;
-  if(h){$("#hHead").textContent=h.head;$("#hAuto").textContent=h.fix?"Self-restart is on":"Turn on self-restart";$("#hAuto").className="sbtn"+(h.fix?" on":"");$("#hAuto").onclick=()=>liveCmd({a:"healthauto",on:!h.fix},()=>{h.fix=!h.fix;renderHp()});
+  if(h){const f=st.fps;$("#hFps").textContent=f?f.head+". "+f.sub+" "+f.state:"";$("#hHead").textContent=h.head;$("#hAuto").textContent=h.fix?"Self-restart is on":"Turn on self-restart";$("#hAuto").className="sbtn"+(h.fix?" on":"");$("#hAuto").onclick=()=>liveCmd({a:"healthauto",on:!h.fix},()=>{h.fix=!h.fix;renderHp()});
     $("#hRows").replaceChildren(...(h.rows||[]).map(x=>{const o=el("div","hprow"),d=el("div");d.append(el("b","",x.n),el("span",x.st==="bad"?"bad":"",x.s));o.append(el("i",x.st),d);if((x.st==="bad"||x.st==="slow")&&x.k!=="pilot"&&x.k!=="rules"){const b=el("button","sbtn on","Restart");b.onclick=()=>liveCmd({a:"healthfix",key:x.k},()=>{x.st="wait";x.s="Watching, no result yet (0 s)";renderHp()});o.append(b)}return o}))}
   if(r){$("#rHead").textContent=r.head;const send=(x,o)=>()=>liveCmd({a:"rule",x:o,i:x.i,w:x.w},()=>{if(o==="flip"){x.on=!x.on;x.s=x.on?"Watching":"Off";x.live=false}else if(o==="drop")r.rows=r.rows.filter(y=>y!==x);renderHp()});
     $("#rRows").replaceChildren(...(r.rows||[]).map((x,n)=>{const c=el("div","rcard"+(x.on?" on":"")+(x.live?" live":""));c.append(el("b","",x.w),el("p","",x.d),el("small","",x.s));const b=el("div","b"),f=el("button","sbtn"+(x.on?" on":""),x.on?"On":"Off"),u=el("button","sbtn","Move up"),k=el("button","sbtn","Delete");f.onclick=send(x,"flip");u.onclick=send(x,"up");u.hidden=n===0;k.onclick=()=>confirmBox("Delete this rule?",x.w+", "+x.d,send(x,"drop"));b.append(f,u,k);c.append(b);return c}),
@@ -1004,6 +1004,7 @@ function renderBag(){const q=LSTATE&&LSTATE.bag;$("#lBag").hidden=!q;if(!q)retur
 $("#gFind").oninput=renderBag;$("#gNeed").onclick=()=>{gShort=!gShort;renderBag()};
 if(!LIVE)LSTATE.bag={head:"46 kinds of items",sub:"3 items are short for what you are working on",rows:[["Treat","5.4k",5400,198,600,"Treat Time"],["Blue Extract","7",7,4,63,"Bubble Mask"],["Oil","0",0,0,25,"Bubble Mask"],["Snowflake","812",812,60.5,0],["Blueberry","320",320,119,0],["Gumdrops","150",150,0,0],["Sunflower Seed","90",90,-12,0],["Ticket","61",61,2,0],["Pineapple","44",44,0,0],["Royal Jelly","38",38,1.5,0],["Strawberry","12",12,0,0],["Stinger","5",5,0,0],["Glitter","3",3,0,0],["Magic Bean","2",2,0,0]].map(([n,v,h,r,l,w])=>({n,v,h,r,l,w}))};
 {const r=renderHp;renderHp=function(){r();renderHist();renderQuests();renderBm();renderBag()}}
+if(!LIVE)LSTATE.fps={head:"57 FPS",sub:"Average 54, lowest 12. Ping 86 ms. Memory 1240 MB.",state:"Running at full speed"};
 ruleForm();renderHp();
 drawLand();renderTeam();renderLive();
 {let v="live";try{v=localStorage.getItem("kitcet_view")||v}catch(e){}show(["live","menu","farm","hive"].includes(v)?v:"live")}

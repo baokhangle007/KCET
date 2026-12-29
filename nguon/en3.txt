@@ -60,3 +60,4 @@ Bản mới bị lỗi, đang mở bản dự phòng	The new version failed, ope
 [KIT_CET] lỗi khởi tạo kitcetPlanInit: 	[KIT_CET] failed to start kitcetPlanInit: 
 [KIT_CET] lỗi khởi tạo kitcetRoadInit: 	[KIT_CET] failed to start kitcetRoadInit: 
 [KIT_CET] lỗi khởi tạo kitcetBagInit: 	[KIT_CET] failed to start kitcetBagInit: 
+[KIT_CET] lỗi khởi tạo kitcetSmoothInit: 	[KIT_CET] failed to start kitcetSmoothInit: 
