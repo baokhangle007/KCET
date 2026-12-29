@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b239" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b240" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2968,6 +2968,10 @@ do
 		["Send reminders to Discord too"] = "Nhắc cả qua Discord",
 		["Open the coming up page"] = "Mở trang Sắp tới",
 		["Uses the webhook from the Webhook tab. Off: reminders only show in the game."] = "Dùng webhook ở tab Webhook. Tắt thì chỉ nhắc trong game.",
+		["Where the time goes"] = "Thời gian đi đâu",
+		["Do errands in one go"] = "Gom việc vặt đi 1 thể",
+		["Open the time page"] = "Mở trang Thời gian",
+		["Dispensers, planters, gifts and the Blender wait until the bag was just emptied, then all run together. Waits 12 minutes at most. Quests and fights are not held back."] = "Máy phát, planter, quà và Blender chờ tới lúc balo vừa trống rồi đi 1 thể. Chờ nhiều nhất 12 phút. Nhiệm vụ và đánh boss không bị hoãn.",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -5945,7 +5949,7 @@ end))
 			end
 			local PAGES = {
 				{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "bag", _G.KcT("Bag", "Túi đồ"), _G.KcT("Items, what is short", "Đồ đang có, đang thiếu") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
-				{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
+				{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "time", _G.KcT("Time", "Thời gian"), _G.KcT("Where every minute goes", "Từng phút đi đâu") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
 			}
 			local open = {}
 			for _, one in ipairs(PAGES) do
@@ -8185,6 +8189,146 @@ end))
 				end
 			end)
 
+			-- ---------- trang Thời gian (b240): dải 30 phút, từng việc tốn bao nhiêu, lời khuyên ----------
+			lazy("time", function()
+				local v = { rows = {}, tips = {}, segs = {} }
+				local KIND = { farm = hex(0x8fe08a), honey = HONEY, job = hex(0xb48cf0), walk = hex(0xf0705f), rest = hex(0x5a6a63) }
+				local function layout(w, h, tall)
+					local top = tall and 58 or 42
+					v.big, v.w = tall, w
+					put(v.top, 0, 0, w, top)
+					local bw = tall and 166 or 112
+					v.head.TextSize, v.sub.TextSize, v.group.TextSize = tall and 17 or 12, tall and 12 or 9, tall and 12 or 9
+					put(v.head, 14, tall and 8 or 4, w - bw - 34, tall and 22 or 16)
+					put(v.sub, 14, tall and 32 or 22, w - bw - 34, tall and 18 or 13)
+					put(v.group, w - bw - 12, tall and 12 or 8, bw, tall and 34 or 26)
+					local gap = tall and 8 or 5
+					local y0, sh = top + gap, tall and 62 or 38
+					put(v.strip, 0, y0, w, sh)
+					put(v.band, 14, tall and 10 or 6, w - 28, tall and 22 or 14)
+					local x, step = 14, tall and 104 or 74
+					for _, one in ipairs(v.keys) do
+						one.name.TextSize = tall and 11 or 8
+						put(one.dot, x, sh - (tall and 18 or 11), tall and 8 or 6, tall and 8 or 6)
+						put(one.name, x + (tall and 13 or 9), sh - (tall and 22 or 14), step - 16, tall and 16 or 11)
+						x += step
+					end
+					v.cap.TextSize = tall and 11 or 8
+					put(v.cap, w - 194, sh - (tall and 22 or 14), 180, tall and 16 or 11)
+					local y1 = y0 + sh + gap
+					local lw = math.floor(w * 0.62)
+					local rh = tall and 42 or 27
+					for i, r in ipairs(v.rows) do
+						local y = y1 + (i - 1) * (rh + (tall and 5 or 3))
+						r.fits = y + rh <= h
+						put(r.box, 0, y, lw, rh)
+						r.name.TextSize, r.sub.TextSize, r.much.TextSize, r.cost.TextSize, r.act.TextSize = tall and 12 or 9, tall and 10 or 8, tall and 13 or 10, tall and 10 or 8, tall and 11 or 8
+						local aw, nw = tall and 96 or 66, tall and 100 or 70
+						put(r.name, 12, tall and 3 or 1, lw - aw - nw - 30, tall and 17 or 12)
+						put(r.sub, 12, tall and 19 or 12, lw - aw - nw - 30, tall and 13 or 10)
+						put(r.much, lw - aw - nw - 14, tall and 3 or 1, nw, tall and 17 or 12)
+						put(r.cost, lw - aw - nw - 14, tall and 19 or 12, nw, tall and 13 or 10)
+						put(r.act, lw - aw - 6, tall and 6 or 3, aw, rh - (tall and 15 or 9))
+						put(r.bar.back, 12, rh - (tall and 7 or 4), lw - 24, tall and 3 or 2)
+					end
+					v.empty.TextSize = tall and 12 or 9
+					put(v.empty, 0, y1 + 6, lw, tall and 20 or 14)
+					local rx, rw = lw + (tall and 12 or 7), w - lw - (tall and 12 or 7)
+					local th = tall and 84 or 48
+					for i, t in ipairs(v.tips) do
+						local y = y1 + (i - 1) * (th + (tall and 6 or 3))
+						t.fits = y + th <= h + 2
+						put(t.box, rx, y, rw, th)
+						t.name.TextSize, t.sub.TextSize, t.act.TextSize = tall and 12 or 9, tall and 11 or 8, tall and 11 or 8
+						local aw = tall and 70 or 48
+						t.aw = aw
+						put(t.name, 11, tall and 7 or 3, rw - aw - 24, tall and 17 or 12)
+						put(t.sub, 11, tall and 26 or 15, rw - 20, th - (tall and 30 or 17))
+						put(t.act, rw - aw - 6, tall and 5 or 2, aw, tall and 22 or 14)
+						t.wide = rw
+					end
+				end
+				local function draw(at)
+					local d = at.Time()
+					v.head.Text, v.sub.Text, v.cap.Text = d.head, d.sub, d.strip
+					v.group.Text = d.group and _G.KcT("Errands: in one go", "Việc vặt: gom lại") or _G.KcT("Errands: right away", "Việc vặt: đi ngay")
+					v.group.BackgroundColor3, v.group.TextColor3 = d.group and HONEY or CHIP, d.group and COCOA or INK
+					-- dải: gộp đoạn quá ngắn cho đủ số khung có sẵn
+					local first = math.max(1, #d.segs - #v.segs + 1)
+					local x, sum = 0, 0
+					for i = first, #d.segs do sum += d.segs[i].p end
+					for i, f in ipairs(v.segs) do
+						local one = d.segs[first + i - 1]
+						f.Visible = one ~= nil
+						if one then
+							local p = one.p / math.max(sum, 0.001)
+							f.Position, f.Size = UDim2.new(x, 0, 0, 0), UDim2.new(p, 0, 1, 0)
+							f.BackgroundColor3 = KIND[one.k] or DIM
+							x += p
+						end
+					end
+					v.empty.Visible = #d.rows == 0
+					v.empty.Text = _G.KcT("No trip out of the field yet", "Chưa rời bãi chuyến nào")
+					for i, r in ipairs(v.rows) do
+						local one = r.fits and d.rows[i] or nil
+						r.box.Visible = one ~= nil
+						if one then
+							r.id = one.id
+							r.name.Text, r.sub.Text, r.much.Text, r.cost.Text = one.n, one.s, one.v, one.c
+							r.bar.Set(math.min(1, one.p * 2))
+							r.act.Visible = one.every ~= nil
+							r.act.Text = one.every or ""
+							r.act.BackgroundColor3, r.act.TextColor3 = one.set and HONEY or CHIP, one.set and COCOA or INK
+						end
+					end
+					for i, t in ipairs(v.tips) do
+						local one = t.fits and d.tips[i] or nil
+						t.box.Visible = one ~= nil
+						if one then
+							t.name.Text, t.sub.Text = one.n, one.s
+							t.name.TextColor3 = one.good and KIND.farm or HONEY
+							t.act.Visible = one.b ~= nil
+							t.act.Text = one.b or ""
+							t.name.Size = UDim2.new(0, t.wide - (one.b and t.aw + 24 or 20), 0, v.big and 17 or 12)
+						end
+					end
+				end
+				local body = page("time", layout, draw)
+				local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then at[name](...) end end
+				v.top = panel(body, "Top")
+				v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+				v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+				v.group = button(v.top, "Group", false, function() call("TimeGroup") end)
+				v.strip = panel(body, "Strip")
+				v.band = keep(new("Frame", { Name = "Band", BackgroundColor3 = hex(0x24302c), ClipsDescendants = true }, v.strip))
+				round(v.band, 6)
+				for i = 1, 120 do v.segs[i] = keep(new("Frame", { Name = "Seg", BackgroundColor3 = DIM, Visible = false }, v.band)) end
+				v.keys = {}
+				for i, one in ipairs({ { "farm", _G.KcT("Farming", "Đang farm") }, { "honey", _G.KcT("Making honey", "Đổi mật") }, { "job", _G.KcT("Jobs", "Làm việc") }, { "walk", _G.KcT("Other walking", "Đi khác") } }) do
+					local dot = keep(new("Frame", { Name = "Key", BackgroundColor3 = KIND[one[1]] }, v.strip))
+					round(dot)
+					v.keys[i] = { dot = dot, name = text({ Name = "KeyName", Text = one[2], TextColor3 = SOFT }, "Bold", v.strip) }
+				end
+				v.cap = text({ Name = "Cap", Text = "", TextColor3 = DIM }, "Bold", v.strip)
+				v.cap.TextXAlignment = Enum.TextXAlignment.Right
+				for i = 1, 10 do
+					local box = keep(new("Frame", { Name = "Job", BackgroundColor3 = DARK, BackgroundTransparency = 0.24, Visible = false }, body))
+					round(box, 10)
+					local r = { box = box, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)), much = text({ Name = "Much", Text = "" }, "ExtraBold", box), cost = text({ Name = "Cost", Text = "", TextColor3 = hex(0xffb0a4) }, "Bold", box), bar = meter(box) }
+					r.much.TextXAlignment, r.cost.TextXAlignment = Enum.TextXAlignment.Right, Enum.TextXAlignment.Right
+					r.act = button(box, "Every", false, function() if r.id then call("TimeEvery", r.id) end end)
+					v.rows[i] = r
+				end
+				v.empty = text({ Name = "Empty", Text = "", TextColor3 = SOFT }, "Bold", body)
+				for i = 1, 4 do
+					local box = panel(body, "Tip")
+					local t = { box = box, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = text({ Name = "Sub", Text = "", TextColor3 = SOFT, TextWrapped = true }, "Bold", box) }
+					t.sub.TextYAlignment = Enum.TextYAlignment.Top
+					t.act = button(box, "Act", true, function() call("TimeTip", i) end)
+					v.tips[i] = t
+				end
+			end)
+
 			S.pageFail = function(key, err)
 				if S.pageBad[key] then return end
 				S.pageBad[key] = true
@@ -8229,7 +8373,7 @@ end))
 			S.pageTick = function()
 				local key = S.view()
 				local p, at = S.pages[key], uiParts.kcDeck or key == "all" and { Bees = true } or nil
-				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or os.clock() < (S.pageDue or 0) then return end
+				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or os.clock() < (S.pageDue or 0) then return end
 				local made, why = S.buildPage(key)
 				if not made then S.pageFail(key, why) return end
 				S.pageDue = os.clock() + 1.5 * math.min(2, state and state.kcPace or 1)
@@ -8301,7 +8445,7 @@ end))
 		for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 		S.signs = signs
 		local pick = { -- tên mục -> hình
-			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 			["Anti Lag"] = "bolt", ["Giảm RAM (điện thoại)"] = "phone",
 			["Acc phụ tự farm + tự lên đồ"] = "follow", ["Danh sách đồ sẽ mua (lộ trình Atlas Premium)"] = "shop", ["Nhiệm vụ sẽ làm"] = "quest", ["Tự tạo danh sách đồ"] = "wrench", ["Dùng trứng Silver / Basic nâng ong"] = "egg",
 			["Màu giao diện (nâng cao)"] = "paint", ["Màu chủ đạo"] = "drop", ["Kiểu giao diện"] = "screen", ["Hình nền khung script"] = "photo", ["Hình tab Home"] = "camera",
@@ -9041,7 +9185,7 @@ end))
 		S.addSec = function(tab, card, header, parent, raw)
 			local sec = { tab = tab, card = card, on = {}, raw = raw }
 			-- b212: các mục hay cần nằm trên cùng, còn lại theo thứ tự cũ
-			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 			sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 			sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 			round(sec.btn, 11)
@@ -83274,6 +83418,7 @@ end
 		if not guard then guard = { fails = 0, rests = 0, name = name } state.kcGuards[name] = guard end
 		if guard.untilAt and os.clock() < guard.untilAt then return end
 		if state.kcBurst and state.kcBurst.Wait(name) then return end -- b222: bãi đang boost thì việc này để sau
+		if state.kcTime and not state.kcJob and state.kcTime.Wait(name) then return end -- b240: bạn đặt giới hạn, hoặc gom việc vặt
 		local outer = state.kcJob
 		state.kcJob = guard
 		local result = table.pack(pcall(fn, ...))
@@ -97481,6 +97626,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Time: what every trip out of the field costs, errands in one go", "Thời gian: mỗi chuyến rời bãi tốn bao nhiêu, gom việc vặt", "Where the time goes" },
 						{ "Soon: every timer on one line, with reminders", "Sắp tới: mọi đồng hồ trên 1 dải, có nhắc", "Coming up" },
 						{ "Test: one press tries every part and lists what is broken", "Chạy thử: 1 nút thử hết, báo cái nào hỏng", "Test everything" },
 						{ "Lighter: pages load when opened, FPS page, slows itself on weak devices", "Nhẹ hơn: trang nào mở mới tải, có trang FPS, máy yếu thì tự giảm", "Smoothness" },
@@ -99060,6 +99206,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ key = "bag", n = function() return T("Go home at how much bag", "Balo đầy bao nhiêu thì về") end, src = "convert", ck = "convertHoneyAt", k = "r", arms = { 100, 90, 80 } },
 						{ key = "reset", n = function() return T("Respawn to get home", "Hồi sinh để về tổ") end, src = "convert", ck = "resetWhenConverting", arms = { false, true } },
 						{ key = "cannon", n = function() return T("Red Cannon to the field", "Bắn Red Cannon ra bãi") end, src = "vars", ck = "cannon", arms = { false, true }, when = glider },
+						{ key = "group", n = function() return T("Do errands in one go", "Gom việc vặt đi 1 thể") end, src = "kctime", ck = "group", arms = { false, true }, when = function() return cfg.toys.enabled == true or cfg.planters.enabled == true end },
 						{ key = "skip", n = function() return T("Respawn to skip long walks", "Hồi sinh để khỏi đi bộ xa") end, src = "vars", ck = "kcskip", arms = { false, true } },
 						{ key = "petals", n = function() return T("Pick up petals", "Nhặt cánh hoa") end, src = "autofarm", ck = "farmpetals", arms = { false, true } },
 						{ key = "bubbles", n = function() return T("Pop bubbles", "Đạp bong bóng") end, src = "autofarm", ck = "farmbubbles", arms = { false, true } },
@@ -102622,6 +102769,271 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						end
 					end)
 				end local kcOk, kcErr = pcall(kitcetSoonInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetSoonInit: " .. tostring(kcErr)) end end
+
+
+
+				do local function kitcetTimeInit()
+				-- ===== b240: Thời gian đi đâu: mỗi chuyến rời bãi do việc gì, mất bao lâu, bớt được bao nhiêu phấn; gom việc vặt, giới hạn từng việc =====
+					local T = _G.KcT
+					local S, deck = uiParts.kcShell, uiParts.kcDeck
+					if type(cfg.kctime) ~= "table" then cfg.kctime = {} end
+					local opt = cfg.kctime
+					if type(opt.group) ~= "boolean" then opt.group = false end
+					if type(opt.every) ~= "table" then opt.every = {} end
+					local M = { jobs = {}, segs = {}, total = 0, farm = 0, rest = 0, trips = 0, last = os.clock(), field = { t = 0, g = 0 }, doneAt = {}, openAt = os.clock() }
+					state.kcTime = M
+					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+					local function span(sec)
+						sec = math.max(0, math.floor(sec + 0.5))
+						if sec >= 3600 then return math.floor(sec / 3600) .. T(" h ", " giờ ") .. math.floor(sec / 60) % 60 .. T(" min", " phút") end
+						if sec >= 60 then return math.floor(sec / 60) .. T(" min ", " phút ") .. sec % 60 .. T(" s", " giây") end
+						return sec .. T(" s", " giây")
+					end
+					local HONEY, WALK, REST = "honey", "walk", "rest"
+					local NAMES = { honey = { "Making honey", "Đổi mật" }, walk = { "Changing field", "Đổi bãi, đi lạc" }, rest = { "Stopped", "Đang dừng" }, farm = { "Farming", "Đang farm" } }
+					local function title(key) local n = NAMES[key] return n and T(n[1], n[2]) or ui.Tr(key) end
+					-- việc vặt: để dành đi 1 thể được. Việc khác (nhiệm vụ, trận đánh) không đụng tới
+					local ERRAND = { Dispensers = true, ["Wealth Clock"] = true, ["Gift Boxes"] = true, Presents = true, Planters = true, ["Blender queue"] = true, ["Craft planner"] = true, Translator = true, ["Stump Snail"] = true, ["Feed bees"] = true }
+					local LIMIT = { Puffshrooms = true, Fireflies = true, Sprouts = true, Runes = true, Snowflakes = true, Monsters = true, Bosses = true, ["Field Boosters"] = true }
+					for name in pairs(ERRAND) do LIMIT[name] = true end
+					local IGNORE = { Sprinkler = true, Materials = true, ["Avoid Mobs"] = true }
+
+					local function bag() return localPlayer.CoreStats.Pollen.Value / math.max(1, localPlayer.CoreStats.Capacity.Value) end
+					local function label()
+						local job = state.kcJob and state.kcJob.name
+						return job and not IGNORE[job] and (string.gsub(job, "^Machine .*", "Dispensers")) or nil
+					end
+					local function rate() return M.field.t > 60 and M.field.g / M.field.t or nil end -- phấn mỗi giây lúc ở trong bãi
+					M.Rate = rate
+					local function paint(key, dt) -- dải 30 phút gần nhất
+						local seg = M.segs[#M.segs]
+						if seg and seg.k == key then seg.t += dt else table.insert(M.segs, { k = key, t = dt }) end
+						local sum = 0
+						for i = #M.segs, 1, -1 do
+							sum += M.segs[i].t
+							if sum > 1800 then M.segs[i].t -= sum - 1800 for _ = 1, i - 1 do table.remove(M.segs, 1) end break end
+						end
+						while #M.segs > 240 do local one = table.remove(M.segs, 1) M.segs[1].t += one.t end
+					end
+					local function close(back)
+						local out = M.out
+						M.out = nil
+						if not out or out.t < 3 then if out then M.farm += out.t end return end
+						local top, sum = nil, 0
+						for key, t in pairs(out.by) do sum += t if not top or t > out.by[top] then top = key end end
+						if not top then top, out.by.walk, sum = WALK, 0.001, 0.001 end
+						M.trips += 1
+						for key, t in pairs(out.by) do -- đi đường chia cho các việc theo phần thời gian của nó
+							local part = t / sum
+							local job = M.jobs[key] or { n = 0, t = 0, g = 0, road = 0 }
+							M.jobs[key] = job
+							job.n += 1
+							job.t += out.t * part
+							job.road += out.road * part
+							job.g += out.g * part
+							job.longest = math.max(job.longest or 0, out.t * part)
+							M.doneAt[key] = os.clock()
+						end
+						if back then M.lastTrip = { t = out.t, k = top } end
+					end
+					M.Tick = function()
+						local now = os.clock()
+						local dt = math.min(now - M.last, 3)
+						M.last = now
+						if dt <= 0 then return end
+						M.total += dt
+						local picked = state.kcPicked and state.kcPicked() or 0
+						local gain = math.max(0, picked - (M.seen or picked))
+						M.seen = picked
+						if state.stop or not cfg.autofarm.enabled then
+							close()
+							M.rest += dt
+							paint(REST, dt)
+							return
+						end
+						local ok, here = pcall(function() local f = getFieldAt(getRootPart().Position) return f and f.Name end)
+						here = ok and here or nil
+						local job = label()
+						local making = state.kcNowStatus == 2 and state.kcNowAt and now - state.kcNowAt < 8 and not here
+						if here and here == currentFieldName and not (M.out and job) then
+							if M.out then close(true) end
+							M.farm += dt
+							M.field.t += dt
+							M.field.g += gain
+							paint("farm", dt)
+							return
+						end
+						local out = M.out
+						if not out then out = { t = 0, road = 0, g = 0, by = {} } M.out = out end
+						out.t += dt
+						out.g += gain
+						local key = making and HONEY or job
+						if key then out.by[key] = (out.by[key] or 0) + dt out.key = key else out.road += dt end
+						if not next(out.by) and not key then
+							local trip = state.kcTrips and state.kcTrips[#state.kcTrips]
+							if trip and trip.to == "Hive" and now - trip.t < 40 then out.key = HONEY end
+						end
+						paint(key or out.key or WALK, dt)
+						if bag() <= 0.2 then M.openAt = now end
+					end
+
+					-- ---------- hoãn việc: theo giới hạn bạn đặt, hoặc gom lại đi sau lúc đổi mật ----------
+					M.Wait = function(name)
+						if not cfg.autofarm.enabled or state.stop then return false end
+						local gap = LIMIT[name] and tonumber(opt.every[name])
+						if gap and gap > 0 and M.doneAt[name] and not (M.out and M.out.by[name]) and os.clock() - M.doneAt[name] < gap * 60 then return true end
+						if opt.group and ERRAND[name] and cfg.convert.convertHoney == true and not M.out then
+							if bag() <= 0.2 then M.openAt = os.clock() return false end -- vừa đổi mật xong
+							return os.clock() - M.openAt < 720 -- balo to, lâu đầy: tối đa 12 phút phải cho đi 1 lần
+						end
+						return false
+					end
+					deck.TimeGroup = function()
+						local e = S.findSwitch("kctime", "group")
+						if e then e.api.KcClick() end
+					end
+					local STEPS = { 0, 10, 30, 60, 120 }
+					deck.TimeEvery = function(name)
+						if not LIMIT[name] then return end
+						local at = table.find(STEPS, tonumber(opt.every[name]) or 0) or 1
+						local to = STEPS[at % #STEPS + 1]
+						opt.every[name] = to > 0 and to or nil
+						saveConfig()
+					end
+					local function every(name) local n = tonumber(opt.every[name]) or 0 return n == 0 and T("Any time", "Lúc nào cũng đi") or n < 60 and T("Every ", "Cách ") .. n .. T(" min", " phút") or T("Every ", "Cách ") .. n // 60 .. T(" h", " giờ") end
+
+					-- ---------- lời khuyên từ số đo ----------
+					M.Tips = function()
+						local list = {}
+						local on = M.total - M.rest
+						if on < 600 then return list end
+						local errands, road, n = 0, 0, 0
+						for key, job in pairs(M.jobs) do if ERRAND[key] then errands += job.t road += job.road n += job.n end end
+						local perHour = n / on * 3600
+						if not opt.group and cfg.convert.convertHoney == true and n >= 3 and perHour > 4 and errands / on > 0.05 then
+							table.insert(list, { a = "group", b = T("Turn on", "Bật"), n = T("Do errands in one go", "Gom việc vặt đi 1 thể"), s = math.floor(perHour + 0.5) .. T(" errands an hour, ", " chuyến vặt mỗi giờ, đi bộ mất ") .. span(road / on * 3600) .. T(" an hour spent walking", " mỗi giờ") })
+						end
+						local worst
+						for key, job in pairs(M.jobs) do
+							if LIMIT[key] and not opt.every[key] and job.n >= 3 and job.t / on > 0.06 and (not worst or job.t > M.jobs[worst].t) then worst = key end
+						end
+						if worst then table.insert(list, { a = "every", k = worst, b = T("Limit it", "Giới hạn"), n = title(worst) .. T(" takes ", " chiếm ") .. math.floor(M.jobs[worst].t / on * 100) .. T("% of the time", "% thời gian"), s = M.jobs[worst].n .. T(" trips, ", " chuyến, mỗi chuyến ") .. span(M.jobs[worst].t / M.jobs[worst].n) .. T(" each", "") }) end
+						local honey = M.jobs[HONEY]
+						if honey and honey.t / on > 0.25 and honey.n >= 3 then
+							local fill = M.farm / honey.n
+							table.insert(list, { a = "road", b = T("See gear", "Xem đồ"), n = T("The bag fills in ", "Balo đầy sau ") .. span(fill), s = T("Making honey takes ", "Đổi mật chiếm ") .. math.floor(honey.t / on * 100) .. T("% of the time. A bigger bag or more bees helps most.", "% thời gian. Balo to hơn hoặc thêm ong sẽ đỡ nhất.") })
+						end
+						local walk = M.jobs[WALK]
+						if walk and walk.t / on > 0.08 and walk.n >= 4 then table.insert(list, { a = "health", b = T("Check", "Xem"), n = T("Leaves the field for no job", "Rời bãi mà không có việc"), s = walk.n .. T(" times, ", " lần, mất ") .. span(walk.t) .. T(" in total. The Health page may show why.", ". Trang Khám có thể cho biết vì sao.") }) end
+						if M.rest / math.max(1, M.total) > 0.15 and M.rest > 300 then table.insert(list, { n = T("Stopped for ", "Đứng yên ") .. span(M.rest), s = T("Autofarm was off or everything was stopped", "Autofarm tắt hoặc đang dừng hết") }) end
+						if #list == 0 then table.insert(list, { n = T("Nothing to fix", "Không có gì phải sửa"), s = T("No job takes an unusual share of the time", "Không việc nào chiếm thời gian bất thường"), good = true }) end
+						return list
+					end
+					deck.TimeTip = function(i)
+						local tip = M.Tips()[i]
+						if not tip then return end
+						if tip.a == "group" then deck.TimeGroup()
+						elseif tip.a == "every" then opt.every[tip.k] = 30 saveConfig()
+						elseif tip.a == "road" then cfg.misc.kcview = "journey" S.stageSync()
+						elseif tip.a == "health" then cfg.misc.kcview = "health" S.stageSync() end
+					end
+
+					-- ---------- số liệu cho trang ----------
+					deck.Time = function()
+						local out = { rows = {}, segs = {}, tips = {}, group = opt.group == true }
+						local on = math.max(1, M.total - M.rest)
+						local away = M.out and M.out.t or 0
+						out.part = M.farm / on
+						out.head = M.total < 60 and T("Measuring, give it a few minutes", "Đang đo, chờ vài phút") or math.floor(out.part * 100 + 0.5) .. T("% of the time farming", "% thời gian là đang farm")
+						local per = rate()
+						local lost = per and per * (on - M.farm) or nil
+						out.sub = M.total < 60 and T("Leaves the field: what for, how long, what it costs.", "Rời bãi vì việc gì, bao lâu, bớt bao nhiêu phấn.") or M.trips .. T(" trips in ", " chuyến trong ") .. span(M.total) .. (per and T(". In the field: ", ". Trong bãi được ") .. short(per * 60) .. T(" pollen a minute", " phấn mỗi phút") or "") .. "."
+						local list = {}
+						for key, job in pairs(M.jobs) do table.insert(list, { key = key, t = job.t, job = job }) end
+						table.sort(list, function(a, b) return a.t > b.t end)
+						for _, one in ipairs(list) do
+							local job = one.job
+							local cost = per and math.max(0, per * job.t - job.g)
+							table.insert(out.rows, { id = one.key, n = title(one.key), p = job.t / on, v = string.format(job.t / on < 0.1 and "%.1f%%" or "%.0f%%", job.t / on * 100), s = job.n .. T(job.n == 1 and " trip, " or " trips, ", " chuyến, mỗi chuyến ") .. span(job.t / math.max(1, job.n)) .. T(" each", ""), c = cost and "-" .. short(cost / math.max(1, job.n)) .. T(" a trip", " mỗi chuyến") or "", every = LIMIT[one.key] and every(one.key) or nil, set = opt.every[one.key] ~= nil, kind = one.key == HONEY and "honey" or one.key == WALK and "walk" or "job" })
+						end
+						local sum = 0
+						for _, seg in ipairs(M.segs) do sum += seg.t end
+						for _, seg in ipairs(M.segs) do table.insert(out.segs, { p = seg.t / math.max(sum, 1), k = seg.k == "farm" and "farm" or seg.k == HONEY and "honey" or seg.k == REST and "rest" or seg.k == WALK and "walk" or "job" }) end
+						out.strip = T("Last ", "") .. span(sum) .. T("", " gần nhất")
+						out.tips = M.Tips()
+						return out
+					end
+					M.Text = function(max)
+						local d = deck.Time()
+						local lines = { d.head .. ". " .. d.sub }
+						for i, row in ipairs(d.rows) do if i <= (max or 5) then table.insert(lines, row.n .. ": " .. row.v .. ", " .. row.s .. (row.c ~= "" and ", " .. row.c or "")) end end
+						for i, tip in ipairs(d.tips) do if i <= 2 and not tip.good then table.insert(lines, T("Tip: ", "Gợi ý: ") .. tip.n .. ". " .. tip.s) end end
+						return table.concat(lines, "\n")
+					end
+
+					local folder = controls.home.AddFolder("Where the time goes")
+					folder.AddLabel(T("Counts every trip out of the field: which job, how long, and the pollen missed. See Home > Time.", "Đếm mỗi chuyến rời bãi: vì việc gì, bao lâu, hụt bao nhiêu phấn. Xem ở Home > Thời gian."))
+					folder.AddSwitch("Do errands in one go", nil, "kctime", "group", { Tooltip = "Dispensers, planters, gifts and the Blender wait until the bag was just emptied, then all run together. Waits 12 minutes at most. Quests and fights are not held back." })
+					folder.AddButton("Open the time page", function() cfg.misc.kcview = "time" S.classic = false S.stageSync() end, 150)
+
+					-- ---------- hỏi, web, phiếu khám ----------
+					local ask, live, acts, check = state.kcAsk, state.kcLive, state.kcRemoteActions, state.kcCheck
+					if ask and ask.Tools then
+						local answer, has, clean = ask.Answer, ask.Tools.has, ask.Tools.clean
+						ask.Answer = function(raw)
+							local text = clean(raw)
+							if has(text, "thoi gian di dau", "ton thoi gian", "mat thoi gian", "thoi gian lam gi", "time go", "wasting time", "waste of time", "sao farm it", "bao nhieu phan tram farm") then return M.Text(6) end
+							return answer(raw)
+						end
+					end
+					if live and live.Extra then
+						local extra = live.Extra
+						live.Extra = function(out)
+							extra(out)
+							if not out.hp then return end
+							local d = deck.Time()
+							out.time = { head = d.head, sub = d.sub, strip = d.strip, group = d.group, rows = {}, segs = {}, tips = {} }
+							for i, r in ipairs(d.rows) do if i <= 14 then out.time.rows[i] = { i = r.id, n = r.n, p = math.floor(r.p * 1000) / 10, v = r.v, s = r.s, c = r.c, e = r.every, k = r.kind, on = r.set } end end
+							for _, seg in ipairs(d.segs) do if #out.time.segs < 160 then table.insert(out.time.segs, { string.sub(seg.k, 1, 1), math.floor(seg.p * 1000) }) end end
+							for i, tip in ipairs(d.tips) do out.time.tips[i] = { n = tip.n, s = tip.s, b = tip.a and tip.a ~= "road" and tip.a ~= "health" and tip.b or nil } end
+						end
+					end
+					if type(acts) == "table" then
+						acts.time = function(cmd)
+							if live then live.sigAt = 0 end
+							if cmd.x == "group" then
+								if (opt.group == true) ~= (cmd.on == true) then deck.TimeGroup() end
+								return true, opt.group and T("Errands wait and run together", "Việc vặt sẽ gom lại đi 1 thể") or T("Errands run as soon as they can", "Việc vặt có là đi ngay")
+							elseif cmd.x == "every" and LIMIT[tostring(cmd.k)] then
+								deck.TimeEvery(tostring(cmd.k))
+								return true, title(tostring(cmd.k)) .. ": " .. every(tostring(cmd.k))
+							end
+							return false, T("That job cannot be limited", "Việc đó không giới hạn được")
+						end
+					end
+					if check and check.Write then
+						local write = check.Write
+						check.Write = function()
+							local text = tostring(write() or check.last)
+							task.wait()
+							local ok, said = pcall(M.Text, 12)
+							text ..= "\nTIME group=" .. tostring(opt.group) .. " " .. (string.gsub(tostring(said), "\n", "\n  "))
+							check.last = text
+							check.Save(text)
+							return text
+						end
+					end
+
+					threads:Cancel("kcTime")
+					threads:Add("kcTime", function()
+						local bad = 0
+						while cfg and state and state.kcTime == M do
+							local ok, err = pcall(M.Tick)
+							if not ok then bad += 1 if bad <= 3 then logger.warn("Time page:", tostring(err)) end end
+							task.wait(0.5 * (state.kcPace or 1))
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetTimeInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetTimeInit: " .. tostring(kcErr)) end end
 
 
 
