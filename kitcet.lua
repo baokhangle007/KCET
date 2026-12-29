@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b238"
+_G.KitcetBuild = "b239"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -3918,6 +3918,10 @@ local viDict = {
 ["Test everything"] = "Chạy thử hết",
 ["Run the full test"] = "Chạy thử đủ",
 ["Copy the test result"] = "Chép kết quả chạy thử",
+["Coming up"] = "Sắp tới",
+["Send reminders to Discord too"] = "Nhắc cả qua Discord",
+["Open the coming up page"] = "Mở trang Sắp tới",
+["Uses the webhook from the Webhook tab. Off: reminders only show in the game."] = "Dùng webhook ở tab Webhook. Tắt thì chỉ nhắc trong game.",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -6895,7 +6899,7 @@ if key == "hive" then S.popIn() end
 end
 local PAGES = {
 { "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "bag", _G.KcT("Bag", "Túi đồ"), _G.KcT("Items, what is short", "Đồ đang có, đang thiếu") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
-{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
+{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
 }
 local open = {}
 for _, one in ipairs(PAGES) do
@@ -8963,6 +8967,178 @@ v.prev.Text, v.next.Text = _G.KcT("Previous", "Trang trước"), _G.KcT("Next", 
 v.where = mid(text({ Name = "Where", Text = "", TextColor3 = SOFT }, "Bold", body))
 end)
 
+
+lazy("soon", function()
+local v = { rows = {}, ready = {}, marks = {}, ticks = {}, page = 1, fit = 1 }
+local KIND = { machine = HONEY, mob = hex(0xf0705f), planter = hex(0x8fe08a), event = hex(0xb48cf0), goal = hex(0x8fd0ff) }
+local function layout(w, h, tall)
+local top = tall and 58 or 42
+v.big, v.w = tall, w
+put(v.top, 0, 0, w, top)
+local bw = tall and 120 or 84
+v.head.TextSize, v.sub.TextSize, v.span.TextSize = tall and 17 or 12, tall and 12 or 9, tall and 13 or 9
+put(v.head, 14, tall and 8 or 4, w - bw - 34, tall and 22 or 16)
+put(v.sub, 14, tall and 32 or 22, w - bw - 34, tall and 18 or 13)
+put(v.span, w - bw - 12, tall and 12 or 8, bw, tall and 34 or 26)
+local gap = tall and 8 or 5
+local y0, sh = top + gap, tall and 88 or 48
+put(v.strip, 0, y0, w, sh)
+v.base = sh - (tall and 26 or 17)
+put(v.line, 14, v.base, w - 28, 2)
+for i, t in ipairs(v.ticks) do
+local x = 14 + (i - 1) / 4 * (w - 28)
+put(t.dash, x - 1, v.base - 3, 2, 8)
+t.name.TextSize = tall and 11 or 8
+put(t.name, i == 1 and 14 or i == 5 and w - 14 - 60 or x - 30, v.base + (tall and 7 or 4), 60, tall and 15 or 10)
+t.name.TextXAlignment = i == 1 and Enum.TextXAlignment.Left or i == 5 and Enum.TextXAlignment.Right or Enum.TextXAlignment.Center
+end
+local y1 = y0 + sh + gap
+local lw = math.floor(w * 0.6)
+v.lh, v.rh2 = h - y1, 0
+local rh = tall and 36 or 23
+v.fit = 0
+local foot = tall and 31 or 19
+for i, r in ipairs(v.rows) do
+local y = y1 + (i - 1) * (rh + (tall and 5 or 3))
+r.fits = y + rh <= h - foot
+if r.fits then v.fit = i end
+put(r.box, 0, y, lw, rh)
+put(r.light, 10, rh / 2 - 4, 8, 8)
+r.name.TextSize, r.sub.TextSize, r.much.TextSize, r.time.TextSize, r.bell.TextSize = tall and 12 or 9, tall and 10 or 8, tall and 13 or 10, tall and 10 or 8, tall and 11 or 8
+local bell, num = tall and 66 or 46, tall and 92 or 66
+put(r.name, 26, tall and 3 or 1, lw - bell - num - 46, tall and 17 or 12)
+put(r.sub, 26, tall and 19 or 12, lw - bell - num - 46, tall and 13 or 10)
+put(r.much, lw - bell - num - 14, tall and 3 or 1, num, tall and 17 or 12)
+put(r.time, lw - bell - num - 14, tall and 19 or 12, num, tall and 13 or 10)
+put(r.bell, lw - bell - 6, tall and 5 or 3, bell, rh - (tall and 10 or 6))
+end
+local ny, nw, nh = h - (tall and 27 or 17), tall and 84 or 62, tall and 27 or 17
+put(v.prev, 0, ny, nw, nh)
+put(v.next, lw - nw, ny, nw, nh)
+put(v.where, nw + 4, ny, lw - nw * 2 - 8, nh)
+v.prev.TextSize, v.next.TextSize, v.where.TextSize = tall and 12 or 9, tall and 12 or 9, tall and 12 or 9
+local rx, rw = lw + (tall and 12 or 7), w - lw - (tall and 12 or 7)
+put(v.side, rx, y1, rw, h - y1)
+v.title.TextSize = tall and 13 or 10
+put(v.title, 12, tall and 7 or 3, rw - 24, tall and 18 or 13)
+local qh = tall and 34 or 22
+for i, r in ipairs(v.ready) do
+local y = (tall and 30 or 18) + (i - 1) * (qh + (tall and 4 or 2))
+r.fits = y + qh <= h - y1 - 4
+put(r.box, 6, y, rw - 12, qh)
+r.name.TextSize, r.sub.TextSize, r.act.TextSize = tall and 12 or 9, tall and 10 or 8, tall and 11 or 8
+local aw = tall and 62 or 44
+put(r.name, 10, tall and 2 or 1, rw - aw - 34, tall and 17 or 12)
+put(r.sub, 10, tall and 18 or 11, rw - aw - 34, tall and 13 or 10)
+put(r.act, rw - 12 - aw - 5, tall and 4 or 3, aw, qh - (tall and 8 or 6))
+end
+end
+local function draw(at)
+local d = at.Soon()
+v.head.Text, v.sub.Text = d.head, d.sub
+v.span.Text = d.hours == 1 and _G.KcT("Next hour", "1 giờ tới") or _G.KcT("Next ", "") .. d.hours .. _G.KcT(" hours", " giờ tới")
+for i, t in ipairs(v.ticks) do
+local min = d.hours * 60 * (i - 1) / 4
+t.name.Text = i == 1 and _G.KcT("now", "bây giờ") or min < 60 and math.floor(min) .. _G.KcT(" min", " phút") or string.format(min % 60 == 0 and "%d" or "%.1f", min / 60) .. _G.KcT(" h", " giờ")
+end
+
+local wide, size = (v.w or 600) - 28, v.big and 11 or 8
+local edge = wide + 20
+local floor = v.big and { edge, edge, edge } or { edge, edge }
+for i = #v.marks, 1, -1 do
+local m, one = v.marks[i], d.marks[i]
+m.dot.Visible, m.name.Visible, m.stem.Visible = one ~= nil, false, false
+if one then
+local x = 14 + one.p * wide
+local s = v.big and 10 or 7
+m.dot.BackgroundColor3, m.dot.BackgroundTransparency = KIND[one.kind] or DIM, one.on and 0 or 0.6
+put(m.dot, x - s / 2, v.base + 1 - s / 2, s, s)
+local long = #one.n * size * 0.66 + 6
+for k = 1, #floor do
+if x + long <= floor[k] then
+local y = v.base - (v.big and 8 or 6) - k * (v.big and 16 or 11)
+floor[k] = x - 6
+m.name.Text, m.name.TextSize, m.name.TextColor3 = one.n, size, one.on and INK or DIM
+put(m.name, x + 4, y, long, v.big and 14 or 10)
+put(m.stem, x - 0.5, y + 2, 1, v.base - y - 2)
+m.stem.BackgroundColor3 = KIND[one.kind] or DIM
+m.name.Visible, m.stem.Visible = true, true
+break
+end
+end
+end
+end
+local pages = math.max(1, math.ceil(#d.rows / math.max(1, v.fit)))
+v.page = math.clamp(v.page, 1, pages)
+v.prev.Visible, v.next.Visible = v.page > 1, v.page < pages
+v.where.Text = #d.rows == 0 and _G.KcT("Timers show up once a machine or monster was used", "Dùng máy hoặc diệt quái rồi mới có đồng hồ") or pages > 1 and v.page .. " / " .. pages or ""
+for i, r in ipairs(v.rows) do
+local one = r.fits and d.rows[(v.page - 1) * v.fit + i] or nil
+r.box.Visible = one ~= nil
+if one then
+r.id = one.id
+r.name.Text, r.sub.Text, r.much.Text, r.time.Text = one.n, one.s, one.v, one.t
+r.name.TextColor3 = one.on and INK or DIM
+r.light.BackgroundColor3 = one.on and KIND[one.kind] or hex(0x5a6a63)
+r.bell.Text = one.bell and _G.KcT("Will tell", "Sẽ báo") or _G.KcT("Remind", "Nhắc")
+r.bell.BackgroundColor3, r.bell.TextColor3 = one.bell and HONEY or CHIP, one.bell and COCOA or INK
+end
+end
+local fit = 0
+for _, r in ipairs(v.ready) do if r.fits then fit += 1 end end
+v.title.Text = #d.ready == 0 and _G.KcT("Nothing is waiting", "Không có gì đang chờ") or _G.KcT("Ready now", "Đang có sẵn") .. " (" .. #d.ready .. ")"
+for i, r in ipairs(v.ready) do
+local one = r.fits and d.ready[i] or nil
+r.box.Visible = one ~= nil
+if one then
+r.id = one.id
+r.name.Text, r.sub.Text = one.n, one.s
+r.act.Visible = not one.on
+r.act.Text = _G.KcT("Turn on", "Bật")
+r.sub.TextColor3 = one.on and SOFT or hex(0xffb0a4)
+end
+end
+end
+local body = page("soon", layout, draw)
+local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then at[name](...) end end
+v.top = panel(body, "Top")
+v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+v.span = button(v.top, "Span", true, function() v.page = 1 call("SoonSpan") end)
+v.strip = panel(body, "Strip")
+v.line = keep(new("Frame", { Name = "Line", BackgroundColor3 = hex(0x4a5a54) }, v.strip))
+for i = 1, 5 do v.ticks[i] = { dash = keep(new("Frame", { Name = "Dash", BackgroundColor3 = hex(0x4a5a54) }, v.strip)), name = text({ Name = "Tick", Text = "", TextColor3 = DIM }, "Bold", v.strip) } end
+for i = 1, 22 do
+local stem = keep(new("Frame", { Name = "Stem", BackgroundColor3 = DIM, BackgroundTransparency = 0.4, Visible = false }, v.strip))
+local dot = keep(new("Frame", { Name = "Dot", BackgroundColor3 = DIM, Visible = false }, v.strip))
+round(dot)
+v.marks[i] = { dot = dot, stem = stem, name = text({ Name = "Mark", Text = "", Visible = false }, "Bold", v.strip) }
+end
+for i = 1, 12 do
+local box = keep(new("Frame", { Name = "Soon", BackgroundColor3 = DARK, BackgroundTransparency = 0.24, Visible = false }, body))
+round(box, 10)
+local light = keep(new("Frame", { Name = "Light", BackgroundColor3 = DIM }, box))
+round(light)
+local r = { box = box, light = light, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)), much = text({ Name = "Much", Text = "" }, "ExtraBold", box), time = text({ Name = "Time", Text = "", TextColor3 = DIM }, "Bold", box) }
+r.much.TextXAlignment, r.time.TextXAlignment = Enum.TextXAlignment.Right, Enum.TextXAlignment.Right
+r.bell = button(box, "Bell", false, function() if r.id then call("SoonBell", r.id) end end)
+v.rows[i] = r
+end
+v.prev = button(body, "Prev", false, function() v.page -= 1 end)
+v.next = button(body, "Next", false, function() v.page += 1 end)
+v.prev.Text, v.next.Text = _G.KcT("Previous", "Trang trước"), _G.KcT("Next", "Trang sau")
+v.where = mid(text({ Name = "Where", Text = "", TextColor3 = SOFT }, "Bold", body))
+v.side = panel(body, "Ready")
+v.title = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.side))
+for i = 1, 12 do
+local box = keep(new("Frame", { Name = "Now", BackgroundColor3 = CHIP, BackgroundTransparency = 0.45, Visible = false }, v.side))
+round(box, 9)
+local r = { box = box, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)) }
+r.act = button(box, "Act", true, function() if r.id then call("SoonOn", r.id) end end)
+v.ready[i] = r
+end
+end)
+
 S.pageFail = function(key, err)
 if S.pageBad[key] then return end
 S.pageBad[key] = true
@@ -9007,7 +9183,7 @@ end
 S.pageTick = function()
 local key = S.view()
 local p, at = S.pages[key], uiParts.kcDeck or key == "all" and { Bees = true } or nil
-if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or os.clock() < (S.pageDue or 0) then return end
+if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or os.clock() < (S.pageDue or 0) then return end
 local made, why = S.buildPage(key)
 if not made then S.pageFail(key, why) return end
 S.pageDue = os.clock() + 1.5 * math.min(2, state and state.kcPace or 1)
@@ -9079,7 +9255,7 @@ coin = { b = { { 0, 0, 29, 29, 15 }, { 0, 0, 5, 15, 1, 0, true } }, m = { { 0, 0
 for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 S.signs = signs
 local pick = {
-["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 ["Anti Lag"] = "bolt", ["Less RAM (phone)"] = "phone",
 ["Alt auto farm + gear up"] = "follow", ["Items to buy (Atlas Premium route)"] = "shop", ["Quests to do"] = "quest", ["Make your own item list"] = "wrench", ["Use Silver / Basic Eggs on the hive"] = "egg",
 ["Menu colors (advanced)"] = "paint", ["Main color"] = "drop", ["Menu style"] = "screen", ["Menu background image"] = "photo", ["Home tab image"] = "camera",
@@ -9819,7 +9995,7 @@ end
 S.addSec = function(tab, card, header, parent, raw)
 local sec = { tab = tab, card = card, on = {}, raw = raw }
 
-local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 round(sec.btn, 11)
@@ -98259,6 +98435,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Soon: every timer on one line, with reminders", "Sắp tới: mọi đồng hồ trên 1 dải, có nhắc", "Coming up" },
 { "Test: one press tries every part and lists what is broken", "Chạy thử: 1 nút thử hết, báo cái nào hỏng", "Test everything" },
 { "Lighter: pages load when opened, FPS page, slows itself on weak devices", "Nhẹ hơn: trang nào mở mới tải, có trang FPS, máy yếu thì tự giảm", "Smoothness" },
 { "Bag: every item, what is short, where to get it, make it", "Túi đồ: từng món, thiếu gì, kiếm ở đâu, chế luôn", "Craft planner" },
@@ -99686,6 +99863,7 @@ local MACHINE = {
 { "Free Robo Pass Dispenser", "robot", "dispensers", "robopass", 30 }, { "Coconut Dispenser", "vend", "dispensers", "coconut", 35 }, { "Memory Match", "cards", "memorymatch", "basic", 10 }, { "Mega Memory Match", "cards", "memorymatch", "mega", 15 },
 { "Night Memory Match", "cards", "memorymatch", "night", 30 }, { "Extreme Memory Match", "cards", "memorymatch", "extreme", 35 }, { "Honeystorm", "bolt", "toys", "honeystorm", 0 }, { "Mythic Meteor Shower", "star", "toys", "meteor", 35, true }, { "Sprout Summoner", "sprout", "toys", "sproutsummoner", 0 },
 }
+state.kcBoardInfo = { boss = BOSS, machine = MACHINE, left = left, flip = flip }
 local function machine(one, master)
 if not S.findSwitch(one[3], one[4]) then return nil end
 local on = type(cfg[one[3]]) == "table" and cfg[one[3]][one[4]] == true
@@ -100525,6 +100703,10 @@ end },
 { key = "bag", ask = "part", n = T("The bag fills up", "Balo gần đầy"), say = function(a) return T("the bag is ", "balo đầy ") .. a .. T("% full", "%") end, test = function(a) return localPlayer.CoreStats.Pollen.Value / math.max(1, localPlayer.CoreStats.Capacity.Value) * 100 >= a end },
 { key = "honey", ask = "honey", n = T("Honey hits a goal", "Mật đạt mức"), say = function(a) return T("honey reaches ", "mật đạt ") .. short(a) end, test = function(a) return localPlayer.CoreStats.Honey.Value >= a end },
 { key = "item", ask = "item", ask2 = "count", n = T("Enough of an item", "Đủ số món đồ"), say = function(a, b) return T("I have ", "có ") .. short(b) .. " " .. a end, test = function(a, b) return (tonumber(items()[a]) or 0) >= b end },
+{ key = "soon", ask = "timer", n = T("A timer runs out", "Đồng hồ đếm xong"), say = function(a) return a .. T(" is ready", " có rồi") end, test = function(a)
+local one = state.kcSoon and state.kcSoon.by[a]
+return one ~= nil and one.ready == true and one.fresh ~= true
+end },
 { key = "low", ask = "item", ask2 = "count", n = T("Running out of an item", "Sắp hết món đồ"), hold = 6, say = function(a, b) return T("I have ", "còn ") .. short(b) .. " " .. a .. T(" or less", " trở xuống") end, test = function(a, b) return (tonumber(items()[a]) or 0) <= b end },
 { key = "bees", ask = "bees", n = T("Enough bees", "Tổ đủ số ong"), say = function(a) return T("the hive has ", "tổ có ") .. a .. T(" bees", " ong") end, test = function(a) return (tonumber(state.bees) or 0) >= a end },
 { key = "slow", ask = "slow", n = T("Honey slows down", "Mật chậm lại"), say = function(a) return T("honey drops below ", "mật còn dưới ") .. a .. T("% of usual", "% bình thường") end, hold = 120, test = function(a)
@@ -100815,6 +100997,13 @@ local ASK = {
 field = function() return fieldTiles({ v = "any", n = T("Any field", "Bãi nào cũng được"), s = T("the best one", "chọn bãi tốt nhất") }) end,
 goal = function(draft) return fieldTiles(R.HasField(draft.w) and { v = "that", n = T("That field", "Chính bãi đó"), s = T("where it happens", "nơi xảy ra") } or nil) end,
 mob = function() local out = {} for _, name in ipairs(MOBS) do table.insert(out, { v = name, n = name, s = monsters(name) and T("here now", "đang có") or "" }) end return out end,
+timer = function()
+local out = {}
+for _, one in ipairs(state.kcSoon and state.kcSoon.Read() or {}) do
+if one.kind == "machine" or one.kind == "mob" then table.insert(out, { v = one.id, n = one.id, s = one.ready and T("ready now", "đang có") or one.sec and T("in ", "sau ") .. state.kcSoon.Span(one.sec) or "" }) end
+end
+return out
+end,
 part = function() return numbers({ 50, 70, 80, 90, 95, 100 }, function(n) return n .. "%" end) end,
 slow = function() return numbers({ 25, 40, 50, 60, 75 }, function(n) return n .. "%" end) end,
 honey = function()
@@ -100862,7 +101051,8 @@ else out.done = true end
 return out
 end
 R.Kit = function()
-local kit = { sw = {}, use = USABLE, mobs = MOBS, items = {} }
+local kit = { sw = {}, use = USABLE, mobs = MOBS, items = {}, timers = {} }
+for _, one in ipairs(ASK.timer()) do table.insert(kit.timers, one.v) end
 for _, id in ipairs(SWITCHES) do local e = item(id) if e then table.insert(kit.sw, { id, ui.Tr(e.t) }) end end
 for _, one in ipairs(ASK.item()) do if #kit.items < 60 then table.insert(kit.items, one.v) end end
 return kit
@@ -103084,6 +103274,308 @@ task.wait(45)
 if cfg and state and state.kcTrial == X and not X.running and not state.stop then X.Quick() end
 end)
 end local kcOk, kcErr = pcall(kitcetTrialInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetTrialInit: ", "[KIT_CET] lỗi khởi tạo kitcetTrialInit: ") .. tostring(kcErr)) end end
+
+
+
+do local function kitcetSoonInit()
+
+local T = _G.KcT
+local S, deck = uiParts.kcShell, uiParts.kcDeck
+local info = state.kcBoardInfo
+if type(cfg.kcsoon) ~= "table" then cfg.kcsoon = {} end
+local opt = cfg.kcsoon
+if opt.span ~= 1 and opt.span ~= 6 and opt.span ~= 24 then opt.span = 1 end
+if type(opt.bell) ~= "table" then opt.bell = {} end
+if type(opt.len) ~= "table" then opt.len = {} end
+if type(opt.hook) ~= "boolean" then opt.hook = true end
+local M = { list = {}, by = {}, at = -9, readyAt = {}, picked = {}, before = {} }
+state.kcSoon = M
+local function bees() return tonumber(state.bees) or 0 end
+local function span(sec)
+sec = math.max(0, math.floor(sec))
+if sec >= 86400 then return math.floor(sec / 86400) .. T(" d ", " ngày ") .. math.floor(sec / 3600) % 24 .. T(" h", " giờ") end
+if sec >= 3600 then return math.floor(sec / 3600) .. T(" h ", " giờ ") .. math.floor(sec / 60) % 60 .. T(" min", " phút") end
+return math.floor(sec / 60) .. ":" .. string.format("%02d", sec % 60)
+end
+M.Span = span
+local function isOn(src, key) return type(cfg[src]) == "table" and cfg[src][key] == true end
+
+
+M.Sky = function(hour, now)
+local phase = (hour >= 19 or hour <= 5) and "night" or "day"
+if M.phase and M.phase ~= phase then
+if M.flipAt then
+local took = now - M.flipAt
+if took > 60 and took < 7200 then opt.len[M.phase] = tonumber(opt.len[M.phase]) and opt.len[M.phase] * 0.5 + took * 0.5 or took end
+end
+M.flipAt = now
+M.phase = phase
+M.Ring(phase)
+end
+M.phase = phase
+end
+
+
+M.Read = function()
+if os.clock() - M.at < 1 then return M.list end
+M.at = os.clock()
+local list, by = {}, {}
+local function add(one)
+one.id = one.id or one.n
+by[one.id] = one
+table.insert(list, one)
+end
+for _, one in ipairs(info.machine) do
+local src, key = one[3], one[4]
+if bees() >= (one[5] or 0) and S.findSwitch(src, key) then
+local sec, used = info.left(one[1]), getTimer(one[1]) ~= nil
+add({ id = one[1], n = (string.gsub(one[1], "^Free ", "")), kind = "machine", sec = sec, ready = sec == nil, fresh = not used, src = src, key = key, on = isOn(src, key) and (src == "memorymatch" or cfg.toys.enabled == true), main = isOn(src, key) })
+end
+end
+for _, one in ipairs(info.boss) do
+if bees() >= (one.need or 0) and (one.nest or one.kind) and S.findSwitch(one[3], one[4]) then
+local up, all, first = 0, 0, nil
+for name, nest in pairs(monsterSpawners or {}) do
+if name == one.nest or one.kind and nest.MonsterType == one.kind then
+all += 1
+local ok, busy = pcall(mobCooldown, nest, true)
+if ok and busy == nil then up += 1 elseif ok then
+local sec = info.left(nest.Name)
+if sec and (not first or sec < first) then first = sec end
+end
+end
+end
+if all > 0 and (up > 0 or first) then
+add({ id = one[1], n = one[1], kind = "mob", sec = up == 0 and first or nil, ready = up > 0, note = all > 1 and up > 0 and up .. T(" of ", " trên ") .. all .. T(" are up", " đang có") or nil, src = one[3], key = one[4], on = isOn(one[3], one[4]), main = isOn(one[3], one[4]) })
+end
+end
+end
+local free = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
+if type(free) == "number" then
+local rest = 129600 - (workspace:GetServerTimeNow() - free)
+add({ id = "Stick Bug", n = T("Stick Bug free entry", "Lượt Stick Bug miễn phí"), kind = "mob", sec = rest > 0 and rest or nil, ready = rest <= 0, src = "stickbug", key = "enabled", on = isOn("stickbug", "enabled"), main = isOn("stickbug", "enabled") })
+end
+for i = 1, 3 do
+local pot = tracked.planters[i]
+local ok, part = pcall(function() return pot.percent.Value + 0 end)
+if pot and ok then
+local hours = planterInfo[pot.name]
+local sec = type(hours) == "number" and math.max(0, 1 - part) * hours * 3600 or nil
+
+local mark = M["pot" .. i]
+if not mark or mark.name ~= pot.name or part < mark.last then mark = { name = pot.name, from = part, at = os.clock(), last = part } M["pot" .. i] = mark end
+mark.last = part
+if os.clock() - mark.at > 300 and part - mark.from > 0.003 then sec = (1 - part) / ((part - mark.from) / (os.clock() - mark.at)) end
+if part >= 1 or sec then
+add({ id = "Planter " .. i, n = ui.Tr(tostring(pot.name)), kind = "planter", sec = part < 1 and sec or nil, ready = part >= 1, note = (pot.field and ui.Tr(tostring(pot.field)) .. ", " or "") .. math.floor(part * 100) .. "%", about = part < 1, src = "planters", key = "enabled", on = isOn("planters", "enabled"), main = isOn("planters", "enabled") })
+end
+end
+end
+local craft = info.left("Blender")
+if craft then add({ id = "Blender", n = T("Blender craft", "Món trong Blender"), kind = "machine", sec = craft, on = true, main = true }) end
+local long = M.phase and M.flipAt and tonumber(opt.len[M.phase])
+if long then
+local sec = long - (os.clock() - M.flipAt)
+if sec > 0 then add({ id = M.phase == "day" and "night" or "day", n = M.phase == "day" and T("Night falls", "Trời tối") or T("Day breaks", "Trời sáng"), kind = "event", sec = sec, about = true, on = true, main = true }) end
+end
+local goal, rate = tonumber(cfg.kcplus and cfg.kcplus.goal) or 0, state.kcHoneyRate and state.kcHoneyRate() or 0
+local honey = localPlayer.CoreStats.Honey.Value
+if goal > honey and rate > 0 then add({ id = "goal", n = T("Honey goal", "Mục tiêu mật"), kind = "goal", sec = (goal - honey) / rate, about = true, on = true, main = true }) end
+local n = 0
+for _, quest in ipairs(state.kcPlan and state.kcPlan.quests or {}) do
+if n < 4 and quest.on and quest.open > 0 and quest.unknown == 0 and (quest.sec or 0) > 0 then
+n += 1
+add({ id = "quest " .. quest.title, n = quest.title, kind = "goal", sec = quest.sec, about = true, note = quest.who, on = true, main = true })
+end
+end
+table.sort(list, function(a, b) local x, y = a.sec or -1, b.sec or -1 return x < y or x == y and a.n < b.n end)
+M.list, M.by = list, by
+return list
+end
+
+
+M.Ring = function(id, name)
+if opt.bell[id] ~= true then return end
+name = name or id == "night" and T("Night falls", "Trời tối") or id == "day" and T("Day breaks", "Trời sáng") or id
+local said = (id == "night" or id == "day") and name or name .. T(" is ready", ": có rồi")
+if id == "goal" or string.sub(id, 1, 6) == "quest " then said = name .. T(" is done", ": xong rồi") end
+ui.Notify(T("Reminder", "Nhắc"), said)
+if state.kcLog then state.kcLog.Add("Reminder: " .. name, "Nhắc: " .. name) end
+if opt.hook and cfg.webhook.enabled and state.kcSendEmbed then
+task.spawn(function() pcall(state.kcSendEmbed, { title = T("Reminder", "Nhắc"), description = said, color = 0xFFCB45, footer = { text = localPlayer.Name .. " • Atlas Premium " .. tostring(_G.KitcetBuild or "?") } }) end)
+end
+end
+M.Tick = function()
+local now = os.clock()
+local ok, hour = pcall(uiParts.kcClock or function() return game:GetService("Lighting").ClockTime end)
+if ok and tonumber(hour) then M.Sky(tonumber(hour), now) end
+local gap = now - (M.tickAt or now)
+M.tickAt = now
+M.at = -9
+local old = M.before
+M.before = {}
+for _, one in ipairs(M.Read()) do
+M.before[one.id] = { sec = one.sec, ready = one.ready, n = one.n }
+local was = old[one.id]
+if one.kind ~= "event" and one.kind ~= "goal" then
+if one.ready and was and was.sec then
+M.readyAt[one.id] = now
+M.Ring(one.id, one.n)
+elseif one.sec and was and was.ready and M.readyAt[one.id] then
+if one.on then
+local late = now - M.readyAt[one.id]
+local p = M.picked[one.id] or { n = 0, late = 0 }
+p.n, p.late = p.n + 1, (p.late * p.n + late) / (p.n + 1)
+M.picked[one.id] = p
+end
+M.readyAt[one.id] = nil
+elseif one.sec and was and was.sec and one.sec > was.sec + 30 and was.sec <= gap + 4 then
+M.Ring(one.id, one.n)
+local p = M.picked[one.id] or { n = 0, late = 0 }
+p.n, p.late = p.n + 1, p.late * p.n / (p.n + 1)
+M.picked[one.id] = p
+end
+end
+end
+for id, was in pairs(old) do
+if not M.by[id] and was.sec and was.sec <= gap + 4 and id ~= "night" and id ~= "day" then M.Ring(id, was.n) end
+end
+end
+M.Bell = function(id)
+opt.bell[id] = opt.bell[id] ~= true or nil
+saveConfig()
+return opt.bell[id] == true
+end
+
+
+deck.SoonSpan = function() opt.span = opt.span == 1 and 6 or opt.span == 6 and 24 or 1 saveConfig() end
+deck.SoonBell = function(id) M.Bell(id) end
+deck.SoonOn = function(id)
+local one = M.by[id]
+if not one or not one.src then return end
+if one.main and not one.on and one.kind == "machine" then info.flip("toys", "enabled")() else info.flip(one.src, one.key)() end
+M.at = -9
+end
+deck.Soon = function()
+local list = M.Read()
+local out = { rows = {}, ready = {}, marks = {}, hours = opt.span, off = 0 }
+local lost = 0
+for _, one in ipairs(list) do
+if one.ready then
+local wait = M.readyAt[one.id]
+table.insert(out.ready, { id = one.id, n = one.n, kind = one.kind, on = one.on, s = one.on and (one.note or wait and T("Ready for ", "Có từ ") .. span(os.clock() - wait) .. T("", " trước") or one.fresh and T("Gets it on the next trip", "Lần đi tới sẽ lấy") or T("Up next", "Sắp làm")) or one.main and T("Auto Toys is off", "Auto Toys đang tắt") or T("Switched off", "Đang tắt") })
+if not one.on then lost += 1 end
+elseif one.sec then
+local p = M.picked[one.id]
+local note = one.note
+if p and p.n > 0 then note = T("Taken ", "Đã lấy ") .. p.n .. (p.late < 20 and T("x, on time", " lần, đúng giờ") or T("x, about ", " lần, trễ khoảng ") .. span(p.late) .. T(" late", "")) end
+if not one.on then note = one.main and T("Auto Toys is off", "Auto Toys đang tắt") or T("Switched off", "Đang tắt") end
+table.insert(out.rows, { id = one.id, n = one.n, kind = one.kind, sec = one.sec, v = (one.about and "~" or "") .. span(one.sec), t = os.date("%H:%M", os.time() + math.floor(one.sec)), s = note or "", on = one.on, bell = opt.bell[one.id] == true })
+if one.sec <= opt.span * 3600 then table.insert(out.marks, { p = one.sec / (opt.span * 3600), n = one.n, kind = one.kind, on = one.on }) end
+end
+end
+table.sort(out.ready, function(a, b) if a.on ~= b.on then return not a.on end return a.n < b.n end)
+out.off = lost
+local first
+for _, row in ipairs(out.rows) do if row.on then first = row break end end
+out.head = first and first.n .. T(" in ", " sau ") .. first.v or #out.ready > 0 and #out.ready .. T(" things are ready now", " thứ đang có sẵn") or T("Nothing is counting down yet", "Chưa có gì đang đếm giờ")
+out.sub = #out.marks .. T(" in the next ", " việc trong ") .. (opt.span == 1 and T("hour", "1 giờ tới") or opt.span .. T(" hours", " giờ tới")) .. ". " .. #out.ready .. T(" ready now", " thứ đang có") .. (lost > 0 and T(", ", ", ") .. lost .. T(" of them switched off", " thứ trong đó đang tắt") or "") .. "."
+return out
+end
+M.Text = function(max)
+local d = deck.Soon()
+local lines = { d.head .. ". " .. d.sub }
+for i, row in ipairs(d.rows) do if i <= (max or 6) then table.insert(lines, row.t .. "  " .. row.n .. " (" .. row.v .. ")") end end
+return table.concat(lines, "\n")
+end
+
+local folder = controls.home.AddFolder("Coming up")
+folder.AddLabel(T("Every timer in one list: machines, monsters, planters, night, quests and your honey goal. See Home > Soon. Press Remind to get a message when it is ready.", "Mọi đồng hồ trong 1 danh sách: máy, quái, planter, trời tối, nhiệm vụ và mục tiêu mật. Xem ở Home > Sắp tới. Bấm Nhắc để được báo khi tới giờ."))
+folder.AddSwitch("Send reminders to Discord too", nil, "kcsoon", "hook", { Tooltip = "Uses the webhook from the Webhook tab. Off: reminders only show in the game." })
+folder.AddButton("Open the coming up page", function() cfg.misc.kcview = "soon" S.classic = false S.stageSync() end, 170)
+
+
+local ask, live, acts, check = state.kcAsk, state.kcLive, state.kcRemoteActions, state.kcCheck
+if ask and ask.Tools then
+local answer, has, clean = ask.Answer, ask.Tools.has, ask.Tools.clean
+local ALIAS = { night = { "troi toi", "ban dem", "night" }, day = { "troi sang", "day breaks" }, ["Planter 1"] = { "planter", "chau" } }
+local function named(text)
+for _, one in ipairs(M.Read()) do
+local short = clean((string.gsub(one.id, " Dispenser$", "")))
+if #short > 3 and string.find(text, short, 1, true) or ALIAS[one.id] and has(text, table.unpack(ALIAS[one.id])) then return one end
+end
+end
+ask.Answer = function(raw)
+local text = clean(raw)
+if has(text, "sap toi", "sap co gi", "coming up", "what is next", "whats next", "ke tiep") then return M.Text(7) end
+local remind = has(text, "nhac", "remind")
+if remind and not has(text, "thi", "then") or has(text, "bao gio", "khi nao", "bao lau", "may phut nua", "when", "how long") then
+local one = named(text)
+if one and remind then
+if one.ready then return one.n .. T(" is ready right now", ": đang có sẵn rồi") end
+opt.bell[one.id] = true
+saveConfig()
+return T("OK, I will tell you when ", "Được, mình sẽ báo khi ") .. one.n .. T(" is ready, in ", " có, còn ") .. span(one.sec)
+elseif one then
+return one.ready and one.n .. T(" is ready now", ": đang có sẵn") .. (one.on and "" or T(", but it is switched off", ", nhưng đang tắt")) or one.n .. ": " .. (one.about and T("in about ", "khoảng ") or T("in ", "còn ")) .. span(one.sec) .. ", " .. T("at ", "lúc ") .. os.date("%H:%M", os.time() + math.floor(one.sec))
+end
+end
+return answer(raw)
+end
+end
+if live and live.Extra then
+local extra = live.Extra
+live.Extra = function(out)
+extra(out)
+if not out.hp then return end
+local d = deck.Soon()
+out.soon = { sub = d.sub, rows = {}, ready = {} }
+for i, r in ipairs(d.rows) do if i <= 24 then out.soon.rows[i] = { i = r.id, n = r.n, c = math.floor(r.sec), k = r.kind, s = r.s, on = r.on, b = r.bell } end end
+for i, r in ipairs(d.ready) do if i <= 24 then out.soon.ready[i] = { i = r.id, n = r.n, s = r.s, k = r.kind, on = r.on } end end
+end
+end
+if type(acts) == "table" then
+acts.soon = function(cmd)
+local id = tostring(cmd.k or "")
+M.at = -9
+M.Read()
+if not M.by[id] then return false, T("That timer is gone", "Đồng hồ đó không còn") end
+if live then live.sigAt = 0 end
+if cmd.x == "bell" then return true, M.Bell(id) and T("I will tell you", "Sẽ báo cho bạn") or T("Reminder removed", "Đã bỏ nhắc") end
+if cmd.x == "on" then
+if state.stop then return false, T("Everything is stopped. Press Resume first.", "Đang dừng hết. Bấm Chạy lại trước.") end
+if M.by[id].on then return true, T("It is already on", "Đang bật rồi") end
+deck.SoonOn(id)
+return true, M.by[id].n .. T(" is on", ": đã bật")
+end
+return false, "?"
+end
+end
+if check and check.Write then
+local write = check.Write
+check.Write = function()
+local text = tostring(write() or check.last)
+task.wait()
+local ok, said = pcall(M.Text, 12)
+local late = {}
+for id, p in pairs(M.picked) do table.insert(late, id .. " x" .. p.n .. " late=" .. math.floor(p.late)) end
+text ..= "\nSOON " .. string.gsub(tostring(said), "\n", "\n  ") .. "\n  PICKED " .. (ok and #late > 0 and table.concat(late, ", ") or "none")
+check.last = text
+check.Save(text)
+return text
+end
+end
+
+threads:Cancel("kcSoon")
+threads:Add("kcSoon", function()
+local bad = 0
+while cfg and state and state.kcSoon == M do
+local ok, err = pcall(M.Tick)
+if not ok then bad += 1 if bad <= 3 then logger.warn("Coming up:", tostring(err)) end end
+task.wait(4 * math.min(2, state.kcPace or 1))
+end
+end)
+end local kcOk, kcErr = pcall(kitcetSoonInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetSoonInit: ", "[KIT_CET] lỗi khởi tạo kitcetSoonInit: ") .. tostring(kcErr)) end end
 
 
 
