@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b233" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b234" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2953,6 +2953,10 @@ do
 		["Stick Bug board"] = "Bảng Stick Bug",
 		["Allow the Red Cannon and parachute"] = "Cho dùng Red Cannon và dù",
 		["Off: only walks and jumps. On: if it cannot climb up, it may glide there from the Red Cannon."] = "Tắt: chỉ đi bộ và nhảy. Bật: không leo được thì cho bay dù từ Red Cannon tới.",
+		["Quest plan"] = "Kế hoạch nhiệm vụ",
+		["Smart quest order"] = "Xếp nhiệm vụ thông minh",
+		["Open the quests page"] = "Mở trang Nhiệm vụ",
+		["Off: small numbers first, as before. On: the quest that will finish soonest goes first."] = "Tắt: việc số nhỏ làm trước như cũ. Bật: nhiệm vụ nào xong sớm nhất thì làm trước.",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -5929,7 +5933,7 @@ end))
 				if key == "hive" then S.popIn() end
 			end
 			local PAGES = {
-				{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
+				{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
 				{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
 			}
 			local open = {}
@@ -7469,6 +7473,131 @@ end))
 				v.prev.Text, v.next.Text = _G.KcT("Previous", "Trang trước"), _G.KcT("Next", "Trang sau")
 			end
 
+			-- ---------- trang Nhiệm vụ (b234): cái nào xong trước, bãi nào làm được nhiều việc, còn bao lâu ----------
+			do
+				local v = { rows = {}, fields = {}, page = 1, fit = 1 }
+				local GREEN = hex(0x8fe08a)
+				local function layout(w, h, tall)
+					local top = tall and 62 or 44
+					put(v.top, 0, 0, w, top)
+					local bw = tall and 138 or 92
+					v.head.TextSize, v.sub.TextSize = tall and 17 or 13, tall and 12 or 9
+					put(v.head, 14, tall and 9 or 5, w - bw * 2 - 44, tall and 22 or 16)
+					put(v.sub, 14, tall and 33 or 23, w - bw * 2 - 44, tall and 18 or 14)
+					put(v.smart, w - bw - 12, tall and 14 or 8, bw, tall and 34 or 28)
+					put(v.want, w - bw * 2 - 20, tall and 14 or 8, bw, tall and 34 or 28)
+					v.smart.TextSize, v.want.TextSize = tall and 12 or 9, tall and 12 or 9
+					local gap = tall and 8 or 5
+					local rw = math.floor(w * (tall and 0.32 or 0.33))
+					local lw = w - rw - (tall and 12 or 8)
+					local y0 = top + gap
+					local rh = tall and 84 or 48
+					v.fit = 0
+					for i, r in ipairs(v.rows) do
+						local y = y0 + (i - 1) * (rh + gap)
+						r.fits = y + rh <= h - (tall and 30 or 19)
+						if r.fits then v.fit = i end
+						put(r.box, 0, y, lw, rh)
+						put(r.mark, 0, 0, 5, rh)
+						local side = tall and 82 or 58
+						r.name.TextSize, r.sub.TextSize, r.task.TextSize, r.gift.TextSize, r.pin.TextSize = tall and 14 or 11, tall and 11 or 9, tall and 12 or 9, tall and 11 or 9, tall and 12 or 9
+						put(r.name, 14, tall and 7 or 3, lw - side - 30, tall and 18 or 13)
+						put(r.sub, 14, tall and 26 or 16, lw - side - 30, tall and 15 or 11)
+						put(r.bar.back, 14, tall and 45 or 29, lw - side - 34, tall and 6 or 4)
+						put(r.task, 14, tall and 56 or 35, (lw - side - 34) * (tall and 0.6 or 1), tall and 17 or 11)
+						put(r.gift, 14 + (lw - side - 34) * 0.62, tall and 56 or 35, (lw - side - 34) * 0.38, tall and 17 or 11)
+						r.wide = tall
+						put(r.pin, lw - side - 8, tall and 10 or 6, side, tall and 28 or 20)
+						r.part.TextSize = tall and 16 or 11
+						put(r.part, lw - side - 8, tall and 46 or 29, side, tall and 24 or 14)
+					end
+					local ny = h - (tall and 27 or 17)
+					put(v.prev, 0, ny, tall and 84 or 62, tall and 27 or 17)
+					put(v.next, lw - (tall and 84 or 62), ny, tall and 84 or 62, tall and 27 or 17)
+					put(v.where, tall and 94 or 70, ny, lw - (tall and 188 or 140), tall and 27 or 17)
+					v.prev.TextSize, v.next.TextSize, v.where.TextSize = tall and 12 or 9, tall and 12 or 9, tall and 12 or 9
+					put(v.side, w - rw, y0, rw, h - y0)
+					v.fhead.TextSize = tall and 14 or 11
+					put(v.fhead, 12, tall and 8 or 4, rw - 24, tall and 20 or 14)
+					local fh = tall and 42 or 28
+					for i, r in ipairs(v.fields) do
+						local y = (tall and 34 or 20) + (i - 1) * fh
+						r.fits = y + fh <= h - y0
+						r.name.TextSize, r.sub.TextSize = tall and 12 or 10, tall and 11 or 8
+						put(r.name, 12, y, rw - 24, tall and 16 or 12)
+						put(r.sub, 12, y + (tall and 16 or 11), rw - 24, tall and 14 or 10)
+						put(r.bar.back, 12, y + (tall and 33 or 22), rw - 24, tall and 5 or 3)
+					end
+				end
+				local function draw(at)
+					local d = at.Quests()
+					v.head.Text, v.sub.Text = d.head, d.sub
+					v.fhead.Text = #d.fields > 0 and _G.KcT("Fields, best first", "Bãi, làm từ trên xuống") or _G.KcT("No field work now", "Chưa có việc ở bãi")
+					v.smart.Text = d.smart and _G.KcT("Smart order is on", "Đang xếp thông minh") or _G.KcT("Smart order", "Xếp thông minh")
+					v.smart.BackgroundColor3, v.smart.TextColor3 = d.smart and HONEY or CHIP, d.smart and COCOA or INK
+					v.want.Text = d.want and _G.KcT("Want: ", "Muốn: ") .. d.want or _G.KcT("Pick a reward", "Chọn phần thưởng")
+					v.want.BackgroundColor3, v.want.TextColor3 = d.want and HONEY or CHIP, d.want and COCOA or INK
+					v.want.Visible = #d.wants > 0 or d.want ~= nil
+					local pages = math.max(1, math.ceil(#d.rows / math.max(1, v.fit)))
+					v.page = math.clamp(v.page, 1, pages)
+					v.prev.Visible, v.next.Visible = v.page > 1, v.page < pages
+					v.where.Text = pages > 1 and v.page .. " / " .. pages or ""
+					for i, r in ipairs(v.rows) do
+						local one = r.fits and d.rows[(v.page - 1) * v.fit + i] or nil
+						r.box.Visible = one ~= nil
+						if one then
+							r.key = one.name
+							r.name.Text, r.sub.Text, r.task.Text = one.n, one.s, one.t
+							r.gift.Text, r.gift.Visible = one.r, r.wide and one.r ~= ""
+							r.sub.TextColor3 = one.ready and GREEN or SOFT
+							r.part.Text = math.floor(one.p * 100) .. "%"
+							r.bar.fill.BackgroundColor3 = one.ready and GREEN or HONEY
+							r.bar.Set(one.p)
+							r.mark.BackgroundColor3 = one.live and GREEN or one.pin and HONEY or one.want and hex(0xb48cf0) or hex(0x46564f)
+							r.box.BackgroundTransparency = one.on and 0.2 or 0.5
+							r.pin.Visible = not one.ready
+							r.pin.Text = not one.on and _G.KcT("Turn on", "Bật NPC") or one.pin and _G.KcT("First", "Làm trước") or _G.KcT("Do first", "Ưu tiên")
+							r.pin.BackgroundColor3, r.pin.TextColor3 = one.pin and HONEY or CHIP, one.pin and COCOA or INK
+						end
+					end
+					for i, r in ipairs(v.fields) do
+						local one = r.fits and d.fields[i] or nil
+						r.name.Visible, r.sub.Visible, r.bar.back.Visible = one ~= nil, one ~= nil, one ~= nil
+						if one then
+							r.name.Text, r.sub.Text = one.n, one.s
+							r.name.TextColor3 = one.here and GREEN or one.open and INK or DIM
+							r.bar.fill.BackgroundColor3 = one.here and GREEN or hex(0x7fb89a)
+							r.bar.Set(one.p)
+						end
+					end
+				end
+				local body = page("quests", layout, draw)
+				local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then at[name](...) end end
+				v.top = panel(body, "Top")
+				v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+				v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+				v.smart = button(v.top, "Smart", false, function() call("QuestSmart") end)
+				v.want = button(v.top, "Want", false, function() call("QuestWant") end)
+				cut(v.want)
+				for i = 1, 8 do
+					local box = keep(new("Frame", { Name = "Quest", BackgroundColor3 = DARK, BackgroundTransparency = 0.2, ClipsDescendants = true, Visible = false }, body))
+					round(box, 12)
+					local r = { box = box, mark = keep(new("Frame", { Name = "Mark", BackgroundColor3 = HONEY }, box)), name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)), task = cut(text({ Name = "Task", Text = "", TextColor3 = DIM }, "Bold", box)), gift = cut(text({ Name = "Gift", Text = "", TextColor3 = hex(0xffd98a) }, "Bold", box)), bar = meter(box) }
+					r.part = mid(text({ Name = "Part", Text = "" }, "ExtraBold", box))
+					r.pin = button(box, "Pin", false, function() call("QuestPin", r.key) end)
+					v.rows[i] = r
+				end
+				v.prev = button(body, "Prev", false, function() v.page -= 1 end)
+				v.next = button(body, "Next", false, function() v.page += 1 end)
+				v.prev.Text, v.next.Text = _G.KcT("Previous", "Trang trước"), _G.KcT("Next", "Trang sau")
+				v.where = mid(text({ Name = "Where", Text = "", TextColor3 = SOFT }, "Bold", body))
+				v.side = panel(body, "FieldPlan")
+				v.fhead = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.side))
+				for i = 1, 10 do
+					v.fields[i] = { name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", v.side)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.side)), bar = meter(v.side) }
+				end
+			end
+
 			S.pageFail = function(key, err)
 				if S.pageBad[key] then return end
 				S.pageBad[key] = true
@@ -7492,7 +7621,7 @@ end))
 			S.pageTick = function()
 				local key = S.view()
 				local p, at = S.pages[key], uiParts.kcDeck or key == "all" and { Bees = true } or nil
-				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or os.clock() < (S.pageDue or 0) then return end
+				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or os.clock() < (S.pageDue or 0) then return end
 				S.pageDue = os.clock() + 1.5
 				local ok, err = pcall(p.draw, at)
 				if not ok then S.pageFail(key, err) end
@@ -7562,7 +7691,7 @@ end))
 		for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 		S.signs = signs
 		local pick = { -- tên mục -> hình
-			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 			["Anti Lag"] = "bolt", ["Giảm RAM (điện thoại)"] = "phone",
 			["Acc phụ tự farm + tự lên đồ"] = "follow", ["Danh sách đồ sẽ mua (lộ trình Atlas Premium)"] = "shop", ["Nhiệm vụ sẽ làm"] = "quest", ["Tự tạo danh sách đồ"] = "wrench", ["Dùng trứng Silver / Basic nâng ong"] = "egg",
 			["Màu giao diện (nâng cao)"] = "paint", ["Màu chủ đạo"] = "drop", ["Kiểu giao diện"] = "screen", ["Hình nền khung script"] = "photo", ["Hình tab Home"] = "camera",
@@ -8294,7 +8423,7 @@ end))
 		S.addSec = function(tab, card, header, parent, raw)
 			local sec = { tab = tab, card = card, on = {}, raw = raw }
 			-- b212: các mục hay cần nằm trên cùng, còn lại theo thứ tự cũ
-			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 			sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 			sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 			round(sec.btn, 11)
@@ -75700,6 +75829,11 @@ do
 						end
 					end
 
+					if autoquest.kcsmart and state.kcPlan then -- b234: nhiệm vụ nào xong sớm nhất thì làm trước
+						local one, two = state.kcPlan.Rank(v134), state.kcPlan.Rank(v135)
+						if one ~= two then return one < two end
+					end
+
 					local v136 = state.kcFirstQuest(v134.Title) and 100 or 0
 					local v137 = state.kcFirstQuest(v135.Title) and 100 or 0
 
@@ -82352,6 +82486,7 @@ end
 	end
 	-- b183: NPC người dùng muốn làm trước
 	state.kcFirstQuest = function(title)
+		if cfg.autoquest.kcpin ~= nil and cfg.autoquest.kcpin == title then return true end -- b234: nhiệm vụ bạn ghim
 		local first = cfg.autoquest.kcfirst
 		if type(first) ~= "table" or next(first) == nil or type(title) ~= "string" then return false end
 		state.kcGiver = state.kcGiver or {}
@@ -96710,6 +96845,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Quests: what finishes first, how long it takes, which reward", "Nhiệm vụ: cái nào xong trước, còn bao lâu, thưởng gì", "Quest plan" },
 						{ "Stick Bug: climbs the mushrooms by jumping, no flying", "Stick Bug: tự nhảy leo lên nấm, không bay", "Stick Bug board" },
 						{ "History: who changed which setting, undo with one tap", "Lịch sử: ai đổi cài đặt nào, một chạm hoàn tác", "Settings history" },
 						{ "Team: every account on this device, one page", "Nhóm: mọi acc trên máy này trong một trang", "My accounts" },
@@ -97284,6 +97420,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						end
 						for _, name in ipairs(state.kcEasy and state.kcEasy.Plan(opt.goal == "grow") or {}) do if name ~= "Autofarm" then want(name) end end
 						want("Stay in the field during a boost")
+						if cfg.autoquest.enabled then want("Smart quest order") end
 						for key in pairs(cfg.autoquest.enabled and state.kcNeed and state.kcNeed.hints or {}) do if HELP[key] then want(HELP[key]) end end
 						if opt.buy == true and not cfg.toys.prog and not (cfg.misc and cfg.misc.kcrobo) then want("Auto Progression") end
 						if opt.spend == true then for _, one in ipairs(SPEND) do if not cfg[one[1]][one[2]] then want(one[3]) end end end
@@ -100225,6 +100362,345 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						end
 					end
 				end local kcOk, kcErr = pcall(kitcetLinkInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetLinkInit: " .. tostring(kcErr)) end end
+
+
+
+				do local function kitcetPlanInit()
+				-- ===== b234: Kế hoạch nhiệm vụ: nhiệm vụ nào xong sớm nhất, bãi nào làm được nhiều việc cùng lúc, còn bao lâu, thưởng gì =====
+					local T = _G.KcT
+					local S, deck = uiParts.kcShell, uiParts.kcDeck
+					local P = { quests = {}, fields = {}, rank = {}, pace = {}, last = {} }
+					state.kcPlan = P
+					local aq = cfg.autoquest
+					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+					local function pretty(key) return (string.gsub(tostring(key), "(%l)(%u)", "%1 %2")) end
+					local function span(sec)
+						if sec < 60 then return T("under 1 min", "dưới 1 phút") end
+						if sec < 3600 then return math.ceil(sec / 60) .. T(" min", " phút") end
+						if sec < 172800 then return math.floor(sec / 3600) .. T(" h ", " giờ ") .. math.floor(sec / 60) % 60 .. T(" min", " phút") end
+						return math.floor(sec / 86400) .. T(" days", " ngày")
+					end
+					local COLOR = {}
+					for color, list in pairs({ Blue = { "Blue Flower Field", "Bamboo Field", "Pine Tree Forest", "Stump Field" }, Red = { "Mushroom Field", "Strawberry Field", "Rose Field", "Pepper Patch" }, White = { "Dandelion Field", "Sunflower Field", "Spider Field", "Pineapple Patch", "Pumpkin Patch", "Coconut Field" } }) do for _, name in ipairs(list) do COLOR[name] = color end end
+					local BEST = { Blue = "bestbluefield", Red = "bestredfield", White = "bestwhitefield" }
+
+					-- ---------- tốc độ: đo trên chính tiến độ của từng việc; chưa đo được thì ước theo bãi ----------
+					local function allRate()
+						local rank = state.kcFieldRank and state.kcFieldRank() or {}
+						if P.pollenRate and P.pollenRate > 0 then return P.pollenRate end
+						return rank[1] and rank[1].rate or 0
+					end
+					local function fieldRate(name)
+						for _, one in ipairs(state.kcFieldRank and state.kcFieldRank() or {}) do if one.name == name then return one.rate end end
+						return nil
+					end
+					local function guess(task)
+						local all = allRate()
+						if all <= 0 then return nil end
+						if task.kind == "Collect Pollen" then
+							if task.zone then return fieldRate(task.zone) or all * 0.8 end
+							return task.color and all * 0.6 or all
+						elseif task.kind == "Collect Goo" then return all * 0.12 end
+						return nil
+					end
+					local function seconds(task)
+						local rate = P.pace[task.key] and P.pace[task.key].rate or guess(task)
+						return rate and rate > 0 and task.left / rate * 3600 or nil
+					end
+					local function measure(task) -- mỗi lần đọc: việc nào nhích lên thì đo tốc độ của nó
+						local now, old = os.clock(), P.last[task.key]
+						if not old then P.last[task.key] = { have = task.have, at = now } return end
+						local gap, gain = now - old.at, task.have - old.have
+						local fits = P.here and (not task.zone and (not task.color or COLOR[P.here] == task.color) or task.zone == P.here)
+						if not fits then P.last[task.key] = { have = task.have, at = now } -- chỉ đi ngang qua bãi: không tính là đang làm việc này
+						elseif gain > 0 and gap >= 20 and gap <= 240 then
+							local rate, pace = gain / gap * 3600 * 0.75, P.pace[task.key] -- trừ hao lúc về tổ đổi mật và đi đường
+							if pace then pace.rate += (rate - pace.rate) * 0.3 pace.n += 1 else P.pace[task.key] = { rate = rate, n = 1 } end
+							P.last[task.key] = { have = task.have, at = now }
+						elseif gain < 0 or gap > 240 then P.last[task.key] = { have = task.have, at = now } end
+					end
+
+					-- nhiệm vụ của NPC này có đang được làm không, công tắc nào quyết định
+					local function doing(quest)
+						if quest.Theme == "Xmas" then return aq.xmas == true or cfg.beesmas and cfg.beesmas.kitcetquests == true, "xmas" end
+						local key = string.lower((string.gsub(tostring(quest.NPC), " ", "")))
+						if key == "blackbear" and quest.Repeatable then key = "blackbear2" end
+						return aq[key] == true, key
+					end
+					local function rewardsOf(quest)
+						local out, names = {}, {}
+						for _, one in ipairs(type(quest.Rewards) == "table" and quest.Rewards or {}) do
+							if type(one) == "table" then
+								local amount = tonumber(one.Amount)
+								local name = one.Category == "Honey" and T("honey", "mật") or pretty(one.Type or one.Category or "?")
+								table.insert(out, (amount and (amount > 1 or one.Category == "Honey") and short(amount) .. " " or "") .. name)
+								if one.Category ~= "Honey" and type(one.Type) == "string" then names[pretty(one.Type)] = true end
+							end
+						end
+						return out, names
+					end
+
+					-- ---------- đọc và xếp hạng ----------
+					P.Read = function()
+						local data = gameApi:Cache()
+						local list, byField, wants = {}, {}, {}
+						local picked, now = state.kcPicked and state.kcPicked() or 0, os.clock()
+						local okHere, here = pcall(function() local f = getFieldAt(getRootPart().Position) return f and f.Name end)
+						here = okHere and here or nil
+						if here ~= P.here then P.here, P.last = here, {} end -- vừa vào bãi khác: đo lại từ đầu
+						if P.pickedAt and now - P.pickedAt >= 60 then
+							local rate = (picked - P.picked) / (now - P.pickedAt) * 3600
+							if rate > 0 then P.pollenRate = P.pollenRate and P.pollenRate * 0.7 + rate * 0.3 or rate end
+							P.picked, P.pickedAt = picked, now
+						elseif not P.pickedAt then P.picked, P.pickedAt = picked, now end
+						for _, active in ipairs(data and data.Quests and data.Quests.Active or {}) do
+							local quest = secureCall(gameApi.Quests.Get, nil, active.Name)
+							local progress = type(quest) == "table" and not quest.Hidden and secureCall(gameApi.Quests.Progress, nil, quest.Name, data)
+							if type(progress) == "table" then
+								local on, key = doing(quest)
+								local one = { name = quest.Name, title = tostring(quest.DisplayName or quest.Name), who = (string.gsub(tostring(quest.NPC or "?"), "%s*%d+$", "")), on = on, key = key, tasks = {}, open = 0, p = 0 }
+								one.reward, one.gives = rewardsOf(quest)
+								for name in pairs(one.gives) do wants[name] = true end
+								local total = 0
+								for index, part in pairs(progress) do
+									if type(part) == "table" then
+										local task = state.kcTask(quest, index, data)
+										local done = math.clamp(tonumber(part[1]) or 0, 0, 1)
+										total += 1
+										one.p += done
+										if done < 1 then
+											local have, need = tonumber(part[2]) or 0, tonumber(part[3]) or tonumber(task.Amount) or 1
+											local item = { key = quest.Name .. "|" .. tostring(task.Description), text = task.Description ~= "" and tostring(task.Description) or T("new task", "việc mới"), kind = task.Type, zone = type(task.Zone) == "string" and task.Zone or nil, color = type(task.Color) == "string" and task.Color or nil, have = have, left = math.max(0, need - have), p = done, quest = one }
+											one.open += 1
+											measure(item)
+											item.sec = seconds(item)
+											table.insert(one.tasks, item)
+										end
+									end
+								end
+								one.p = total > 0 and one.p / total or 1
+								table.insert(list, one)
+							end
+						end
+						if aq.kcpin and #list > 0 then -- nhiệm vụ đã ghim xong rồi thì tự bỏ ghim
+							local still = false
+							for _, quest in ipairs(list) do if quest.name == aq.kcpin then still = true end end
+							P.lost = still and 0 or (P.lost or 0) + 1
+							if P.lost >= 3 then aq.kcpin, P.lost = nil, 0 saveConfig() end
+						end
+						for key in pairs(P.last) do -- việc đã xong hoặc đã trả: bỏ số đo cũ
+							local live = false
+							for _, quest in ipairs(list) do for _, task in ipairs(quest.tasks) do if task.key == key then live = true end end end
+							if not live then P.last[key], P.pace[key] = nil, nil end
+						end
+						-- còn bao lâu: việc cùng bãi làm chung một lần, phấn ở bãi màu nào thì tính luôn cho việc thu màu đó
+						for _, quest in ipairs(list) do
+							local zones, colors, sum, unknown = {}, {}, 0, 0
+							for _, task in ipairs(quest.tasks) do
+								if task.kind == "Collect Pollen" and task.zone and task.sec then
+									zones[task.zone] = math.max(zones[task.zone] or 0, task.sec)
+									local color = COLOR[task.zone]
+									if color then colors[color] = (colors[color] or 0) + task.left end
+								end
+							end
+							for _, sec in pairs(zones) do sum += sec end
+							for _, task in ipairs(quest.tasks) do
+								if task.kind == "Collect Pollen" and not task.zone and task.color and task.sec then sum += task.sec * math.max(0, 1 - (colors[task.color] or 0) * 0.7 / math.max(task.left, 1))
+								elseif not task.sec then unknown += 1
+								elseif not (task.kind == "Collect Pollen" and task.zone) and not (task.kind == "Collect Pollen" and not task.color) then sum += task.sec end
+							end
+							for _, task in ipairs(quest.tasks) do if task.kind == "Collect Pollen" and not task.zone and not task.color and task.sec then sum = math.max(sum, task.sec) end end
+							quest.sec, quest.unknown = sum, unknown
+							for _, task in ipairs(quest.on and quest.tasks or {}) do
+								local field = task.zone or task.color and aq[BEST[task.color] or ""] or nil
+								if type(field) == "string" and (task.kind == "Collect Pollen" or task.kind == "Collect Goo") then
+									local spot = byField[field]
+									if not spot then spot = { name = field, n = 0, quests = {}, count = 0, sec = 0, first = math.huge, open = availableFields[field] == true } byField[field] = spot end
+									spot.n += 1
+									if not spot.quests[quest] then spot.quests[quest] = true spot.count += 1 end
+									spot.sec = math.max(spot.sec, task.sec or 0)
+									spot.first = math.min(spot.first, quest.sec + unknown * 7200)
+									task.field = field
+								end
+							end
+						end
+						-- điểm: càng nhỏ càng làm trước. Bãi nào chứa nhiệm vụ sắp xong thì cả bãi được làm trước, đỡ đi lại
+						local rank = {}
+						for _, quest in ipairs(list) do
+							for _, task in ipairs(quest.tasks) do
+								local spot = task.field and byField[task.field]
+								local score = spot and spot.first + (quest.sec + quest.unknown * 7200) * 0.001 or quest.sec + quest.unknown * 7200
+								if spot then score -= (spot.count - 1) * 120 end -- 1 bãi giúp nhiều nhiệm vụ
+								if P.Wanted(quest) then score -= 1e6 end
+								rank[task.key] = score
+							end
+						end
+						P.rank, P.quests, P.wants, P.at = rank, list, wants, now
+						local fields = {}
+						for _, spot in pairs(byField) do table.insert(fields, spot) end
+						table.sort(fields, function(a, b) return a.first < b.first or a.first == b.first and a.name < b.name end)
+						P.fields = fields
+						return list
+					end
+					P.Wanted = function(quest) return type(aq.kcwant) == "string" and quest.gives[aq.kcwant] == true end
+					P.Rank = function(job) -- vòng Auto Quest hỏi lúc xếp việc
+						if state.kcFirstQuest(job.Title) then return -1e9 end
+						if job.Type == "Duped" then return -1e8 end
+						return P.rank[tostring(job.Title) .. "|" .. tostring(job.Description)] or 5e6 + (job.Theme == "Xmas" and -1 or 0)
+					end
+					local function look(age) if not P.at or os.clock() - P.at > (age or 4) then pcall(P.Read) end end
+
+					-- ---------- trang Nhiệm vụ ----------
+					deck.QuestPin = function(name)
+						local quest = nil
+						for _, one in ipairs(P.quests) do if one.name == name then quest = one end end
+						if not quest then return end
+						if not quest.on then -- NPC này đang tắt: nút là bật nó lên
+							local e = S.findSwitch("autoquest", quest.key)
+							if e then e.api.KcClick() ui.Notify(quest.who, e.api.Get() and T("Their quests are done now.", "Đã làm nhiệm vụ của NPC này.") or T("Could not be turned on", "Chưa bật được")) end
+						else
+							aq.kcpin = aq.kcpin ~= name and name or nil
+							ui.Notify(quest.title, aq.kcpin and T("This quest comes first now.", "Nhiệm vụ này được làm trước.") or T("Back to the normal order.", "Về thứ tự bình thường."))
+						end
+						P.at = nil
+						saveConfig()
+					end
+					deck.QuestSmart = function()
+						local e = S.findSwitch("autoquest", "kcsmart")
+						if e then e.api.KcClick() end
+						P.at = nil
+					end
+					deck.QuestWant = function(want) -- bấm: đổi sang món thưởng tiếp theo trong các nhiệm vụ đang nhận
+						if type(want) == "string" then aq.kcwant = want ~= "" and want or nil else
+							local names = {}
+							for name in pairs(P.wants or {}) do table.insert(names, name) end
+							table.sort(names)
+							local at = table.find(names, aq.kcwant) or 0
+							aq.kcwant = names[at + 1]
+						end
+						P.at = nil
+						saveConfig()
+					end
+					deck.Quests = function()
+						look(3)
+						local out = { rows = {}, fields = {}, smart = aq.kcsmart == true, want = aq.kcwant, on = aq.enabled == true, wants = {} }
+						for name in pairs(P.wants or {}) do table.insert(out.wants, name) end
+						table.sort(out.wants)
+						local list = table.clone(P.quests)
+						local current = state.kcQuestText and os.clock() - state.kcQuestText.at < 60 and state.kcQuestText.text or ""
+						local function weight(quest) return quest.open == 0 and -2 or not quest.on and 3 or aq.kcpin == quest.name and -1 or P.Wanted(quest) and 0 or 1 end
+						table.sort(list, function(a, b)
+							local x, y = weight(a), weight(b)
+							if x ~= y then return x < y end
+							local m, n = a.sec + a.unknown * 7200, b.sec + b.unknown * 7200
+							return m < n or m == n and a.name < b.name
+						end)
+						local ready, total, unknown, off = 0, 0, 0, 0
+						for _, quest in ipairs(list) do
+							if quest.open == 0 then ready += 1 elseif quest.on then total += quest.sec unknown += quest.unknown else off += 1 end
+							table.sort(quest.tasks, function(a, b) return a.p > b.p or a.p == b.p and a.key < b.key end)
+							local live = current ~= "" and string.find(current, "(" .. quest.name .. ")", 1, true) ~= nil
+							local eta = quest.open == 0 and T("ready to hand in", "đi trả được rồi") or quest.sec > 0 and T("about ", "khoảng ") .. span(quest.sec) .. (quest.unknown > 0 and T(" plus ", " và ") .. quest.unknown .. T(" more tasks", " việc khác") or "") or quest.open .. T(quest.open == 1 and " task left" or " tasks left", " việc còn lại")
+							table.insert(out.rows, {
+								name = quest.name, n = quest.title, who = quest.who, p = quest.p, on = quest.on, pin = aq.kcpin == quest.name, live = live, ready = quest.open == 0, want = P.Wanted(quest),
+								s = quest.who .. ", " .. ((quest.on or quest.open == 0) and eta or T("not being done", "đang không làm")),
+								t = quest.tasks[1] and math.floor(quest.tasks[1].p * 100) .. "%  " .. quest.tasks[1].text or "",
+								r = #quest.reward > 0 and table.concat(quest.reward, ", ", 1, math.min(3, #quest.reward)) .. (#quest.reward > 3 and " +" .. #quest.reward - 3 or "") or "",
+							})
+						end
+						local top = 1
+						for _, spot in ipairs(P.fields) do top = math.max(top, spot.sec) end
+						for _, spot in ipairs(P.fields) do
+							table.insert(out.fields, { n = ui.Tr(spot.name), field = spot.name, here = spot.name == currentFieldName, open = spot.open, p = spot.sec / top, s = not spot.open and T("not open yet", "chưa mở được") or spot.n .. T(spot.n == 1 and " task, " or " tasks, ", " việc, ") .. (spot.sec > 0 and span(spot.sec) or T("measuring", "đang đo")) })
+						end
+						local open = #list - ready - off
+						out.head = #list == 0 and T("No quests taken", "Chưa nhận nhiệm vụ nào") or open .. T(open == 1 and " quest to do" or " quests to do", " nhiệm vụ cần làm") .. (ready > 0 and ", " .. ready .. T(" to hand in", " đi trả") or "") .. (off > 0 and ", " .. off .. T(" off", " đang tắt") or "")
+						out.sub = not aq.enabled and T("Auto Quest is off", "Auto Quest đang tắt") or #list == 0 and T("Turn on Auto Claim Quests to take some", "Bật Auto Claim Quests để tự nhận") or total > 0 and T("Pollen work: about ", "Phần thu phấn: khoảng ") .. span(total) .. (unknown > 0 and T(", plus ", ", và ") .. unknown .. T(" other tasks", " việc khác") or "") or open > 0 and T("Measuring your speed", "Đang đo tốc độ của bạn") or T("Nothing left to farm", "Không còn việc thu phấn")
+						return out
+					end
+					P.Text = function(max)
+						P.at = nil
+						local d = deck.Quests()
+						local lines = { d.head .. ". " .. d.sub }
+						for i = 1, math.min(max or 6, #d.rows) do table.insert(lines, i .. ". " .. d.rows[i].n .. " (" .. d.rows[i].s .. ")" .. (d.rows[i].pin and " ★" or "")) end
+						if d.fields[1] then table.insert(lines, T("Best field next: ", "Bãi nên làm trước: ") .. d.fields[1].n .. ", " .. d.fields[1].s) end
+						return table.concat(lines, "\n")
+					end
+
+					local folder = controls.quests.AddFolder("Quest plan")
+					folder.AddLabel(T("Orders pollen quests by what finishes first, counted with your real speed. Work in the same field is done together. Pin one quest or pick a reward on Home > Quests.", "Xếp nhiệm vụ thu phấn theo cái nào xong sớm nhất, tính bằng tốc độ thật của bạn. Việc cùng bãi làm chung một lượt. Ghim nhiệm vụ hoặc chọn phần thưởng ở Home > Nhiệm vụ."))
+					folder.AddSwitch("Smart quest order", function() P.at = nil end, "autoquest", "kcsmart", { Tooltip = "Off: small numbers first, as before. On: the quest that will finish soonest goes first." })
+					folder.AddButton("Open the quests page", function() cfg.misc.kcview = "quests" S.classic = false S.stageSync() end, 170)
+
+					-- ---------- Trợ lý, web, phiếu khám ----------
+					local ask, live, acts, check = state.kcAsk, state.kcLive, state.kcRemoteActions, state.kcCheck
+					if ask and ask.Tools then
+						local answer, has, clean = ask.Answer, ask.Tools.has, ask.Tools.clean
+						ask.Answer = function(raw)
+							local text = clean(raw)
+							if has(text, "nhiem vu", "quest", "quests") and has(text, "truoc", "first", "ghim", "pin", "uu tien") then
+								look(1)
+								local best, score = nil, 0
+								for _, quest in ipairs(P.quests) do
+									local hit, all = 0, 0
+									for word in string.gmatch(clean(quest.title .. " " .. quest.who), "%S+") do if #word > 2 then all += 1 if string.find(text, " " .. word .. " ", 1, true) then hit += 1 end end end
+									if hit > score then best, score = quest, hit end
+								end
+								if not best then return T("Which quest? Type part of its name.\n", "Nhiệm vụ nào? Gõ một phần tên giúp mình.\n") .. P.Text(5) end
+								if not best.on then return best.title .. T(" belongs to ", " là của ") .. best.who .. T(", which is off. Turn on Auto ", ", đang tắt. Bật Auto ") .. best.who .. T(" first.", " trước đã.") end
+								aq.kcpin, P.at = best.name, nil
+								saveConfig()
+								return T("Doing this first: ", "Làm trước: ") .. best.title
+							end
+							if has(text, "nhiem vu", "quest", "quests") and has(text, "ke hoach", "plan", "bao lau", "how long", "thu tu", "order", "nao", "gi", "which", "what") and not has(text, "bat", "tat", "turn on", "turn off", "vi sao", "tai sao", "why") then return P.Text(6) end
+							return answer(raw)
+						end
+					end
+					if live and live.Extra then
+						local extra = live.Extra
+						live.Extra = function(out)
+							extra(out)
+							if not out.hp then return end -- đi cùng nhịp 30 giây của phần Khám
+							local d = deck.Quests()
+							out.quests = { head = d.head, sub = d.sub, smart = d.smart, want = d.want, wants = {}, rows = {}, fields = {} }
+							for i = 1, math.min(12, #d.wants) do out.quests.wants[i] = d.wants[i] end
+							for i = 1, math.min(10, #d.rows) do local r = d.rows[i] out.quests.rows[i] = { k = r.name, n = r.n, s = r.s, t = string.sub(r.t, 1, 90), r = r.r, p = math.floor(r.p * 100), on = r.on, pin = r.pin, live = r.live, ready = r.ready } end
+							for i = 1, math.min(6, #d.fields) do local f = d.fields[i] out.quests.fields[i] = { n = f.n, s = f.s, p = math.floor(f.p * 100), here = f.here } end
+						end
+					end
+					if type(acts) == "table" then
+						acts.questplan = function(cmd)
+							if live then live.sig = nil end -- gói tới có ngay phần mới
+							if cmd.x == "pin" and type(cmd.k) == "string" then deck.QuestPin(cmd.k) return true, aq.kcpin == cmd.k and T("This quest comes first now.", "Nhiệm vụ này được làm trước.") or T("Order changed", "Đã đổi thứ tự")
+							elseif cmd.x == "smart" then if (aq.kcsmart == true) ~= (cmd.on == true) then deck.QuestSmart() end return true, aq.kcsmart and T("Smart order is on", "Đã bật xếp thông minh") or T("Smart order is off", "Đã tắt xếp thông minh")
+							elseif cmd.x == "want" then deck.QuestWant(type(cmd.v) == "string" and string.sub(cmd.v, 1, 60) or "") return true, aq.kcwant and T("Quests that give ", "Làm trước nhiệm vụ thưởng ") .. aq.kcwant .. T(" go first", "") or T("No reward picked", "Đã bỏ chọn phần thưởng") end
+							return false, T("Unknown command", "Không rõ lệnh")
+						end
+					end
+					if check and check.Write then
+						local write = check.Write
+						check.Write = function()
+							local text = tostring(write() or check.last)
+							local ok, plan = pcall(P.Text, 12)
+							text ..= "\nPLAN smart=" .. tostring(aq.kcsmart) .. " pin=" .. tostring(aq.kcpin) .. " " .. (string.gsub(tostring(plan), "\n", "\n  "))
+							check.last = text
+							if writefile then pcall(writefile, "kitcet_check_" .. localPlayer.Name .. ".txt", text) end
+							return text
+						end
+					end
+
+					threads:Cancel("kcPlan")
+					threads:Add("kcPlan", function()
+						local bad = 0
+						while cfg and state and state.kcPlan == P do
+							if aq.enabled then
+								local ok, err = pcall(P.Read)
+								if not ok then bad += 1 if bad <= 3 then logger.warn("Quest plan:", tostring(err)) end end
+							end
+							task.wait(10)
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetPlanInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetPlanInit: " .. tostring(kcErr)) end end
 
 
 

@@ -57,3 +57,4 @@ Bản mới bị lỗi, đang mở bản dự phòng	The new version failed, ope
 [KIT_CET] lỗi khởi tạo kitcetHistoryInit: 	[KIT_CET] failed to start kitcetHistoryInit: 
 [KIT_CET] lỗi khởi tạo kitcetSquadInit: 	[KIT_CET] failed to start kitcetSquadInit: 
 [KIT_CET] lỗi khởi tạo kitcetLinkInit: 	[KIT_CET] failed to start kitcetLinkInit: 
+[KIT_CET] lỗi khởi tạo kitcetPlanInit: 	[KIT_CET] failed to start kitcetPlanInit: 
