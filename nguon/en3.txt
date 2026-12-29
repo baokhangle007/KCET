@@ -40,3 +40,6 @@ Bản mới bị lỗi, đang mở bản dự phòng	The new version failed, ope
 [KIT_CET] lỗi khởi tạo kitcetSelfInit: 	[KIT_CET] failed to start kitcetSelfInit: 
 [KIT_CET] lỗi khởi tạo kitcetEasyInit: 	[KIT_CET] failed to start kitcetEasyInit: 
 [KIT_CET] lỗi khởi tạo kitcetEggsInit: 	[KIT_CET] failed to start kitcetEggsInit: 
+[KIT_CET] lỗi khởi tạo kitcetPilotInit: 	[KIT_CET] failed to start kitcetPilotInit: 
+[KIT_CET] bản đồ trên Home lỗi, dùng tổ ong: 	[KIT_CET] the map on Home failed, using the honeycomb: 
+[KIT_CET] bản đồ trên Home lỗi lúc dựng, dùng tổ ong: 	[KIT_CET] the map on Home could not be built, using the honeycomb: 
