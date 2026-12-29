@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b235"
+_G.KitcetBuild = "b236"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -6887,7 +6887,7 @@ S.stageSync()
 if key == "hive" then S.popIn() end
 end
 local PAGES = {
-{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
+{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "bag", _G.KcT("Bag", "Túi đồ"), _G.KcT("Items, what is short", "Đồ đang có, đang thiếu") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
 { "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
 }
 local open = {}
@@ -8655,6 +8655,120 @@ end
 v.fix = button(v.side, "Fix", true, function() call("BmFix") end)
 end
 
+
+do
+local v = { tiles = {}, why = {}, acts = {}, page = 1, fit = 1 }
+local GREEN, RED = hex(0x8fe08a), hex(0xf0a08e)
+local function layout(w, h, tall)
+local top = tall and 62 or 44
+put(v.top, 0, 0, w, top)
+local bw = tall and 150 or 104
+v.head.TextSize, v.sub.TextSize = tall and 17 or 13, tall and 12 or 9
+put(v.head, 14, tall and 9 or 5, w - bw - 34, tall and 22 or 16)
+put(v.sub, 14, tall and 33 or 23, w - bw - 34, tall and 18 or 14)
+put(v.filter, w - bw - 12, tall and 14 or 8, bw, tall and 34 or 28)
+v.filter.TextSize = tall and 12 or 9
+local gap, y0 = tall and 7 or 4, top + (tall and 8 or 5)
+local lw = math.floor(w * 0.6)
+local cols = math.max(3, math.floor(lw / (tall and 136 or 104)))
+local tw, th = (lw - gap * (cols - 1)) / cols, tall and 56 or 34
+v.fit = 0
+for i, t in ipairs(v.tiles) do
+local y = y0 + math.floor((i - 1) / cols) * (th + gap)
+t.fits = y + th <= h - (tall and 32 or 20)
+if t.fits then v.fit = i end
+put(t.box, (i - 1) % cols * (tw + gap), y, tw, th)
+t.name.TextSize, t.much.TextSize, t.sub.TextSize = tall and 11 or 8, tall and 16 or 11, tall and 11 or 8
+put(t.name, 9, tall and 5 or 2, tw - 14, tall and 15 or 11)
+put(t.much, 9, tall and 20 or 12, tw - 14, tall and 18 or 11)
+put(t.sub, 9, tall and 38 or 22, tw - 14, tall and 13 or 9)
+end
+local ny = h - (tall and 27 or 17)
+put(v.prev, 0, ny, tall and 84 or 62, tall and 27 or 17)
+put(v.next, lw - (tall and 84 or 62), ny, tall and 84 or 62, tall and 27 or 17)
+put(v.where, tall and 90 or 66, ny, lw - (tall and 180 or 132), tall and 27 or 17)
+v.prev.TextSize, v.next.TextSize, v.where.TextSize = tall and 12 or 9, tall and 12 or 9, tall and 12 or 9
+local rw = w - lw - (tall and 12 or 7)
+put(v.side, w - rw, y0, rw, h - y0)
+v.title.TextSize, v.have.TextSize, v.desc.TextSize, v.from.TextSize = tall and 15 or 11, tall and 12 or 9, tall and 11 or 8, tall and 11 or 9
+put(v.title, 12, tall and 8 or 4, rw - 24, tall and 20 or 14)
+put(v.have, 12, tall and 30 or 18, rw - 24, tall and 16 or 11)
+local y = tall and 50 or 30
+for i, r in ipairs(v.why) do
+r.TextSize = tall and 12 or 9
+put(r, 12, y + (i - 1) * (tall and 17 or 11), rw - 24, tall and 16 or 11)
+end
+v.whyY, v.whyH, v.rw, v.sh, v.big = y, tall and 17 or 11, rw, h - y0, tall
+local bh = tall and 29 or 18
+for i, b in ipairs(v.acts) do
+b.TextSize = tall and 12 or 9
+put(b, 12, h - y0 - (5 - i) * (bh + (tall and 6 or 3)) - (tall and 4 or 1), rw - 24, bh)
+end
+end
+local function draw(at)
+local d = at.Bag()
+v.head.Text, v.sub.Text, v.filter.Text = d.head, d.sub, d.fname
+if v.shown ~= d.filter then v.shown, v.page = d.filter, 1 end
+local pages = math.max(1, math.ceil(#d.rows / math.max(1, v.fit)))
+v.page = math.clamp(v.page, 1, pages)
+v.prev.Visible, v.next.Visible = v.page > 1, v.page < pages
+v.where.Text = #d.rows == 0 and _G.KcT("Nothing here", "Không có món nào") or pages > 1 and v.page .. " / " .. pages or ""
+for i, t in ipairs(v.tiles) do
+local one = t.fits and d.rows[(v.page - 1) * v.fit + i] or nil
+t.box.Visible = one ~= nil
+if one then
+t.k = one.k
+t.name.Text, t.much.Text, t.sub.Text = one.n, one.v, one.s
+t.sub.TextColor3 = one.lack and RED or one.need and GREEN or DIM
+t.box.BackgroundTransparency = one.sel and 0 or 0.22
+t.rim.Transparency = one.sel and 0 or 1
+end
+end
+v.title.Text, v.have.Text, v.desc.Text, v.from.Text = d.title or "", d.have or "", d.text or "", d.from or ""
+local shown = 0
+for i, r in ipairs(v.why) do
+r.Visible = d.why[i] ~= nil
+if d.why[i] then shown = i r.Text = d.why[i] r.TextColor3 = i == 1 and string.find(d.why[i], _G.KcT("Short", "Còn thiếu"), 1, true) == 1 and RED or SOFT end
+end
+local acts = #d.acts
+for i, b in ipairs(v.acts) do
+local one = d.acts[i - (4 - acts)]
+b.Visible = one ~= nil
+if one then b.Text = one.t b.BackgroundColor3, b.TextColor3 = one.on and HONEY or CHIP, one.on and COCOA or INK end
+end
+local y = (v.whyY or 50) + shown * (v.whyH or 17) + (v.big and 4 or 1)
+put(v.from, 12, y, (v.rw or 200) - 24, v.big and 30 or 20)
+local low = (v.sh or 200) - acts * (v.big and 35 or 21) - (v.big and 8 or 3)
+y += v.big and 34 or 21
+put(v.desc, 12, y, (v.rw or 200) - 24, math.max(0, low - y))
+v.desc.Visible = low - y >= (v.big and 26 or 18)
+end
+local body = page("bag", layout, draw)
+local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then at[name](...) end end
+v.top = panel(body, "Top")
+v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+v.filter = button(v.top, "Filter", true, function() call("BagFilter") end)
+for i = 1, 36 do
+local box = keep(new("TextButton", { Name = "Item", AutoButtonColor = false, Text = "", BackgroundColor3 = DARK, BackgroundTransparency = 0.22, ClipsDescendants = true, Visible = false }, body))
+round(box, 9)
+local t = { box = box, rim = new("UIStroke", { Color = HONEY, Thickness = 1.5, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, box), name = cut(text({ Name = "Name", Text = "", TextColor3 = SOFT }, "Bold", box)), much = cut(text({ Name = "Much", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = DIM }, "Bold", box)) }
+box.MouseButton1Click:Connect(function() if t.k then call("BagPick", t.k) S.pageDue = 0 S.pageTick() end end)
+v.tiles[i] = t
+end
+v.prev = button(body, "Prev", false, function() v.page -= 1 end)
+v.next = button(body, "Next", false, function() v.page += 1 end)
+v.prev.Text, v.next.Text = _G.KcT("Previous", "Trang trước"), _G.KcT("Next", "Trang sau")
+v.where = mid(text({ Name = "Where", Text = "", TextColor3 = SOFT }, "Bold", body))
+v.side = panel(body, "Detail")
+v.title = cut(text({ Name = "Title", Text = "" }, "ExtraBold", v.side))
+v.have = cut(text({ Name = "Have", Text = "", TextColor3 = hex(0xffd98a) }, "Bold", v.side))
+for i = 1, 5 do v.why[i] = cut(text({ Name = "Why", Text = "", TextColor3 = SOFT }, "Bold", v.side)) end
+v.from = text({ Name = "From", Text = "", TextColor3 = INK, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ClipsDescendants = true }, "Bold", v.side)
+v.desc = text({ Name = "Desc", Text = "", TextColor3 = DIM, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ClipsDescendants = true, TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", v.side)
+for i = 1, 4 do v.acts[i] = button(v.side, "Act" .. i, false, function() local n = 0 for _, b in ipairs(v.acts) do if b.Visible then n += 1 end end call("BagDo", i - (4 - n)) end) end
+end
+
 S.pageFail = function(key, err)
 if S.pageBad[key] then return end
 S.pageBad[key] = true
@@ -8678,7 +8792,7 @@ end
 S.pageTick = function()
 local key = S.view()
 local p, at = S.pages[key], uiParts.kcDeck or key == "all" and { Bees = true } or nil
-if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or os.clock() < (S.pageDue or 0) then return end
+if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or os.clock() < (S.pageDue or 0) then return end
 S.pageDue = os.clock() + 1.5
 local ok, err = pcall(p.draw, at)
 if not ok then S.pageFail(key, err) end
@@ -97910,6 +98024,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Bag: every item, what is short, where to get it, make it", "Túi đồ: từng món, thiếu gì, kiếm ở đâu, chế luôn", "Craft planner" },
 { "Beesmas page: all 15 event quests, what is left and who does it", "Trang Beesmas: 15 nhiệm vụ sự kiện, còn gì và ai làm", "Beesmas" },
 { "Quests: what finishes first, how long it takes, which reward", "Nhiệm vụ: cái nào xong trước, còn bao lâu, thưởng gì", "Quest plan" },
 { "Stick Bug: climbs the mushrooms by jumping, no flying", "Stick Bug: tự nhảy leo lên nấm, không bay", "Stick Bug board" },
@@ -99070,7 +99185,7 @@ table.insert(one.lines, 1, { t = T("Honey", "Mật"), m = short(math.min(honey, 
 if honey < need then wait = need - honey end
 else
 local have = part.Category == "Eggs" and (tonumber((data.Eggs or {})[part.Type]) or 0) or secureCall(gameApi.ItemPackages.PlayerHas, part, data) and need or 0
-table.insert(one.lines, { t = pretty(part.Type or part.Category), m = num(math.min(have, need)) .. " / " .. num(need), p = have / math.max(1, need) })
+table.insert(one.lines, { t = pretty(part.Type or part.Category), m = num(math.min(have, need)) .. " / " .. num(need), p = have / math.max(1, need), k = part.Category == "Eggs" and part.Type or nil, need = need })
 if have < need then lack = lack or num(need - have) .. " " .. pretty(part.Type or part.Category) end
 end
 end
@@ -100173,6 +100288,7 @@ end },
 { key = "bag", ask = "part", n = T("The bag fills up", "Balo gần đầy"), say = function(a) return T("the bag is ", "balo đầy ") .. a .. T("% full", "%") end, test = function(a) return localPlayer.CoreStats.Pollen.Value / math.max(1, localPlayer.CoreStats.Capacity.Value) * 100 >= a end },
 { key = "honey", ask = "honey", n = T("Honey hits a goal", "Mật đạt mức"), say = function(a) return T("honey reaches ", "mật đạt ") .. short(a) end, test = function(a) return localPlayer.CoreStats.Honey.Value >= a end },
 { key = "item", ask = "item", ask2 = "count", n = T("Enough of an item", "Đủ số món đồ"), say = function(a, b) return T("I have ", "có ") .. short(b) .. " " .. a end, test = function(a, b) return (tonumber(items()[a]) or 0) >= b end },
+{ key = "low", ask = "item", ask2 = "count", n = T("Running out of an item", "Sắp hết món đồ"), hold = 6, say = function(a, b) return T("I have ", "còn ") .. short(b) .. " " .. a .. T(" or less", " trở xuống") end, test = function(a, b) return (tonumber(items()[a]) or 0) <= b end },
 { key = "bees", ask = "bees", n = T("Enough bees", "Tổ đủ số ong"), say = function(a) return T("the hive has ", "tổ có ") .. a .. T(" bees", " ong") end, test = function(a) return (tonumber(state.bees) or 0) >= a end },
 { key = "slow", ask = "slow", n = T("Honey slows down", "Mật chậm lại"), say = function(a) return T("honey drops below ", "mật còn dưới ") .. a .. T("% of usual", "% bình thường") end, hold = 120, test = function(a)
 local rate = state.kcHoneyRate and state.kcHoneyRate() or 0
@@ -101536,7 +101652,7 @@ total += 1
 one.p += done
 if done < 1 then
 local have, need = tonumber(part[2]) or 0, tonumber(part[3]) or tonumber(task.Amount) or 1
-local item = { key = quest.Name .. "|" .. tostring(task.Description), text = task.Description ~= "" and tostring(task.Description) or T("new task", "việc mới"), kind = task.Type, zone = type(task.Zone) == "string" and task.Zone or nil, color = type(task.Color) == "string" and task.Color or nil, have = have, left = math.max(0, need - have), p = done, quest = one }
+local item = { key = quest.Name .. "|" .. tostring(task.Description), text = task.Description ~= "" and tostring(task.Description) or T("new task", "việc mới"), kind = task.Type, zone = type(task.Zone) == "string" and task.Zone or nil, color = type(task.Color) == "string" and task.Color or nil, have = have, left = math.max(0, need - have), p = done, quest = one, item = type(task.Item) == "string" and task.Item or type(task.Pack) == "table" and task.Pack.Category == "Eggs" and type(task.Pack.Type) == "string" and task.Pack.Type or task.Type == "Feed Treats" and "Treat" or nil }
 one.open += 1
 measure(item)
 item.sec = seconds(item)
@@ -101998,6 +102114,250 @@ return text
 end
 end
 end local kcOk, kcErr = pcall(kitcetRoadInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetRoadInit: ", "[KIT_CET] lỗi khởi tạo kitcetRoadInit: ") .. tostring(kcErr)) end end
+
+
+
+do local function kitcetBagInit()
+
+local T = _G.KcT
+local S, deck = uiParts.kcShell, uiParts.kcDeck
+local G = { filter = "all" }
+state.kcBag = G
+local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+local function pretty(key) return (string.gsub(tostring(key), "(%l)(%u)", "%1 %2")) end
+local function span(sec)
+if sec < 3600 then return math.max(1, math.ceil(sec / 60)) .. T(" min", " phút") end
+if sec < 172800 then return math.floor(sec / 3600) .. T(" h ", " giờ ") .. math.floor(sec / 60) % 60 .. T(" min", " phút") end
+return math.floor(sec / 86400) .. T(" days", " ngày")
+end
+local function eggTypes()
+if G.types == nil then local ok, all = pcall(secureCall, gameApi.EggTypes) G.types = ok and type(all) == "table" and all or false end
+return G.types or {}
+end
+local function nameOf(key) local one = eggTypes()[key] return type(one) == "table" and type(one.DisplayName) == "string" and one.DisplayName or pretty(key) end
+
+
+local FRUIT = { Blueberry = { "Pine Tree Forest", "Bamboo Field", "Blue Flower Field" }, Strawberry = { "Strawberry Field", "Rose Field", "Mushroom Field" }, SunflowerSeed = { "Sunflower Field" }, Pineapple = { "Pineapple Patch" } }
+local FROM = {
+Treat = { { "Treat Dispenser, quests, tokens", "Treat Dispenser, nhiệm vụ, token" }, "dispensers.treat" }, RoyalJelly = { { "Royal Jelly Dispenser, or bought with honey", "Royal Jelly Dispenser, hoặc mua bằng mật" }, "dispensers.royaljelly" },
+Coconut = { { "Coconut Dispenser, Coconut Crab", "Coconut Dispenser, Coconut Crab" }, "dispensers.coconut" }, Glue = { { "Glue Dispenser or the Blender", "Glue Dispenser hoặc Blender" }, "dispensers.glue" }, Ticket = { { "Wealth Clock, quests, sprouts", "Wealth Clock, nhiệm vụ, Sprout" }, "toys.wealthclock" },
+AntPass = { { "Free Ant Pass Dispenser", "Free Ant Pass Dispenser" }, "dispensers.antpass" }, RoboPass = { { "Free Robo Pass Dispenser", "Free Robo Pass Dispenser" }, "dispensers.robopass" }, Stinger = { { "Vicious Bee", "Vicious Bee" }, "combat.killvicious" }, CloudVial = { { "Windy Bee, Wind Shrine", "Windy Bee, Wind Shrine" }, "combat.killwindy" },
+Snowflake = { { "Falls from the sky during Beesmas", "Rơi từ trời trong mùa Beesmas" }, "autofarm.kcsnow" }, GingerbreadBear = { { "Gingerbread House, every 2 hours of play", "Gingerbread House, cứ 2 giờ chơi 1 cái" }, "beesmas.gingerbreadhouse" }, MagicBean = { { "Quests, Honeystorm, sprouts", "Nhiệm vụ, Honeystorm, Sprout" } }, Gumdrops = { { "Sprouts, planters, quests", "Sprout, planter, nhiệm vụ" }, "planters.enabled" },
+MoonCharm = { { "Sprouts and quests at night", "Sprout ban đêm, nhiệm vụ" } }, Glitter = { { "Quests, planters, the Blender", "Nhiệm vụ, planter, Blender" }, "planters.enabled" }, StarJelly = { { "Rare drops, quests, the Blender", "Đồ rơi hiếm, nhiệm vụ, Blender" } }, Oil = { { "The Blender, planters", "Blender, planter" }, "planters.enabled" }, Enzymes = { { "The Blender, planters", "Blender, planter" }, "planters.enabled" },
+}
+local USABLE = {}
+for _, name in ipairs({ "Blue Extract", "Red Extract", "Oil", "Enzymes", "Glue", "Glitter", "Tropical Drink", "Purple Potion", "Super Smoothie", "Gumdrops", "Jelly Beans", "Coconut", "Stinger", "Magic Bean", "Micro-Converter", "Whirligig", "Snowflake", "Marshmallow Bee", "Field Dice", "Smooth Dice", "Loaded Dice", "Cloud Vial" }) do USABLE[name] = true end
+local function switchOf(id)
+local src, key = string.match(tostring(id), "^([%w_]+)%.([%w_]+)$")
+return src and S.findSwitch(src, key)
+end
+
+
+G.Needs = function(data)
+local needs = {}
+local function add(key, amount, why)
+if type(key) ~= "string" or not tonumber(amount) or amount <= 0 then return end
+local one = needs[key]
+if not one then one = { all = 0, why = {} } needs[key] = one end
+one.all += amount
+table.insert(one.why, { n = why, a = amount })
+end
+local okJ, road = pcall(function() return state.kcJourney() end)
+for i = 1, okJ and math.min(3, #road.list) or 0 do
+for _, line in ipairs(road.list[i].lines) do if line.k then add(line.k, line.need, road.list[i].n) end end
+end
+for _, quest in ipairs(state.kcPlan and state.kcPlan.quests or {}) do
+for _, task in ipairs(quest.tasks) do
+if task.item and (task.kind == "Use Items" or task.kind == "Feed Treats" or task.kind == "Obtain To Give") then add(task.item, task.left, quest.title) end
+end
+end
+local craft = state.kcCraft and state.kcCraft.plan
+if craft and craft.ok and not craft.done and (cfg.kccraft.farm or cfg.kccraft.craft) then
+for _, row in ipairs(craft.rows) do add(row.item, row.need, T("Making ", "Chế ") .. tostring(cfg.kccraft.pick)) end
+end
+return needs
+end
+G.Read = function()
+if G.list and os.clock() - G.at < 3 then return G.list end
+local data = gameApi:Cache() or {}
+local bag, needs, list, seen = type(data.Eggs) == "table" and data.Eggs or {}, G.Needs(data), {}, {}
+local hourly = inventory.hourly
+local hours = hourly and hourly.started and (os.clock() - hourly.started) / 3600 or 0
+local function put(key)
+if seen[key] or type(key) ~= "string" then return end
+seen[key] = true
+local name, need = nameOf(key), needs[key]
+local have = tonumber(bag[key]) or 0
+if have <= 0 and not need then return end
+local got = hourly and hourly.gained and tonumber(hourly.gained[name]) or 0
+local spent = hourly and hourly.used and tonumber(hourly.used[name]) or 0
+table.insert(list, { k = key, n = name, have = have, rate = hours > 0.08 and got / hours or nil, spend = hours > 0.08 and spent / hours or nil, need = need and need.all or 0, why = need and need.why or {}, blend = locations.blender[key] ~= nil })
+end
+for key in pairs(bag) do put(key) end
+for key in pairs(needs) do put(key) end
+G.list, G.at = list, os.clock()
+return list
+end
+
+
+local FILTER = { { "all", "Everything", "Tất cả" }, { "need", "Needed now", "Đang cần" }, { "up", "Coming in", "Đang tăng" }, { "blend", "Can be made", "Chế được" } }
+deck.BagPick = function(key) G.pick, G.sure = key, nil end
+deck.BagFilter = function()
+for i, one in ipairs(FILTER) do if one[1] == G.filter then G.filter = FILTER[i % #FILTER + 1][1] return end end
+end
+local function lackOf(item) return math.max(0, item.need - item.have) end
+local function sorted()
+local list = {}
+for _, item in ipairs(G.Read()) do
+if G.filter == "all" or G.filter == "need" and item.need > 0 or G.filter == "up" and (item.rate or 0) > 0 or G.filter == "blend" and item.blend then table.insert(list, item) end
+end
+table.sort(list, function(a, b)
+local x, y = lackOf(a) > 0 and 0 or a.need > 0 and 1 or 2, lackOf(b) > 0 and 0 or b.need > 0 and 1 or 2
+if x ~= y then return x < y end
+if G.filter == "up" and (a.rate or 0) ~= (b.rate or 0) then return (a.rate or 0) > (b.rate or 0) end
+return a.have > b.have or a.have == b.have and a.n < b.n
+end)
+return list
+end
+local function rateText(item)
+if not item.rate then return T("measuring", "đang đo") end
+local net = item.rate - (item.spend or 0)
+if item.rate < 0.05 and (item.spend or 0) < 0.05 then return T("no change", "không đổi") end
+local text = math.abs(net) >= 100 and short(math.abs(net)) or string.format("%.1f", math.abs(net))
+return (net >= 0 and "+" or "-") .. text .. T(" / hour", " / giờ")
+end
+
+local function actions(item)
+local out = {}
+local fields = FRUIT[item.k]
+if fields then
+local field
+for _, name in ipairs(fields) do if not field and availableFields[name] then field = name end end
+if field then table.insert(out, { t = T("Farm it in ", "Farm ở ") .. ui.Tr(field), go = function() deck.Field(field) ui.Notify(item.n, T("Farming ", "Farm ở ") .. ui.Tr(field)) end, on = cfg.autofarm.field1 == field }) end
+end
+if item.blend then
+for _, n in ipairs({ 1, 10 }) do
+table.insert(out, { t = T("Make ", "Chế ") .. n .. T(" more", " cái"), go = function()
+local pick = S.findSwitch("kccraft", "pick", "d")
+if not pick then return end
+pick.api.Set(pretty(item.k))
+local want = S.findSwitch("kccraft", "want", "r")
+if want then want.api.Set(math.clamp(math.floor(item.have) + n, 1, 500)) else cfg.kccraft.want = math.floor(item.have) + n end
+for _, key in ipairs({ "farm", "craft" }) do local e = S.findSwitch("kccraft", key) if e and e.api.Get() ~= true then e.api.KcClick() end end
+G.at = -9
+ui.Notify(item.n, T("The script farms what is missing, then uses the Blender.", "Script farm phần còn thiếu rồi ra Blender xay."))
+end })
+end
+end
+local from = FROM[item.k]
+local e = from and from[2] and switchOf(from[2])
+if e then table.insert(out, { t = (e.api.Get() == true and T("On: ", "Đang bật: ") or T("Turn on ", "Bật ")) .. ui.Tr(e.t), on = e.api.Get() == true, go = function() e.api.KcClick() end }) end
+if USABLE[item.n] and item.have >= 1 then
+local sure = G.sure and G.sure.k == item.k and os.clock() - G.sure.at < 6
+table.insert(out, { t = sure and T("Press again to use 1", "Bấm lần nữa để dùng 1") or T("Use 1", "Dùng 1 cái"), go = function()
+if G.sure and G.sure.k == item.k and os.clock() - G.sure.at < 6 then
+G.sure = nil
+local ok, used = pcall(function() return inventory:Use(item.n) end)
+ui.Notify(item.n, ok and used and T("Used 1", "Đã dùng 1 cái") or T("Could not be used now", "Chưa dùng được lúc này"))
+G.at = -9
+else G.sure = { k = item.k, at = os.clock() } end
+end })
+end
+return out
+end
+deck.BagDo = function(i)
+for _, item in ipairs(G.Read()) do if item.k == G.shown then local one = actions(item)[i] if one then one.go() end return end end
+end
+deck.Bag = function()
+local list, out = sorted(), { rows = {}, why = {}, acts = {}, filter = G.filter }
+for _, one in ipairs(FILTER) do if one[1] == G.filter then out.fname = T(one[2], one[3]) end end
+local lacking, picked = 0, nil
+for _, item in ipairs(G.Read()) do if lackOf(item) > 0 then lacking += 1 end end
+for _, item in ipairs(list) do if item.k == G.pick then picked = item end end
+picked = picked or list[1]
+for _, item in ipairs(list) do
+local lack = lackOf(item)
+table.insert(out.rows, { k = item.k, n = item.n, v = short(item.have), s = lack > 0 and T("short ", "thiếu ") .. short(lack) or item.need > 0 and T("enough", "đủ") or rateText(item), lack = lack > 0, need = item.need > 0, sel = item == picked, p = item.need > 0 and math.clamp(item.have / item.need, 0, 1) or nil })
+end
+out.head = #G.Read() .. T(" kinds of items", " loại đồ")
+out.sub = lacking > 0 and lacking .. T(lacking == 1 and " item is short for what you are working on" or " items are short for what you are working on", " món đang thiếu cho việc bạn đang làm") or T("Nothing is short right now", "Hiện không thiếu món nào")
+if picked then
+G.shown = picked.k
+local info = eggTypes()[picked.k]
+local text = type(info) == "table" and type(info.Description) == "string" and string.gsub(info.Description, "%s+", " ") or ""
+out.title, out.text = picked.n, text
+out.have = T("You have ", "Đang có ") .. short(picked.have) .. ", " .. rateText(picked)
+for i, why in ipairs(picked.why) do if i <= 4 then table.insert(out.why, short(why.a) .. T(" for ", " cho ") .. why.n) end end
+local lack = lackOf(picked)
+if lack > 0 then
+local net = picked.rate and picked.rate - (picked.spend or 0) or 0
+table.insert(out.why, 1, T("Short ", "Còn thiếu ") .. short(lack) .. (net > 0.05 and T(", about ", ", khoảng ") .. span(lack / net * 3600) .. T(" at this speed", " với tốc độ này") or ""))
+end
+out.from = FROM[picked.k] and T(FROM[picked.k][1][1], FROM[picked.k][1][2]) or FRUIT[picked.k] and T("Farmed in: ", "Farm ở: ") .. table.concat(FRUIT[picked.k], ", ") or picked.blend and T("Made in the Blender", "Xay ở Blender") or T("Quests, sprouts, planters and drops", "Nhiệm vụ, Sprout, planter và đồ rơi")
+for i, act in ipairs(actions(picked)) do if i <= 4 then out.acts[i] = { t = act.t, on = act.on == true } end end
+end
+return out
+end
+G.Find = function(text, clean)
+local best
+for _, item in ipairs(G.Read()) do local name = clean(item.n) if string.find(text, name, 1, true) and (not best or #item.n > #best.n) then best = item end end
+return best
+end
+G.Line = function(item)
+local lines = { item.n .. ": " .. T("you have ", "đang có ") .. short(item.have) .. ", " .. rateText(item) }
+local lack = lackOf(item)
+if lack > 0 then table.insert(lines, T("Short ", "Còn thiếu ") .. short(lack)) end
+for i, why in ipairs(item.why) do if i <= 3 then table.insert(lines, short(why.a) .. T(" for ", " cho ") .. why.n) end end
+local from = FROM[item.k] and T(FROM[item.k][1][1], FROM[item.k][1][2]) or FRUIT[item.k] and table.concat(FRUIT[item.k], ", ")
+if from then table.insert(lines, T("Get it: ", "Kiếm ở: ") .. from) end
+return table.concat(lines, "\n")
+end
+
+
+local ask, live, acts, check = state.kcAsk, state.kcLive, state.kcRemoteActions, state.kcCheck
+if ask and ask.Tools then
+local answer, has, clean = ask.Answer, ask.Tools.has, ask.Tools.clean
+ask.Answer = function(raw)
+local text = clean(raw)
+local start = string.match(text, "^ (%S+)")
+if start ~= "khi" and start ~= "when" and start ~= "if" and start ~= "neu" and not has(text, "bat", "tat", "turn on", "turn off", "farm") then
+if has(text, "tui do", "tui", "bag", "inventory", "thieu gi", "missing") and not has(text, "balo") then
+G.at = -9
+local d = deck.Bag()
+local lines = { d.head .. ". " .. d.sub }
+for i = 1, math.min(8, #d.rows) do table.insert(lines, d.rows[i].n .. ": " .. d.rows[i].v .. " (" .. d.rows[i].s .. ")") end
+return table.concat(lines, "\n")
+end
+local item = has(text, "bao nhieu", "how many", "co", "con", "kiem", "get", "lay", "where", "dau", "thieu", "need") and G.Find(text, clean)
+if item then return G.Line(item) end
+end
+return answer(raw)
+end
+end
+if live and live.Extra then
+local extra = live.Extra
+live.Extra = function(out)
+extra(out)
+if not out.hp then return end
+local d = deck.Bag()
+out.bag = { head = d.head, sub = d.sub, rows = {} }
+for i, item in ipairs(G.Read()) do if i <= 90 then out.bag.rows[i] = { n = item.n, v = short(item.have), h = math.floor(item.have), r = item.rate and math.floor((item.rate - (item.spend or 0)) * 10) / 10 or nil, l = math.ceil(lackOf(item)), w = item.why[1] and item.why[1].n or nil } end end
+end
+end
+if check and check.Write then
+local write = check.Write
+check.Write = function()
+local text = tostring(write() or check.last)
+local ok, d = pcall(deck.Bag)
+local parts = {}
+for i = 1, ok and math.min(25, #d.rows) or 0 do table.insert(parts, d.rows[i].n .. "=" .. d.rows[i].v .. " " .. d.rows[i].s) end
+text ..= "\nBAG " .. (ok and d.sub or tostring(d)) .. " | " .. table.concat(parts, ", ")
+check.last = text
+if writefile then pcall(writefile, "kitcet_check_" .. localPlayer.Name .. ".txt", text) end
+return text
+end
+end
+end local kcOk, kcErr = pcall(kitcetBagInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetBagInit: ", "[KIT_CET] lỗi khởi tạo kitcetBagInit: ") .. tostring(kcErr)) end end
 
 
 
