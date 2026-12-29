@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b244" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b245" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2988,6 +2988,9 @@ do
 		["Open the report page"] = "Mở trang Báo cáo",
 		["Send a report now"] = "Gửi báo cáo ngay",
 		["Uses the webhook from the Webhook tab. The first one comes 6 hours after you turn this on."] = "Dùng webhook ở tab Webhook. Bật xong 6 giờ sau gửi cái đầu tiên.",
+		["Sleep mode"] = "Chế độ ngủ",
+		["Go to sleep now"] = "Đi ngủ ngay",
+		["Open the sleep page"] = "Mở trang Đi ngủ",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -5965,7 +5968,7 @@ end))
 			end
 			local PAGES = {
 				{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "advice", _G.KcT("Advice", "Nên làm gì"), _G.KcT("What to do next, one press each", "Việc nên làm, bấm là xong") }, { "report", _G.KcT("Report", "Báo cáo"), _G.KcT("While you were away", "Lúc bạn đi vắng") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "bag", _G.KcT("Bag", "Túi đồ"), _G.KcT("Items, what is short", "Đồ đang có, đang thiếu") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
-				{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "boost", "Boost", _G.KcT("Buffs now, boost one field", "Buff đang có, dồn boost 1 bãi") }, { "fights", _G.KcT("Fights", "Trận đánh"), _G.KcT("Won, lost and loot", "Thắng, thua, đồ rơi") }, { "time", _G.KcT("Time", "Thời gian"), _G.KcT("Where every minute goes", "Từng phút đi đâu") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
+				{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "boost", "Boost", _G.KcT("Buffs now, boost one field", "Buff đang có, dồn boost 1 bãi") }, { "sleep", _G.KcT("Sleep", "Đi ngủ"), _G.KcT("Ready for the night", "Treo máy qua đêm") }, { "fights", _G.KcT("Fights", "Trận đánh"), _G.KcT("Won, lost and loot", "Thắng, thua, đồ rơi") }, { "time", _G.KcT("Time", "Thời gian"), _G.KcT("Where every minute goes", "Từng phút đi đâu") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
 			}
 			local open = {}
 			for _, one in ipairs(PAGES) do
@@ -8819,6 +8822,96 @@ end))
 				end
 			end)
 
+			-- ---------- trang Đi ngủ (b245): danh sách xem trước khi ngủ, nút Đi ngủ, 3 lựa chọn, kết quả đêm trước ----------
+			lazy("sleep", function()
+				local v = { rows = {} }
+				local LIGHT = { ok = hex(0x8fe08a), look = HONEY, bad = hex(0xf0705f) }
+				local function layout(w, h, tall)
+					local top = tall and 66 or 46
+					put(v.top, 0, 0, w, top)
+					local bw = tall and 140 or 96
+					v.head.TextSize, v.sub.TextSize, v.go.TextSize = tall and 18 or 13, tall and 12 or 9, tall and 14 or 10
+					put(v.head, 14, tall and 10 or 5, w - bw - 34, tall and 23 or 16)
+					put(v.sub, 14, tall and 36 or 24, w - bw - 34, tall and 18 or 13)
+					put(v.go, w - bw - 12, tall and 13 or 8, bw, tall and 40 or 30)
+					local gap = tall and 8 or 5
+					local y0 = top + gap
+					local lw = math.floor(w * 0.62)
+					local rh = tall and 42 or 27
+					for i, r in ipairs(v.rows) do
+						local y = y0 + (i - 1) * (rh + (tall and 5 or 3))
+						r.fits = y + rh <= h
+						put(r.box, 0, y, lw, rh)
+						put(r.light, 11, rh / 2 - 5, 10, 10)
+						r.name.TextSize, r.sub.TextSize, r.fix.TextSize = tall and 12 or 9, tall and 11 or 8, tall and 11 or 8
+						local aw = tall and 70 or 48
+						put(r.name, 31, tall and 5 or 2, lw - aw - 48, tall and 17 or 12)
+						put(r.sub, 31, tall and 22 or 14, lw - aw - 48, tall and 15 or 10)
+						put(r.fix, lw - aw - 8, tall and 8 or 4, aw, rh - (tall and 16 or 8))
+					end
+					local rx, rw = lw + (tall and 12 or 7), w - lw - (tall and 12 or 7)
+					local bh = tall and 38 or 25
+					for i, b in ipairs({ v.wake, v.pic, v.prep }) do
+						b.TextSize = tall and 12 or 9
+						put(b, rx, y0 + (i - 1) * (bh + (tall and 6 or 3)), rw, bh)
+					end
+					local y1 = y0 + 3 * (bh + (tall and 6 or 3)) + (tall and 2 or 1)
+					put(v.side, rx, y1, rw, math.max(0, h - y1))
+					v.title.TextSize, v.last.TextSize, v.when.TextSize = tall and 12 or 9, tall and 18 or 12, tall and 11 or 8
+					put(v.title, 12, tall and 8 or 4, rw - 24, tall and 17 or 12)
+					put(v.last, 12, tall and 28 or 17, rw - 24, tall and 24 or 16)
+					put(v.when, 12, tall and 54 or 34, rw - 24, tall and 60 or 34)
+				end
+				local function draw(at)
+					local d = at.Sleep()
+					v.head.Text, v.sub.Text = d.head, d.sub
+					v.head.TextColor3 = not d.on and d.bad > 0 and hex(0xffb0a4) or INK
+					v.go.Text = d.on and _G.KcT("Wake up", "Thức dậy") or _G.KcT("Go to sleep", "Đi ngủ")
+					v.wake.Text = d.wake
+					v.pic.Text = d.pic and _G.KcT("3D picture off: yes", "Tắt hình 3D: có") or _G.KcT("3D picture off: no", "Tắt hình 3D: không")
+					v.prep.Text = d.prep and _G.KcT("Turn on what is missing: yes", "Tự bật mục thiếu: có") or _G.KcT("Turn on what is missing: no", "Tự bật mục thiếu: không")
+					for _, one in ipairs({ { v.pic, d.pic }, { v.prep, d.prep } }) do one[1].TextColor3 = one[2] and HONEY or DIM end
+					for i, r in ipairs(v.rows) do
+						local one = r.fits and d.rows[i] or nil
+						r.box.Visible = one ~= nil
+						if one then
+							r.id = one.id
+							r.name.Text, r.sub.Text = one.n, one.s
+							r.light.BackgroundColor3 = LIGHT[one.st] or DIM
+							r.sub.TextColor3 = one.st == "bad" and hex(0xffb0a4) or SOFT
+							r.fix.Visible = one.fix == true
+							r.fix.Text = _G.KcT("Turn on", "Bật")
+						end
+					end
+					v.title.Text = _G.KcT("Last night", "Đêm trước")
+					v.last.Text = d.last and d.last.n or _G.KcT("Not used yet", "Chưa dùng lần nào")
+					v.when.Text = d.last and d.last.s or _G.KcT("A dark screen shows the time and the honey while you sleep.", "Lúc ngủ sẽ có màn hình tối hiện giờ và số mật.")
+				end
+				local body = page("sleep", layout, draw)
+				local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then at[name](...) end end
+				v.top = panel(body, "Top")
+				v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+				v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+				v.go = button(v.top, "Go", true, function() call("SleepGo") end)
+				for i = 1, 12 do
+					local box = panel(body, "Check")
+					box.Visible = false
+					local light = keep(new("Frame", { Name = "Light", BackgroundColor3 = DIM }, box))
+					round(light)
+					local r = { box = box, light = light, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)) }
+					r.fix = button(box, "Fix", true, function() if r.id then call("SleepFix", r.id) end end)
+					v.rows[i] = r
+				end
+				v.wake = button(body, "Wake", false, function() call("SleepWake") end)
+				v.pic = button(body, "Pic", false, function() call("SleepPic") end)
+				v.prep = button(body, "Prep", false, function() call("SleepPrep") end)
+				v.side = panel(body, "Last")
+				v.title = cut(text({ Name = "Head", Text = "", TextColor3 = SOFT }, "Bold", v.side))
+				v.last = cut(text({ Name = "Honey", Text = "" }, "ExtraBold", v.side))
+				v.when = text({ Name = "When", Text = "", TextColor3 = SOFT, TextWrapped = true }, "Bold", v.side)
+				v.when.TextYAlignment = Enum.TextYAlignment.Top
+			end)
+
 			S.pageFail = function(key, err)
 				if S.pageBad[key] then return end
 				S.pageBad[key] = true
@@ -8863,7 +8956,7 @@ end))
 			S.pageTick = function()
 				local key = S.view()
 				local p, at = S.pages[key], uiParts.kcDeck or key == "all" and { Bees = true } or nil
-				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or key == "fights" and not at.Fights or key == "report" and not at.Report or os.clock() < (S.pageDue or 0) then return end
+				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or key == "fights" and not at.Fights or key == "report" and not at.Report or key == "sleep" and not at.Sleep or os.clock() < (S.pageDue or 0) then return end
 				local made, why = S.buildPage(key)
 				if not made then S.pageFail(key, why) return end
 				S.pageDue = os.clock() + 1.5 * math.min(2, state and state.kcPace or 1)
@@ -8935,7 +9028,7 @@ end))
 		for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 		S.signs = signs
 		local pick = { -- tên mục -> hình
-			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Sleep mode"] = "clock", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 			["Anti Lag"] = "bolt", ["Giảm RAM (điện thoại)"] = "phone",
 			["Acc phụ tự farm + tự lên đồ"] = "follow", ["Danh sách đồ sẽ mua (lộ trình Atlas Premium)"] = "shop", ["Nhiệm vụ sẽ làm"] = "quest", ["Tự tạo danh sách đồ"] = "wrench", ["Dùng trứng Silver / Basic nâng ong"] = "egg",
 			["Màu giao diện (nâng cao)"] = "paint", ["Màu chủ đạo"] = "drop", ["Kiểu giao diện"] = "screen", ["Hình nền khung script"] = "photo", ["Hình tab Home"] = "camera",
@@ -9675,7 +9768,7 @@ end))
 		S.addSec = function(tab, card, header, parent, raw)
 			local sec = { tab = tab, card = card, on = {}, raw = raw }
 			-- b212: các mục hay cần nằm trên cùng, còn lại theo thứ tự cũ
-			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Report"] = 3, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Report"] = 3, ["Sleep mode"] = 3, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 			sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 			sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 			round(sec.btn, 11)
@@ -98118,6 +98211,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Sleep mode: one press gets the account ready for the night", "Chế độ ngủ: 1 nút chuẩn bị treo qua đêm", "Sleep mode" },
 						{ "Report: what the account earned while you were away", "Báo cáo: lúc bạn đi vắng acc kiếm được gì", "Report" },
 						{ "Fights: won, lost, time and loot, no more dying to the same boss", "Trận đánh: thắng, thua, bao lâu, rơi gì, thôi chết hoài vì 1 con", "Fights" },
 						{ "Advice: every tip in one list with a button, measured afterwards", "Nên làm gì: mọi gợi ý 1 chỗ, bấm là làm, xong đo lại", "What to do next" },
@@ -103902,6 +103996,12 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							elseif tip.a == "health" then add({ id = "time walk", n = tip.n, s = tip.s, w = 72, b = T("Open", "Mở"), go = open("health") }) end
 						end
 						for _, tip in ipairs(state.kcFight and state.kcFight.Tips() or {}) do add(tip) end -- b243
+						local hour, sleep = tonumber(os.date("%H")) or 12, state.kcSleep
+						if sleep and not cfg.kcsleep.on and (hour >= 21 or hour < 3) then -- b245
+							local n = 0
+							for _, one in ipairs(sleep.Check()) do if one.st == "bad" then n += 1 end end
+							if n > 0 then add({ id = "sleep", n = T("Leaving it on overnight?", "Định treo qua đêm à?"), s = n .. T(n == 1 and " thing would spoil the night. The Sleep page fixes it with one press." or " things would spoil the night. The Sleep page fixes them with one press.", " thứ sẽ làm hỏng đêm nay. Trang Đi ngủ sửa bằng 1 lần bấm."), w = 73, b = T("Open", "Mở"), go = open("sleep") }) end
+						end
 						local soon = state.kcSoon and deck.Soon and deck.Soon()
 						local off = {}
 						for _, row in ipairs(soon and soon.ready or {}) do if not row.on and row.kind == "machine" then table.insert(off, row.n) end end
@@ -104648,6 +104748,276 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						end
 					end)
 				end local kcOk, kcErr = pcall(kitcetReportInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetReportInit: " .. tostring(kcErr)) end end
+
+
+
+				do local function kitcetSleepInit()
+				-- ===== b245: Chế độ ngủ: xem trước khi ngủ có gì chưa ổn, bấm 1 nút chuẩn bị hết, màn hình đêm nhẹ máy, sáng trả lại như cũ =====
+					local T = _G.KcT
+					local S, deck = uiParts.kcShell, uiParts.kcDeck
+					if type(cfg.kcsleep) ~= "table" then cfg.kcsleep = {} end
+					local opt = cfg.kcsleep
+					if type(opt.pic) ~= "boolean" then opt.pic = true end
+					if type(opt.prep) ~= "boolean" then opt.prep = true end
+					if type(opt.was) ~= "table" then opt.was = {} end
+					opt.wake = tonumber(opt.wake) or -1
+					local M = {}
+					state.kcSleep = M
+					M.Now = function() return os.time() end
+					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+					local function span(sec) sec = math.max(0, math.floor(sec / 60 + 0.5)) return sec >= 60 and sec // 60 .. T(" h", " giờ") .. (sec % 60 > 0 and " " .. sec % 60 .. T(" min", " phút") or "") or sec .. T(" min", " phút") end
+					local function read(id) local src, key = string.match(id, "^([%w_]+)%.([%w_]+)$") return type(cfg[src]) == "table" and cfg[src][key] == true end
+					local function has(id) local src, key = string.match(id, "^([%w_]+)%.([%w_]+)$") return S.findSwitch(src, key) end
+					local function set(id, value)
+						if read(id) == value then return true end
+						local e = has(id)
+						if not e then return false end
+						local busy = state.kcModeBusy
+						state.kcModeBusy = true
+						pcall(e.api.Set, value)
+						if id == "misc.autorejoin2" and value and not read(id) then task.wait(0.3) pcall(e.api.Set, true) end -- mục này hỏi lại 1 lần, bạn đã bấm đồng ý ở nút Đi ngủ
+						state.kcModeBusy = busy
+						return read(id) == value
+					end
+					local function queue() return (queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)) ~= nil end
+
+					-- ---------- xem trước khi ngủ ----------
+					local SWITCHES = { -- công tắc cần bật khi ngủ: mã, tên, để làm gì, st khi đang tắt
+						{ "autofarm.enabled", { "Autofarm", "Autofarm" }, { "Off, nothing will be farmed", "Đang tắt, sẽ không farm" }, "bad" },
+						{ "convert.convertHoney", { "Turn pollen into honey", "Đổi phấn thành mật" }, { "Off, the bag fills up and farming stops", "Đang tắt, balo đầy là đứng im" }, "bad" },
+						{ "misc.autorejoin2", { "Come back after a disconnect", "Mất mạng thì tự vào lại" }, { "Off, a lost connection ends the night", "Đang tắt, mất mạng là hết đêm" }, "bad" },
+						{ "kcplus.rescue", { "Free itself when stuck", "Tự cứu khi bị kẹt" }, { "Off, it could stand still for hours", "Đang tắt, có thể đứng im mấy giờ" }, "bad" },
+						{ "kcfights.rest", { "Stop dying to the same boss", "Thôi chết hoài vì 1 con" }, { "Off", "Đang tắt" }, "look" },
+						{ "kchealth.fix", { "Restart a stuck feature", "Chạy lại chức năng bị kẹt" }, { "Off", "Đang tắt" }, "look" },
+					}
+					M.Check = function()
+						local list = {}
+						local function add(id, n, st, s, fix) table.insert(list, { id = id, n = n, st = st, s = s, fix = fix }) end
+						for _, one in ipairs(SWITCHES) do
+							if has(one[1]) then
+								local on = read(one[1])
+								add(one[1], T(one[2][1], one[2][2]), on and "ok" or one[4], on and T("On", "Đang bật") or T(one[3][1], one[3][2]), not on)
+							end
+						end
+						local again = queue()
+						if not again then add("queue", T("Start again after rejoining", "Vào lại thì tự chạy script"), "bad", T("This executor cannot do it. Put the script in its autoexec folder.", "Executor này không làm được. Hãy bỏ script vào thư mục autoexec."))
+						elseif cfg.kchop and cfg.kchop.autoreload == false then add("kchop.autoreload", T("Start again after rejoining", "Vào lại thì tự chạy script"), "bad", T("Off", "Đang tắt"), has("kchop.autoreload") ~= nil)
+						else add("queue", T("Start again after rejoining", "Vào lại thì tự chạy script"), "ok", T("Works on this executor", "Executor này làm được")) end
+						if state.stop then add("stop", T("Stop Everything is on", "Đang dừng hết"), "bad", T("Press Resume first", "Bấm Chạy lại trước")) end
+						local leave = cfg.kcsched and tonumber(cfg.kcsched.stopafter) or 0
+						if leave > 0 then add("leave", T("Leaves the game by itself", "Tự thoát game"), "look", T("Set to leave after ", "Đang đặt thoát sau ") .. leave .. T(" hours", " giờ")) end
+						for _, rule in ipairs(state.kcRules and type(cfg.kcrules) == "table" and type(cfg.kcrules.list) == "table" and cfg.kcrules.list or {}) do
+							if rule.on and rule.d == "stop" then add("rule", T("A rule can stop everything", "Có luật sẽ dừng hết"), "look", T("When ", "Khi ") .. tostring(state.kcRules.When(rule))) break end
+						end
+						local ok, mb = pcall(function() return game:GetService("Stats"):GetTotalMemoryUsageMb() end)
+						if ok and tonumber(mb) and mb > 3500 then add("memory", T("Memory is high", "Bộ nhớ đang cao"), "look", math.floor(mb) .. T(" MB, rejoin once before you sleep", " MB, nên vào lại game 1 lần trước khi ngủ")) end
+						local health = deck.Health and deck.Health()
+						if health and (health.bad or 0) > 0 then add("health", health.bad .. T(health.bad == 1 and " feature is not working" or " features are not working", " chức năng không chạy"), "look", T("See Home > Health", "Xem Home > Khám")) end
+						if not writefile then add("file", T("Saving files", "Ghi tệp"), "look", T("This executor cannot, so the report is lost after leaving", "Executor này không ghi được, thoát game là mất báo cáo")) end
+						add("hook", T("Discord messages", "Tin nhắn Discord"), "ok", cfg.webhook.enabled and T("On, trouble is sent there", "Đang bật, có chuyện sẽ báo") or T("Off, optional", "Đang tắt, không bắt buộc"))
+						return list
+					end
+
+					-- ---------- màn hình đêm ----------
+					local function close() if M.gui then pcall(function() M.gui:Destroy() end) M.gui, M.paint = nil, nil end end
+					M.Close = close
+					pcall(function() -- chạy lại script giữa đêm: gỡ màn hình đêm của lần trước
+						for _, old in ipairs(_G.atlas.Parent:GetChildren()) do if old.Name == "KitcetNight" then old:Destroy() end end
+					end)
+					local function night()
+						close()
+						local gui = Instance.new("ScreenGui")
+						gui.Name, gui.ResetOnSpawn, gui.DisplayOrder, gui.IgnoreGuiInset = "KitcetNight", false, 900, true
+						local function make(class, props, parent) local o = Instance.new(class) for key, value in pairs(props) do o[key] = value end o.Parent = parent return o end
+						local back = make("Frame", { Name = "Night", BackgroundColor3 = Color3.fromRGB(6, 9, 10), BorderSizePixel = 0, Size = UDim2.new(1, 0, 1, 0), Active = true }, gui)
+						local box = make("Frame", { Name = "Box", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.46, 0), Size = UDim2.new(0, 420, 0, 210) }, back)
+						local function line(name, y, h, size, color, weight)
+							local o = make("TextLabel", { Name = name, BackgroundTransparency = 1, Position = UDim2.new(0, 0, 0, y), Size = UDim2.new(1, 0, 0, h), TextSize = size, TextColor3 = color, Text = "" }, box)
+							pcall(S.font, o, weight)
+							return o
+						end
+						local time = line("Time", 0, 84, 72, Color3.fromRGB(150, 140, 110), "ExtraBold")
+						local honey = line("Honey", 92, 30, 22, Color3.fromRGB(176, 142, 58), "ExtraBold")
+						local rate = line("Rate", 124, 20, 14, Color3.fromRGB(104, 116, 110), "Bold")
+						local now = line("Now", 146, 20, 13, Color3.fromRGB(80, 92, 86), "Bold")
+						local button = make("TextButton", { Name = "Wake", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 178), Size = UDim2.new(0, 150, 0, 34), BackgroundColor3 = Color3.fromRGB(28, 36, 34), TextColor3 = Color3.fromRGB(170, 176, 168), TextSize = 14, Text = T("Wake up", "Thức dậy") }, box)
+						pcall(S.font, button, "ExtraBold")
+						make("UICorner", { CornerRadius = UDim.new(0, 12) }, button)
+						button.MouseButton1Click:Connect(function() task.spawn(M.Wake) end)
+						local spot = 0
+						M.paint = function()
+							local sum = state.kcReport and state.kcReport.Sum(opt.at or M.Now(), M.Now() + 1) or { g = 0, t = 0 }
+							time.Text = os.date("%H:%M", M.Now())
+							honey.Text = "+" .. short(sum.g) .. T(" honey", " mật")
+							rate.Text = T("Asleep for ", "Đã ngủ ") .. span(M.Now() - (opt.at or M.Now())) .. (sum.t > 300 and ", " .. short(sum.g / sum.t * 3600) .. T(" an hour", " mỗi giờ") or "")
+							now.Text = state.kcLog and state.kcLog.Now() or ""
+							spot += 1
+							box.Position = UDim2.new(0.5, (spot // 12 % 5 - 2) * 14, 0.46, (spot // 12 % 3 - 1) * 12) -- mỗi phút nhích 1 chút cho khỏi lưu ảnh trên màn hình
+						end
+						pcall(function() gui.Parent = _G.atlas.Parent end) -- cùng chỗ với menu
+						if not gui.Parent then pcall(function() gui.Parent = localPlayer:WaitForChild("PlayerGui") end) end
+						M.gui = gui
+						pcall(M.paint)
+					end
+
+					-- ---------- ngủ và dậy ----------
+					local function flip(id, value) -- nhớ giá trị cũ để sáng trả lại
+						if not has(id) then return end
+						local old = read(id)
+						if old == value then return end
+						if set(id, value) and opt.was[id] == nil then opt.was[id] = old end
+					end
+					M.Start = function(again)
+						if opt.on and not again then return false, T("Already asleep", "Đang ngủ rồi") end
+						if state.stop then return false, T("Everything is stopped. Press Resume first.", "Đang dừng hết. Bấm Chạy lại trước.") end
+						if not again then
+							opt.was, opt.at, opt.on, opt.redo = {}, M.Now(), true, 0
+							if opt.prep then
+								for _, one in ipairs(SWITCHES) do flip(one[1], true) end
+								if queue() and cfg.kchop and cfg.kchop.autoreload == false then flip("kchop.autoreload", true) end
+							end
+						end
+						if again then opt.redo = (tonumber(opt.redo) or 0) + 1 end
+						if opt.pic then flip("antilag.norender", true) end
+						night()
+						saveConfig()
+						if not again and state.kcLog then state.kcLog.Add("Sleep mode on", "Bật chế độ ngủ") end
+						local left = 0
+						for _, one in ipairs(M.Check()) do if one.st == "bad" then left += 1 end end
+						return true, left == 0 and T("Good night. Everything is ready.", "Ngủ ngon nhé. Mọi thứ đã sẵn sàng.") or T("Good night, but ", "Ngủ ngon, nhưng còn ") .. left .. T(left == 1 and " thing is not ready, see Home > Sleep" or " things are not ready, see Home > Sleep", " mục chưa ổn, xem Home > Đi ngủ")
+					end
+					M.Wake = function(quiet)
+						if not opt.on then return false, T("Not asleep", "Có ngủ đâu") end
+						local from = opt.at or M.Now()
+						opt.on = false
+						close()
+						for id, old in pairs(opt.was) do
+							if read(id) ~= old then set(id, old) end -- bạn đổi tay lúc đang ngủ thì nó đã bằng giá trị cũ rồi, không đụng nữa
+						end
+						opt.was = {}
+						local sum = state.kcReport and state.kcReport.Sum(from, M.Now() + 1) or { g = 0, t = 0, d = 0, r = 0 }
+						opt.last = { from = from, to = M.Now(), g = math.floor(sum.g), d = sum.d, r = tonumber(opt.redo) or 0 }
+						saveConfig()
+						if state.kcReport then
+							state.kcReport.from, state.kcReport.lookAt = from, os.clock()
+							if cfg.kcreport then cfg.kcreport.view = "away" end
+						end
+						if state.kcLog then state.kcLog.Add("Sleep mode off after " .. span(M.Now() - from), "Tắt chế độ ngủ sau " .. span(M.Now() - from)) end
+						if not quiet then
+							cfg.misc.kcview = "report"
+							S.classic = false
+							pcall(S.stageSync)
+							ui.Notify(T("Good morning", "Chào buổi sáng"), "+" .. short(sum.g) .. T(" honey in ", " mật trong ") .. span(M.Now() - from))
+						end
+						return true, "+" .. short(sum.g) .. T(" honey in ", " mật trong ") .. span(M.Now() - from)
+					end
+					M.Step = function()
+						if not opt.on then return end
+						local now = M.Now()
+						if now - (opt.at or 0) > 72000 then M.Wake(true) return end -- quá 20 giờ: chắc là quên
+						if not M.gui then M.Start(true) return end -- vào lại game hay chạy lại script giữa đêm
+						local hour = tonumber(os.date("%H", now))
+						if opt.wake >= 0 and hour == opt.wake and now - (opt.at or now) > 3600 then M.Wake() return end
+						if M.paint then pcall(M.paint) end
+					end
+
+					-- ---------- số liệu cho trang ----------
+					local WAKES = { -1, 5, 6, 7, 8, 9, 10, 12 }
+					deck.SleepGo = function()
+						local _, said
+						if opt.on then _, said = M.Wake() else _, said = M.Start() ui.Notify(T("Sleep", "Đi ngủ"), said) end
+					end
+					deck.SleepFix = function(id)
+						for _, one in ipairs(M.Check()) do if one.id == id and one.fix then set(id, true) end end
+					end
+					deck.SleepWake = function() opt.wake = WAKES[(table.find(WAKES, opt.wake) or 1) % #WAKES + 1] saveConfig() end
+					deck.SleepPic = function() opt.pic = not opt.pic saveConfig() end
+					deck.SleepPrep = function() opt.prep = not opt.prep saveConfig() end
+					deck.Sleep = function()
+						local out = { rows = M.Check(), on = opt.on == true, pic = opt.pic, prep = opt.prep }
+						local bad, look, fix = 0, 0, 0
+						for _, one in ipairs(out.rows) do if one.st == "bad" then bad += 1 elseif one.st == "look" then look += 1 end if one.fix then fix += 1 end end
+						local ORDER = { bad = 0, look = 1, ok = 2 }
+						for i, one in ipairs(out.rows) do one.o = ORDER[one.st] * 100 + i end
+						table.sort(out.rows, function(a, b) return a.o < b.o end)
+						out.bad = bad
+						local will = opt.prep and fix > 0
+						out.head = opt.on and T("Asleep for ", "Đã ngủ ") .. span(M.Now() - (opt.at or M.Now())) or bad == 0 and T("Ready for the night", "Sẵn sàng treo qua đêm") or bad .. T(bad == 1 and " thing would spoil the night" or " things would spoil the night", " thứ sẽ làm hỏng đêm nay")
+						out.sub = opt.on and T("Press Wake up to put everything back.", "Bấm Thức dậy để trả lại như cũ.") or will and T("Going to sleep turns on the missing switches and puts them back in the morning.", "Bấm Đi ngủ là tự bật mục còn thiếu, sáng trả lại như cũ.") or bad + look == 0 and T("Nothing left to do.", "Không còn gì phải làm.") or T("Check the list below.", "Xem danh sách bên dưới.")
+						out.wake = opt.wake < 0 and T("No wake up time", "Không hẹn giờ dậy") or T("Wake up at ", "Dậy lúc ") .. opt.wake .. ":00"
+						local last = type(opt.last) == "table" and opt.last
+						out.last = last and { n = "+" .. short(last.g) .. T(" honey", " mật"), s = os.date("%H:%M", last.from) .. T(" to ", " tới ") .. os.date("%H:%M", last.to) .. ", " .. span(last.to - last.from) .. ((last.d or 0) > 0 and T(", died ", ", chết ") .. last.d .. T("x", " lần") or "") .. ((last.r or 0) > 0 and T(", restarted ", ", chạy lại ") .. last.r .. T("x", " lần") or "") } or nil
+						return out
+					end
+					M.Text = function()
+						local d = deck.Sleep()
+						local lines = { d.head .. ". " .. d.sub }
+						for _, one in ipairs(d.rows) do if one.st ~= "ok" then table.insert(lines, "- " .. one.n .. ": " .. one.s) end end
+						if d.last then table.insert(lines, T("Last night: ", "Đêm trước: ") .. d.last.n .. ", " .. d.last.s) end
+						return table.concat(lines, "\n")
+					end
+
+					local folder = controls.home.AddFolder("Sleep mode")
+					folder.AddLabel(T("Checks what could go wrong overnight, turns on what is missing, shows a dark screen that saves power, and puts everything back when you wake up. See Home > Sleep.", "Xem đêm nay có gì dễ hỏng, bật mục còn thiếu, hiện màn hình tối cho nhẹ máy, sáng dậy trả lại như cũ. Xem ở Home > Đi ngủ."))
+					folder.AddButton("Go to sleep now", function() if not opt.on then deck.SleepGo() end end, 130)
+					folder.AddButton("Open the sleep page", function() cfg.misc.kcview = "sleep" S.classic = false S.stageSync() end, 150)
+
+					-- ---------- hỏi, web, phiếu khám ----------
+					local ask, live, acts, check = state.kcAsk, state.kcLive, state.kcRemoteActions, state.kcCheck
+					if ask and ask.Tools then
+						local answer, has_, clean = ask.Answer, ask.Tools.has, ask.Tools.clean
+						ask.Answer = function(raw)
+							local text = clean(raw)
+							if not has_(text, "khi", "when", "neu") then
+								if has_(text, "thuc day", "wake up", "tat che do ngu", "good morning") then local _, said = M.Wake() return said end
+								if has_(text, "di ngu", "bat che do ngu", "go to sleep", "good night", "sleep mode on") then local _, said = M.Start() return said end
+								if has_(text, "treo dem", "treo qua dem", "san sang ngu", "ready for the night", "overnight check", "sleep mode") then return M.Text() end
+							end
+							return answer(raw)
+						end
+					end
+					if live and live.Extra then
+						local extra = live.Extra
+						live.Extra = function(out)
+							extra(out)
+							if not out.hp then return end
+							local d = deck.Sleep()
+							out.sleep = { on = d.on, head = d.head, sub = d.sub, rows = {}, last = d.last }
+							for i, one in ipairs(d.rows) do out.sleep.rows[i] = { i = one.id, n = one.n, s = one.s, st = one.st, f = one.fix or nil } end
+						end
+					end
+					if type(acts) == "table" then
+						acts.sleep = function(cmd)
+							if live then live.sigAt = 0 end
+							if cmd.x == "go" then return M.Start() elseif cmd.x == "wake" then return M.Wake() elseif cmd.x == "fix" then deck.SleepFix(tostring(cmd.k)) return read(tostring(cmd.k)), read(tostring(cmd.k)) and T("Turned on", "Đã bật") or T("Could not turn it on", "Chưa bật được") end
+							return false, "?"
+						end
+					end
+					if check and check.Write then
+						local write = check.Write
+						check.Write = function()
+							local text = tostring(write() or check.last)
+							task.wait()
+							local ok, said = pcall(M.Text)
+							text ..= "\nSLEEP on=" .. tostring(opt.on == true) .. " " .. (string.gsub(tostring(said), "\n", "\n  "))
+							check.last = text
+							check.Save(text)
+							return text
+						end
+					end
+
+					threads:Cancel("kcSleep")
+					threads:Add("kcSleep", function()
+						task.wait(8) -- đợi khởi động xong rồi mới dựng lại màn hình đêm
+						local bad = 0
+						while cfg and state and state.kcSleep == M do
+							local ok, err = pcall(M.Step)
+							if not ok then bad += 1 if bad <= 3 then logger.warn("Sleep:", tostring(err)) end end
+							task.wait(5)
+						end
+						close()
+					end)
+				end local kcOk, kcErr = pcall(kitcetSleepInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetSleepInit: " .. tostring(kcErr)) end end
 
 
 
