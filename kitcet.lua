@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b223"
+_G.KitcetBuild = "b224"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -93932,6 +93932,11 @@ if opt.autobest or (tonumber(state.bees) or 0) < 20 or not STARTER[cfg.autofarm.
 local list = state.kcHiveFields()
 return list[1] and not STARTER[list[1]] and list[1] or nil
 end
+
+state.kcSetBest = function(on)
+if not on then live.trial = nil end
+if opt.autobest ~= (on == true) and not switch("Test fields and pick the best", on == true) then opt.autobest = on == true pcall(saveConfig) end
+end
 state.kcFindField = function()
 live.trial, db.bestAt = nil, 0
 if not switch("Test fields and pick the best", true) then opt.autobest = true pcall(saveConfig) end
@@ -96002,8 +96007,7 @@ end
 if undo.machines and state.kcXmasAll then pcall(state.kcXmasAll, false) end
 if undo.moved then
 if not undo.best then
-local best = control("Tự thử và chọn field tốt nhất")
-if best then pcall(best.Set, false) end
+state.kcSetBest(false)
 end
 pcall(state.kcSetField, undo.field)
 if type(cfg.kcalt) == "table" and undo.alt then cfg.kcalt.autofield = true end
@@ -96246,9 +96250,9 @@ want(not cfg.autofarm.badgesclaim, "Auto Claim Badges")
 want(not cfg.misc.autorejoin2, "Auto Rejoin")
 want(not cfg.autoquest.enabled, "Auto Quest")
 if state.beesmas then
-want(not (cfg.beesmas and cfg.beesmas.kitcetquests), "Auto Nhiệm vụ Beesmas")
-want(not cfg.autofarm.kcsnow, "Auto nhặt Snowflake")
-want(not cfg.autofarm.kclobs, "Auto bắt Lobs")
+want(not (cfg.beesmas and cfg.beesmas.kitcetquests), "Auto Beesmas quests")
+want(not cfg.autofarm.kcsnow, "Auto collect Snowflakes")
+want(not cfg.autofarm.kclobs, "Auto catch Lobs")
 end
 want(not cfg.autofarm.enabled, "Autofarm")
 return list
@@ -96403,12 +96407,11 @@ if controls.Boosters and controls.Boosters.Set then pcall(controls.Boosters.Set,
 if opt.block then cfg.boosters.fieldsblacklist = false end
 end
 if opt.moved then
-local best = control("Tự thử và chọn field tốt nhất")
-if best and not opt.best then pcall(best.Set, false) end
+if not opt.best then state.kcSetBest(false) end
 if opt.field and not opt.pin then pcall(state.kcSetField, opt.field) end
 end
 if not opt.spawn then cfg.stickbug.spawn = false end
-opt.active, opt.did, opt.machines, opt.boost, opt.block, opt.moved, opt.field, opt.pin = false, {}, nil, nil, nil, nil, nil, nil
+opt.active, opt.did, opt.machines, opt.boost, opt.block, opt.moved, opt.field, opt.pin, opt.testing = false, {}, nil, nil, nil, nil, nil, nil, nil
 saveConfig()
 note("Autopilot stopped, " .. count .. " things put back", "Tắt Tự lái, trả lại " .. count .. " mục")
 return count
@@ -96480,7 +96483,8 @@ if not opt.pin and state.kcHiveFields and not cfg.rbc.enabled and not (cfg.misc 
 local better = state.kcFieldWeak and state.kcFieldWeak()
 local list = state.kcHiveFields()
 local ranked = state.kcFieldRank and #state.kcFieldRank() or 0
-if not better and opt.goal == "honey" and ranked < 2 and #list > 1 and (tonumber(state.bees) or 0) >= 20 and not (cfg.kcplus and cfg.kcplus.autobest) and not opt.skip["Tự thử và chọn field tốt nhất"] then better = list[1] end
+if opt.testing and not (cfg.kcplus and cfg.kcplus.autobest) then opt.testing, opt.skip["Field test"] = nil, true end
+if not better and opt.goal == "honey" and ranked < 2 and #list > 1 and (tonumber(state.bees) or 0) >= 20 and not (cfg.kcplus and cfg.kcplus.autobest) and not opt.skip["Field test"] then better = list[1] end
 local open = table.concat(list, "|")
 if better or (pilot.open and pilot.open ~= open and #list > 1 and cfg.kcplus and cfg.kcplus.autobest) then
 if opt.goal == "grow" and better then
@@ -96488,6 +96492,7 @@ pcall(state.kcSetField, better)
 note("Autopilot moved to " .. better, "Tự lái chuyển sang " .. better)
 else
 pcall(state.kcFindField)
+opt.testing = true
 note("Autopilot is testing which field earns most", "Tự lái đang thử xem bãi nào nhiều mật nhất")
 end
 opt.moved = true
@@ -96673,8 +96678,8 @@ deck.Goal = pilot.Goal
 deck.Field = function(name)
 local function say(text) pilot.say, pilot.sayAt = text, os.clock() end
 if not availableFields[name] then say(ui.Tr(name) .. T(" is not open yet", " chưa mở được")) return end
-local best = cfg.kcplus and cfg.kcplus.autobest and control("Tự thử và chọn field tốt nhất")
-if best then pcall(best.Set, false) end
+state.kcSetBest(false)
+opt.testing = nil
 opt.pin = name
 local ok = state.kcSetField(name)
 say(ok and (cfg.autofarm.enabled and T("Farming ", "Farm ở ") or T("Farm is off, field set to ", "Farm đang tắt, đã chọn ")) .. ui.Tr(name) or T("Could not change the field", "Không đổi được bãi"))

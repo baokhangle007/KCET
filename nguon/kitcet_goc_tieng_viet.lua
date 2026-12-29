@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b223" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b224" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -92974,6 +92974,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local list = state.kcHiveFields()
 						return list[1] and not STARTER[list[1]] and list[1] or nil
 					end
+					-- b224: bật tắt việc tự đo bãi (gọi theo tên ở nơi khác dễ sai vì tên đổi theo ngôn ngữ)
+					state.kcSetBest = function(on)
+						if not on then live.trial = nil end
+						if opt.autobest ~= (on == true) and not switch("Tự thử và chọn field tốt nhất", on == true) then opt.autobest = on == true pcall(saveConfig) end
+					end
 					state.kcFindField = function()
 						live.trial, db.bestAt = nil, 0
 						if not switch("Tự thử và chọn field tốt nhất", true) then opt.autobest = true pcall(saveConfig) end
@@ -95044,8 +95049,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						if undo.machines and state.kcXmasAll then pcall(state.kcXmasAll, false) end
 						if undo.moved then
 							if not undo.best then
-								local best = control("Tự thử và chọn field tốt nhất")
-								if best then pcall(best.Set, false) end
+								state.kcSetBest(false)
 							end
 							pcall(state.kcSetField, undo.field)
 							if type(cfg.kcalt) == "table" and undo.alt then cfg.kcalt.autofield = true end
@@ -95288,9 +95292,9 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						want(not cfg.misc.autorejoin2, "Auto Rejoin")
 						want(not cfg.autoquest.enabled, "Auto Quest")
 						if state.beesmas then
-							want(not (cfg.beesmas and cfg.beesmas.kitcetquests), "Auto Nhiệm vụ Beesmas")
-							want(not cfg.autofarm.kcsnow, "Auto nhặt Snowflake")
-							want(not cfg.autofarm.kclobs, "Auto bắt Lobs")
+							want(not (cfg.beesmas and cfg.beesmas.kitcetquests), "Auto Beesmas quests")
+							want(not cfg.autofarm.kcsnow, "Auto collect Snowflakes")
+							want(not cfg.autofarm.kclobs, "Auto catch Lobs")
 						end
 						want(not cfg.autofarm.enabled, "Autofarm") -- bật sau cùng
 						return list
@@ -95445,12 +95449,11 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							if opt.block then cfg.boosters.fieldsblacklist = false end
 						end
 						if opt.moved then
-							local best = control("Tự thử và chọn field tốt nhất")
-							if best and not opt.best then pcall(best.Set, false) end
+							if not opt.best then state.kcSetBest(false) end
 							if opt.field and not opt.pin then pcall(state.kcSetField, opt.field) end
 						end
 						if not opt.spawn then cfg.stickbug.spawn = false end
-						opt.active, opt.did, opt.machines, opt.boost, opt.block, opt.moved, opt.field, opt.pin = false, {}, nil, nil, nil, nil, nil, nil
+						opt.active, opt.did, opt.machines, opt.boost, opt.block, opt.moved, opt.field, opt.pin, opt.testing = false, {}, nil, nil, nil, nil, nil, nil, nil
 						saveConfig()
 						note("Autopilot stopped, " .. count .. " things put back", "Tắt Tự lái, trả lại " .. count .. " mục")
 						return count
@@ -95522,7 +95525,8 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							local better = state.kcFieldWeak and state.kcFieldWeak()
 							local list = state.kcHiveFields()
 							local ranked = state.kcFieldRank and #state.kcFieldRank() or 0
-							if not better and opt.goal == "honey" and ranked < 2 and #list > 1 and (tonumber(state.bees) or 0) >= 20 and not (cfg.kcplus and cfg.kcplus.autobest) and not opt.skip["Tự thử và chọn field tốt nhất"] then better = list[1] end -- chưa từng đo bãi nào thì đo thử 1 lượt
+							if opt.testing and not (cfg.kcplus and cfg.kcplus.autobest) then opt.testing, opt.skip["Field test"] = nil, true end -- bạn đã tắt việc đo bãi
+							if not better and opt.goal == "honey" and ranked < 2 and #list > 1 and (tonumber(state.bees) or 0) >= 20 and not (cfg.kcplus and cfg.kcplus.autobest) and not opt.skip["Field test"] then better = list[1] end -- chưa từng đo bãi nào thì đo thử 1 lượt
 							local open = table.concat(list, "|")
 							if better or (pilot.open and pilot.open ~= open and #list > 1 and cfg.kcplus and cfg.kcplus.autobest) then
 								if opt.goal == "grow" and better then
@@ -95530,6 +95534,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 									note("Autopilot moved to " .. better, "Tự lái chuyển sang " .. better)
 								else
 									pcall(state.kcFindField)
+									opt.testing = true
 									note("Autopilot is testing which field earns most", "Tự lái đang thử xem bãi nào nhiều mật nhất")
 								end
 								opt.moved = true
@@ -95715,8 +95720,8 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					deck.Field = function(name)
 						local function say(text) pilot.say, pilot.sayAt = text, os.clock() end
 						if not availableFields[name] then say(ui.Tr(name) .. T(" is not open yet", " chưa mở được")) return end
-						local best = cfg.kcplus and cfg.kcplus.autobest and control("Tự thử và chọn field tốt nhất")
-						if best then pcall(best.Set, false) end
+						state.kcSetBest(false)
+						opt.testing = nil
 						opt.pin = name
 						local ok = state.kcSetField(name)
 						say(ok and (cfg.autofarm.enabled and T("Farming ", "Farm ở ") or T("Farm is off, field set to ", "Farm đang tắt, đã chọn ")) .. ui.Tr(name) or T("Could not change the field", "Không đổi được bãi"))
