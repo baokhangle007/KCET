@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b231"
+_G.KitcetBuild = "b232"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2357,7 +2357,6 @@ local viDict = {
 ["Ants"] = "Kiến",
 ["The script is starting, buttons are not ready. Wait a few seconds"] = "Script đang khởi động, chưa bấm được. Đợi vài giây",
 ["honey earned"] = "mật kiếm được",
-["Quick settings"] = "Cài đặt nhanh",
 ["Today + goal"] = "Hôm nay + mục tiêu",
 ["Modes"] = "Chế độ",
 ["Turned on"] = "Đang bật",
@@ -3178,7 +3177,6 @@ local viDict = {
 ["Overwrite?"] = "Lưu đè?",
 ["Delete"] = "Xoá",
 ["Delete?"] = "Xoá?",
-["Undo the last change"] = "Hoàn tác lần đổi gần nhất",
 ["Loading..."] = "Đang xem...",
 ["No features are on."] = "Chưa bật chức năng nào.",
 ["The list of active features failed:"] = "Danh sách đang bật lỗi:",
@@ -3901,6 +3899,10 @@ local viDict = {
 ["Restart a stuck feature by itself"] = "Tự chạy lại chức năng bị kẹt",
 ["Open the health page"] = "Mở trang Khám",
 ["When a feature that is on shows no result for too long, it is switched off and on again. At most 3 times each."] = "Chức năng đang bật mà quá lâu không có kết quả thì tự tắt rồi bật lại. Mỗi cái nhiều nhất 3 lần.",
+["Settings history"] = "Lịch sử cài đặt",
+["Open the history page"] = "Mở trang Lịch sử",
+["Save a restore point"] = "Lưu điểm khôi phục",
+["Undo the last change"] = "Hoàn tác lần đổi cuối",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -6869,30 +6871,40 @@ end
 end
 
 local shown = S.view()
-for order, one in ipairs({ { "map", _G.KcT("Map", "Bản đồ") }, { "bees", _G.KcT("Bees", "Tổ ong") }, { "journey", _G.KcT("Journey", "Lên đồ") }, { "stats", _G.KcT("Stats", "Thống kê") }, { "lab", _G.KcT("Lab", "Thử") }, { "rules", _G.KcT("Rules", "Luật") }, { "health", _G.KcT("Health", "Khám") }, { "hive", _G.KcT("Switches", "Công tắc") } }) do
-local key = one[1]
-if key == "hive" or key == "map" and not S.deckBad or S.pages and S.pages[key] and not S.pageBad[key] then
-pill(one[2], order - 10, key == shown, function()
+local function go(key)
 if S.view() == key then return end
 cfg.misc.kcview = key
 saveConfig()
 S.stageSync()
 if key == "hive" then S.popIn() end
-end)
 end
+local PAGES = {
+{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
+{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
+}
+local open = {}
+for _, one in ipairs(PAGES) do
+local key = one[1]
+if key == "hive" or key == "map" and not S.deckBad or S.pages and S.pages[key] and not S.pageBad[key] then table.insert(open, one) end
 end
 local first = nil
-for i, sec in ipairs(tab.list) do
-if sec.btn.Visible then
-first = first or sec
-local name = i == 1 and _G.KcT("Quick settings", "Cài đặt nhanh") or sec.label.Text
-if used + math.floor((utf8.len(name) or #name) * size * 0.56) + 28 > width - (size >= 13 and 100 or slim and 30 or 46) then
-pill(size >= 13 and _G.KcT("More...", "Tất cả...") or "...", 99, false, openSec(first))
-break
+for _, sec in ipairs(tab.list) do if sec.btn.Visible then first = first or sec end end
+S.allList = function()
+local list = {}
+for _, one in ipairs(open) do table.insert(list, { n = one[2], s = one[3], big = true, open = function() go(one[1]) end }) end
+for k, sec in ipairs(tab.list) do if sec.btn.Visible then table.insert(list, { n = k == 1 and _G.KcT("Quick settings", "Cài đặt nhanh") or sec.label.Text, s = _G.KcT("Settings", "Mục cài đặt"), open = openSec(sec) }) end end
+return list
 end
-pill(name, i, false, openSec(sec))
+local function need(name) return math.floor((utf8.len(name) or #name) * size * 0.56) + (size >= 13 and 28 or slim and 9 or 16) + 8 end
+local all = S.pages and S.pages.all and not S.pageBad.all
+local last = _G.KcT("All", "Tất cả")
+local room = width - need(last)
+for _, one in ipairs(open) do if one[1] == shown then room -= need(one[2]) end end
+for order, one in ipairs(open) do
+if one[1] == shown then pill(one[2], order, true, function() end)
+elseif need(one[2]) <= room then room -= need(one[2]) pill(one[2], order, false, function() go(one[1]) end) end
 end
-end
+pill(last, 99, shown == "all", function() if all then go("all") elseif first then openSec(first)() end end)
 end
 S.popIn = function()
 if not S.stage or not S.moves() then return end
@@ -8159,6 +8171,254 @@ v.rows[i] = r
 end
 end
 
+
+do
+local v = { rows = {}, points = {}, page = 1, fit = 1 }
+local WHO = { you = HONEY, web = hex(0x8fd0ff), pilot = hex(0x8fe08a), rule = hex(0xb48cf0), lab = hex(0xffb077), setup = hex(0x8fe08a), health = hex(0xf0705f), undo = hex(0xc9cfc6), restore = hex(0xc9cfc6), script = hex(0x7d8a84) }
+local function layout(w, h, tall)
+local rw = math.floor(w * (tall and 0.36 or 0.38))
+local lw = w - rw - (tall and 12 or 8)
+put(v.left, 0, 0, lw, h)
+put(v.right, w - rw, 0, rw, h)
+local head = tall and 38 or 24
+v.head.TextSize, v.phead.TextSize = tall and 15 or 12, tall and 15 or 12
+put(v.head, 14, tall and 9 or 5, lw - 28, tall and 22 or 15)
+put(v.phead, 14, tall and 9 or 5, rw - 28, tall and 22 or 15)
+local rh = tall and 48 or 34
+v.fit = 0
+for i, r in ipairs(v.rows) do
+local y = head + (i - 1) * rh
+r.fits = y + rh <= h - (tall and 38 or 24)
+if r.fits then v.fit = i end
+put(r.box, 8, y, lw - 16, rh - (tall and 5 or 3))
+put(r.dot, 9, (rh - (tall and 5 or 3)) / 2 - 4, 8, 8)
+local bw = tall and 66 or 50
+r.name.TextSize, r.sub.TextSize, r.undo.TextSize = tall and 13 or 11, tall and 11 or 9, tall and 12 or 9
+put(r.name, 26, tall and 5 or 3, lw - 16 - bw - 42, tall and 17 or 14)
+put(r.sub, 26, tall and 23 or 17, lw - 16 - bw - 42, tall and 15 or 11)
+put(r.undo, lw - 16 - bw - 8, tall and 8 or 6, bw, tall and 26 or 19)
+end
+local ny = h - (tall and 33 or 22)
+put(v.prev, 10, ny, tall and 84 or 62, tall and 26 or 18)
+put(v.next, lw - (tall and 94 or 72), ny, tall and 84 or 62, tall and 26 or 18)
+put(v.where, tall and 100 or 78, ny, lw - (tall and 200 or 156), tall and 26 or 18)
+v.prev.TextSize, v.next.TextSize, v.where.TextSize = tall and 12 or 9, tall and 12 or 9, tall and 12 or 9
+put(v.save, 12, head, rw - 24, tall and 32 or 22)
+v.save.TextSize = tall and 13 or 10
+local top, ph = head + (tall and 40 or 26), tall and 52 or 34
+for i, p in ipairs(v.points) do
+local y = top + (i - 1) * ph
+p.fits = y + ph <= h
+put(p.box, 8, y, rw - 16, ph - (tall and 6 or 3))
+local bw = tall and 74 or 52
+p.name.TextSize, p.sub.TextSize, p.go.TextSize = tall and 12 or 10, tall and 11 or 9, tall and 12 or 9
+put(p.name, 10, tall and 6 or 3, rw - bw - 40, tall and 17 or 13)
+put(p.sub, 10, tall and 24 or 16, rw - bw - 40, tall and 15 or 12)
+put(p.go, rw - 16 - bw - 7, tall and 10 or 6, bw, tall and 26 or 19)
+end
+end
+local function draw(at)
+local d = at.History()
+v.head.Text, v.phead.Text = d.head, _G.KcT("Restore points", "Điểm khôi phục")
+local pages = math.max(1, math.ceil(#d.rows / math.max(1, v.fit)))
+v.page = math.clamp(v.page, 1, pages)
+v.prev.Visible, v.next.Visible = v.page > 1, v.page < pages
+v.where.Text = #d.rows == 0 and _G.KcT("Changes show up here a few seconds after they happen", "Đổi cài đặt nào thì vài giây sau hiện ở đây") or pages > 1 and v.page .. " / " .. pages or ""
+for i, r in ipairs(v.rows) do
+local one = r.fits and d.rows[(v.page - 1) * v.fit + i] or nil
+r.box.Visible = one ~= nil
+if one then
+r.i, r.at = one.i, one.at
+r.name.Text, r.sub.Text = one.n, one.s
+r.name.TextColor3 = one.undone and DIM or INK
+r.dot.BackgroundColor3 = WHO[one.who] or WHO.script
+r.undo.Visible = true
+r.undo.Text = one.undone and _G.KcT("Undone", "Đã trả") or _G.KcT("Undo", "Hoàn tác")
+r.undo.BackgroundTransparency = one.undone and 0.6 or 0
+r.done = one.undone
+end
+end
+v.save.Text = _G.KcT("Save a restore point now", "Lưu điểm khôi phục")
+for i, p in ipairs(v.points) do
+local one = p.fits and d.points[i] or nil
+p.box.Visible = one ~= nil
+if one then
+p.i, p.at = one.i, one.at
+p.name.Text, p.sub.Text = one.n, one.s
+p.go.Visible = not one.same
+p.go.Text = v.sure == one.at and os.clock() - v.sureAt < 6 and _G.KcT("Sure?", "Chắc chứ?") or _G.KcT("Restore", "Quay về")
+end
+end
+end
+local body = page("history", layout, draw)
+v.left, v.right = panel(body, "Changes"), panel(body, "Points")
+v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.left))
+v.phead = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.right))
+for i = 1, 14 do
+local box = keep(new("Frame", { Name = "Change", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.72, Visible = false }, v.left))
+round(box, 9)
+local dot = keep(new("Frame", { Name = "Who", BackgroundColor3 = DIM }, box))
+round(dot)
+local r = { box = box, dot = dot, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)) }
+r.undo = button(box, "Undo", false, function() if not r.done and uiParts.kcDeck then uiParts.kcDeck.Undo(r.i, r.at) end end)
+v.rows[i] = r
+end
+v.prev = button(v.left, "Prev", false, function() v.page -= 1 end)
+v.next = button(v.left, "Next", false, function() v.page += 1 end)
+v.prev.Text, v.next.Text = _G.KcT("Newer", "Mới hơn"), _G.KcT("Older", "Cũ hơn")
+v.where = mid(cut(text({ Name = "Where", Text = "", TextColor3 = SOFT }, "Bold", v.left)))
+v.save = button(v.right, "Save", true, function() if uiParts.kcDeck then uiParts.kcDeck.SavePoint() end end)
+for i = 1, 6 do
+local box = keep(new("Frame", { Name = "Point", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.72, Visible = false }, v.right))
+round(box, 9)
+local p = { box = box, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)) }
+p.go = button(box, "Go", false, function()
+if v.sure == p.at and os.clock() - v.sureAt < 6 then v.sure = nil uiParts.kcDeck.Restore(p.i, p.at) else v.sure, v.sureAt = p.at, os.clock() end
+end)
+v.points[i] = p
+end
+end
+
+
+do
+local v = { cards = {} }
+local function layout(w, h, tall)
+local top = tall and 62 or 44
+put(v.top, 0, 0, w, top)
+local bw = tall and 104 or 68
+v.head.TextSize, v.sub.TextSize = tall and 17 or 13, tall and 12 or 9
+put(v.head, 14, tall and 9 or 5, w - bw * 3 - 50, tall and 22 or 16)
+put(v.sub, 14, tall and 33 or 23, w - bw * 3 - 50, tall and 18 or 14)
+for i, b in ipairs(v.all) do
+put(b, w - (bw + 6) * (4 - i) - 6, tall and 14 or 8, bw, tall and 34 or 28)
+b.TextSize = tall and 12 or 9
+end
+local cols, gap = w >= 460 and 2 or 1, tall and 10 or 6
+local cw, ch = (w - gap * (cols - 1)) / cols, tall and 128 or 68
+for i, c in ipairs(v.cards) do
+local x, y = (i - 1) % cols * (cw + gap), top + gap + math.floor((i - 1) / cols) * (ch + gap)
+c.fits = y + ch <= h
+put(c.box, x, y, cw, ch)
+c.name.TextSize, c.state.TextSize, c.rate.TextSize, c.more.TextSize, c.warn.TextSize = tall and 14 or 11, tall and 12 or 9, tall and 18 or 12, tall and 12 or 9, tall and 11 or 9
+put(c.light, 13, tall and 14 or 7, tall and 10 or 8, tall and 10 or 8)
+put(c.name, 32, tall and 9 or 4, cw * 0.55 - 32, tall and 20 or 14)
+put(c.state, 14, tall and 32 or 18, cw * 0.62 - 14, tall and 16 or 12)
+put(c.rate, cw * 0.55, tall and 7 or 3, cw * 0.45 - 13, tall and 24 or 16)
+put(c.more, cw * 0.62, tall and 32 or 18, cw * 0.38 - 13, tall and 16 or 12)
+put(c.bar.back, 14, tall and 55 or 33, cw - 28, tall and 6 or 4)
+put(c.warn, 14, tall and 65 or 38, cw - 28, tall and 16 or 11)
+local b = (cw - 28 - 12) / 3
+for k, one in ipairs(c.buttons) do
+one.TextSize = tall and 12 or 9
+put(one, 14 + (k - 1) * (b + 6), ch - (tall and 38 or 21), b, tall and 28 or 18)
+end
+end
+end
+local function draw(at)
+local d = at.Team()
+v.head.Text, v.sub.Text = d.head, d.sub
+v.all[1].Text, v.all[2].Text = _G.KcT("Autopilot all", "Tự lái hết"), _G.KcT("All to my field", "Về bãi mình")
+local running = false
+for _, one in ipairs(d.rows) do if one.live and not one.stop then running = true end end
+v.running = running
+v.all[3].Text = running and _G.KcT("Stop all", "Dừng cả nhóm") or _G.KcT("Resume all", "Chạy lại hết")
+for _, b in ipairs(v.all) do b.Visible = d.can and #d.rows > 0 end
+for i, c in ipairs(v.cards) do
+local one = c.fits and d.rows[i] or nil
+c.box.Visible = one ~= nil
+if one then
+c.id, c.stop, c.pilot = one.id, one.stop, one.pilot
+c.name.Text, c.state.Text, c.rate.Text, c.more.Text, c.warn.Text = one.n, one.s, one.v, one.m, one.w
+c.light.BackgroundColor3 = not one.live and hex(0x5a6a63) or one.stop and hex(0xf0705f) or hex(0x8fe08a)
+c.box.BackgroundTransparency = one.live and 0.16 or 0.5
+c.bar.Set(one.p)
+for _, b in ipairs(c.buttons) do b.Visible = one.can and one.live end
+c.buttons[1].Text = _G.KcT("Autopilot", "Tự lái")
+c.buttons[1].BackgroundColor3, c.buttons[1].TextColor3 = one.pilot and HONEY or CHIP, one.pilot and COCOA or INK
+c.buttons[2].Text = one.me and _G.KcT("Call everyone", "Gọi cả nhóm") or _G.KcT("To my field", "Về bãi mình")
+c.buttons[3].Text = one.stop and _G.KcT("Resume", "Chạy lại") or _G.KcT("Stop", "Dừng")
+end
+end
+end
+local body = page("team", layout, draw)
+v.top = panel(body, "Top")
+v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+local function call(...) local at = uiParts.kcDeck if at and at.TeamDo then at.TeamDo(...) end end
+v.all = {
+button(v.top, "AllPilot", false, function() call(nil, "pilot", true) end),
+button(v.top, "AllField", false, function() if uiParts.kcDeck then uiParts.kcDeck.TeamHere(nil) end end),
+button(v.top, "AllStop", false, function() call(nil, v.running and "stop" or "run") end),
+}
+for i = 1, 8 do
+local box = panel(body, "Account")
+box.Visible = false
+local light = keep(new("Frame", { Name = "Light", BackgroundColor3 = DIM }, box))
+round(light)
+local c = { box = box, light = light, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), state = cut(text({ Name = "State", Text = "", TextColor3 = SOFT }, "Bold", box)), rate = cut(text({ Name = "Rate", Text = "" }, "ExtraBold", box)), more = cut(text({ Name = "More", Text = "", TextColor3 = SOFT }, "Bold", box)), warn = cut(text({ Name = "Warn", Text = "", TextColor3 = hex(0xffd98a) }, "Bold", box)), bar = meter(box) }
+c.rate.TextXAlignment, c.more.TextXAlignment = Enum.TextXAlignment.Right, Enum.TextXAlignment.Right
+c.buttons = {
+button(box, "Pilot", false, function() call(c.id, "pilot", not c.pilot) end),
+button(box, "Field", false, function() if uiParts.kcDeck then uiParts.kcDeck.TeamHere(c.id) end end),
+button(box, "Stop", false, function() call(c.id, c.stop and "run" or "stop") end),
+}
+v.cards[i] = c
+end
+end
+
+
+do
+local v = { tiles = {}, page = 1, fit = 1 }
+local function layout(w, h, tall)
+local gap = tall and 8 or 5
+local cols = math.max(3, math.floor(w / (tall and 172 or 130)))
+local tw, th = (w - gap * (cols - 1)) / cols, tall and 56 or 38
+v.fit = 0
+for i, t in ipairs(v.tiles) do
+local x, y = (i - 1) % cols * (tw + gap), math.floor((i - 1) / cols) * (th + gap)
+t.fits = y + th <= h - (tall and 34 or 22)
+if t.fits then v.fit = i end
+put(t.box, x, y, tw, th)
+put(t.mark, 0, 0, 5, th)
+t.name.TextSize, t.sub.TextSize = tall and 13 or 11, tall and 11 or 8
+put(t.name, 14, tall and 10 or 5, tw - 20, tall and 18 or 14)
+put(t.sub, 14, tall and 30 or 20, tw - 20, tall and 15 or 11)
+end
+local ny = h - (tall and 28 or 19)
+put(v.prev, 0, ny, tall and 100 or 74, tall and 28 or 19)
+put(v.next, w - (tall and 100 or 74), ny, tall and 100 or 74, tall and 28 or 19)
+v.prev.TextSize, v.next.TextSize = tall and 12 or 9, tall and 12 or 9
+end
+local function draw()
+local list = S.allList and S.allList() or {}
+local pages = math.max(1, math.ceil(#list / math.max(1, v.fit)))
+v.page = math.clamp(v.page, 1, pages)
+v.prev.Visible, v.next.Visible = v.page > 1, v.page < pages
+for i, t in ipairs(v.tiles) do
+local one = t.fits and list[(v.page - 1) * v.fit + i] or nil
+t.box.Visible = one ~= nil
+if one then
+t.open = one.open
+t.name.Text, t.sub.Text = one.n, one.s
+t.mark.BackgroundColor3 = one.big and HONEY or hex(0x46564f)
+end
+end
+end
+local body = page("all", layout, draw)
+for i = 1, 40 do
+local box = keep(new("TextButton", { Name = "Open", AutoButtonColor = false, Text = "", BackgroundColor3 = DARK, BackgroundTransparency = 0.18, ClipsDescendants = true, Visible = false }, body))
+round(box, 11)
+local t = { box = box, mark = keep(new("Frame", { Name = "Mark", BackgroundColor3 = HONEY }, box)), name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = DIM }, "Bold", box)) }
+box.MouseEnter:Connect(function() box.BackgroundTransparency = 0 end)
+box.MouseLeave:Connect(function() box.BackgroundTransparency = 0.18 end)
+box.MouseButton1Click:Connect(function() if t.open then t.open() end end)
+v.tiles[i] = t
+end
+v.prev = button(body, "Prev", false, function() v.page -= 1 end)
+v.next = button(body, "Next", false, function() v.page += 1 end)
+v.prev.Text, v.next.Text = _G.KcT("Previous", "Trang trước"), _G.KcT("Next", "Trang sau")
+end
+
 S.pageFail = function(key, err)
 if S.pageBad[key] then return end
 S.pageBad[key] = true
@@ -8181,8 +8441,8 @@ end
 end
 S.pageTick = function()
 local key = S.view()
-local p, at = S.pages[key], uiParts.kcDeck
-if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or os.clock() < (S.pageDue or 0) then return end
+local p, at = S.pages[key], uiParts.kcDeck or key == "all" and { Bees = true } or nil
+if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or os.clock() < (S.pageDue or 0) then return end
 S.pageDue = os.clock() + 1.5
 local ok, err = pcall(p.draw, at)
 if not ok then S.pageFail(key, err) end
@@ -8252,7 +8512,7 @@ coin = { b = { { 0, 0, 29, 29, 15 }, { 0, 0, 5, 15, 1, 0, true } }, m = { { 0, 0
 for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 S.signs = signs
 local pick = {
-["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 ["Anti Lag"] = "bolt", ["Less RAM (phone)"] = "phone",
 ["Alt auto farm + gear up"] = "follow", ["Items to buy (Atlas Premium route)"] = "shop", ["Quests to do"] = "quest", ["Make your own item list"] = "wrench", ["Use Silver / Basic Eggs on the hive"] = "egg",
 ["Menu colors (advanced)"] = "paint", ["Main color"] = "drop", ["Menu style"] = "screen", ["Menu background image"] = "photo", ["Home tab image"] = "camera",
@@ -8984,7 +9244,7 @@ end
 S.addSec = function(tab, card, header, parent, raw)
 local sec = { tab = tab, card = card, on = {}, raw = raw }
 
-local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Machine board"] = 1, ["Quest board"] = 1, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Machine board"] = 1, ["Quest board"] = 1, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 round(sec.btn, 11)
@@ -9693,6 +9953,7 @@ end
 end
 
 switchApi.KcClick = function()
+if state then state.kcClicks = state.kcClicks or {} state.kcClicks[tostring(rawTitle)] = os.clock() state.kcClickAt = os.clock() end
 if not isOn and options and options.Tween and cfg.vars.movement == "Walk" then
 ui.Notify(ui.Tr(rawTitle), ui.Tr("Tween must be enabled in config tab"))
 elseif not isOn and options and options.Hook and (not isfunctionhooked or not restorefunction or not setthreadidentity or not getthreadidentity or getthreadidentity() < 8) then
@@ -94666,6 +94927,7 @@ if not fn then
 reply(cmd and cmd.id, false, _G.KcT("The command \"", "Lệnh \"") .. tostring(cmd and cmd.a) .. _G.KcT("\" is not supported yet", "\" chưa hỗ trợ"))
 return
 end
+if not cmd.q then state.kcWebAt = os.clock() end
 local ok, a, b, sent = pcall(fn, cmd)
 if not (ok and sent) and not cmd.q then reply(cmd.id, ok and a, ok and b or (_G.KcT("Error: ", "Lỗi: ") .. tostring(a))) end
 if cmd.a == "mset" then logger.log(_G.KcT("Web control:", "Điều khiển web:"), ok and tostring(b) or (_G.KcT("error ", "lỗi ") .. tostring(a)))
@@ -95668,7 +95930,7 @@ n = localPlayer.Name, id = tostring(localPlayer.UserId), t = os.time(), b = tost
 honey = math.floor(localPlayer.CoreStats.Honey.Value), rate = math.floor(state.kcHoneyRate and state.kcHoneyRate() or 0),
 field = cfg.autofarm.field1, at = where(), farm = cfg.autofarm.enabled == true, stop = state.stop == true, ok = opt.accept == true,
 x = spot and math.floor(spot.X) or nil, z = spot and math.floor(spot.Z) or nil, pilot = cfg.kcpilot and cfg.kcpilot.on == true,
-next = near and os.clock() - near.at < 300 and tostring(near.item) or nil, warn = warns[1] and warns[1].en or nil, bees = state.bees,
+next = near and os.clock() - near.at < 300 and tostring(near.item) or nil, warn = warns[1] and warns[1].en or nil, warnvi = warns[1] and warns[1].vi or nil, bees = state.bees,
 }
 end
 team.Share = function()
@@ -95716,13 +95978,13 @@ if #lines == 0 then return T("Looking for accounts...", "Đang tìm acc...") end
 if online > 1 then table.insert(lines, 1, T("Total: ", "Tổng: ") .. short(honey) .. " | " .. short(rate) .. T("/hr", "/giờ") .. " | " .. online .. T(" accounts running", " acc đang chạy")) end
 return table.concat(lines, "\n")
 end
-team.Send = function(action, value)
+team.Send = function(action, value, to)
 if not canFile then return false end
 if not isfolder(DIR) then makefolder(DIR) end
-local cmd = { id = tostring(os.time()) .. "-" .. math.random(1, 1e6), t = os.time(), from = localPlayer.Name, a = action, v = value }
+local cmd = { id = tostring(os.time()) .. "-" .. math.random(1, 1e6), t = os.time(), from = localPlayer.Name, a = action, v = value, to = to }
 team.lastCmd = cmd.id
 writefile(CMD, HttpService:JSONEncode(cmd))
-team.Run(cmd)
+if not to or to == tostring(localPlayer.UserId) then team.Run(cmd) end
 return true
 end
 team.Run = function(cmd)
@@ -95794,6 +96056,7 @@ if not ok or type(cmd) ~= "table" or type(cmd.id) ~= "string" then return end
 if team.lastCmd == nil then team.lastCmd = cmd.id return end
 if cmd.id == team.lastCmd then return end
 team.lastCmd = cmd.id
+if cmd.to and cmd.to ~= tostring(localPlayer.UserId) then return end
 if not opt.accept or math.abs(os.time() - (tonumber(cmd.t) or 0)) > 45 then return end
 logger.log("My accounts:", tostring(cmd.from), tostring(cmd.a), tostring(cmd.v))
 team.Run(cmd)
@@ -97044,6 +97307,8 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "History: who changed which setting, undo with one tap", "Lịch sử: ai đổi cài đặt nào, một chạm hoàn tác", "Settings history" },
+{ "Team: every account on this device, one page", "Nhóm: mọi acc trên máy này trong một trang", "My accounts" },
 { "Rules: when this happens, do that, then put it back", "Luật: khi có chuyện này thì làm việc kia, xong trả lại", "Rules" },
 { "Health: see which features really work, restart stuck ones", "Khám: chức năng nào chạy thật, kẹt thì chạy lại", "Health check" },
 { "Ask Atlas: type a question or an order", "Trợ lý: gõ câu hỏi hoặc ra lệnh", "Ask Atlas" },
@@ -97762,6 +98027,7 @@ if not better and opt.goal == "honey" and ranked < 2 and #list > 1 and (tonumber
 local open = table.concat(list, "|")
 if better or (pilot.open and pilot.open ~= open and #list > 1 and cfg.kcplus and cfg.kcplus.autobest) then
 if opt.goal == "grow" and better then
+if state.kcHistory then state.kcHistory.By("pilot", "autofarm.field1") end
 pcall(state.kcSetField, better)
 note("Autopilot moved to " .. better, "Tự lái chuyển sang " .. better)
 else
@@ -97955,6 +98221,7 @@ if not availableFields[name] then say(ui.Tr(name) .. T(" is not open yet", " ch�
 state.kcSetBest(false)
 opt.testing = nil
 opt.pin = name
+if state.kcHistory then state.kcHistory.By("you", "autofarm.field1") end
 local ok = state.kcSetField(name)
 say(ok and (cfg.autofarm.enabled and T("Farming ", "Farm ở ") or T("Farm is off, field set to ", "Farm đang tắt, đã chọn ")) .. ui.Tr(name) or T("Could not change the field", "Không đổi được bãi"))
 end
@@ -98599,6 +98866,7 @@ local function write(test, value)
 if read(test) == value then return true end
 local one = item(test)
 if not one then return false end
+if state.kcHistory then state.kcHistory.By("lab", test.src .. "." .. test.ck) end
 local busy = state.kcModeBusy
 state.kcModeBusy = true
 local ok = pcall(one.api.Set, value)
@@ -99311,6 +99579,7 @@ local THEN = {
 { key = "on", ask = "switch", back = true, n = T("Turn a switch on", "Bật công tắc"), say = function(a) return T("turn on ", "bật ") .. R.Title(a) end },
 { key = "off", ask = "switch", back = true, n = T("Turn a switch off", "Tắt công tắc"), say = function(a) return T("turn off ", "tắt ") .. R.Title(a) end },
 { key = "use", ask = "use", n = T("Use an item", "Dùng món đồ"), say = function(a) return T("use 1 ", "dùng 1 ") .. a end },
+{ key = "call", ask = "goal", n = T("Call my accounts to a field", "Gọi mọi acc tới bãi"), hold = true, say = function(a) return a == "that" and T("call all my accounts to that field", "gọi mọi acc tới bãi đó") or T("call all my accounts to ", "gọi mọi acc tới ") .. ui.Tr(a) end },
 { key = "tell", n = T("Tell me", "Báo cho mình"), say = function() return T("tell me on screen and on Discord", "báo trên màn hình và Discord") end },
 { key = "stop", n = T("Stop everything", "Dừng hết"), say = function() return T("stop everything", "dừng hết") end },
 }
@@ -99339,8 +99608,8 @@ if w.ask and rule.wa == nil or w.ask2 and tonumber(rule.wb) == nil or d.ask and 
 if NUMBER[w.ask] and tonumber(rule.wa) == nil then return false end
 if not NUMBER[w.ask] and w.ask and type(rule.wa) ~= "string" then return false end
 if w.ask == "field" and rule.wa ~= "any" and not workspace.FlowerZones:FindFirstChild(rule.wa) then return false end
-if rule.d == "field" and rule.da ~= "that" and not workspace.FlowerZones:FindFirstChild(rule.da) then return false end
-if rule.d == "field" and rule.da == "that" and not R.HasField(rule.w) then return false end
+if (rule.d == "field" or rule.d == "call") and rule.da ~= "that" and not workspace.FlowerZones:FindFirstChild(rule.da) then return false end
+if (rule.d == "field" or rule.d == "call") and rule.da == "that" and not R.HasField(rule.w) then return false end
 if d.ask == "switch" and not item(rule.da) then return false end
 return true
 end
@@ -99373,12 +99642,14 @@ if readSpot(spot) == value then return true end
 if spot == "field" then
 if not availableFields[value] then return false end
 local auto = type(cfg.kcalt) == "table" and cfg.kcalt.autofield
+if state.kcHistory then state.kcHistory.By("rule", "autofarm.field1") end
 local ok, good = pcall(state.kcSetField, value)
 if type(cfg.kcalt) == "table" then cfg.kcalt.autofield = auto end
 return ok and good == true
 end
 local one = item(spot)
 if not one then return false end
+if state.kcHistory then state.kcHistory.By("rule", spot) end
 local busy = state.kcModeBusy
 state.kcModeBusy = true
 local ok = pcall(one.api.Set, value)
@@ -99396,6 +99667,7 @@ note("Rule over, " .. (spot == "field" and "back to " .. tostring(base.was) or R
 end
 end
 local function fire(rule)
+if rule.guest then note("Joining " .. tostring(state.kcSquad.from) .. " in " .. tostring(state.kcSquad.field), "Tới chỗ " .. tostring(state.kcSquad.from) .. " ở " .. tostring(state.kcSquad.field)) return end
 rule.n = (tonumber(rule.n) or 0) + 1
 rule.at = os.time()
 note("Rule: " .. R.When(rule) .. ", " .. R.Then(rule), "Luật: " .. R.When(rule) .. " thì " .. R.Then(rule))
@@ -99456,6 +99728,17 @@ elseif spot == "field" and not availableFields[value] then live.why = two(value 
 elseif claims[spot] then live.why = two("a rule above it goes first", "luật đứng trên được ưu tiên")
 else claims[spot] = { rule = rule, live = live, value = value } end
 end
+elseif yes and d.hold then
+local to = rule.da == "that" and live.where or rule.da
+if state.stop then live.why = two("everything is stopped", "đang dừng hết")
+elseif not state.kcSquad or not to then live.why = two("the field is not known", "chưa rõ bãi nào")
+elseif now >= (live.again or 0) then
+live.again = now + 15
+if state.kcSquad.Call(to) then
+live.why = nil
+if not live.done then live.done = true fire(rule) saveConfig() end
+else live.why = two("this executor cannot use files", "executor này không dùng được file") end
+end
 elseif yes and not live.done then
 if state.stop and rule.d ~= "tell" then live.why = two("everything is stopped", "đang dừng hết")
 elseif rule.at and rule.d == "use" and os.time() - rule.at < 60 then live.why = two("used a moment ago", "vừa dùng xong")
@@ -99467,6 +99750,13 @@ end
 end
 for rule in pairs(R.live) do if not table.find(opt.list, rule) then R.live[rule] = nil end end
 
+local called = state.kcSquad and state.kcSquad.field
+if called and not claims.field and opt.on and not state.stop and cfg.autofarm.enabled and not cfg.misc.kcrobo and not cfg.rbc.enabled then
+R.guest = R.guest or { w = "boost", wa = "any", d = "field", da = "that", back = true, guest = true }
+R.guestLive = R.guestLive or {}
+if R.guestField ~= called then R.guestField, R.guestLive.at = called, now end
+claims.field = { rule = R.guest, live = R.guestLive, value = called }
+elseif not called then R.guestField = nil end
 for spot, claim in pairs(claims) do
 local key = claim.rule.w .. tostring(claim.rule.wa) .. tostring(claim.live.at)
 local base = opt.base[spot]
@@ -99517,6 +99807,7 @@ local READY = {
 { w = "mate", d = "tell" },
 { w = "honey", wa = 1e9, d = "tell" },
 { w = "boost", wa = "any", d = "use", da = "Glitter" },
+{ w = "boost", wa = "any", d = "call", da = "that" },
 }
 
 
@@ -99702,6 +99993,7 @@ local field = tools.field(b)
 local off = tools.has(b, "tat", "turn off", "disable")
 local on = tools.has(b, "bat", "turn on", "enable")
 if tools.has(b, "bao", "nhan", "tell", "notify", "message", "discord") and not on and not off then rule.d = "tell"
+elseif tools.has(b, "goi", "ca nhom", "moi acc", "cac acc", "call", "all accounts", "my accounts") then rule.d, rule.da = "call", field or "that"
 elseif tools.has(b, "dung het", "dung lai", "stop", "stop everything") then rule.d = "stop"
 elseif on or off then
 local e, score = tools.switch(b)
@@ -100057,6 +100349,448 @@ task.wait(4)
 end
 end)
 end local kcOk, kcErr = pcall(kitcetHealthInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetHealthInit: ", "[KIT_CET] lỗi khởi tạo kitcetHealthInit: ") .. tostring(kcErr)) end end
+
+
+
+do local function kitcetHistoryInit()
+
+local T = _G.KcT
+local S, deck, pilot = uiParts.kcShell, uiParts.kcDeck, state.kcPilot
+local H = { rows = {}, points = {}, now = nil }
+state.kcHistory = H
+local FILE = "kitcet_doi_" .. string.gsub(tostring(localPlayer.Name), "[^%w_]", "") .. ".json"
+local canFile = writefile and readfile and isfile and true or false
+local SKIP = { ["kcremote.enabled"] = true, ["webhook.enabled"] = false }
+local RISKY = { ["toys.discardstickers"] = true, ["misc.bqdel2"] = true, ["misc.bqdelconf"] = true }
+local ENUM = { s = true, r = true, d = true }
+local function sorted(map) local keys = {} for key in pairs(map) do table.insert(keys, key) end table.sort(keys, function(a, b) return tostring(a) < tostring(b) end) return keys end
+local function sign(value)
+if type(value) ~= "table" then return tostring(value) end
+local parts = {}
+for _, key in ipairs(sorted(value)) do if value[key] ~= false then table.insert(parts, tostring(key) .. "=" .. (type(value[key]) == "table" and "{}" or tostring(value[key]))) end end
+return "{" .. table.concat(parts, ",") .. "}"
+end
+local function items()
+local menu = uiParts.kcMenu and uiParts.kcMenu.items or {}
+if H.list and H.listN == #menu then return H.list end
+local list, seen = {}, {}
+for _, e in ipairs(menu) do
+if ENUM[e.k] and type(e.cs) == "string" and type(e.ck) == "string" and type(cfg[e.cs]) == "table" and e.api and e.api.Set then
+local id = e.cs .. "." .. e.ck
+if not seen[id] and not SKIP[id] and e.cs ~= "discordctl" then seen[id] = true table.insert(list, { id = id, e = e }) end
+end
+end
+H.list, H.listN, H.byId = list, #menu, {}
+for _, one in ipairs(list) do H.byId[one.id] = one end
+return list
+end
+local function read(one) return cfg[one.e.cs][one.e.ck] end
+local function plain(one, value)
+if one.e.k == "s" then return value == true end
+if one.e.k == "d" and (value == nil or type(value) == "table" and sign(value) == "{}") then return false end
+return value
+end
+local function show(one, value)
+if one.e.k == "s" then return value == true and T("on", "bật") or T("off", "tắt") end
+if type(value) == "table" then
+local names = {}
+for _, key in ipairs(sorted(value)) do if value[key] and value[key] ~= false then table.insert(names, type(key) == "number" and tostring(value[key]) or tostring(key)) end end
+if #names == 0 then return T("nothing", "không chọn") end
+return ui.Tr(names[1]) .. (#names > 1 and " +" .. #names - 1 or "")
+end
+if value == nil or value == false then return T("not set", "chưa chọn") end
+if type(value) == "number" then return tostring(math.floor(value * 100 + 0.5) / 100) end
+return ui.Tr(tostring(value))
+end
+local WHO = { you = { "You", "Bạn" }, web = { "Web page", "Trang web" }, pilot = { "Autopilot", "Tự lái" }, rule = { "A rule", "Luật" }, lab = { "Lab", "Thử nghiệm" }, setup = { "Set up this account", "Cài nhanh cho acc" }, health = { "Health check", "Khám" }, undo = { "Undo", "Hoàn tác" }, restore = { "Restore point", "Điểm khôi phục" }, script = { "The script", "Script" } }
+H.WhoName = function(who) local one = WHO[who] or WHO.script return T(one[1], one[2]) end
+
+H.By = function(who, key) H.window = { who = who, at = os.clock() } H.told = H.told or {} H.told[string.lower(tostring(key))] = { who = who, at = os.clock() } end
+local function blame(one)
+local now = os.clock()
+local click = state.kcClicks and state.kcClicks[tostring(one.e.t)]
+local function hand(at) return state.kcWebAt and math.abs(state.kcWebAt - at) < 1 and "web" or "you" end
+if click and now - click < 6 then return hand(click) end
+for _, key in ipairs({ one.id, string.lower(tostring(one.e.t)) }) do
+local told = H.told and H.told[string.lower(key)]
+if told and now - told.at < 8 then return told.who end
+end
+if H.setup and now - H.setup < 12 then return "setup" end
+if H.window and now - H.window.at < 5 then return H.window.who end
+if state.kcClickAt and now - state.kcClickAt < 4 then return hand(state.kcClickAt) end
+if H.restoring then return "undo" end
+if state.kcWebAt and now - state.kcWebAt < 5 then return "web" end
+if one.e.k ~= "s" and S.hiveFrame and S.hiveFrame.Parent and S.hiveFrame.Parent.Visible and one.id ~= "autofarm.field1" then return "you" end
+return "script"
+end
+local function save() H.dirty = true end
+local function flush()
+if not H.dirty or not canFile or os.clock() - (H.savedAt or -99) < 15 then return end
+H.dirty, H.savedAt = nil, os.clock()
+pcall(function() writefile(FILE, HttpService:JSONEncode({ rows = H.rows, points = H.points })) end)
+end
+H.Flush = function() H.savedAt = nil flush() end
+H.Push = function(row)
+row.at = os.time()
+
+local last = H.rows[1]
+if last and last.id and last.id == row.id and last.who == row.who and row.at - last.at < 20 and not last.undone and row.k ~= "s" then
+last.to, last.at = row.to, row.at
+else
+table.insert(H.rows, 1, row)
+while #H.rows > 60 do table.remove(H.rows) end
+end
+save()
+end
+H.Snap = function()
+local map = {}
+for _, one in ipairs(items()) do map[one.id] = plain(one, configStore:Clone(read(one))) end
+return map
+end
+H.Look = function()
+local list = items()
+if not H.now then H.now = H.Snap() return end
+if H.restoring then return end
+local fresh = {}
+for _, one in ipairs(list) do
+local value, old = plain(one, read(one)), H.now[one.id]
+if value ~= old and sign(value) ~= sign(old) then
+if H.known and not H.known[one.id] and old == nil then H.now[one.id] = configStore:Clone(value) else
+table.insert(fresh, { id = one.id, k = one.e.k, from = old, to = configStore:Clone(value), who = blame(one) })
+H.now[one.id] = configStore:Clone(value)
+end
+end
+end
+if #fresh == 0 then flush() return end
+local groups, order = {}, {}
+for _, one in ipairs(fresh) do if not groups[one.who] then groups[one.who] = {} table.insert(order, one.who) end table.insert(groups[one.who], one) end
+for _, who in ipairs(order) do
+local group = groups[who]
+if #group <= 3 then for _, one in ipairs(group) do H.Push(one) end
+else H.Push({ who = who, list = group }) end
+end
+flush()
+end
+local function put(id, value)
+local one = H.byId and H.byId[id]
+if not one or RISKY[id] and value == true then return false end
+if sign(plain(one, read(one))) == sign(value) then return true end
+local busy = state.kcModeBusy
+state.kcModeBusy = true
+if one.e.k == "s" then pcall(one.e.api.Set, value == true)
+elseif value == false and type(read(one)) == "table" then pcall(one.e.api.Set, {})
+elseif value ~= nil and value ~= false then pcall(one.e.api.Set, configStore:Clone(value)) end
+state.kcModeBusy = busy
+return sign(plain(one, read(one))) == sign(value)
+end
+local function back(list, who)
+H.Look()
+H.restoring = true
+local done, log = 0, {}
+for _, one in ipairs(list) do
+local before = configStore:Clone(H.now[one.id])
+if put(one.id, one.value) then
+if sign(before) ~= sign(one.value) then done += 1 table.insert(log, { id = one.id, k = H.byId[one.id].e.k, from = before, to = one.value }) end
+end
+local item = H.byId[one.id]
+if item then H.now[one.id] = plain(item, configStore:Clone(read(item))) end
+if done % 12 == 11 then task.wait() end
+end
+H.restoring = nil
+saveConfig()
+if #log == 1 then log[1].who = who or "undo" H.Push(log[1]) elseif #log > 0 then H.Push({ who = who or "undo", list = log }) end
+return done
+end
+H.Undo = function(i)
+local row = H.rows[i]
+if not row or row.undone then return 0 end
+local list = {}
+for _, one in ipairs(row.list or { row }) do table.insert(list, { id = one.id, value = one.from }) end
+row.undone = true
+return back(list)
+end
+H.UndoLast = function()
+H.Look()
+for i, row in ipairs(H.rows) do
+if not row.undone and row.who ~= "undo" then
+local said = deck.History().rows[i].n
+if H.Undo(i) > 0 then return said end
+end
+end
+end
+
+
+H.Differ = function(point)
+local out = {}
+for _, one in ipairs(items()) do
+local want = point.v[one.id]
+if (want ~= nil or one.e.k == "s") and point.v[one.id] ~= nil and sign(plain(one, read(one))) ~= sign(want) then table.insert(out, { id = one.id, value = want }) end
+end
+return out
+end
+H.Save = function(kind)
+local point = { at = os.time(), kind = kind, v = H.Snap() }
+for _, old in ipairs(H.points) do
+local same = true
+for id, value in pairs(point.v) do if sign(old.v[id]) ~= sign(value) then same = false break end end
+if same then if kind == "mine" then old.kind = "mine" end old.at = point.at save() return old, true end
+end
+table.insert(H.points, 1, point)
+while #H.points > 6 do
+local drop = #H.points
+for k = #H.points, 2, -1 do if H.points[k].kind ~= "mine" then drop = k break end end
+table.remove(H.points, drop)
+end
+save()
+return point
+end
+H.Restore = function(i)
+local point = H.points[i]
+if not point then return 0 end
+return back(H.Differ(point), "restore")
+end
+if canFile then
+pcall(function()
+if not isfile(FILE) then return end
+local data = HttpService:JSONDecode(readfile(FILE))
+for _, row in ipairs(type(data.rows) == "table" and data.rows or {}) do if type(row) == "table" and tonumber(row.at) and os.time() - row.at < 259200 and (type(row.id) == "string" or type(row.list) == "table") and #H.rows < 60 then table.insert(H.rows, row) end end
+for _, point in ipairs(type(data.points) == "table" and data.points or {}) do if type(point) == "table" and type(point.v) == "table" and tonumber(point.at) and #H.points < 6 then table.insert(H.points, point) end end
+end)
+end
+
+
+if pilot then
+local on, begin, finish = pilot.TurnOn, pilot.Begin, pilot.End
+pilot.TurnOn = function(name) H.By("pilot", name) return on(name) end
+pilot.Begin = function() pcall(H.Save, "pilot") return begin() end
+pilot.End = function() for _, name in ipairs(cfg.kcpilot.did or {}) do H.By("pilot", name) end return finish() end
+end
+if state.kcEasy and state.kcEasy.Apply then
+local apply = state.kcEasy.Apply
+state.kcEasy.Apply = function(...) pcall(H.Save, "setup") H.setup = os.clock() return apply(...) end
+end
+
+
+local KINDS = { mine = { "Saved by you", "Bạn lưu" }, start = { "Script started", "Lúc chạy script" }, pilot = { "Before Autopilot", "Trước khi bật Tự lái" }, setup = { "Before Set up", "Trước khi cài nhanh" } }
+local function when(at)
+local gap = os.time() - at
+if gap < 60 then return T("just now", "vừa xong") end
+if gap < 3600 then return math.floor(gap / 60) .. T(" min ago", " phút trước") end
+return os.date(gap < 72000 and "%H:%M" or "%d/%m %H:%M", at)
+end
+local function name(id) local one = H.byId and H.byId[id] return one and ui.Tr(one.e.t) or tostring(id) end
+local function line(one) local item_ = H.byId and H.byId[one.id] return item_ and show(item_, one.from) .. " → " .. show(item_, one.to) or "" end
+deck.History = function()
+items()
+local out = { rows = {}, points = {} }
+for i, row in ipairs(H.rows) do
+local title, sub
+if row.list then
+title = #row.list .. T(" settings at once", " cài đặt cùng lúc")
+local names = {}
+for k = 1, math.min(3, #row.list) do table.insert(names, name(row.list[k].id)) end
+sub = table.concat(names, ", ") .. (#row.list > 3 and " +" .. #row.list - 3 or "")
+else title, sub = name(row.id) .. ": " .. line(row), nil end
+table.insert(out.rows, { i = i, n = title, s = H.WhoName(row.who) .. ", " .. when(row.at) .. (sub and ": " .. sub or ""), who = row.who, undone = row.undone == true, at = row.at })
+end
+for i, point in ipairs(H.points) do
+local n = #H.Differ(point)
+local kind = KINDS[point.kind] or KINDS.mine
+table.insert(out.points, { i = i, n = T(kind[1], kind[2]) .. ", " .. when(point.at), s = n == 0 and T("Same as now", "Giống hiện tại") or n .. T(n == 1 and " setting differs" or " settings differ", " cài đặt khác lúc này"), same = n == 0, at = point.at })
+end
+out.head = #H.rows == 0 and T("No changes yet", "Chưa có thay đổi nào") or #H.rows .. T(" recent changes", " thay đổi gần đây")
+return out
+end
+deck.Undo = function(i, at)
+local row = H.rows[i]
+if not row or at and row.at ~= at then return 0 end
+local n = H.Undo(i)
+ui.Notify(T("History", "Lịch sử"), n > 0 and n .. T(n == 1 and " setting put back" or " settings put back", " cài đặt đã trả lại") or T("Nothing to put back", "Không có gì để trả lại"))
+return n
+end
+deck.SavePoint = function()
+local _, same = H.Save("mine")
+H.Flush()
+ui.Notify(T("History", "Lịch sử"), same and T("Already saved, nothing changed since", "Đã lưu rồi, chưa có gì đổi thêm") or T("Restore point saved", "Đã lưu điểm khôi phục"))
+end
+deck.Restore = function(i, at)
+local point = H.points[i]
+if not point or at and point.at ~= at then return 0 end
+local n = H.Restore(i)
+ui.Notify(T("History", "Lịch sử"), n .. T(n == 1 and " setting put back" or " settings put back", " cài đặt đã trả lại"))
+return n
+end
+
+local folder = controls.home.AddFolder("Settings history")
+folder.AddLabel(T("Every setting that changes is written down with who changed it: you, Autopilot, a rule, the Lab, the web page or the script. Undo one line, or go back to a restore point. See Home > History.", "Mọi cài đặt bị đổi đều được ghi lại kèm ai đổi: bạn, Tự lái, luật, Thử nghiệm, trang web hay script. Hoàn tác từng dòng, hoặc quay về điểm khôi phục. Xem ở Home > Lịch sử."))
+folder.AddButton("Open the history page", function() cfg.misc.kcview = "history" S.classic = false S.stageSync() end, 170)
+folder.AddButton("Save a restore point", deck.SavePoint, 160)
+folder.AddButton("Undo the last change", function()
+local said = H.UndoLast()
+ui.Notify(T("History", "Lịch sử"), said and T("Put back: ", "Đã trả lại: ") .. said or T("Nothing to put back", "Không có gì để trả lại"))
+end, 160)
+
+threads:Cancel("kcHistory")
+threads:Add("kcHistory", function()
+task.wait(12)
+local bad = 0
+pcall(function() H.now = H.Snap() H.Save("start") end)
+while cfg and state and state.kcHistory == H do
+local ok, err = pcall(H.Look)
+if not ok then H.restoring = nil bad += 1 if bad <= 3 then logger.warn("Settings history:", tostring(err)) end end
+task.wait(2.5)
+end
+end)
+end local kcOk, kcErr = pcall(kitcetHistoryInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetHistoryInit: ", "[KIT_CET] lỗi khởi tạo kitcetHistoryInit: ") .. tostring(kcErr)) end end
+
+
+
+do local function kitcetSquadInit()
+
+local T = _G.KcT
+local S, deck, team = uiParts.kcShell, uiParts.kcDeck, state.kcTeam
+if not team or not deck then return end
+local Q = { sentAt = -99 }
+state.kcSquad = Q
+local DIR, FILE = "atlas_team", "atlas_team/bai.txt"
+local canFile = writefile and readfile and isfile and isfolder and makefolder and true or false
+local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+local me = tostring(localPlayer.UserId)
+
+
+Q.Call = function(field)
+if not canFile then return false end
+if not isfolder(DIR) then makefolder(DIR) end
+Q.sentAt = os.clock()
+writefile(FILE, HttpService:JSONEncode({ t = os.time(), from = localPlayer.Name, id = me, field = field }))
+return true
+end
+Q.Hear = function()
+Q.field, Q.from = nil, nil
+if not canFile or cfg.kcteam.accept == false or not isfile(FILE) then return end
+local ok, d = pcall(function() return HttpService:JSONDecode(readfile(FILE)) end)
+if not ok or type(d) ~= "table" or d.id == me or type(d.field) ~= "string" or math.abs(os.time() - (tonumber(d.t) or 0)) > 45 then return end
+if not availableFields[d.field] then return end
+Q.field, Q.from = d.field, tostring(d.from)
+return Q.field
+end
+
+deck.Team = function()
+local out = { rows = {}, alone = true, can = canFile, call = Q.field and Q.from .. T(" called everyone to ", " gọi cả nhóm tới ") .. ui.Tr(Q.field) or nil }
+local honey, rate, online = 0, 0, 0
+local list = canFile and team.Read() or {}
+local top = 1
+for _, d in ipairs(list) do if d.age <= 60 then top = math.max(top, tonumber(d.rate) or 0) end end
+for _, d in ipairs(list) do
+local mine, live = d.id == me, d.age <= 60
+if live then honey += tonumber(d.honey) or 0 rate += tonumber(d.rate) or 0 online += 1 end
+if not mine then out.alone = false end
+table.insert(out.rows, {
+id = d.id, n = d.n .. (mine and T(" (this one)", " (acc này)") or ""), me = mine, live = live, stop = d.stop == true, pilot = d.pilot == true, can = mine or live and d.ok ~= false,
+s = not live and T("Not running, seen ", "Không chạy, thấy ") .. (d.age < 3600 and math.floor(d.age / 60) .. T(" min ago", " phút trước") or math.floor(d.age / 3600) .. T(" h ago", " giờ trước")) or d.stop and T("Stopped", "Đang dừng") or d.farm and T("Farming ", "Đang farm ") .. ui.Tr(tostring(d.at or d.field)) or T("Farm is off", "Farm đang tắt"),
+v = live and ((tonumber(d.rate) or 0) > 0 and short(d.rate) .. T(" / hour", " / giờ") or T("measuring", "đang đo")) or "-",
+m = live and short(d.honey) .. T(" honey", " mật") .. (d.bees and ", " .. tostring(d.bees) .. T(" bees", " ong") or "") or "", p = live and (tonumber(d.rate) or 0) / top or 0,
+w = live and (d.warn and "⚠ " .. T(tostring(d.warn), tostring(d.warnvi or d.warn)) or d.b ~= tostring(_G.KitcetBuild) and T("Runs version ", "Đang chạy bản ") .. tostring(d.b) or d.next and T("Next: ", "Sắp mua: ") .. tostring(d.next)) or "",
+})
+end
+table.sort(out.rows, function(a, b) if a.me ~= b.me then return a.me end if a.live ~= b.live then return a.live end return a.n < b.n end)
+out.head = not canFile and T("This executor cannot use files", "Executor này không dùng được file") or online .. T(online == 1 and " account running" or " accounts running", " acc đang chạy")
+out.sub = not canFile and T("Accounts on this device cannot see each other.", "Các acc trên máy này không thấy nhau.") or out.call or online > 1 and short(rate) .. T(" honey per hour together, ", " mật mỗi giờ cả nhóm, ") .. short(honey) .. T(" in total", " tổng cộng") or T("Run the script on another account on this device and it shows up here.", "Chạy script ở acc khác trên cùng máy là nó hiện ở đây.")
+return out
+end
+deck.TeamDo = function(id, action, value)
+if id == me then team.Run({ a = action, v = value }) else team.Send(action, value, id) end
+end
+deck.TeamHere = function(id) deck.TeamDo(id, "field", cfg.autofarm.field1) end
+
+
+threads:Cancel("kcSquad")
+threads:Add("kcSquad", function()
+local bad = 0
+while cfg and state and state.kcSquad == Q do
+local ok, err = pcall(Q.Hear)
+if not ok then bad += 1 if bad <= 3 then logger.warn("My accounts:", tostring(err)) end end
+task.wait(4)
+end
+end)
+end local kcOk, kcErr = pcall(kitcetSquadInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetSquadInit: ", "[KIT_CET] lỗi khởi tạo kitcetSquadInit: ") .. tostring(kcErr)) end end
+
+
+
+do local function kitcetLinkInit()
+
+local T = _G.KcT
+local deck, ask, live, acts, H = uiParts.kcDeck, state.kcAsk, state.kcLive, state.kcRemoteActions, state.kcHistory
+if not H then return end
+local function last(max)
+local d = deck.History()
+local lines = { d.head }
+for i = 1, math.min(max, #d.rows) do table.insert(lines, d.rows[i].n .. " (" .. d.rows[i].s .. ")") end
+return table.concat(lines, "\n")
+end
+if ask and ask.Tools then
+local answer, has = ask.Answer, ask.Tools.has
+ask.Answer = function(raw)
+local text = ask.Tools.clean(raw)
+if has(text, "hoan tac", "undo", "tra lai nhu cu") then
+local said = H.UndoLast()
+return said and T("Put back: ", "Đã trả lại: ") .. said or T("Nothing to put back", "Không có gì để trả lại")
+end
+if has(text, "ai", "who") and has(text, "bat", "tat", "doi", "turned", "changed", "chinh") or has(text, "lich su", "history", "vua doi", "tu bat", "tu tat") then
+H.Look()
+local e, score = ask.Switch(text)
+local id = e and score >= 0.5 and e.cs .. "." .. e.ck
+for i, row in ipairs(H.rows) do
+local hit = row.id == id
+for _, one in ipairs(row.list or {}) do if one.id == id then hit = true end end
+if id and hit then return ui.Tr(e.t) .. "\n" .. deck.History().rows[i].s end
+end
+return (id and ui.Tr(e.t) .. T(": no change on record.\n", ": chưa thấy lần đổi nào.\n") or "") .. last(6)
+end
+if has(text, "nhom", "cac acc", "moi acc", "team", "accounts") and not string.find(text, " khi ", 1, true) and not string.find(text, " when ", 1, true) then
+local d = deck.Team()
+local lines = { d.head, d.sub }
+for i = 1, math.min(8, #d.rows) do table.insert(lines, d.rows[i].n .. ": " .. d.rows[i].s .. (d.rows[i].live and ", " .. d.rows[i].v or "")) end
+return table.concat(lines, "\n")
+end
+return answer(raw)
+end
+end
+if live and live.Extra then
+local extra = live.Extra
+live.Extra = function(out)
+extra(out)
+local top = H.rows[1]
+local sig = #H.rows .. ":" .. (top and top.at .. tostring(top.undone) or "") .. ":" .. #H.points
+if not out.hp and sig == live.histSig then return end
+live.histSig = sig
+local d = deck.History()
+out.hist = { head = d.head, rows = {}, points = {} }
+for i = 1, math.min(12, #d.rows) do local r = d.rows[i] out.hist.rows[i] = { i = r.i, n = r.n, s = r.s, w = r.who, u = r.undone, t = r.at } end
+for i, p in ipairs(d.points) do out.hist.points[i] = { i = p.i, n = p.n, s = p.s, same = p.same, t = p.at } end
+end
+end
+if type(acts) == "table" then
+acts.hist = function(cmd)
+if cmd.x == "save" then deck.SavePoint() return true, T("Restore point saved", "Đã lưu điểm khôi phục") end
+local i, at = tonumber(cmd.i), tonumber(cmd.t)
+local one = cmd.x == "undo" and H.rows[i] or cmd.x == "restore" and H.points[i]
+if not one or one.at ~= at then return false, T("The list has changed, try again", "Danh sách vừa đổi, thử lại") end
+local n = cmd.x == "undo" and deck.Undo(i, at) or cmd.x == "restore" and deck.Restore(i, at) or 0
+return n > 0, n .. T(n == 1 and " setting put back" or " settings put back", " cài đặt đã trả lại")
+end
+end
+local check = state.kcCheck
+if check and check.Write then
+local write = check.Write
+check.Write = function()
+local text = tostring(write() or check.last) .. "\nHISTORY " .. (string.gsub(last(15), "\n", "\n  "))
+check.last = text
+if writefile then pcall(writefile, "kitcet_check_" .. localPlayer.Name .. ".txt", text) end
+return text
+end
+end
+end local kcOk, kcErr = pcall(kitcetLinkInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetLinkInit: ", "[KIT_CET] lỗi khởi tạo kitcetLinkInit: ") .. tostring(kcErr)) end end
 
 
 

@@ -54,3 +54,6 @@ Bản mới bị lỗi, đang mở bản dự phòng	The new version failed, ope
 [KIT_CET] lỗi khởi tạo kitcetRulesInit: 	[KIT_CET] failed to start kitcetRulesInit: 
 [KIT_CET] lỗi khởi tạo kitcetHealthInit: 	[KIT_CET] failed to start kitcetHealthInit: 
 [KIT_CET] tạo luật lỗi: 	[KIT_CET] making a rule failed: 
+[KIT_CET] lỗi khởi tạo kitcetHistoryInit: 	[KIT_CET] failed to start kitcetHistoryInit: 
+[KIT_CET] lỗi khởi tạo kitcetSquadInit: 	[KIT_CET] failed to start kitcetSquadInit: 
+[KIT_CET] lỗi khởi tạo kitcetLinkInit: 	[KIT_CET] failed to start kitcetLinkInit: 
