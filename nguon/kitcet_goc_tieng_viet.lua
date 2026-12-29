@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b242" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b243" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2980,6 +2980,9 @@ do
 		["Tell me once when there is something to improve"] = "Có việc nên làm thì báo 1 lần",
 		["Open the advice page"] = "Mở trang Nên làm gì",
 		["One message about 4 minutes after start, only if a tip matters."] = "Báo 1 tin khoảng 4 phút sau khi chạy, chỉ khi có việc đáng làm.",
+		["Leave a monster alone after losing twice"] = "Thua liền 2 trận thì tạm thôi đánh con đó",
+		["Open the fights page"] = "Mở trang Trận đánh",
+		["Two losses in a row: that monster is skipped for 30 minutes, then longer each time, up to 4 hours. A win resets it. Vicious, Windy and Mondo are not skipped."] = "Thua liền 2 trận: bỏ qua con đó 30 phút, lần sau lâu hơn, nhiều nhất 4 giờ. Thắng thì tính lại từ đầu. Không áp dụng cho Vicious, Windy và Mondo.",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -5957,7 +5960,7 @@ end))
 			end
 			local PAGES = {
 				{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "advice", _G.KcT("Advice", "Nên làm gì"), _G.KcT("What to do next, one press each", "Việc nên làm, bấm là xong") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "bag", _G.KcT("Bag", "Túi đồ"), _G.KcT("Items, what is short", "Đồ đang có, đang thiếu") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
-				{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "boost", "Boost", _G.KcT("Buffs now, boost one field", "Buff đang có, dồn boost 1 bãi") }, { "time", _G.KcT("Time", "Thời gian"), _G.KcT("Where every minute goes", "Từng phút đi đâu") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
+				{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "boost", "Boost", _G.KcT("Buffs now, boost one field", "Buff đang có, dồn boost 1 bãi") }, { "fights", _G.KcT("Fights", "Trận đánh"), _G.KcT("Won, lost and loot", "Thắng, thua, đồ rơi") }, { "time", _G.KcT("Time", "Thời gian"), _G.KcT("Where every minute goes", "Từng phút đi đâu") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
 			}
 			local open = {}
 			for _, one in ipairs(PAGES) do
@@ -8583,6 +8586,106 @@ end))
 				for i = 1, 6 do v.done[i] = { name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", v.side)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.side)) } end
 			end)
 
+			-- ---------- trang Trận đánh (b243): trận đang đánh, thắng thua từng con, những trận gần đây ----------
+			lazy("fights", function()
+				local v = { rows = {}, recent = {} }
+				local GREEN, RED = hex(0x8fe08a), hex(0xf0705f)
+				local function layout(w, h, tall)
+					local top = tall and 74 or 50
+					put(v.top, 0, 0, w, top)
+					v.head.TextSize, v.sub.TextSize = tall and 18 or 13, tall and 12 or 9
+					put(v.head, 14, tall and 9 or 4, w - 28, tall and 23 or 16)
+					put(v.sub, 14, tall and 34 or 22, w - 28, tall and 18 or 13)
+					put(v.bar.back, 14, top - (tall and 14 or 9), w - 28, tall and 6 or 4)
+					local gap = tall and 8 or 5
+					local y0 = top + gap
+					local lw = math.floor(w * 0.6)
+					local rh = tall and 48 or 30
+					for i, r in ipairs(v.rows) do
+						local y = y0 + (i - 1) * (rh + (tall and 5 or 3))
+						r.fits = y + rh <= h
+						put(r.box, 0, y, lw, rh)
+						r.name.TextSize, r.sub.TextSize, r.got.TextSize, r.act.TextSize = tall and 13 or 10, tall and 11 or 8, tall and 10 or 8, tall and 11 or 8
+						local aw = tall and 84 or 58
+						local nw = math.floor((lw - aw - 36) * 0.42)
+						put(r.name, 12, tall and 5 or 2, nw, tall and 18 or 13)
+						put(r.got, 14 + nw, tall and 6 or 3, lw - aw - nw - 30, tall and 16 or 11)
+						put(r.sub, 12, tall and 23 or 14, lw - aw - 30, tall and 15 or 10)
+						put(r.act, lw - aw - 8, tall and 10 or 5, aw, rh - (tall and 20 or 10))
+						put(r.bar.back, 12, rh - (tall and 7 or 4), lw - aw - 30, tall and 3 or 2)
+					end
+					v.empty.TextSize = tall and 12 or 9
+					put(v.empty, 2, y0 + 6, lw - 10, tall and 36 or 26)
+					local rx, rw = lw + (tall and 12 or 7), w - lw - (tall and 12 or 7)
+					put(v.side, rx, y0, rw, h - y0)
+					v.title.TextSize = tall and 13 or 10
+					put(v.title, 12, tall and 8 or 4, rw - 24, tall and 18 or 13)
+					local dh = tall and 39 or 25
+					for i, r in ipairs(v.recent) do
+						local y = (tall and 32 or 19) + (i - 1) * dh
+						r.fits = y + dh <= h - y0
+						r.name.TextSize, r.sub.TextSize = tall and 12 or 9, tall and 10 or 8
+						put(r.light, 12, y + (tall and 6 or 4), tall and 7 or 5, tall and 7 or 5)
+						put(r.name, tall and 27 or 23, y, rw - 40, tall and 17 or 12)
+						put(r.sub, tall and 27 or 23, y + (tall and 17 or 12), rw - 40, tall and 15 or 10)
+					end
+				end
+				local function draw(at)
+					local d = at.Fights()
+					v.head.Text, v.sub.Text = d.head, d.sub
+					v.bar.back.Visible = d.hp ~= nil
+					v.bar.fill.BackgroundColor3 = RED
+					v.bar.Set(d.hp or 0)
+					v.empty.Visible = #d.rows == 0
+					v.empty.Text = _G.KcT("Turn on a boss in the Combat tab to see results here.", "Bật đánh boss ở tab Combat để có kết quả ở đây.")
+					for i, r in ipairs(v.rows) do
+						local one = r.fits and d.rows[i] or nil
+						r.box.Visible = one ~= nil
+						if one then
+							r.id = one.id
+							r.name.Text, r.sub.Text, r.got.Text = one.n, one.s, one.got
+							r.name.TextColor3 = one.bad and hex(0xffb0a4) or INK
+							r.act.Visible = one.b ~= nil
+							r.act.Text = one.b or ""
+							r.act.BackgroundColor3, r.act.TextColor3 = one.on and HONEY or CHIP, one.on and COCOA or INK
+							r.bar.Set(one.p)
+							r.bar.fill.BackgroundColor3 = one.p >= 0.8 and GREEN or one.p >= 0.5 and HONEY or RED
+						end
+					end
+					v.title.Text = #d.recent > 0 and _G.KcT("Last fights", "Trận gần đây") or _G.KcT("No fight in this run", "Lần chạy này chưa đánh")
+					for i, r in ipairs(v.recent) do
+						local one = r.fits and d.recent[i] or nil
+						r.name.Visible, r.sub.Visible, r.light.Visible = one ~= nil, one ~= nil, one ~= nil
+						if one then
+							r.name.Text, r.sub.Text = one.n, one.s
+							r.light.BackgroundColor3 = one.won and GREEN or RED
+						end
+					end
+				end
+				local body = page("fights", layout, draw)
+				local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then at[name](...) end end
+				v.top = panel(body, "Top")
+				v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+				v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+				v.bar = meter(v.top)
+				for i = 1, 8 do
+					local box = panel(body, "Enemy")
+					box.Visible = false
+					local r = { box = box, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)), got = cut(text({ Name = "Got", Text = "", TextColor3 = HONEY }, "Bold", box)), bar = meter(box) }
+					r.got.TextXAlignment = Enum.TextXAlignment.Right
+					r.act = button(box, "Act", false, function() if r.id then call("FightAct", r.id) end end)
+					v.rows[i] = r
+				end
+				v.empty = text({ Name = "Empty", Text = "", TextColor3 = SOFT, TextWrapped = true }, "Bold", body)
+				v.side = panel(body, "Recent")
+				v.title = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.side))
+				for i = 1, 8 do
+					local light = keep(new("Frame", { Name = "Light", BackgroundColor3 = DIM }, v.side))
+					round(light)
+					v.recent[i] = { light = light, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", v.side)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.side)) }
+				end
+			end)
+
 			S.pageFail = function(key, err)
 				if S.pageBad[key] then return end
 				S.pageBad[key] = true
@@ -8627,7 +8730,7 @@ end))
 			S.pageTick = function()
 				local key = S.view()
 				local p, at = S.pages[key], uiParts.kcDeck or key == "all" and { Bees = true } or nil
-				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or os.clock() < (S.pageDue or 0) then return end
+				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or key == "fights" and not at.Fights or os.clock() < (S.pageDue or 0) then return end
 				local made, why = S.buildPage(key)
 				if not made then S.pageFail(key, why) return end
 				S.pageDue = os.clock() + 1.5 * math.min(2, state and state.kcPace or 1)
@@ -8699,7 +8802,7 @@ end))
 		for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 		S.signs = signs
 		local pick = { -- tên mục -> hình
-			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 			["Anti Lag"] = "bolt", ["Giảm RAM (điện thoại)"] = "phone",
 			["Acc phụ tự farm + tự lên đồ"] = "follow", ["Danh sách đồ sẽ mua (lộ trình Atlas Premium)"] = "shop", ["Nhiệm vụ sẽ làm"] = "quest", ["Tự tạo danh sách đồ"] = "wrench", ["Dùng trứng Silver / Basic nâng ong"] = "egg",
 			["Màu giao diện (nâng cao)"] = "paint", ["Màu chủ đạo"] = "drop", ["Kiểu giao diện"] = "screen", ["Hình nền khung script"] = "photo", ["Hình tab Home"] = "camera",
@@ -9439,7 +9542,7 @@ end))
 		S.addSec = function(tab, card, header, parent, raw)
 			local sec = { tab = tab, card = card, on = {}, raw = raw }
 			-- b212: các mục hay cần nằm trên cùng, còn lại theo thứ tự cũ
-			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 			sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 			sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 			round(sec.btn, 11)
@@ -70866,7 +70969,7 @@ do
 			end
 		end
 
-		local shouldKillCommando = cfg.combat.killcommando and not mobCooldown(monsterSpawners["Commando Chick"])
+		local shouldKillCommando = cfg.combat.killcommando and not (state.kcFight and state.kcFight.Rest(monsterSpawners["Commando Chick"]) or mobCooldown(monsterSpawners["Commando Chick"]))
 		local commando = nil
 		local commandoRoot = nil
 		local helpingCommando = nil
@@ -70912,7 +71015,7 @@ do
 				return
 			end
 
-			local canKillCommando = cfg.combat.killcommando and not mobCooldown(monsterSpawners["Commando Chick"])
+			local canKillCommando = cfg.combat.killcommando and not (state.kcFight and state.kcFight.Rest(monsterSpawners["Commando Chick"]) or mobCooldown(monsterSpawners["Commando Chick"]))
 			local v130 = nil
 			local v131 = nil
 
@@ -71502,7 +71605,7 @@ do
 					ok5 = not not (os.clock() - kingbeetle > 600)
 				end
 
-				if not (not ok5 or mobCooldown(monsterSpawners["King Beetle Cave"])) then
+				if not (not ok5 or (state.kcFight and state.kcFight.Rest(monsterSpawners["King Beetle Cave"]) or mobCooldown(monsterSpawners["King Beetle Cave"]))) then
 					if not (not cfg.combat.demonmask or not cfg.combat.dmwhitelist or not cfg.combat.dmwhitelist["King Beetle"]) then
 						if not localPlayer.Character:FindFirstChild("Demon Mask") then
 							equipAccessory("Demon Mask")
@@ -71624,7 +71727,7 @@ do
 					ok3 = not not (os.clock() - tunnelbear > 600)
 				end
 
-				if not (not ok3 or mobCooldown(monsterSpawners.TunnelBear)) then
+				if not (not ok3 or (state.kcFight and state.kcFight.Rest(monsterSpawners.TunnelBear) or mobCooldown(monsterSpawners.TunnelBear))) then
 					if not (not cfg.combat.demonmask or not cfg.combat.dmwhitelist or not cfg.combat.dmwhitelist["Tunnel Bear"]) then
 						if not localPlayer.Character:FindFirstChild("Demon Mask") then
 							equipAccessory("Demon Mask")
@@ -71924,7 +72027,7 @@ do
 					ok = not not (os.clock() - crab > 600)
 				end
 
-				if not (not ok or mobCooldown(monsterSpawners.CoconutCrab)) then
+				if not (not ok or (state.kcFight and state.kcFight.Rest(monsterSpawners.CoconutCrab) or mobCooldown(monsterSpawners.CoconutCrab))) then
 					if not (not cfg.combat.demonmask or not cfg.combat.dmwhitelist or not cfg.combat.dmwhitelist["Coconut Crab"]) then
 						if not localPlayer.Character:FindFirstChild("Demon Mask") then
 							equipAccessory("Demon Mask")
@@ -72547,7 +72650,7 @@ do
 		local function v131(v132, v133)
 			local spawner = monsterSpawners[v132]
 			local v135 = monsterSpawners[v133]
-			if not spawner or mobCooldown(spawner) then
+			if not spawner or (state.kcFight and state.kcFight.Rest(spawner) or mobCooldown(spawner)) then
 				return
 			end
 			local cactusField = spawner.Name == "WerewolfCave" and workspace.FlowerZones["Cactus Field"] or getFieldAt(spawner.Position)
@@ -75627,33 +75730,33 @@ do
 						end
 
 						if v134.Type == "Mob" or v134.Type == "Rage" then
-							if not (v134.Type ~= "Rage" or not (not not (state.bees >= 15) and not mobCooldown(monsterSpawners.StumpSnail))) then
+							if not (v134.Type ~= "Rage" or not (not not (state.bees >= 15) and not (state.kcFight and state.kcFight.Rest(monsterSpawners.StumpSnail) or mobCooldown(monsterSpawners.StumpSnail)))) then
 								questData:Status(v134.Type == "Mob" and "Auto Quest: Defeating Stump Snail" or "Auto Quest: Collecting rage tokens from Stump Snail", "(" .. v134.Title .. ")")
 								killStumpSnail(true)
 							end
 
-							if state.bees >= 15 and (v134.Type == "Rage" or string.find(v134.Description, "Werewolf")) and not mobCooldown(monsterSpawners.WerewolfCave) then
+							if state.bees >= 15 and (v134.Type == "Rage" or string.find(v134.Description, "Werewolf")) and not (state.kcFight and state.kcFight.Rest(monsterSpawners.WerewolfCave) or mobCooldown(monsterSpawners.WerewolfCave)) then
 								questData:Status(v134.Type == "Mob" and "Auto Quest: Defeating Werewolf" or "Auto Quest: Collecting rage tokens from Werewolf", "(" .. v134.Title .. ")")
 								if v131("WerewolfCave") then
 									return
 								end
 							end
 
-							if state.bees >= 15 and (v134.Type == "Rage" or string.find(v134.Description, "Mantis")) and not mobCooldown(monsterSpawners.ForestMantis1) then
+							if state.bees >= 15 and (v134.Type == "Rage" or string.find(v134.Description, "Mantis")) and not (state.kcFight and state.kcFight.Rest(monsterSpawners.ForestMantis1) or mobCooldown(monsterSpawners.ForestMantis1)) then
 								questData:Status(v134.Type == "Mob" and "Auto Quest: Defeating Mantis" or "Auto Quest: Collecting rage tokens from Mantis", "(" .. v134.Title .. ")")
 								if v131("ForestMantis1", "ForestMantis2") then
 									return
 								end
 							end
 
-							if state.bees >= 15 and (v134.Type == "Rage" or string.find(v134.Description, "Scorpion")) and not mobCooldown(monsterSpawners.RoseBush) then
+							if state.bees >= 15 and (v134.Type == "Rage" or string.find(v134.Description, "Scorpion")) and not (state.kcFight and state.kcFight.Rest(monsterSpawners.RoseBush) or mobCooldown(monsterSpawners.RoseBush)) then
 								questData:Status(v134.Type == "Mob" and "Auto Quest: Defeating Scorpion" or "Auto Quest: Collecting rage tokens from Scorpion", "(" .. v134.Title .. ")")
 								if v131("RoseBush", "RoseBush2") then
 									return
 								end
 							end
 
-							if (v134.Type == "Rage" or string.find(v134.Description, "Ladybug")) and (not mobCooldown(monsterSpawners.MushroomBush) or not mobCooldown(monsterSpawners["Ladybug Bush"])) then
+							if (v134.Type == "Rage" or string.find(v134.Description, "Ladybug")) and (not (state.kcFight and state.kcFight.Rest(monsterSpawners.MushroomBush) or mobCooldown(monsterSpawners.MushroomBush)) or not (state.kcFight and state.kcFight.Rest(monsterSpawners["Ladybug Bush"]) or mobCooldown(monsterSpawners["Ladybug Bush"]))) then
 								questData:Status(v134.Type == "Mob" and "Auto Quest: Defeating Ladybug" or "Auto Quest: Collecting rage tokens from Ladybug", "(" .. v134.Title .. ")")
 								local MushroomBush = v131("MushroomBush")
 								local ladybugBush = v131("Ladybug Bush", "Rhino Bush")
@@ -75662,7 +75765,7 @@ do
 								end
 							end
 
-							if (v134.Type == "Rage" or string.find(v134.Description, "Rhino Beetle")) and (not mobCooldown(monsterSpawners["Rhino Bush"]) or not mobCooldown(monsterSpawners["Rhino Cave 1"]) or state.bees >= 5 and not mobCooldown(monsterSpawners["Rhino Cave 2"]) or state.bees >= 10 and not mobCooldown(monsterSpawners.PineappleBeetle)) then
+							if (v134.Type == "Rage" or string.find(v134.Description, "Rhino Beetle")) and (not (state.kcFight and state.kcFight.Rest(monsterSpawners["Rhino Bush"]) or mobCooldown(monsterSpawners["Rhino Bush"])) or not (state.kcFight and state.kcFight.Rest(monsterSpawners["Rhino Cave 1"]) or mobCooldown(monsterSpawners["Rhino Cave 1"])) or state.bees >= 5 and not (state.kcFight and state.kcFight.Rest(monsterSpawners["Rhino Cave 2"]) or mobCooldown(monsterSpawners["Rhino Cave 2"])) or state.bees >= 10 and not (state.kcFight and state.kcFight.Rest(monsterSpawners.PineappleBeetle) or mobCooldown(monsterSpawners.PineappleBeetle))) then
 								questData:Status(v134.Type == "Mob" and "Auto Quest: Defeating Rhino Beetle" or "Auto Quest: Collecting rage tokens from Rhino Beetle", "(" .. v134.Title .. ")")
 								local rhinoBush = v131("Rhino Bush", "Ladybug Bush")
 								local rhinoCave1 = v131("Rhino Cave 1")
@@ -75673,21 +75776,21 @@ do
 								end
 							end
 
-							if state.bees >= 10 and (v134.Type == "Rage" or string.find(v134.Description, "Mantis")) and not mobCooldown(monsterSpawners.PineappleMantis1) then
+							if state.bees >= 10 and (v134.Type == "Rage" or string.find(v134.Description, "Mantis")) and not (state.kcFight and state.kcFight.Rest(monsterSpawners.PineappleMantis1) or mobCooldown(monsterSpawners.PineappleMantis1)) then
 								questData:Status(v134.Type == "Mob" and "Auto Quest: Defeating Mantis" or "Auto Quest: Collecting rage tokens from Mantis", "(" .. v134.Title .. ")")
 								if v131("PineappleMantis1", "PineappleBeetle") then
 									return
 								end
 							end
 
-							if state.bees >= 5 and (v134.Type == "Rage" or string.find(v134.Description, "Spider")) and not mobCooldown(monsterSpawners["Spider Cave"]) then
+							if state.bees >= 5 and (v134.Type == "Rage" or string.find(v134.Description, "Spider")) and not (state.kcFight and state.kcFight.Rest(monsterSpawners["Spider Cave"]) or mobCooldown(monsterSpawners["Spider Cave"])) then
 								questData:Status(v134.Type == "Mob" and "Auto Quest: Defeating Spider" or "Auto Quest: Collecting rage tokens from Spider", "(" .. v134.Title .. ")")
 								if v131("Spider Cave") then
 									return
 								end
 							end
 
-							if state.bees >= 5 and (v134.Type == "Rage" or string.find(v134.Description, "Ladybug")) and not mobCooldown(monsterSpawners["Ladybug Bush 2"]) then
+							if state.bees >= 5 and (v134.Type == "Rage" or string.find(v134.Description, "Ladybug")) and not (state.kcFight and state.kcFight.Rest(monsterSpawners["Ladybug Bush 2"]) or mobCooldown(monsterSpawners["Ladybug Bush 2"])) then
 								questData:Status(v134.Type == "Mob" and "Auto Quest: Defeating Ladybug" or "Auto Quest: Collecting rage tokens from Ladybug", "(" .. v134.Title .. ")")
 								if v131("Ladybug Bush 2", "Ladybug Bush 3") then
 									return
@@ -83827,7 +83930,7 @@ end
 		if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
 			reportStatus(1)
 
-			if not (not cfg.combat.snail or not (state.bees >= 15)) and not (state.roboRepair and state.roboRepair:IsActive()) then
+			if not (not cfg.combat.snail or state.kcFight and state.kcFight.Resting("Stump Snail") or not (state.bees >= 15)) and not (state.roboRepair and state.roboRepair:IsActive()) then
 				state.kcGuard("Stump Snail", killStumpSnail)
 			end
 
@@ -97882,6 +97985,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Fights: won, lost, time and loot, no more dying to the same boss", "Trận đánh: thắng, thua, bao lâu, rơi gì, thôi chết hoài vì 1 con", "Fights" },
 						{ "Advice: every tip in one list with a button, measured afterwards", "Nên làm gì: mọi gợi ý 1 chỗ, bấm là làm, xong đo lại", "What to do next" },
 						{ "Boost: see every buff, stack your items in one field, measure the gain", "Boost: xem mọi buff, dồn đồ vào 1 bãi, đo xem lời bao nhiêu", "Boost one field" },
 						{ "Time: what every trip out of the field costs, errands in one go", "Thời gian: mỗi chuyến rời bãi tốn bao nhiêu, gom việc vặt", "Where the time goes" },
@@ -103663,6 +103767,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							elseif tip.a == "every" then add({ id = "time " .. tip.k, n = tip.n, s = tip.s .. T(". Limit it to once every 30 minutes.", ". Giới hạn 30 phút đi 1 lần."), w = 61, b = T("Limit it", "Giới hạn"), go = function() cfg.kctime.every[tip.k] = 30 saveConfig() return true end })
 							elseif tip.a == "health" then add({ id = "time walk", n = tip.n, s = tip.s, w = 72, b = T("Open", "Mở"), go = open("health") }) end
 						end
+						for _, tip in ipairs(state.kcFight and state.kcFight.Tips() or {}) do add(tip) end -- b243
 						local soon = state.kcSoon and deck.Soon and deck.Soon()
 						local off = {}
 						for _, row in ipairs(soon and soon.ready or {}) do if not row.on and row.kind == "machine" then table.insert(off, row.n) end end
@@ -103884,6 +103989,255 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						end
 					end)
 				end local kcOk, kcErr = pcall(kitcetGuideInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetGuideInit: " .. tostring(kcErr)) end end
+
+
+
+				do local function kitcetFightInit()
+				-- ===== b243: Trận đánh: ghi từng trận với boss và quái, thua liền 2 trận thì cho nghỉ, không chết đi chết lại =====
+					local T = _G.KcT
+					local S, deck, info = uiParts.kcShell, uiParts.kcDeck, state.kcBoardInfo
+					if type(cfg.kcfights) ~= "table" then cfg.kcfights = {} end
+					local opt = cfg.kcfights
+					if type(opt.log) ~= "table" then opt.log = {} end
+					if type(opt.rest) ~= "boolean" then opt.rest = true end
+					local M = { live = {}, recent = {}, rest = {}, row = {}, won = 0, lost = 0 }
+					state.kcFight = M
+					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+					local function clock(sec) sec = math.max(0, math.floor(sec + 0.5)) return math.floor(sec / 60) .. ":" .. string.format("%02d", sec % 60) end
+					local BIG = { "King Beetle", "Tunnel Bear", "Coconut Crab", "Stump Snail", "Commando Chick", "Mondo Chick", "Vicious Bee", "Windy Bee", "Snowbear", "Werewolf", "Spider", "Mantis", "Scorpion", "Aphid" }
+					local SWITCH = {}
+					for _, one in ipairs(info.boss) do SWITCH[one[1]] = { one[3], one[4] } end
+					SWITCH["Commando Chick"] = { "combat", "killcommando" }
+					local function plain(name) -- "Gifted Vicious Bee (Lvl 7)" -> "Vicious Bee", 7
+						local text = string.gsub(tostring(name), "%s*%(?[Ll]vl%.? ?%d+%)?", "")
+						text = string.gsub(string.gsub(text, "^Gifted ", ""), "^%s*(.-)%s*$", "%1")
+						for _, big in ipairs(BIG) do if string.find(text, string.match(big, "^%S+"), 1, true) and (big ~= "Spider" or text == "Spider") then return big, tonumber(string.match(name, "%d+")) end end
+						return text, tonumber(string.match(name, "%d+"))
+					end
+					M.Plain = plain
+					M.Mobs = function() local folder = workspace:FindFirstChild("Monsters") return folder and folder:GetChildren() or {} end
+					local function loot()
+						local got = state.kcTeam and state.kcTeam.loot and state.kcTeam.loot.got
+						return type(got) == "table" and table.clone(got) or {}
+					end
+					local function entry(name)
+						local e = opt.log[name]
+						if type(e) ~= "table" then e = { w = 0, l = 0, t = 0 } opt.log[name] = e end
+						return e
+					end
+					local function close(fight, won)
+						local e = entry(fight.name)
+						local took = (fight.seen or os.clock()) - fight.at
+						if won then
+							e.w = (tonumber(e.w) or 0) + 1
+							e.t = ((tonumber(e.t) or 0) * (e.w - 1) + took) / e.w
+							M.won += 1
+							M.row[fight.name] = 0
+						else
+							e.l = (tonumber(e.l) or 0) + 1
+							M.lost += 1
+							M.row[fight.name] = (M.row[fight.name] or 0) + 1
+						end
+						e.lvl = math.max(tonumber(e.lvl) or 0, won and fight.lvl or 0)
+						e.at = os.time()
+						local row = { n = fight.name, lvl = fight.lvl, won = won, t = took, at = os.clock(), left = fight.hp, before = fight.loot }
+						table.insert(M.recent, 1, row)
+						while #M.recent > 12 do table.remove(M.recent) end
+						saveConfig()
+						if won then return end
+						if state.kcLog then state.kcLog.Add("Lost to " .. fight.name, "Thua " .. fight.name) end
+						if opt.rest and M.row[fight.name] >= 2 then
+							local mins = math.min(30 * 2 ^ (M.row[fight.name] - 2), 240)
+							M.rest[fight.name] = os.clock() + mins * 60
+							ui.Notify(fight.name, T("Lost ", "Thua ") .. M.row[fight.name] .. T(" times in a row. Leaving it alone for ", " trận liền. Tạm không đánh trong ") .. mins .. T(" minutes.", " phút."))
+							if state.kcLog then state.kcLog.Add(fight.name .. " is left alone for " .. mins .. " min", "Tạm không đánh " .. fight.name .. " trong " .. mins .. " phút") end
+						end
+					end
+					M.Resting = function(kind) -- chỗ quyết định đi đánh hỏi ở đây (không dùng cho việc xem bãi có an toàn không)
+						local till = M.rest[kind]
+						if not till then return false end
+						if os.clock() >= till then M.rest[kind] = nil return false end
+						return true
+					end
+					M.Rest = function(nest) return nest ~= nil and (M.Resting(nest.MonsterType) or M.Resting(nest.Name)) end
+					M.Step = function()
+						local now = os.clock()
+						local human, root = getHumanoid(), getRootPart()
+						for _, row in ipairs(M.recent) do -- 12 giây sau trận: xem nhặt được gì
+							if row.before and now - row.at > 12 then
+								local got = {}
+								for name, n in pairs(loot()) do local more = n - (row.before[name] or 0) if more > 0 then table.insert(got, { name, more }) end end
+								table.sort(got, function(a, b) return a[2] < b[2] or a[2] == b[2] and a[1] < b[1] end) -- món ít thường là món hiếm
+								local text = {}
+								for i = 1, math.min(3, #got) do table.insert(text, "+" .. short(got[i][2]) .. " " .. got[i][1]) end
+								row.got, row.before = #text > 0 and table.concat(text, ", ") or nil, nil
+								if row.won and row.got then entry(row.n).got = row.got end
+							end
+						end
+						if not human or not root or state.stop then return end
+						local selfReset = state.kcSelfDie and now - state.kcSelfDie < 6
+						if human.Health <= 0 then
+							if not M.dead and not selfReset then
+								local best
+								for _, fight in pairs(M.live) do
+									if now - fight.seen < 6 then
+										local score = (fight.onme and 1000 or 0) + (fight.big and 500 or 0) + (fight.lvl or 0)
+										if not best or score > best.score then best = { score = score, fight = fight } end
+									end
+								end
+								if best then close(best.fight, false) end
+							end
+							M.dead, M.live = true, {}
+							return
+						end
+						M.dead = false
+						if cfg.rbc.enabled or buffs and buffs.AntChallenge then M.live = {} return end -- trong đấu trường không tính
+						local here, me = {}, localPlayer.Character
+						for _, mob in ipairs(M.Mobs()) do
+							local body = mob:FindFirstChild("HumanoidRootPart")
+							if body then
+								here[mob] = true
+								local fight = M.live[mob]
+								local gap = (body.Position - root.Position).Magnitude
+								local target = mob:FindFirstChild("Target")
+								local onme = target ~= nil and target.Value ~= nil and (target.Value == me or target.Value.Name == localPlayer.Name)
+								if not fight and gap < 70 then
+									local name, lvl = plain(mob.Name)
+									local big = table.find(BIG, name) ~= nil
+									if onme or big and gap < 55 then
+										fight = { name = name, lvl = lvl, at = now, big = big, loot = loot(), hp = 1 }
+										M.live[mob] = fight
+									end
+								end
+								if fight then
+									if gap < 110 then fight.seen, fight.near = now, gap end
+									fight.onme = onme or fight.onme
+									local h = mob:FindFirstChildWhichIsA("Humanoid")
+									if h and h.MaxHealth > 0 then fight.hp = math.clamp(h.Health / h.MaxHealth, 0, 1) fight.low = math.min(fight.low or 1, fight.hp) end
+									if now - fight.seen > 25 then M.live[mob] = nil end -- bỏ đi rồi, không tính thắng thua
+								end
+							end
+						end
+						for mob, fight in pairs(M.live) do
+							if not here[mob] then -- nó biến mất
+								M.live[mob] = nil
+								-- hết máu, hoặc đang đánh sát mà biến mất; còn nhiều máu mà mất thì là game thu nó về
+								if now - fight.seen < 6 and now - fight.at > 1.5 and ((fight.low or 0) < 0.35 or fight.low == nil or fight.onme and fight.low < 0.6) then close(fight, true) end
+							end
+						end
+					end
+					M.Now = function()
+						local best
+						for _, fight in pairs(M.live) do if os.clock() - fight.seen < 4 and (not best or (fight.big and 1000 or 0) + (fight.lvl or 0) > (best.big and 1000 or 0) + (best.lvl or 0)) then best = fight end end
+						return best
+					end
+
+					-- ---------- số liệu cho trang ----------
+					deck.FightAct = function(name)
+						if M.rest[name] then M.rest[name], M.row[name] = nil, 0 return end
+						local at = SWITCH[name]
+						if at and info.flip then info.flip(at[1], at[2])() end
+					end
+					deck.Fights = function()
+						local out = { rows = {}, recent = {} }
+						local w, l = 0, 0
+						for name, e in pairs(opt.log) do
+							if type(e) == "table" and (tonumber(e.w) or 0) + (tonumber(e.l) or 0) > 0 then
+								w += e.w l += e.l
+								local at, rest = SWITCH[name], M.Resting(name) and M.rest[name] - os.clock() or nil
+								local on = at and type(cfg[at[1]]) == "table" and cfg[at[1]][at[2]] == true
+								local s = T("won ", "thắng ") .. e.w .. (e.l > 0 and T(", lost ", ", thua ") .. e.l or "") .. (e.w > 0 and T(", about ", ", khoảng ") .. clock(e.t) or "") .. ((tonumber(e.lvl) or 0) > 0 and T(", up to level ", ", tới cấp ") .. e.lvl or "")
+								table.insert(out.rows, { id = name, n = name, s = s, got = rest and T("Resting ", "Đang nghỉ ") .. clock(rest) or e.got or "", p = e.w / math.max(1, e.w + e.l), bad = e.l > e.w or rest ~= nil, b = rest and T("Fight again", "Đánh tiếp") or at and (on and T("On", "Đang bật") or T("Off", "Đang tắt")) or nil, on = rest ~= nil or on, n2 = e.w + e.l })
+							end
+						end
+						table.sort(out.rows, function(a, b) if a.bad ~= b.bad then return a.bad end return a.n2 > b.n2 or a.n2 == b.n2 and a.n < b.n end)
+						local fight = M.Now()
+						out.hp = fight and fight.hp or nil
+						out.head = fight and T("Fighting ", "Đang đánh ") .. fight.name .. (fight.lvl and T(" level ", " cấp ") .. fight.lvl or "") or w + l == 0 and T("No fight yet", "Chưa có trận nào") or T("Won ", "Thắng ") .. w .. T(" of ", " trên ") .. (w + l) .. T(w + l == 1 and " fight" or " fights", " trận")
+						out.sub = fight and math.floor(fight.hp * 100 + 0.5) .. T("% health left, ", "% máu còn lại, đã đánh ") .. clock(os.clock() - fight.at) or w + l == 0 and T("Fights are written down here as they happen.", "Đánh trận nào sẽ ghi trận đó ở đây.") or T("This run: ", "Lần chạy này: ") .. M.won .. T(" won, ", " thắng, ") .. M.lost .. T(" lost.", " thua.")
+						for i, row in ipairs(M.recent) do
+							out.recent[i] = { n = row.n .. (row.lvl and T(" level ", " cấp ") .. row.lvl or ""), won = row.won, s = (row.won and T("Won in ", "Thắng sau ") or T("Lost after ", "Thua sau ")) .. clock(row.t) .. (row.won and (row.got and ", " .. row.got or "") or row.left and T(", it had ", ", nó còn ") .. math.floor(row.left * 100) .. T("% left", "% máu") or "") }
+						end
+						return out
+					end
+					M.Text = function(max)
+						local d = deck.Fights()
+						local lines = { d.head .. ". " .. d.sub }
+						for i, row in ipairs(d.rows) do if i <= (max or 5) then table.insert(lines, row.n .. ": " .. row.s .. (row.got ~= "" and ", " .. row.got or "")) end end
+						return table.concat(lines, "\n")
+					end
+					M.Tips = function() -- cho trang Nên làm gì
+						local list = {}
+						for name, e in pairs(opt.log) do
+							local at = SWITCH[name]
+							if type(e) == "table" and at and (tonumber(e.l) or 0) >= 3 and e.l > e.w and os.time() - (tonumber(e.at) or 0) < 604800 and type(cfg[at[1]]) == "table" and cfg[at[1]][at[2]] == true then
+								table.insert(list, { id = "fight " .. name, n = name .. T(" is too strong for now", ": đang quá sức"), s = T("Lost ", "Thua ") .. e.l .. T(" of ", " trên ") .. (e.w + e.l) .. T(" fights. Leave it off until you have more bees or better gear.", " trận. Nên tắt tới khi có thêm ong hoặc đồ xịn hơn."), w = 71, b = T("Turn off", "Tắt"), go = function() info.flip(at[1], at[2])() return cfg[at[1]][at[2]] ~= true end, isOn = function() return cfg[at[1]][at[2]] ~= true end })
+							end
+						end
+						return list
+					end
+
+					local folder = controls.home.AddFolder("Fights")
+					folder.AddLabel(T("Writes down every fight: won or lost, how long, what it dropped. See Home > Fights.", "Ghi lại từng trận: thắng hay thua, bao lâu, rơi gì. Xem ở Home > Trận đánh."))
+					folder.AddSwitch("Leave a monster alone after losing twice", nil, "kcfights", "rest", { Tooltip = "Two losses in a row: that monster is skipped for 30 minutes, then longer each time, up to 4 hours. A win resets it. Vicious, Windy and Mondo are not skipped." })
+					folder.AddButton("Open the fights page", function() cfg.misc.kcview = "fights" S.classic = false S.stageSync() end, 150)
+
+					-- ---------- hỏi, web, phiếu khám ----------
+					local ask, live, acts, check = state.kcAsk, state.kcLive, state.kcRemoteActions, state.kcCheck
+					if ask and ask.Tools then
+						local answer, has, clean = ask.Answer, ask.Tools.has, ask.Tools.clean
+						ask.Answer = function(raw)
+							local text = clean(raw)
+							if not has(text, "khi", "when", "neu") and has(text, "thang thua", "tran danh", "may tran", "thua ai", "chet vi", "danh thang", "fights", "who kills me", "what killed me", "won", "lost") then return M.Text(6) end
+							return answer(raw)
+						end
+					end
+					if live and live.Extra then
+						local extra = live.Extra
+						live.Extra = function(out)
+							extra(out)
+							if not out.hp then return end
+							local d = deck.Fights()
+							out.fights = { head = d.head, sub = d.sub, rows = {}, recent = {} }
+							for i, row in ipairs(d.rows) do if i <= 16 then out.fights.rows[i] = { i = row.id, s = row.s, g = row.got, p = math.floor(row.p * 100), bad = row.bad, b = row.b, on = row.on, r = M.rest[row.id] ~= nil } end end
+							for i, row in ipairs(d.recent) do if i <= 8 then out.fights.recent[i] = row end end
+						end
+					end
+					if type(acts) == "table" then
+						acts.fight = function(cmd)
+							local name = tostring(cmd.k or "")
+							if live then live.sigAt = 0 end
+							if M.rest[name] then deck.FightAct(name) return true, name .. T(" can be fought again", ": đánh tiếp được rồi") end
+							local at = SWITCH[name]
+							if not at then return false, "?" end
+							if state.stop then return false, T("Everything is stopped. Press Resume first.", "Đang dừng hết. Bấm Chạy lại trước.") end
+							deck.FightAct(name)
+							return true, name .. (cfg[at[1]][at[2]] == true and T(" is on", ": đã bật") or T(" is off", ": đã tắt"))
+						end
+					end
+					if check and check.Write then
+						local write = check.Write
+						check.Write = function()
+							local text = tostring(write() or check.last)
+							task.wait()
+							local ok, said = pcall(M.Text, 12)
+							text ..= "\nFIGHTS " .. (string.gsub(tostring(said), "\n", "\n  "))
+							check.last = text
+							check.Save(text)
+							return text
+						end
+					end
+
+					threads:Cancel("kcFight")
+					threads:Add("kcFight", function()
+						local bad = 0
+						while cfg and state and state.kcFight == M do
+							local ok, err = pcall(M.Step)
+							if not ok then bad += 1 if bad <= 3 then logger.warn("Fights:", tostring(err)) end end
+							task.wait(0.5 * math.min(2, state.kcPace or 1))
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetFightInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetFightInit: " .. tostring(kcErr)) end end
 
 
 

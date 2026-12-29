@@ -66,3 +66,4 @@ Bản mới bị lỗi, đang mở bản dự phòng	The new version failed, ope
 [KIT_CET] lỗi khởi tạo kitcetTimeInit: 	[KIT_CET] failed to start kitcetTimeInit: 
 [KIT_CET] lỗi khởi tạo kitcetBoostInit: 	[KIT_CET] failed to start kitcetBoostInit: 
 [KIT_CET] lỗi khởi tạo kitcetGuideInit: 	[KIT_CET] failed to start kitcetGuideInit: 
+[KIT_CET] lỗi khởi tạo kitcetFightInit: 	[KIT_CET] failed to start kitcetFightInit: 
