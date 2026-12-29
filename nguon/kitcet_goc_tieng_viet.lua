@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b220" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b221" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -71957,6 +71957,11 @@ do
 												v140.Type = "Items"
 											end
 
+											-- b221: nhiệm vụ cho ong ăn mà công tắc Feed Bees đang tắt: nhắc, không để đứng im mãi
+											if not autoquest.feedbees and (v139.Type == "Feed Treats" or v139.Type == "Use Items" and ({ Treat = true, SunflowerSeed = true, Strawberry = true, Blueberry = true, Pineapple = true, MoonCharm = true, GingerbreadBear = true, Bitterberry = true, Neonberry = true })[v139.Item]) then
+												state.kcFeedHint = { quest = v136.DisplayName or v136.Name, at = os.clock() }
+											end
+
 											-- b185: máy miễn phí mà nhiệm vụ cần: dùng dù công tắc của máy đó đang tắt
 											if not v140.Type and v139.Type == "Use Toy" and autoquest.toys and state.kcFreeToys[v139.Toy] then
 												table.insert(data2, { Type = "KcToy", Toy = v139.Toy, Theme = v136.Theme, Description = tostring(v139.Description), Title = v136.Name })
@@ -94454,6 +94459,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						want(not cfg.vars.kcskip, "Respawn to skip long walks")
 						want(not cfg.toys.hiddenstickers, "Auto Collect Hidden Stickers")
 						if quests then
+							want(not cfg.autoquest.feedbees, "Feed Bees") -- cả chuỗi nhiệm vụ Mother Bear là cho ong ăn
 							for _, one in ipairs(QUESTS) do want(bees >= one[3] and not cfg.autoquest[one[2]], one[1]) end
 						end
 						-- Autofarm bật sau cùng
@@ -94510,7 +94516,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						return #undo.names
 					end
 					local folder = controls.home.AddFolder("Set up this account")
-					folder.AddLabel(T("Turns on what suits your bees and items. Only free things, nothing is spent. You can undo it.", "Tự bật những thứ hợp với ong và đồ của bạn. Chỉ gồm thứ miễn phí, không tốn đồ, hoàn tác được."))
+					folder.AddLabel(T("Turns on what suits your bees and items. Only free things, except that quests may feed your bees Treats and fruit. You can undo it.", "Tự bật những thứ hợp với ong và đồ của bạn. Chỉ gồm thứ miễn phí, riêng phần nhiệm vụ có thể cho ong ăn Treat và trái cây. Hoàn tác được."))
 					local label = folder.AddLabel("")
 					local function names(list)
 						if #list <= 12 then return table.concat(list, ", ") end
@@ -94616,6 +94622,10 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						local hint = state.kcUseHint
 						if hint and os.clock() - hint.at < 120 and not cfg.autoquest.kcuseitems then
 							add('A quest wants you to use ' .. tostring(hint.item) .. '. Quests > Quest Settings > "Use items for quests" does it for you.', 'Có nhiệm vụ cần dùng ' .. tostring(hint.item) .. '. Bật Quests > Quest Settings > "Dùng đồ để làm nhiệm vụ" để tự làm.')
+						end
+						local fed = state.kcFeedHint
+						if fed and os.clock() - fed.at < 120 and not cfg.autoquest.feedbees then
+							add('The quest "' .. tostring(fed.quest) .. '" needs your bees to be fed. Quests > Feed Bees does it, it uses Treats and fruit from your bag.', 'Nhiệm vụ "' .. tostring(fed.quest) .. '" cần cho ong ăn. Bật Quests > Feed Bees, sẽ dùng Treat và trái cây trong túi.')
 						end
 						local miss = state.kcNeed and state.kcNeed.hints or {}
 						for _, boss in ipairs({ { "king", "King Beetle", "Auto Kill King Beetle" }, { "tunnel", "Tunnel Bear", "Auto Kill Tunnel Bear" }, { "crab", "Coconut Crab", "Auto Kill Coconut Crab" }, { "mondo", "Mondo Chick", "Auto Kill Mondo Chick" } }) do
