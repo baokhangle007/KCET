@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b237" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b238" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2961,6 +2961,9 @@ do
 		["Make the script lighter when the game is slow"] = "Game chậm thì tự làm nhẹ script",
 		["Open the smoothness page"] = "Mở trang Độ mượt",
 		["Below 24 FPS for a while: menu motion stops and background parts run less often. Farming is not touched. Goes back by itself."] = "Dưới 24 FPS một lúc: menu ngừng chuyển động, các phần chạy ngầm thưa hơn. Không đụng tới việc farm. Mượt lại thì tự về như cũ.",
+		["Test everything"] = "Chạy thử hết",
+		["Run the full test"] = "Chạy thử đủ",
+		["Copy the test result"] = "Chép kết quả chạy thử",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -5938,7 +5941,7 @@ end))
 			end
 			local PAGES = {
 				{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "bag", _G.KcT("Bag", "Túi đồ"), _G.KcT("Items, what is short", "Đồ đang có, đang thiếu") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
-				{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
+				{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
 			}
 			local open = {}
 			for _, one in ipairs(PAGES) do
@@ -7929,6 +7932,83 @@ end))
 				end
 			end)
 
+			-- ---------- trang Chạy thử (b238): từng phần của script, chạy hay hỏng ----------
+			lazy("trial", function()
+				local v = { rows = {}, page = 1, fit = 1 }
+				local LIGHT = { ok = hex(0x8fe08a), look = HONEY, bad = hex(0xf0705f), run = hex(0x8fd0ff) }
+				local function layout(w, h, tall)
+					local top = tall and 74 or 52
+					put(v.top, 0, 0, w, top)
+					local bw = tall and 130 or 84
+					v.head.TextSize, v.sub.TextSize = tall and 17 or 12, tall and 12 or 9
+					put(v.head, 14, tall and 9 or 5, w - bw * 2 - 44, tall and 22 or 16)
+					put(v.sub, 14, tall and 33 or 23, w - bw * 2 - 44, tall and 18 or 13)
+					put(v.go, w - bw - 12, tall and 14 or 8, bw, tall and 34 or 26)
+					put(v.copy, w - bw * 2 - 20, tall and 14 or 8, bw, tall and 34 or 26)
+					v.go.TextSize, v.copy.TextSize = tall and 13 or 9, tall and 13 or 9
+					put(v.bar.back, 14, top - (tall and 14 or 10), w - 28, tall and 6 or 4)
+					local cols, gap = w >= 460 and 2 or 1, tall and 6 or 4
+					local cw, rh = (w - 10 * (cols - 1)) / cols, tall and 42 or 27
+					v.fit = 0
+					for i, r in ipairs(v.rows) do
+						local y = top + (tall and 8 or 5) + math.floor((i - 1) / cols) * (rh + gap)
+						r.fits = y + rh <= h - (tall and 31 or 19)
+						if r.fits then v.fit = i end
+						put(r.box, (i - 1) % cols * (cw + 10), y, cw, rh)
+						put(r.light, 11, rh / 2 - 5, 10, 10)
+						r.name.TextSize, r.sub.TextSize = tall and 12 or 10, tall and 11 or 8
+						put(r.name, 31, tall and 5 or 2, cw - 40, tall and 17 or 12)
+						put(r.sub, 31, tall and 22 or 14, cw - 40, tall and 15 or 10)
+					end
+					local ny = h - (tall and 27 or 17)
+					put(v.prev, 0, ny, tall and 84 or 62, tall and 27 or 17)
+					put(v.next, w - (tall and 84 or 62), ny, tall and 84 or 62, tall and 27 or 17)
+					put(v.where, tall and 94 or 70, ny, w - (tall and 188 or 140), tall and 27 or 17)
+					v.prev.TextSize, v.next.TextSize, v.where.TextSize = tall and 12 or 9, tall and 12 or 9, tall and 12 or 9
+				end
+				local function draw(at)
+					local d = at.Trial()
+					v.head.Text, v.sub.Text = d.head, d.sub
+					v.head.TextColor3 = not d.running and d.bad > 0 and hex(0xffb0a4) or INK
+					v.go.Text = d.running and _G.KcT("Stop the test", "Dừng thử") or _G.KcT("Run the test", "Chạy thử")
+					v.go.BackgroundColor3, v.go.TextColor3 = d.running and CHIP or HONEY, d.running and INK or COCOA
+					v.copy.Text, v.copy.Visible = _G.KcT("Copy result", "Chép kết quả"), d.has and not d.running
+					v.bar.Set(d.part)
+					local pages = math.max(1, math.ceil(#d.rows / math.max(1, v.fit)))
+					v.page = d.running and 1 or math.clamp(v.page, 1, pages)
+					v.prev.Visible, v.next.Visible = v.page > 1, v.page < pages
+					v.where.Text = #d.rows == 0 and _G.KcT("Press Run the test. A quick check also runs by itself after start.", "Bấm Chạy thử. Script cũng tự thử nhanh sau khi khởi động.") or pages > 1 and v.page .. " / " .. pages or ""
+					for i, r in ipairs(v.rows) do
+						local one = r.fits and d.rows[(v.page - 1) * v.fit + i] or nil
+						r.box.Visible = one ~= nil
+						if one then
+							r.name.Text, r.sub.Text = one.n, one.s or ""
+							r.light.BackgroundColor3 = LIGHT[one.st] or DIM
+							r.sub.TextColor3 = one.st == "bad" and hex(0xffb0a4) or SOFT
+						end
+					end
+				end
+				local body = page("trial", layout, draw)
+				local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then at[name](...) end end
+				v.top = panel(body, "Top")
+				v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+				v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+				v.go = button(v.top, "Go", true, function() call("TrialGo") end)
+				v.copy = button(v.top, "Copy", false, function() call("TrialCopy") end)
+				v.bar = meter(v.top)
+				for i = 1, 24 do
+					local box = keep(new("Frame", { Name = "Check", BackgroundColor3 = DARK, BackgroundTransparency = 0.24, Visible = false }, body))
+					round(box, 10)
+					local light = keep(new("Frame", { Name = "Light", BackgroundColor3 = DIM }, box))
+					round(light)
+					v.rows[i] = { box = box, light = light, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)) }
+				end
+				v.prev = button(body, "Prev", false, function() v.page -= 1 end)
+				v.next = button(body, "Next", false, function() v.page += 1 end)
+				v.prev.Text, v.next.Text = _G.KcT("Previous", "Trang trước"), _G.KcT("Next", "Trang sau")
+				v.where = mid(text({ Name = "Where", Text = "", TextColor3 = SOFT }, "Bold", body))
+			end)
+
 			S.pageFail = function(key, err)
 				if S.pageBad[key] then return end
 				S.pageBad[key] = true
@@ -7953,17 +8033,29 @@ end))
 					S.layPage(key, p)
 				end
 			end
+			S.buildPage = function(key)
+				local p = S.pages[key]
+				if not p.make then return p.draw ~= nil, p.why end
+				local make = p.make
+				p.make, DARK = nil, PANEL -- bộ màu có thể đã đổi từ lúc chạy script
+				local ok, err = pcall(make)
+				if not ok or not p.draw then p.draw, p.why = nil, tostring(err) return false, p.why end
+				if S.layPage then S.layPage(key, p) end
+				return true
+			end
+			S.tryPage = function(key) -- dựng và vẽ 1 lần, trang vẫn ẩn
+				local began = os.clock()
+				if S.pageBad[key] then return false, "da hong truoc do" end
+				local ok, err = S.buildPage(key)
+				if ok then ok, err = pcall(S.pages[key].draw, uiParts.kcDeck) end
+				return ok, err, (os.clock() - began) * 1000
+			end
 			S.pageTick = function()
 				local key = S.view()
 				local p, at = S.pages[key], uiParts.kcDeck or key == "all" and { Bees = true } or nil
-				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or os.clock() < (S.pageDue or 0) then return end
-				if p.make then
-					local make = p.make
-					p.make, DARK = nil, PANEL -- bộ màu có thể đã đổi từ lúc chạy script
-					local ok, err = pcall(make)
-					if not ok or not p.draw then S.pageFail(key, err) return end
-					if S.layPage then S.layPage(key, p) end
-				end
+				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or os.clock() < (S.pageDue or 0) then return end
+				local made, why = S.buildPage(key)
+				if not made then S.pageFail(key, why) return end
 				S.pageDue = os.clock() + 1.5 * math.min(2, state and state.kcPace or 1)
 				local ok, err = pcall(p.draw, at)
 				if not ok then S.pageFail(key, err) end
@@ -8033,7 +8125,7 @@ end))
 		for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 		S.signs = signs
 		local pick = { -- tên mục -> hình
-			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 			["Anti Lag"] = "bolt", ["Giảm RAM (điện thoại)"] = "phone",
 			["Acc phụ tự farm + tự lên đồ"] = "follow", ["Danh sách đồ sẽ mua (lộ trình Atlas Premium)"] = "shop", ["Nhiệm vụ sẽ làm"] = "quest", ["Tự tạo danh sách đồ"] = "wrench", ["Dùng trứng Silver / Basic nâng ong"] = "egg",
 			["Màu giao diện (nâng cao)"] = "paint", ["Màu chủ đạo"] = "drop", ["Kiểu giao diện"] = "screen", ["Hình nền khung script"] = "photo", ["Hình tab Home"] = "camera",
@@ -8773,7 +8865,7 @@ end))
 		S.addSec = function(tab, card, header, parent, raw)
 			local sec = { tab = tab, card = card, on = {}, raw = raw }
 			-- b212: các mục hay cần nằm trên cùng, còn lại theo thứ tự cũ
-			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 			sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 			sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 			round(sec.btn, 11)
@@ -96881,6 +96973,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					}
 					local self = {}
 					state.kcSelf = self
+					self.Checks = CHECKS
 					self.Text = function()
 						local lines, bad = {}, 0
 						for _, one in ipairs(CHECKS) do
@@ -97212,6 +97305,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Test: one press tries every part and lists what is broken", "Chạy thử: 1 nút thử hết, báo cái nào hỏng", "Test everything" },
 						{ "Lighter: pages load when opened, FPS page, slows itself on weak devices", "Nhẹ hơn: trang nào mở mới tải, có trang FPS, máy yếu thì tự giảm", "Smoothness" },
 						{ "Bag: every item, what is short, where to get it, make it", "Túi đồ: từng món, thiếu gì, kiếm ở đâu, chế luôn", "Craft planner" },
 						{ "Beesmas page: all 15 event quests, what is left and who does it", "Trang Beesmas: 15 nhiệm vụ sự kiện, còn gì và ai làm", "Beesmas" },
@@ -101726,6 +101820,316 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						end
 					end)
 				end local kcOk, kcErr = pcall(kitcetSmoothInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetSmoothInit: " .. tostring(kcErr)) end end
+
+
+
+				do local function kitcetTrialInit()
+				-- ===== b238: Chạy thử: bấm 1 nút, script tự thử từng phần trong game thật rồi báo cái nào chạy, cái nào hỏng =====
+					local T = _G.KcT
+					local S, deck = uiParts.kcShell, uiParts.kcDeck
+					local X = { rows = {}, at = nil }
+					state.kcTrial = X
+					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+					local function fieldHere() local ok, f = pcall(function() return getFieldAt(getRootPart().Position) end) return ok and f and f.Name or nil end
+					local function wait(limit, done) -- chờ tới khi xong hoặc hết giờ, bấm dừng là thôi
+						local began = os.clock()
+						while os.clock() - began < limit do
+							if X.cancel or state.stop then return false, os.clock() - began end
+							if done() then return true, os.clock() - began end
+							task.wait(0.4)
+						end
+						return false, limit
+					end
+
+					-- ---------- thử nhanh: chỉ đọc, không đụng tới nhân vật ----------
+					local QUICK = {
+						{ "timers", { "Machine timers", "Giờ của máy" }, function()
+							local n, all = 0, { "Wealth Clock", "Honey Dispenser", "Blueberry Dispenser", "Strawberry Dispenser", "Treat Dispenser", "Coconut Dispenser", "Glue Dispenser", "Field Booster", "Blue Field Booster", "Red Field Booster" }
+							for _, name in ipairs(all) do local ok, at = pcall(getTimer, name) if ok and tonumber(at) then n += 1 end end
+							return n > 0 and "ok" or "look", n .. T(" of ", " trên ") .. #all .. T(" read", " đọc được") .. (n == 0 and T(", normal if you never used one", ", bình thường nếu chưa dùng máy nào") or "")
+						end },
+						{ "mobs", { "Monster nests", "Ổ quái" }, function()
+							local n, bad = 0, nil
+							for name, nest in pairs(monsterSpawners or {}) do n += 1 local ok, err = pcall(mobCooldown, nest) if not ok then bad = tostring(name) .. ": " .. tostring(err) end end
+							return n > 0 and not bad and "ok" or "bad", bad and string.sub(bad, 1, 90) or n .. T(" found", " ổ")
+						end },
+						{ "planters", { "Planters", "Planter" }, function()
+							local n, read = 0, 0
+							for i = 1, 3 do local pot = tracked.planters[i] if pot then n += 1 if pcall(function() return pot.percent.Value + 0 end) then read += 1 end end end
+							return n == read and "ok" or "bad", n == 0 and T("none is growing now", "chưa có chậu nào đang lớn") or read .. "/" .. n .. T(" read", " đọc được")
+						end },
+						{ "plan", { "Quest plan", "Kế hoạch nhiệm vụ" }, function()
+							local list = state.kcPlan.Read()
+							local sum = 0
+							for _, quest in ipairs(list) do sum += #quest.tasks end
+							return "ok", #list .. T(" quests, ", " nhiệm vụ, ") .. sum .. T(" open tasks", " việc còn lại")
+						end },
+						{ "bag", { "Bag", "Túi đồ" }, function()
+							state.kcBag.at = -9
+							local list = state.kcBag.Read()
+							local named = 0
+							for _, item in ipairs(list) do local ok, name = pcall(function() return inventory:GetName(item.k) end) if ok and name then named += 1 end end
+							return #list > 0 and (named > 0 and "ok" or "look") or "bad", #list .. T(" items, ", " món, ") .. named .. T(" with their game name", " có tên trong game")
+						end },
+						{ "bees", { "Bees page", "Trang Tổ ong" }, function() local d = deck.Bees() return d.count > 0 and "ok" or "bad", d.sum end },
+						{ "journey", { "Journey", "Lên đồ" }, function()
+							local d = deck.Journey()
+							local priced = 0
+							for _, one in ipairs(d.list) do if #one.lines > 0 then priced += 1 end end
+							return #d.trail > 0 and (priced > 0 or #d.list == 0) and "ok" or "look", d.head .. T(", prices read: ", ", đọc được giá: ") .. priced .. "/" .. #d.list
+						end },
+						{ "xmas", { "Beesmas quests", "Nhiệm vụ Beesmas" }, function()
+							if not state.beesmas then return "ok", T("not the season", "hết mùa") end
+							state.kcBeesmasRoad.at = -9
+							local n = #state.kcBeesmasRoad.Read()
+							return n >= 12 and "ok" or n > 0 and "look" or "bad", n .. T(" of 15 found in the game", " trên 15 có trong game")
+						end },
+						{ "rules", { "Rules", "Luật" }, function() local R = state.kcRules local age = R.beat and os.clock() - R.beat or 999 return age < 20 and "ok" or "bad", age < 20 and T("watching", "đang canh") or T("not running", "không chạy") end },
+						{ "history", { "Settings history", "Lịch sử cài đặt" }, function() local n = 0 for _ in pairs(state.kcHistory.now or {}) do n += 1 end return n > 100 and "ok" or n > 0 and "look" or "bad", n .. T(" settings watched", " cài đặt được theo dõi") end },
+						{ "file", { "Saving files", "Ghi tệp" }, function()
+							if not writefile or not readfile then return "bad", T("this executor cannot save files", "executor này không ghi được tệp") end
+							local mark = "kc" .. math.floor(os.clock() * 1000)
+							writefile("kitcet_thu.txt", mark)
+							local same = readfile("kitcet_thu.txt") == mark
+							if delfile then pcall(delfile, "kitcet_thu.txt") end
+							return same and "ok" or "bad", same and T("written and read back", "ghi rồi đọc lại đúng") or T("read back wrong", "đọc lại không đúng")
+						end },
+						{ "boards", { "Tile boards", "Bảng hình" }, function()
+							local n, bad = 0, {}
+							for name, b in pairs(S.boards) do n += 1 local ok, err = pcall(b.data) if not ok or b.bad then table.insert(bad, name .. ": " .. string.sub(tostring(err), 1, 60)) end end
+							return #bad == 0 and "ok" or "bad", #bad == 0 and n .. T(" boards work", " bảng chạy") or table.concat(bad, "; ")
+						end },
+						{ "web", { "Web control", "Điều khiển từ web" }, function()
+							if type(cfg.kcremote) ~= "table" or cfg.kcremote.enabled ~= true then return "ok", T("off", "đang tắt") end
+							local age = state.kcRemoteAt and os.clock() - state.kcRemoteAt
+							return age and age < 90 and "ok" or "bad", age and age < 90 and T("connected", "đang nối") or T("no answer from the server", "máy chủ không trả lời")
+						end },
+						{ "fps", { "Frame rate", "FPS" }, function() local fps = state.kcSmooth.fps return fps and (fps >= 24 and "ok" or "look") or "look", fps and math.floor(fps) .. " FPS" or T("measuring", "đang đo") end },
+					}
+					-- ---------- thử thật: nhân vật đi farm, menu tự mở từng trang ----------
+					local LIVE = {
+						{ "walk", { "Walking to the field", "Đi tới bãi" }, function()
+							local ok, took = wait(80, function() return fieldHere() ~= nil and fieldHere() == currentFieldName end)
+							return ok and "ok" or "bad", ok and tostring(currentFieldName) .. (took > 2 and ", " .. math.floor(took) .. T(" s", " giây") or "") or T("did not arrive in 80 s, wanted ", "80 giây chưa tới, muốn tới ") .. tostring(currentFieldName)
+						end },
+						{ "pollen", { "Collecting pollen", "Thu phấn" }, function()
+							local from = state.kcPicked and state.kcPicked() or 0
+							local moving, still, last = 0, 0, getRootPart().Position
+							local began = os.clock()
+							wait(30, function()
+								local pos = getRootPart().Position
+								local gap = Vector3.new(pos.X - last.X, 0, pos.Z - last.Z).Magnitude
+								if fieldHere() then if gap > 1.5 then moving += 1 else still += 1 end end
+								last = pos
+								return false
+							end)
+							local got = (state.kcPicked and state.kcPicked() or 0) - from
+							X.moving = moving + still > 10 and moving / (moving + still) or nil
+							return got > 0 and "ok" or "bad", got > 0 and "+" .. short(got) .. T(" in ", " trong ") .. math.floor(os.clock() - began) .. T(" s", " giây") or T("nothing in 30 s", "30 giây không có gì")
+						end },
+						{ "steps", { "Moving without stops", "Di chuyển không khựng" }, function()
+							local part = X.moving
+							if not part then return "look", T("not in a field long enough", "ở trong bãi chưa đủ lâu") end
+							return part >= 0.45 and "ok" or "look", math.floor(part * 100) .. T("% of the time moving", "% thời gian có di chuyển")
+						end },
+						{ "tokens", { "Picking up tokens", "Nhặt token" }, function()
+							local from = state.kcTokens or 0
+							local ok, took = wait(45, function() return (state.kcTokens or 0) >= from + 2 end)
+							local n = (state.kcTokens or 0) - from
+							return ok and "ok" or n > 0 and "look" or "bad", n .. T(" in ", " cái trong ") .. math.floor(took) .. T(" s", " giây")
+						end },
+						{ "switch", { "Switches", "Công tắc" }, function()
+							local e = S.findSwitch("misc", "kcanim")
+							if not e then return "bad", T("the menu list is empty", "danh sách menu trống") end
+							local was, busy = e.api.Get(), state.kcModeBusy
+							state.kcModeBusy = true
+							e.api.Set(not was)
+							local flipped = cfg.misc.kcanim == not was
+							e.api.Set(was)
+							state.kcModeBusy = busy
+							return flipped and cfg.misc.kcanim == was and "ok" or "bad", flipped and T("turn on and off correctly", "bật tắt đúng") or T("the setting did not change", "cài đặt không đổi")
+						end },
+						{ "pages", { "Home pages", "Các trang Home" }, function()
+							local n, bad, slow = 0, {}, 0
+							for key in pairs(S.pages or {}) do
+								if key ~= "beesmas" or state.beesmas then
+									local ok, err, ms = S.tryPage(key)
+									n += 1
+									slow = math.max(slow, ms or 0)
+									if not ok then table.insert(bad, key .. ": " .. string.sub(tostring(err), 1, 80)) end
+									task.wait(0.1)
+								end
+							end
+							return #bad == 0 and "ok" or "bad", #bad == 0 and n .. T(" pages open, slowest ", " trang mở được, chậm nhất ") .. math.floor(slow) .. " ms" or table.concat(bad, "; ")
+						end },
+						{ "convert", { "Turning pollen into honey", "Đổi phấn thành mật" }, function()
+							local bag = localPlayer.CoreStats.Pollen.Value / math.max(1, localPlayer.CoreStats.Capacity.Value)
+							local honey, times = localPlayer.CoreStats.Honey.Value, state.conversions or 0
+							if bag < 0.6 and (state.kcGained and state.kcGained() or 0) > 0 then return "ok", short(state.kcGained()) .. T(" honey since the script started", " mật từ lúc chạy script") end
+							if bag < 0.6 then return "look", T("the bag is only ", "balo mới đầy ") .. math.floor(bag * 100) .. T("% full, try again later", "%, lát thử lại") end
+							local ok, took = wait(150, function() return localPlayer.CoreStats.Honey.Value > honey or (state.conversions or 0) > times end)
+							return ok and "ok" or "bad", ok and T("done after ", "xong sau ") .. math.floor(took) .. T(" s", " giây") or T("bag full but no honey after 150 s", "balo đầy mà 150 giây chưa ra mật")
+						end },
+					}
+					local function put(key, name, st, text)
+						for _, row in ipairs(X.rows) do if row.key == key then row.st, row.s, row.n = st, text, name return end end
+						table.insert(X.rows, { key = key, n = name, st = st, s = text })
+					end
+					local function run(one)
+						put(one[1], one[2], "run", nil)
+						local ok, st, text = pcall(one[3])
+						if not ok then st, text = "bad", string.sub(tostring(st), 1, 140) end
+						if X.cancel or state.stop then st, text = "look", T("stopped before it finished", "dừng trước khi xong") end
+						put(one[1], one[2], st or "look", tostring(text or ""))
+					end
+					local function selfChecks() -- các mục "Check this account" có sẵn, gồm cả đường leo lên Stick Bug
+						for i, one in ipairs(state.kcSelf and state.kcSelf.Checks or {}) do
+							put("self" .. i, { one[1], one[1] }, "run", nil)
+							local ok, good, text = pcall(one[2])
+							put("self" .. i, { one[1], one[1] }, not ok and "bad" or good == true and "ok" or good == false and "bad" or "look", string.sub(tostring(ok and text or good), 1, 140))
+							task.wait()
+						end
+					end
+					X.Count = function()
+						local good, look, bad = 0, 0, 0
+						for _, row in ipairs(X.rows) do if row.st == "ok" then good += 1 elseif row.st == "bad" then bad += 1 elseif row.st == "look" then look += 1 end end
+						return good, look, bad
+					end
+					X.Text = function()
+						local good, look, bad = X.Count()
+						local lines = { "Atlas Premium " .. tostring(_G.KitcetBuild) .. (X.full and T(", full test", ", chạy thử đủ") or T(", quick test", ", thử nhanh")) .. ": " .. good .. T(" work, ", " chạy, ") .. look .. T(" to look at, ", " cần xem, ") .. bad .. T(" broken", " hỏng") }
+						for _, want in ipairs({ "bad", "look", "ok", "run" }) do
+							for _, row in ipairs(X.rows) do if row.st == want then table.insert(lines, (want == "ok" and "OK   " or want == "bad" and T("BAD  ", "HỎNG ") or want == "look" and T("LOOK ", "XEM  ") or "...  ") .. T(row.n[1], row.n[2]) .. ": " .. tostring(row.s or "")) end end
+						end
+						return table.concat(lines, "\n")
+					end
+					local function finish()
+						X.running, X.step, X.doneAt = nil, nil, os.time()
+						if state.kcLive then state.kcLive.sigAt = 0 end -- gửi kết quả lên web ngay
+						local check = state.kcCheck
+						if check and check.Write then pcall(check.Write) end
+					end
+					X.Quick = function() -- mỗi lần chạy script tự thử nhanh 1 lần, ghi vào phiếu khám
+						if X.running then return end
+						X.running, X.full, X.rows, X.cancel = true, false, {}, nil
+						local ok, err = pcall(function()
+							selfChecks()
+							for _, one in ipairs(QUICK) do run(one) task.wait() end
+						end)
+						if not ok then logger.warn("Test:", tostring(err)) end
+						finish()
+					end
+					X.Full = function()
+						if X.running then return false, T("The test is already running", "Đang chạy thử rồi") end
+						if state.stop then return false, T("Everything is stopped. Press Resume first.", "Đang dừng hết. Bấm Chạy lại trước.") end
+						if cfg.rbc.enabled or cfg.misc.kcrobo then return false, T("Turn off Robo Bear Challenge or Alt Robo first.", "Tắt Robo Bear Challenge hoặc Alt Robo trước.") end
+						X.running, X.full, X.rows, X.cancel = true, true, {}, nil
+						X.step, X.steps = 0, #LIVE + #QUICK + 1
+						task.spawn(function()
+							local farm = controls["Autofarm"]
+							local turned = false
+							local ok, err = pcall(function()
+								if farm and cfg.autofarm.enabled ~= true then turned = true farm.Set(true) task.wait(1) end
+								for _, one in ipairs(LIVE) do
+									if X.cancel or state.stop then break end
+									X.step += 1
+									run(one)
+								end
+								if not X.cancel then
+									X.step += 1
+									selfChecks()
+									for _, one in ipairs(QUICK) do X.step += 1 run(one) task.wait() end
+								end
+							end)
+							if not ok then logger.warn("Test:", tostring(err)) end
+							if turned and cfg.autofarm.enabled == true and not state.stop then pcall(farm.Set, false) end -- lúc đầu đang tắt thì trả lại như cũ
+							local stopped = X.cancel or state.stop
+							finish()
+							local good, look, bad = X.Count()
+							local text = stopped and T("Test stopped", "Đã dừng chạy thử") or bad == 0 and T("Nothing is broken. ", "Không có gì hỏng. ") .. good .. T(" parts work.", " phần chạy tốt.") or bad .. T(bad == 1 and " part is broken, see Home > Test" or " parts are broken, see Home > Test", " phần hỏng, xem Home > Chạy thử")
+							ui.Notify(T("Test", "Chạy thử"), text)
+							if state.kcLog then state.kcLog.Add("Test: " .. good .. " work, " .. look .. " to look at, " .. bad .. " broken", "Chạy thử: " .. good .. " chạy, " .. look .. " cần xem, " .. bad .. " hỏng") end
+							if not stopped and cfg.webhook.enabled and state.kcSendEmbed then pcall(state.kcSendEmbed, { title = text, description = "```\n" .. string.sub(X.Text(), 1, 1800) .. "\n```", color = bad == 0 and 0x8FE08A or 0xF0705F, footer = { text = localPlayer.Name .. " • Atlas Premium " .. tostring(_G.KitcetBuild or "?") } }) end
+						end)
+						return true, T("Testing, this takes 1 to 3 minutes", "Đang chạy thử, mất 1 tới 3 phút")
+					end
+
+					-- ---------- trang Chạy thử ----------
+					deck.TrialGo = function()
+						if X.running and X.full then X.cancel = true return end
+						local ok, text = X.Full()
+						if not ok then ui.Notify(T("Test", "Chạy thử"), text) end
+					end
+					deck.TrialCopy = function()
+						local copied = setclipboard and pcall(setclipboard, X.Text())
+						ui.Notify(T("Test", "Chạy thử"), copied and T("Result copied, paste it anywhere.", "Đã chép kết quả, dán đi đâu cũng được.") or T("This executor cannot copy text.", "Executor này không chép được chữ."))
+					end
+					local ORDER = { run = 0, bad = 1, look = 2, ok = 3 }
+					deck.Trial = function()
+						local out = { rows = {}, running = X.running == true and X.full == true, has = #X.rows > 0 }
+						for i, row in ipairs(X.rows) do table.insert(out.rows, { n = T(row.n[1], row.n[2]), s = row.st == "run" and T("Testing...", "Đang thử...") or row.s, st = row.st, o = ORDER[row.st] * 100 + i }) end
+						table.sort(out.rows, function(a, b) return a.o < b.o end)
+						local good, look, bad = X.Count()
+						out.bad = bad
+						out.part = out.running and X.steps and X.step / X.steps or #X.rows > 0 and 1 or 0
+						out.head = out.running and T("Testing, step ", "Đang thử, bước ") .. X.step .. T(" of ", " trên ") .. X.steps or #X.rows == 0 and T("See what really works on this account", "Xem phần nào chạy thật ở acc này") or good .. T(" work, ", " chạy, ") .. look .. T(" to look at, ", " cần xem, ") .. bad .. T(" broken", " hỏng")
+						out.sub = out.running and T("The character walks and farms by itself. Do not move it.", "Nhân vật tự đi và farm. Bạn đừng điều khiển nó.") or (X.doneAt and (X.full and T("Full test at ", "Chạy thử đủ lúc ") or T("Quick test at ", "Thử nhanh lúc ")) .. os.date("%H:%M", X.doneAt) .. ". " or "") .. T("The full test takes 1 to 3 minutes.", "Chạy thử đủ mất 1 tới 3 phút.")
+						return out
+					end
+
+					local folder = controls.home.AddFolder("Test everything")
+					folder.AddLabel(T("Walks, farms, picks up tokens, opens every page and reads every timer, then lists what works and what is broken. See Home > Test.", "Tự đi, farm, nhặt token, mở từng trang, đọc từng đồng hồ rồi liệt kê cái nào chạy, cái nào hỏng. Xem ở Home > Chạy thử."))
+					folder.AddButton("Run the full test", function() cfg.misc.kcview = "trial" S.classic = false S.stageSync() if not X.running then deck.TrialGo() end end, 150)
+					folder.AddButton("Copy the test result", deck.TrialCopy, 150)
+
+					local ask, live, acts, check = state.kcAsk, state.kcLive, state.kcRemoteActions, state.kcCheck
+					if ask and ask.Tools then
+						local answer, has, clean = ask.Answer, ask.Tools.has, ask.Tools.clean
+						ask.Answer = function(raw)
+							local text = clean(raw)
+							if has(text, "chay thu", "test", "kiem tra het", "thu het") and not has(text, "thu nghiem", "lab") then
+								if has(text, "ket qua", "result") then return #X.rows > 0 and X.Text() or T("No test yet. Say \"run the test\".", "Chưa chạy thử lần nào. Gõ \"chạy thử\".") end
+								local ok, said = X.Full()
+								return said .. (ok and T(". Say \"test result\" afterwards.", ". Xong thì gõ \"kết quả chạy thử\".") or "")
+							end
+							return answer(raw)
+						end
+					end
+					if live and live.Extra then
+						local extra = live.Extra
+						live.Extra = function(out)
+							extra(out)
+							if not out.hp then return end
+							local d = deck.Trial()
+							out.trial = { head = d.head, sub = d.sub, running = d.running, bad = d.bad, rows = {} }
+							for i, r in ipairs(d.rows) do if i <= 30 then out.trial.rows[i] = { n = r.n, s = string.sub(tostring(r.s or ""), 1, 100), st = r.st } end end
+						end
+					end
+					if type(acts) == "table" then
+						acts.trial = function(cmd)
+							if live then live.sig = nil end
+							if cmd.x == "stop" then X.cancel = true return true, T("Stopping the test", "Đang dừng chạy thử") end
+							return X.Full()
+						end
+					end
+					if check and check.Write then
+						local write = check.Write
+						check.Write = function()
+							local text = tostring(write() or check.last)
+							task.wait()
+							text ..= "\nTRIAL " .. (#X.rows > 0 and (string.gsub(X.Text(), "\n", "\n  ")) or "chua")
+							check.last = text
+							check.Save(text)
+							return text
+						end
+					end
+
+					threads:Cancel("kcTrial")
+					threads:Add("kcTrial", function() -- thử nhanh 1 lần sau khi mọi thứ đã khởi động xong
+						task.wait(45)
+						if cfg and state and state.kcTrial == X and not X.running and not state.stop then X.Quick() end
+					end)
+				end local kcOk, kcErr = pcall(kitcetTrialInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetTrialInit: " .. tostring(kcErr)) end end
 
 
 
