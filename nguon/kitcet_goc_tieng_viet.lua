@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b246" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b247" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2994,6 +2994,10 @@ do
 		["Search and pages"] = "Tìm nhanh và ghim trang",
 		["Open search"] = "Mở ô tìm",
 		["Put the page buttons back to normal"] = "Trả hàng nút về như cũ",
+		["Goal"] = "Mục tiêu",
+		["Work on my goal by itself"] = "Tự làm theo mục tiêu",
+		["Open the goal page"] = "Mở trang Mục tiêu",
+		["Holds the field a missing item needs, puts the quest first and turns on what the goal needs. Your settings come back when the goal is reached or removed."] = "Giữ bãi có món còn thiếu, đưa nhiệm vụ đó lên trước, bật những gì cần. Đạt hoặc bỏ mục tiêu thì cài đặt trở về như cũ.",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -5971,7 +5975,7 @@ end))
 				if key == "hive" then S.popIn() end
 			end
 			local PAGES = {
-				{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "advice", _G.KcT("Advice", "Nên làm gì"), _G.KcT("What to do next, one press each", "Việc nên làm, bấm là xong") }, { "report", _G.KcT("Report", "Báo cáo"), _G.KcT("While you were away", "Lúc bạn đi vắng") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "bag", _G.KcT("Bag", "Túi đồ"), _G.KcT("Items, what is short", "Đồ đang có, đang thiếu") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
+				{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "advice", _G.KcT("Advice", "Nên làm gì"), _G.KcT("What to do next, one press each", "Việc nên làm, bấm là xong") }, { "goal", _G.KcT("Goal", "Mục tiêu"), _G.KcT("Pick one thing, get there", "Chọn 1 thứ, làm tới khi có") }, { "report", _G.KcT("Report", "Báo cáo"), _G.KcT("While you were away", "Lúc bạn đi vắng") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "bag", _G.KcT("Bag", "Túi đồ"), _G.KcT("Items, what is short", "Đồ đang có, đang thiếu") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
 				{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "boost", "Boost", _G.KcT("Buffs now, boost one field", "Buff đang có, dồn boost 1 bãi") }, { "sleep", _G.KcT("Sleep", "Đi ngủ"), _G.KcT("Ready for the night", "Treo máy qua đêm") }, { "fights", _G.KcT("Fights", "Trận đánh"), _G.KcT("Won, lost and loot", "Thắng, thua, đồ rơi") }, { "time", _G.KcT("Time", "Thời gian"), _G.KcT("Where every minute goes", "Từng phút đi đâu") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
 			}
 			local open = {}
@@ -9022,6 +9026,131 @@ end))
 				v.when.TextYAlignment = Enum.TextYAlignment.Top
 			end)
 
+			-- ---------- trang Mục tiêu (b247): chưa chọn thì hiện gợi ý, chọn rồi thì hiện từng bước ----------
+			lazy("goal", function()
+				local v = { ideas = {}, steps = {}, done = {} }
+				local GREEN = hex(0x8fe08a)
+				local function layout(w, h, tall)
+					local top = tall and 78 or 52
+					put(v.top, 0, 0, w, top)
+					local bw = tall and 128 or 84
+					v.head.TextSize, v.sub.TextSize, v.follow.TextSize, v.drop.TextSize = tall and 18 or 13, tall and 12 or 9, tall and 12 or 9, tall and 12 or 9
+					v.room = w - bw * 2 - 48
+					put(v.head, 14, tall and 9 or 4, v.room, tall and 23 or 16)
+					put(v.sub, 14, tall and 34 or 22, v.room, tall and 18 or 13)
+					put(v.follow, w - bw - 12, tall and 13 or 7, bw, tall and 34 or 26)
+					put(v.drop, w - bw * 2 - 20, tall and 13 or 7, bw, tall and 34 or 26)
+					put(v.bar.back, 14, top - (tall and 16 or 10), w - 28, tall and 8 or 5)
+					local gap = tall and 8 or 5
+					local y0 = top + gap
+					local cols = math.max(2, math.floor(w / (tall and 230 or 180)))
+					local tw, th = (w - gap * (cols - 1)) / cols, tall and 62 or 40
+					for i, t in ipairs(v.ideas) do
+						local x, y = (i - 1) % cols * (tw + gap), y0 + math.floor((i - 1) / cols) * (th + gap)
+						t.fits = y + th <= h
+						put(t.box, x, y, tw, th)
+						t.kind.TextSize, t.name.TextSize, t.sub.TextSize = tall and 10 or 7, tall and 13 or 10, tall and 11 or 8
+						put(t.kind, tw - (tall and 82 or 60), tall and 7 or 3, tall and 72 or 52, tall and 14 or 10)
+						put(t.name, 13, tall and 11 or 5, tw - (tall and 98 or 74), tall and 18 or 14)
+						put(t.sub, 13, tall and 34 or 21, tw - 24, tall and 16 or 11)
+					end
+					local lw = math.floor(w * 0.66)
+					local rh = tall and 48 or 30
+					for i, r in ipairs(v.steps) do
+						local y = y0 + (i - 1) * (rh + (tall and 5 or 3))
+						r.fits = y + rh <= h
+						put(r.box, 0, y, lw, rh)
+						r.name.TextSize, r.sub.TextSize, r.act.TextSize = tall and 13 or 10, tall and 11 or 8, tall and 11 or 8
+						local aw = tall and 82 or 56
+						put(r.light, 12, tall and 12 or 7, tall and 9 or 7, tall and 9 or 7)
+						put(r.name, tall and 31 or 26, tall and 6 or 2, lw - aw - 50, tall and 18 or 13)
+						put(r.sub, tall and 31 or 26, tall and 24 or 14, lw - aw - 50, tall and 15 or 10)
+						put(r.act, lw - aw - 8, tall and 9 or 5, aw, rh - (tall and 19 or 10))
+						put(r.bar.back, tall and 31 or 26, rh - (tall and 7 or 4), lw - aw - 50, tall and 3 or 2)
+					end
+					local rx, rw = lw + (tall and 12 or 7), w - lw - (tall and 12 or 7)
+					put(v.side, rx, y0, rw, h - y0)
+					v.title.TextSize = tall and 13 or 10
+					put(v.title, 12, tall and 8 or 4, rw - 24, tall and 18 or 13)
+					local dh = tall and 40 or 26
+					for i, r in ipairs(v.done) do
+						local y = (tall and 34 or 20) + (i - 1) * dh
+						r.fits = y + dh <= h - y0
+						r.name.TextSize, r.sub.TextSize = tall and 12 or 9, tall and 10 or 8
+						put(r.name, 12, y, rw - 24, tall and 17 or 12)
+						put(r.sub, 12, y + (tall and 17 or 12), rw - 24, tall and 15 or 10)
+					end
+				end
+				local function draw(at)
+					local d = at.Goal()
+					v.head.Text, v.sub.Text = d.head, d.sub
+					v.follow.Visible, v.drop.Visible, v.bar.back.Visible, v.side.Visible = d.has, d.has, d.has, d.has
+					v.follow.Text = d.follow and _G.KcT("Doing it: on", "Tự làm: bật") or _G.KcT("Doing it: off", "Tự làm: tắt")
+					v.follow.BackgroundColor3, v.follow.TextColor3 = d.follow and HONEY or CHIP, d.follow and COCOA or INK
+					v.drop.Text = _G.KcT("Another goal", "Đổi mục tiêu")
+					v.bar.Set(d.p or 0)
+					for i, t in ipairs(v.ideas) do
+						local one = not d.has and t.fits and d.ideas[i] or nil
+						t.box.Visible = one ~= nil
+						if one then
+							t.id = one.id
+							t.kind.Text, t.name.Text, t.sub.Text = one.w, one.n, tostring(one.s or "")
+						end
+					end
+					for i, r in ipairs(v.steps) do
+						local one = d.has and r.fits and d.steps[i] or nil
+						r.box.Visible = one ~= nil
+						if one then
+							r.i = one.i
+							r.name.Text, r.sub.Text = one.n, one.s
+							r.name.TextColor3 = one.done and DIM or INK
+							r.light.BackgroundColor3 = one.done and GREEN or one.now and HONEY or hex(0x5a6a63)
+							r.act.Visible = one.b ~= nil
+							r.act.Text = one.b or ""
+							r.bar.Set(one.p)
+							r.bar.fill.BackgroundColor3 = one.done and GREEN or HONEY
+						end
+					end
+					v.title.Text = #d.done > 0 and _G.KcT("Reached before", "Đã đạt trước đây") or _G.KcT("Goals you reach show up here", "Mục tiêu đã đạt sẽ ghi ở đây")
+					for i, r in ipairs(v.done) do
+						local one = r.fits and d.done[i] or nil
+						r.name.Visible, r.sub.Visible = one ~= nil, one ~= nil
+						if one then r.name.Text, r.sub.Text = one.n, one.s end
+					end
+				end
+				local body = page("goal", layout, draw)
+				local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then at[name](...) end end
+				v.top = panel(body, "Top")
+				v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+				v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+				v.follow = button(v.top, "Follow", true, function() call("GoalFollow") end)
+				v.drop = button(v.top, "Drop", false, function() call("GoalDrop") end)
+				v.bar = meter(v.top)
+				for i = 1, 14 do
+					local box = keep(new("TextButton", { Name = "Idea", AutoButtonColor = false, Text = "", BackgroundColor3 = DARK, BackgroundTransparency = 0.22, Visible = false }, body))
+					round(box, 12)
+					local kind = text({ Name = "Kind", Text = "", TextColor3 = HONEY }, "ExtraBold", box)
+					kind.TextXAlignment = Enum.TextXAlignment.Right
+					local t = { box = box, kind = kind, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)) }
+					box.MouseEnter:Connect(function() box.BackgroundTransparency = 0.05 end)
+					box.MouseLeave:Connect(function() box.BackgroundTransparency = 0.22 end)
+					box.MouseButton1Click:Connect(function() if t.id then call("GoalPick", t.id) S.pageDue = 0 S.pageTick() end end)
+					v.ideas[i] = t
+				end
+				for i = 1, 9 do
+					local box = panel(body, "Step")
+					box.Visible = false
+					local light = keep(new("Frame", { Name = "Light", BackgroundColor3 = DIM }, box))
+					round(light)
+					local r = { box = box, light = light, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)), bar = meter(box) }
+					r.act = button(box, "Act", true, function() if r.i then call("GoalStep", r.i) end end)
+					v.steps[i] = r
+				end
+				v.side = panel(body, "Done")
+				v.title = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.side))
+				for i = 1, 5 do v.done[i] = { name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", v.side)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.side)) } end
+			end)
+
 			S.pageFail = function(key, err)
 				if S.pageBad[key] then return end
 				S.pageBad[key] = true
@@ -9066,7 +9195,7 @@ end))
 			S.pageTick = function()
 				local key = S.view()
 				local p, at = S.pages[key], uiParts.kcDeck or key == "all" and { Bees = true } or nil
-				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or key == "fights" and not at.Fights or key == "report" and not at.Report or key == "sleep" and not at.Sleep or os.clock() < (S.pageDue or 0) then return end
+				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or key == "fights" and not at.Fights or key == "report" and not at.Report or key == "sleep" and not at.Sleep or key == "goal" and not at.Goal or os.clock() < (S.pageDue or 0) then return end
 				local made, why = S.buildPage(key)
 				if not made then S.pageFail(key, why) return end
 				S.pageDue = os.clock() + 1.5 * math.min(2, state and state.kcPace or 1)
@@ -9138,7 +9267,7 @@ end))
 		for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 		S.signs = signs
 		local pick = { -- tên mục -> hình
-			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Sleep mode"] = "clock", ["Search and pages"] = "find", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Sleep mode"] = "clock", ["Search and pages"] = "find", ["Goal"] = "goal", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 			["Anti Lag"] = "bolt", ["Giảm RAM (điện thoại)"] = "phone",
 			["Acc phụ tự farm + tự lên đồ"] = "follow", ["Danh sách đồ sẽ mua (lộ trình Atlas Premium)"] = "shop", ["Nhiệm vụ sẽ làm"] = "quest", ["Tự tạo danh sách đồ"] = "wrench", ["Dùng trứng Silver / Basic nâng ong"] = "egg",
 			["Màu giao diện (nâng cao)"] = "paint", ["Màu chủ đạo"] = "drop", ["Kiểu giao diện"] = "screen", ["Hình nền khung script"] = "photo", ["Hình tab Home"] = "camera",
@@ -9878,7 +10007,7 @@ end))
 		S.addSec = function(tab, card, header, parent, raw)
 			local sec = { tab = tab, card = card, on = {}, raw = raw }
 			-- b212: các mục hay cần nằm trên cùng, còn lại theo thứ tự cũ
-			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Report"] = 3, ["Sleep mode"] = 3, ["Search and pages"] = 3, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Report"] = 3, ["Sleep mode"] = 3, ["Search and pages"] = 3, ["Goal"] = 3, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 			sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 			sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 			round(sec.btn, 11)
@@ -84276,7 +84405,7 @@ end
 				end
 			end
 
-            local ingredientField = state.kcRules and state.kcRules.field or state.kcCraftField or cfg.toys.prog and state.routeBuilder and state.routeBuilder.farmField
+            local ingredientField = state.kcRules and state.kcRules.field or state.kcGoalField or state.kcCraftField or cfg.toys.prog and state.routeBuilder and state.routeBuilder.farmField
 			setField(ingredientField and availableFields[ingredientField] and ingredientField or autofarm.field1)
 			local options = { blooms = autofarm.farmblooms }
 
@@ -84577,7 +84706,7 @@ end
 			end
 
             if state.roboRepair and state.roboRepair:IsActive() and state.roboRepair.farmField then setField(state.roboRepair.farmField) end
-            local ingredientField = state.kcRules and state.kcRules.field or state.kcCraftField or cfg.toys.prog and state.routeBuilder and state.routeBuilder.farmField
+            local ingredientField = state.kcRules and state.kcRules.field or state.kcGoalField or state.kcCraftField or cfg.toys.prog and state.routeBuilder and state.routeBuilder.farmField
             if ingredientField and availableFields[ingredientField] and not (state.roboRepair and state.roboRepair:IsActive()) then setField(ingredientField) end
             reportStatus(1, currentFieldName)
             if not (state.hiveProgression and state.hiveProgression.hiveWork) then goToField() end
@@ -96501,6 +96630,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						local tr = live.trial
 						if not opt.autobest then live.trial = nil bestStatus = "Đang tắt" return end
 						if state.kcCraftField then bestStatus = "Tạm nghỉ khi farm nguyên liệu" return end
+						if state.kcGoalField then bestStatus = _G.KcT("On hold, your goal has picked the field", "Tạm nghỉ, mục tiêu của bạn đang chọn bãi") return end
 						if state.kcRules and state.kcRules.field then bestStatus = _G.KcT("On hold, a rule has picked the field", "Tạm nghỉ, một luật đang chọn bãi") return end
 						if state.stop or not cfg.autofarm.enabled then bestStatus = "Chờ bật Autofarm" return end
 						if cfg.rbc.enabled then bestStatus = "Tạm nghỉ khi làm RBC" return end
@@ -98321,6 +98451,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Goal: pick one thing, the script works through the steps", "Mục tiêu: chọn 1 thứ, script làm từng bước tới khi có", "Goal" },
 						{ "Search: find any page, switch, field or item, or ask. Ctrl + K", "Tìm nhanh: trang, công tắc, bãi, món đồ, hoặc hỏi. Ctrl + K", "Search and pages" },
 						{ "Sleep mode: one press gets the account ready for the night", "Chế độ ngủ: 1 nút chuẩn bị treo qua đêm", "Sleep mode" },
 						{ "Report: what the account earned while you were away", "Báo cáo: lúc bạn đi vắng acc kiếm được gì", "Report" },
@@ -99048,7 +99179,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							note("Autopilot turned on " .. text, "Tự lái bật " .. text)
 						end
 						-- chọn bãi: bãi khởi đầu quá yếu, hoặc vừa mở được bãi mới hợp hơn
-						if not opt.pin and not (state.kcRules and state.kcRules.field) and state.kcHiveFields and not cfg.rbc.enabled and not (cfg.misc and cfg.misc.kcrobo) then
+						if not opt.pin and not state.kcGoalField and not (state.kcRules and state.kcRules.field) and state.kcHiveFields and not cfg.rbc.enabled and not (cfg.misc and cfg.misc.kcrobo) then
 							local better = state.kcFieldWeak and state.kcFieldWeak()
 							local list = state.kcHiveFields()
 							local ranked = state.kcFieldRank and #state.kcFieldRank() or 0
@@ -102556,6 +102687,14 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						local text = math.abs(net) >= 100 and short(math.abs(net)) or string.format("%.1f", math.abs(net))
 						return (net >= 0 and "+" or "-") .. text .. T(" / hour", " / giờ")
 					end
+					G.Where = function(key) -- b247: trang Mục tiêu hỏi món này kiếm ở đâu
+						local out = { n = nameOf(key) }
+						for _, name in ipairs(FRUIT[key] or {}) do if not out.field and availableFields[name] then out.field = name end end
+						local from = FROM[key]
+						if from then out.from, out.sw = T(from[1][1], from[1][2]), from[2] and switchOf(from[2]) and from[2] or nil end
+						for _, item in ipairs(G.Read()) do if item.k == key then out.blend = item.blend end end
+						return out
+					end
 					-- các nút của món đang xem
 					local function actions(item)
 						local out = {}
@@ -105142,7 +105281,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					local plain = S.plain or function(s) return string.lower(tostring(s)) end
 					local function trim(s) return (string.gsub(string.gsub(string.gsub(s, "^%s+", ""), "%s+$", ""), "%s+", " ")) end
 					local WORDS = { -- gõ kiểu gì cũng ra đúng trang
-						map = "dao tu lai autopilot island", advice = "goi y suggest tips improve", report = "di vang dem qua away overnight honey", bees = "tu ong hive egg", journey = "do sap mua gear items buy", quests = "nhiem vu", beesmas = "noel giang sinh christmas",
+						goal = "muc tieu target want muon", map = "dao tu lai autopilot island", advice = "goi y suggest tips improve", report = "di vang dem qua away overnight honey", bees = "tu ong hive egg", journey = "do sap mua gear items buy", quests = "nhiem vu", beesmas = "noel giang sinh christmas",
 						bag = "tui do kho items inventory", rules = "luat tu dong if when", health = "kham loi hong broken", history = "hoan tac undo", stats = "thong ke", boost = "buff glitter", sleep = "treo dem night afk ngu", fights = "boss quai thua thang death", time = "phi thoi gian errands",
 						soon = "dong ho timer cooldown sap toi", trial = "test thu", smooth = "lag fps muot", team = "acc phu alt account", lab = "thu nghiem compare", hive = "to ong",
 					}
@@ -105263,6 +105402,378 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						end))
 					end)
 				end local kcOk, kcErr = pcall(kitcetFinderInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetFinderInit: " .. tostring(kcErr)) end end
+
+
+
+				do local function kitcetGoalInit()
+				-- ===== b247: Mục tiêu: chọn 1 thứ muốn có, chia ra từng bước, tính còn bao lâu, bật Tự làm theo thì script lo tới khi có =====
+					local T = _G.KcT
+					local S, deck = uiParts.kcShell, uiParts.kcDeck
+					if type(cfg.kcgoal) ~= "table" then cfg.kcgoal = {} end
+					local opt = cfg.kcgoal
+					if type(opt.done) ~= "table" then opt.done = {} end
+					if type(opt.was) ~= "table" then opt.was = {} end
+					if type(opt.follow) ~= "boolean" then opt.follow = true end
+					local M = { gone = 0, marks = {} }
+					state.kcAim = M
+					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+					local function span(sec)
+						if sec < 90 then return T("a minute", "1 phút") end
+						if sec < 3600 then return math.floor(sec / 60 + 0.5) .. T(" min", " phút") end
+						if sec < 86400 then return math.floor(sec / 3600) .. T(" h ", " giờ ") .. math.floor(sec / 60) % 60 .. T(" min", " phút") end
+						return string.format("%.1f", sec / 86400) .. T(" days", " ngày")
+					end
+					M.Span = span
+					local function split(id) return string.match(tostring(id), "^([%w_]+)%.([%w_]+)$") end
+					local function read(id) local src, key = split(id) return type(cfg[src]) == "table" and cfg[src][key] == true end
+					local function switch(id) local src, key = split(id) return src and S.findSwitch(src, key) end
+					local function set(id, value)
+						if read(id) == value then return true end
+						local e = switch(id)
+						if not e then return false end
+						local busy = state.kcModeBusy
+						state.kcModeBusy = true
+						pcall(e.api.Set, value)
+						state.kcModeBusy = busy
+						return read(id) == value
+					end
+					local function honey() return localPlayer.CoreStats.Honey.Value end
+					local function rate() return state.kcHoneyRate and state.kcHoneyRate() or 0 end
+					local function bagItem(key) for _, item in ipairs(state.kcBag and state.kcBag.Read() or {}) do if item.k == key then return item end end end
+					local function quests() return state.kcPlan and state.kcPlan.quests or {} end
+					local function gear(name) local road = state.kcJourney and state.kcJourney() for i, one in ipairs(road and road.list or {}) do if one.n == name then return one, i, road end end return nil, nil, road end
+
+					-- ---------- 1 món còn thiếu -> 1 bước ----------
+					local function itemStep(key, need)
+						local item = bagItem(key)
+						local have = item and item.have or 0
+						local where = state.kcBag and state.kcBag.Where(key) or {}
+						local step = { n = short(math.max(0, need - have)) .. T(" more ", " ") .. (item and item.n or where.n or key) .. T("", " nữa"), p = math.clamp(have / math.max(1, need), 0, 1), done = have >= need, item = key }
+						if step.done then step.n = short(need) .. " " .. (item and item.n or where.n or key) return step end
+						local net = item and item.rate and item.rate - (item.spend or 0) or nil
+						if net and net > 0.05 then step.sec = (need - have) / net * 3600 end
+						if where.field then
+							step.field = where.field
+							step.s = T("Farm in ", "Farm ở ") .. ui.Tr(where.field)
+						elseif where.sw then step.sw, step.s = where.sw, where.from
+						elseif where.blend then step.s = T("Made in the Blender, see the Bag page", "Chế bằng Blender, xem trang Túi đồ")
+						else step.s = where.from or T("Comes from quests and drops", "Có từ nhiệm vụ và đồ rơi") end
+						if step.sec then step.s ..= T(", about ", ", khoảng ") .. span(step.sec) end
+						return step
+					end
+					local function honeyStep(need)
+						local have, r = honey(), rate()
+						local step = { n = short(need) .. T(" honey", " mật"), p = math.clamp(have / math.max(1, need), 0, 1), done = have >= need, honey = true }
+						if not step.done then
+							step.sec = r > 0 and (need - have) / r * 3600 or nil
+							step.s = short(need - have) .. T(" to go", " nữa") .. (step.sec and T(", about ", ", khoảng ") .. span(step.sec) or "")
+						end
+						return step
+					end
+					local function beeStep(need)
+						local have = tonumber(state.bees) or 0
+						return { n = need .. T(" bees", " ong"), p = math.clamp(have / need, 0, 1), done = have >= need, sw = "toys.prog", s = (need - have) .. T(" more. Auto Progression buys and hatches eggs.", " con nữa. Auto Progression tự mua và ấp trứng.") }
+					end
+
+					-- ---------- mục tiêu -> các bước. gone: không còn trong danh sách nữa, tức là đã có ----------
+					M.Plan = function(goal)
+						local out = { steps = {}, p = 0, gone = false }
+						if not goal or not goal.k then return out end
+						local function add(step) table.insert(out.steps, step) end
+						if goal.k == "gear" then
+							local one, _, road = gear(goal.v)
+							out.n = goal.v
+							if not one then out.gone, out.loading = road ~= nil and #road.trail > 0, road == nil or #road.trail == 0 return out end
+							local shop = one.locked and tonumber(string.match(one.s or "", "(%d+)"))
+							if shop then add(beeStep(shop)) elseif one.locked then add({ n = T("Open the shop", "Mở cửa hàng"), p = 0, s = one.s }) end
+							for _, line in ipairs(one.lines) do
+								if line.k then add(itemStep(line.k, line.need or 1))
+								elseif line.t == T("Honey", "Mật") then
+									local have = honey()
+									local need = line.p > 0 and have / line.p or nil
+									if need then add(honeyStep(need)) else add({ n = line.t .. " " .. line.m, p = 0 }) end
+								else add({ n = line.t .. " " .. line.m, p = math.clamp(line.p, 0, 1), done = line.p >= 1 }) end
+							end
+							add({ n = T("Buy it", "Mua"), p = 0, sw = "toys.prog", s = read("toys.prog") and T("Auto Progression buys it as soon as there is enough", "Auto Progression tự mua khi đủ") or T("Needs Auto Progression, or buy it yourself", "Cần bật Auto Progression, hoặc bạn tự mua"), last = true })
+						elseif goal.k == "quest" then
+							local quest
+							for _, one in ipairs(quests()) do if one.name == goal.v then quest = one end end
+							out.n = goal.t or goal.v
+							if not quest then out.gone, out.loading = state.kcPlan ~= nil and state.kcPlan.at ~= nil, state.kcPlan == nil or state.kcPlan.at == nil return out end
+							if not quest.on and quest.key and quest.open > 0 then add({ n = T("Turn on quests from ", "Bật nhiệm vụ của ") .. quest.who, p = 0, sw = "autoquest." .. quest.key, s = T("They are switched off now", "Đang tắt") }) end
+							for _, task in ipairs(quest.tasks) do add({ n = task.text, p = math.clamp(tonumber(task.p) or 0, 0, 1), sec = task.sec, s = (task.zone and ui.Tr(task.zone) or "") .. (task.sec and (task.zone and ", " or "") .. T("about ", "khoảng ") .. span(task.sec) or "") }) end
+							add({ n = T("Hand it in to ", "Đi trả cho ") .. quest.who, p = 0, last = true, s = quest.open == 0 and T("Ready now", "Trả được rồi") or nil })
+							out.share = quest.p
+						elseif goal.k == "honey" then
+							out.n = short(goal.v) .. T(" honey", " mật")
+							add(honeyStep(goal.v))
+							out.gone = honey() >= goal.v
+						elseif goal.k == "item" then
+							local item = bagItem(goal.v)
+							out.n = short(goal.c) .. " " .. (item and item.n or goal.t or goal.v)
+							add(itemStep(goal.v, goal.c))
+							out.gone = out.steps[1].done
+						elseif goal.k == "bees" then
+							out.n = goal.v .. T(" bees", " ong")
+							add(beeStep(goal.v))
+							out.gone = (tonumber(state.bees) or 0) >= goal.v
+						end
+						-- phần trăm chung: trung bình các bước (không tính bước cuối), thời gian: mật có lên trong lúc làm việc khác nên lấy bên lâu hơn
+						local sum, n, side, long, unknown = 0, 0, 0, 0, 0
+						for _, step in ipairs(out.steps) do
+							if step.done then step.p = 1 end
+							if not step.last then sum += step.p n += 1 end
+							if not step.done and not step.last then if step.sec then if step.honey then long = step.sec else side += step.sec end else unknown += 1 end end
+						end
+						out.p = out.share or n > 0 and sum / n or 0
+						out.sec, out.unknown = math.max(side, long), unknown
+						return out
+					end
+
+					-- ---------- tự làm theo ----------
+					local function flip(id, value)
+						if not switch(id) or read(id) == value then return end
+						local old = read(id)
+						if set(id, value) and opt.was[id] == nil then opt.was[id] = old end
+					end
+					local function release() -- trả lại những gì mục tiêu này đã đổi
+						state.kcGoalField = nil
+						for id, old in pairs(opt.was) do if read(id) ~= old then set(id, old) end end
+						opt.was = {}
+						if opt.pin then
+							if cfg.autoquest.kcpin == opt.pin then cfg.autoquest.kcpin = nil end
+							opt.pin = nil
+						end
+					end
+					M.Follow = function(plan)
+						local goal = opt.now
+						if not goal or not opt.follow or state.stop then state.kcGoalField = nil return end
+						local field
+						for _, step in ipairs(plan.steps) do -- bước chưa xong đầu tiên cần tới bãi thì giữ bãi đó, công tắc thì bật hết
+							if not step.done then
+								if step.field and not field and availableFields[step.field] then field = step.field end
+								if step.sw and not opt.off then flip(step.sw, true) end
+							end
+						end
+						if goal.k == "quest" then
+							flip("autoquest.enabled", true)
+							if cfg.autoquest.kcpin ~= goal.v then
+								if cfg.autoquest.kcpin == nil or opt.pin then cfg.autoquest.kcpin, opt.pin = goal.v, goal.v end -- bạn tự ghim nhiệm vụ khác thì để yên
+							end
+						end
+						state.kcGoalField = cfg.autofarm.enabled and field or nil
+					end
+					M.Set = function(goal)
+						if type(goal) ~= "table" or not goal.k or goal.v == nil then return false, "?" end
+						release()
+						opt.now, M.gone, M.marks = { k = goal.k, v = goal.v, c = goal.c, t = goal.t, at = os.time() }, 0, {}
+						local plan = M.Plan(opt.now)
+						if plan.gone then opt.now = nil saveConfig() return false, T("You already have that", "Bạn có thứ đó rồi") end
+						opt.now.n = plan.n
+						saveConfig()
+						if state.kcLog then state.kcLog.Add("New goal: " .. tostring(plan.n), "Mục tiêu mới: " .. tostring(plan.n)) end
+						M.Follow(plan)
+						return true, T("Goal set: ", "Đã đặt mục tiêu: ") .. tostring(plan.n) .. ((plan.sec or 0) > 0 and T(", about ", ", khoảng ") .. span(plan.sec) or "")
+					end
+					M.Drop = function()
+						if not opt.now then return false, T("There is no goal", "Chưa có mục tiêu") end
+						release()
+						opt.now = nil
+						saveConfig()
+						return true, T("Goal removed, everything it changed is back", "Đã bỏ mục tiêu, trả lại những gì nó đã đổi")
+					end
+					M.Step = function()
+						local goal = opt.now
+						if not goal then state.kcGoalField = nil return end
+						local plan = M.Plan(goal)
+						M.last = plan
+						if plan.gone then
+							M.gone += 1
+							if M.gone >= 3 then -- nhìn 3 lần liền cho chắc, phòng lúc game đang tải dữ liệu
+								local took = os.time() - (goal.at or os.time())
+								release()
+								table.insert(opt.done, 1, { n = goal.n or tostring(goal.v), t = took, at = os.time() })
+								while #opt.done > 6 do table.remove(opt.done) end
+								opt.now = nil
+								saveConfig()
+								local text = (goal.n or tostring(goal.v)) .. T(", it took ", ", mất ") .. span(took)
+								ui.Notify(T("Goal reached", "Đạt mục tiêu"), text)
+								if state.kcLog then state.kcLog.Add("Goal reached: " .. text, "Đạt mục tiêu: " .. text) end
+								if cfg.webhook.enabled and state.kcSendEmbed then task.spawn(function() pcall(state.kcSendEmbed, { title = T("Goal reached", "Đạt mục tiêu"), description = text, color = 0x8FE08A, footer = { text = localPlayer.Name .. " • Atlas Premium " .. tostring(_G.KitcetBuild or "?") } }) end) end
+							end
+							return
+						end
+						if not plan.loading then M.gone = 0 M.Follow(plan) end
+						-- đo tốc độ thật của cả mục tiêu
+						local now = os.clock()
+						if not M.marks[1] or now - M.marks[#M.marks].t >= 60 then
+							table.insert(M.marks, { t = now, p = plan.p })
+							while #M.marks > 60 do table.remove(M.marks, 1) end
+						end
+					end
+
+					-- ---------- gợi ý mục tiêu ----------
+					M.Ideas = function()
+						local list = {}
+						local road = state.kcJourney and state.kcJourney()
+						for i, one in ipairs(road and road.list or {}) do if i <= 4 then table.insert(list, { k = "gear", v = one.n, n = one.n, s = one.s, w = T("Gear", "Món đồ") }) end end
+						local near = {}
+						for _, quest in ipairs(quests()) do table.insert(near, quest) end
+						table.sort(near, function(a, b) return a.p > b.p end)
+						for i, quest in ipairs(near) do if i <= 4 then table.insert(list, { k = "quest", v = quest.name, t = quest.title, n = quest.title, s = math.floor(quest.p * 100) .. "%, " .. quest.who, w = T("Quest", "Nhiệm vụ") }) end end
+						local bees = tonumber(state.bees) or 0
+						if bees < 50 then
+							local to = bees - bees % 5 + 5
+							table.insert(list, { k = "bees", v = to, n = to .. T(" bees", " ong"), s = (to - bees) .. T(" more", " con nữa"), w = T("Hive", "Tổ") })
+						end
+						local have = math.max(honey(), 1)
+						local ten = 10 ^ math.floor(math.log10(have))
+						for _, k in ipairs({ 2, 5, 10, 20 }) do
+							if ten * k > have * 1.05 then
+								local step = honeyStep(ten * k)
+								table.insert(list, { k = "honey", v = ten * k, n = short(ten * k) .. T(" honey", " mật"), s = step.sec and T("About ", "Khoảng ") .. span(step.sec) or T("Measuring the speed", "Đang đo tốc độ"), w = T("Honey", "Mật") })
+								break
+							end
+						end
+						local lack = {}
+						for _, item in ipairs(state.kcBag and state.kcBag.Read() or {}) do if item.need > item.have then table.insert(lack, item) end end
+						table.sort(lack, function(a, b) return a.have / a.need > b.have / b.need end)
+						for i, item in ipairs(lack) do if i <= 4 then table.insert(list, { k = "item", v = item.k, c = item.need, t = item.n, n = short(item.need) .. " " .. item.n, s = T("You have ", "Đang có ") .. short(item.have) .. (item.why[1] and T(", for ", ", cho ") .. item.why[1].n or ""), w = T("Item", "Món") }) end end
+						for i, one in ipairs(list) do one.id = one.k .. " " .. tostring(one.v) end
+						M.ideas = list
+						return list
+					end
+
+					-- ---------- số liệu cho trang ----------
+					deck.GoalPick = function(id)
+						for _, one in ipairs(M.ideas or M.Ideas()) do if one.id == id then local _, said = M.Set(one) ui.Notify(T("Goal", "Mục tiêu"), said) return end end
+					end
+					deck.GoalDrop = function() local _, said = M.Drop() ui.Notify(T("Goal", "Mục tiêu"), said) end
+					deck.GoalFollow = function()
+						opt.follow = not opt.follow
+						if not opt.follow then release() end
+						saveConfig()
+						if opt.now then M.Follow(M.Plan(opt.now)) end
+					end
+					deck.GoalStep = function(i)
+						local step = opt.now and M.Plan(opt.now).steps[i]
+						if not step then return end
+						if step.field then deck.Field(step.field) elseif step.sw then local e = switch(step.sw) if e then e.api.KcClick() end elseif step.item then deck.BagPick(step.item) cfg.misc.kcview = "bag" S.classic = false S.stageSync() end
+					end
+					deck.Goal = function()
+						local goal = opt.now
+						local out = { has = goal ~= nil, follow = opt.follow, steps = {}, ideas = {}, done = {} }
+						for i, one in ipairs(opt.done) do if i <= 5 then out.done[i] = { n = one.n, s = T("Took ", "Mất ") .. span(one.t or 0) .. ", " .. os.date("%d/%m %H:%M", one.at or 0) } end end
+						if not goal then
+							out.head = T("What do you want next?", "Bạn muốn có gì tiếp theo?")
+							out.sub = T("Pick one. The script splits it into steps and works on them.", "Chọn 1 thứ. Script chia ra từng bước rồi làm dần.")
+							for i, one in ipairs(M.Ideas()) do if i <= 14 then out.ideas[i] = { id = one.id, n = one.n, s = one.s, w = one.w } end end
+							return out
+						end
+						local plan = M.Plan(goal)
+						out.head, out.p = tostring(plan.n or goal.n), plan.p
+						local first, last = M.marks[1], M.marks[#M.marks]
+						local real = first and last and last.t - first.t >= 900 and last.p - first.p > 0.002 and (1 - plan.p) * (last.t - first.t) / (last.p - first.p) or nil
+						local eta = real or (plan.sec or 0) > 0 and plan.sec or nil
+						out.sub = plan.loading and T("Waiting for the game data", "Đang đợi dữ liệu của game") or math.floor(plan.p * 100 + 0.5) .. "%" .. (eta and T(", about ", ", còn khoảng ") .. span(eta) .. T(" left", "") or "") .. (not real and (plan.unknown or 0) > 0 and eta and T(" plus ", " cộng ") .. plan.unknown .. T(plan.unknown == 1 and " step without an estimate" or " steps without an estimate", " bước chưa tính được giờ") or "") .. "."
+						local now
+						for i, step in ipairs(plan.steps) do
+							if not step.done and not now then now = i end
+							local b
+							if not step.done then
+								if step.field then b = cfg.autofarm.field1 ~= step.field and state.kcGoalField ~= step.field and T("Farm there", "Farm ở đó") or nil
+								elseif step.sw then b = not read(step.sw) and switch(step.sw) and T("Turn on", "Bật") or nil
+								elseif step.item then b = T("Open", "Mở") end
+							end
+							out.steps[i] = { i = i, n = step.n, s = step.s or (step.done and T("Done", "Xong") or ""), p = step.p, done = step.done == true, now = i == now, b = b }
+						end
+						if opt.follow and state.kcGoalField then out.sub ..= T(" Farming in ", " Đang farm ở ") .. ui.Tr(state.kcGoalField) .. T(" for it.", " để lấy đồ.") end
+						return out
+					end
+					M.Text = function()
+						local d = deck.Goal()
+						local lines = { d.head .. (d.has and ": " or " ") .. d.sub }
+						for _, step in ipairs(d.steps) do table.insert(lines, (step.done and "[x] " or "[ ] ") .. step.n .. (not step.done and step.s ~= "" and ": " .. step.s or "")) end
+						for i, one in ipairs(d.ideas) do if i <= 5 then table.insert(lines, "- " .. one.n .. ", " .. tostring(one.s)) end end
+						return table.concat(lines, "\n")
+					end
+
+					local folder = controls.home.AddFolder("Goal")
+					folder.AddLabel(T("Pick one thing you want: gear, a quest, bees, honey or an item. The script lists the steps, says how long it takes and works on them. See Home > Goal.", "Chọn 1 thứ bạn muốn: món đồ, nhiệm vụ, số ong, số mật hoặc món trong túi. Script ghi ra từng bước, tính bao lâu rồi tự làm. Xem ở Home > Mục tiêu."))
+					folder.AddSwitch("Work on my goal by itself", nil, "kcgoal", "follow", { Tooltip = "Holds the field a missing item needs, puts the quest first and turns on what the goal needs. Your settings come back when the goal is reached or removed." })
+					folder.AddButton("Open the goal page", function() cfg.misc.kcview = "goal" S.classic = false S.stageSync() end, 150)
+
+					-- ---------- hỏi, web, phiếu khám ----------
+					local ask, live, acts, check = state.kcAsk, state.kcLive, state.kcRemoteActions, state.kcCheck
+					if ask and ask.Tools then
+						local answer, has, clean = ask.Answer, ask.Tools.has, ask.Tools.clean
+						local function guess(text) -- "toi muon co porcelain dipper", "i want 35 bees", "10b honey"
+							local n = tonumber(string.match(text, "(%d+)%s*ong") or string.match(text, "(%d+)%s*bees"))
+							if n then return { k = "bees", v = math.clamp(n, 1, 50) } end
+							local num, unit = string.match(text, "([%d%.]+)%s*([kmbtq]?)%s*mat")
+							if not num then num, unit = string.match(text, "([%d%.]+)%s*([kmbtq]?)%s*honey") end
+							if tonumber(num) then return { k = "honey", v = tonumber(num) * (({ k = 1e3, m = 1e6, b = 1e9, t = 1e12, q = 1e15 })[unit] or 1) } end
+							local road = state.kcJourney and state.kcJourney()
+							for _, one in ipairs(road and road.list or {}) do if string.find(text, clean(one.n), 1, true) then return { k = "gear", v = one.n } end end
+							for _, quest in ipairs(quests()) do if #quest.title > 4 and string.find(text, clean(quest.title), 1, true) then return { k = "quest", v = quest.name, t = quest.title } end end
+							local count = tonumber(string.match(text, "(%d+)"))
+							for _, item in ipairs(state.kcBag and state.kcBag.Read() or {}) do if #item.n > 2 and string.find(text, clean(item.n), 1, true) then return { k = "item", v = item.k, c = count or math.max(item.need, item.have + 10), t = item.n } end end
+						end
+						M.Guess = guess
+						ask.Answer = function(raw)
+							local text = clean(raw)
+							if has(text, "bo muc tieu", "xoa muc tieu", "remove the goal", "drop the goal") then local _, said = M.Drop() return said end
+							if has(text, "toi muon co", "muon co", "dat muc tieu", "muc tieu la", "i want", "set goal", "my goal is") then
+								local goal = guess(text)
+								if goal then local _, said = M.Set(goal) return said end
+								return T("I did not find that. Try a gear name, a quest, \"35 bees\", \"10b honey\" or \"50 oil\".", "Mình không tìm thấy thứ đó. Thử tên món đồ, tên nhiệm vụ, \"35 ong\", \"10b mật\" hoặc \"50 oil\".")
+							end
+							if has(text, "muc tieu", "goal") and not has(text, "mat", "honey", "khi", "when") then return M.Text() end
+							return answer(raw)
+						end
+					end
+					if live and live.Extra then
+						local extra = live.Extra
+						live.Extra = function(out)
+							extra(out)
+							if out.hp then out.goal = deck.Goal() end
+						end
+					end
+					if type(acts) == "table" then
+						acts.aim = function(cmd)
+							if live then live.sigAt = 0 end
+							if cmd.x == "pick" then
+								for _, one in ipairs(M.Ideas()) do if one.id == cmd.k then return M.Set(one) end end
+								return false, T("That choice is gone", "Lựa chọn đó không còn")
+							elseif cmd.x == "drop" then return M.Drop()
+							elseif cmd.x == "follow" then if opt.follow ~= (cmd.on == true) then deck.GoalFollow() end return true, opt.follow and T("The script works on it", "Script sẽ tự làm") or T("Only shows the steps", "Chỉ hiện các bước") end
+							return false, "?"
+						end
+					end
+					if check and check.Write then
+						local write = check.Write
+						check.Write = function()
+							local text = tostring(write() or check.last)
+							task.wait()
+							local ok, said = pcall(M.Text)
+							text ..= "\nGOAL follow=" .. tostring(opt.follow) .. " field=" .. tostring(state.kcGoalField) .. " " .. (string.gsub(tostring(said), "\n", "\n  "))
+							check.last = text
+							check.Save(text)
+							return text
+						end
+					end
+
+					threads:Cancel("kcAim")
+					threads:Add("kcAim", function()
+						task.wait(20)
+						local bad = 0
+						while cfg and state and state.kcAim == M do
+							local ok, err = pcall(M.Step)
+							if not ok then bad += 1 if bad <= 3 then logger.warn("Goal:", tostring(err)) end end
+							task.wait(6 * math.min(2, state.kcPace or 1))
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetGoalInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetGoalInit: " .. tostring(kcErr)) end end
 
 
 
