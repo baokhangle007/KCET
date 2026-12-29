@@ -189,10 +189,18 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .lpilot.on{background:#ffcb45;color:#3a2606;box-shadow:0 4px 0 #c08a13}.lpilot.on span{color:#6b4a12}.lpilot.on i{background:#3a2606}.lpilot.on i::after{left:26px;background:#ffcb45}.lpilot:active{transform:translateY(3px);box-shadow:none}
 .lgoal{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lgoal button{border:0;border-radius:10px;padding:9px;background:#0b1614;color:#f6f1e4;font-weight:700}.lgoal button.on{background:#f3e3bd;color:#3a2606}
 .lrows{background:#0b1614;border-radius:14px;padding:10px 14px}.lrows div{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:4px 0;font-size:14px}.lrows b{color:#ffcb45;font-variant-numeric:tabular-nums}.lrows .hot b{color:#8fe08a}
+.lask{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}.lask form{display:flex;gap:8px;margin-top:8px}.lask input{flex:1;min-width:0;margin:0}.lask .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.lask .chips button{border:0;border-radius:99px;padding:6px 12px;background:#2a3a36;color:#f6f1e4;font-weight:600;font-size:13px}.lans{display:flex;flex-direction:column;gap:10px;margin-top:12px}.lans div{background:#0b1614;border-radius:12px;padding:10px 14px;white-space:pre-line}.lans b{display:block;color:#ffcb45;margin-bottom:3px}
 .lroad{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
 .ltrail{display:flex;gap:3px;margin:10px 0 14px}.ltrail i{flex:1;height:8px;border-radius:99px;background:#38453f}.ltrail i.d{background:#ffcb45}.ltrail i.n{background:#fff}
 .lcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.lcard{background:#0b1614;border-radius:14px;padding:12px 14px;min-width:0}.lcard b{display:block}.lcard .s{font-size:13px;color:var(--muted);margin-bottom:6px}.lcard .s.ok{color:#8fe08a}.lcard .s.no{color:#f0a08e}
 .lneed{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:5px}.lbar{height:6px;border-radius:99px;background:#000;overflow:hidden;margin-top:3px}.lbar i{display:block;height:100%;background:#ffcb45;border-radius:99px}.lbar i.ok{background:#8fe08a}
+.lteam{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}.lteam[hidden]{display:none}
+.lteam .big{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:12px}
+.lacc{background:#0b1614;border-radius:14px;padding:12px 14px;border-left:5px solid var(--c);min-width:0}.lacc.off{opacity:.55}
+.lacc h3{margin:0;font-size:15px;display:flex;align-items:center;gap:8px}.lacc h3 i{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}.lacc h3 span{margin-left:auto;font-size:12px;color:var(--muted);font-weight:600}
+.lacc .v{font-size:20px;font-weight:800;margin:4px 0 0;font-variant-numeric:tabular-nums}.lacc p{margin:2px 0 10px;font-size:13px;color:#cdd0c8;min-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lacc .b{display:flex;gap:6px}.lacc .b button{flex:1;border:0;border-radius:9px;padding:8px 6px;background:#2a3a36;color:#f6f1e4;font-weight:700;font-size:13px}.lacc .b .on{background:#ffcb45;color:#3a2606}.lacc .b .red{background:#d5483f;color:#fff}
 @media (max-width:900px){.lwrap{grid-template-columns:minmax(0,1fr);padding:12px 14px}.lrate{font-size:28px}}
 @media (prefers-reduced-motion:reduce){.lmap .bee,.lpilot i::after{transition:none}}
 </style>
@@ -218,6 +226,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
     <div class="lgoal"><button data-goal="honey">Honey</button><button data-goal="grow">Growth</button></div>
     <div class="lrows" id="lRows"></div>
   </div>
+  <div class="lask"><h2>Ask Atlas</h2><div class="sub">Type a question or an order, in English or Vietnamese. The game answers in a few seconds.</div><form id="lAsk"><input class="search" id="lQ" maxlength="180" placeholder="farm pine tree, how much honey, why no planters..." aria-label="Ask Atlas"><button class="btn">Ask</button></form><div class="chips" id="lChips"></div><div class="lans" id="lAns"></div></div>
+  <div class="lteam" id="lTeam" hidden><div class="fhead"><h2>All accounts</h2><span class="spacer"></span><button class="btn" data-all="pilot">Autopilot on, all</button><button class="btn" data-all="farm">Farm on, all</button><button class="btn danger" data-all="stop">Stop all</button></div><div class="big" id="lSum"></div><div class="lgrid" id="lGrid"></div></div>
   <div class="lroad"><div class="fhead"><h2 id="lHead">Road to better gear</h2><span class="spacer"></span><button class="btn" id="lBuy">Turn on auto buy</button></div><div class="ltrail" id="lTrail"></div><div class="lcards" id="lCards"></div></div>
 </div>
 
@@ -640,7 +650,7 @@ if(LIVE) setInterval(()=>{if(!document.hidden&&CAP&&CAP.includes("farmget"))send
 function onMsg(text){
   if (typeof text!=="string") return;
   if (text.startsWith("F|")) { try{FARM=JSON.parse(text.slice(2));ASTATE[KEY]=FARM;addAcc(KEY,FARM.acc);renderFarm();renderAccs()}catch(e){} return }
-  if (text.startsWith("L|")) { try{const d=JSON.parse(text.slice(2));if(d&&d.live){if(Array.isArray(d.zones)&&d.zones.length){ZONES=d.zones;drawLand()}LSTATE=d;liveAt=Date.now();renderLive()}}catch(e){} return }
+  if (text.startsWith("L|")) { try{const d=JSON.parse(text.slice(2));if(d&&d.live){if(Array.isArray(d.zones)&&d.zones.length){ZONES=d.zones;drawLand()}LSTATE=d;liveAt=Date.now();LACC[KEY]={d,at:Date.now()};renderTeam();renderLive()}}catch(e){} return }
   if (text.startsWith("M|")) { try{setMenu(JSON.parse(text.slice(2)))}catch(e){toast("Menu lỗi: "+e.message,true)} return }
   if (text.startsWith("V|")) { try{setValues(JSON.parse(text.slice(2)))}catch(e){} return }
   if (text.startsWith("S|")) {
@@ -652,6 +662,7 @@ function onMsg(text){
   } else if (text.startsWith("R|")) {
     const r=readReply(text); if(!r) return;
     if (copyAsk&&copyAsk.id===r.id) { copyAsk.fail(r.msg); return }
+    if (ASKS[r.id]) { ASKS[r.id].lastChild.textContent=r.msg; delete ASKS[r.id]; return }
     if (pending[r.id]) { delete pending[r.id]; toast(r.msg, !r.ok); }
   }
 }
@@ -792,7 +803,7 @@ function showBox(find){
   $("#pFind").oninput=draw; draw();
 }
 function boxSet(f,ri,fi,x){if(!f.m)f.v=x;else{const s=new Set(f.v);x.list.forEach(c=>c.on?s.add(c.o):s.delete(c.o));f.v=[...s]}const y=$("#pBody").scrollTop;showBox($("#pFind").value);$("#pBody").scrollTop=y;setItem(lastBox.it,x,[ri,fi])}
-function show(v){for(const [k,s] of [["live","#vLive"],["menu","#vMenu"],["farm","#vFarm"],["hive","#vHive"]])$(s).hidden=k!==v;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.view===v));try{localStorage.setItem("kitcet_view",v)}catch(e){}if(v==="live")setTimeout(askLive,50)}
+function show(v){for(const [k,s] of [["live","#vLive"],["menu","#vMenu"],["farm","#vFarm"],["hive","#vHive"]])$(s).hidden=k!==v;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.view===v));try{localStorage.setItem("kitcet_view",v)}catch(e){}if(v==="live")setTimeout(()=>{askLive();teamWatch()},50)}
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset.view));
 if(LIVE)setInterval(()=>{if(!document.hidden&&!$("#vMenu").hidden)askValues()},60000);
 
@@ -863,7 +874,9 @@ function renderLive(){
   extraEl.replaceChildren();
   if(v.hive)sv("rect",{x:v.hive.x-15,y:v.hive.z-15,width:30,height:30,rx:6,fill:"#e39d22",stroke:"#3a2606","stroke-width":5,transform:`rotate(45 ${v.hive.x} ${v.hive.z})`},extraEl);
   for(const k of Array.isArray(v.marks)?v.marks:[])sv("circle",{cx:k.x,cy:k.z,r:k.ready?15:11,fill:k.kind==="planter"?(k.ready?"#8fe08a":"#3f8f55"):"#e0523f",stroke:"#0b1614","stroke-width":5},extraEl);
-  for(const f of Array.isArray(v.friends)?v.friends:[]){const b=beeSvg(extraEl,"#8fd0ff","#17324a");b.classList.remove("bee");b.setAttribute("transform",`translate(${f.x},${f.z})`);const e=sv("text",{y:42,"font-size":22,"text-anchor":"middle",fill:"#fff","font-weight":800},b);e.textContent=f.n}
+  const shown=new Set();
+  for(const a of ACCS){const s=LACC[a.k];if(!s||a.k===KEY||s.d===st||!s.d.live.me||Date.now()-s.at>90000)continue;const q=s.d.live.me,b=beeSvg(extraEl,accColor(a.k),"#1b2320");b.classList.remove("bee");b.setAttribute("transform",`translate(${q.x},${q.z})`);const e=sv("text",{y:44,"font-size":23,"text-anchor":"middle",fill:accColor(a.k),"font-weight":800,style:"paint-order:stroke;stroke:#0b1614;stroke-width:5px"},b);e.textContent=s.d.acc||a.n;shown.add(String(s.d.acc||"").slice(0,12))}
+  for(const f of (Array.isArray(v.friends)?v.friends:[]).filter(f=>!shown.has(f.n))){const b=beeSvg(extraEl,"#8fd0ff","#17324a");b.classList.remove("bee");b.setAttribute("transform",`translate(${f.x},${f.z})`);const e=sv("text",{y:42,"font-size":22,"text-anchor":"middle",fill:"#fff","font-weight":800},b);e.textContent=f.n}
   const j=st.road;if(j){$("#lHead").textContent=j.head||"Road to better gear";$("#lBuy").textContent=j.auto?"Auto buy is on":"Turn on auto buy";$("#lTrail").replaceChildren(...(j.trail||"").split("").map(c=>el("i",c==="d"?"d":c==="n"?"n":"")));
     $("#lCards").replaceChildren(...(Array.isArray(j.list)?j.list:[]).map(o=>{const c=el("div","lcard");c.append(el("b","",o.n),el("div","s"+(o.ready?" ok":o.locked?" no":""),o.s));for(const l of Array.isArray(o.lines)?o.lines:[]){const r=el("div","lneed");r.append(el("span","",l.t),el("span","",l.m));const w=el("div","lbar"),i=el("i",l.p>=1?"ok":"");i.style.width=Math.min(1,l.p||0)*100+"%";w.append(i);c.append(r,w)}return c}))}
 }
@@ -871,9 +884,45 @@ function askLive(){if(LIVE&&!document.hidden&&!$("#vLive").hidden){sendCmd({a:"l
 $("#lPilot").onclick=()=>{const on=!(LSTATE&&LSTATE.live.on);const go=()=>liveCmd({a:"pilotset",on},()=>{LSTATE.live.on=on;LSTATE.live.pilot=on?"Looking after 22 things":"One switch runs the account"});if(on)confirmBox("Turn on Autopilot?","It turns on what suits this account. Turning it off puts everything back.",go);else go()};
 document.querySelectorAll(".lgoal button").forEach(b=>b.onclick=()=>liveCmd({a:"pilotset",goal:b.dataset.goal},()=>LSTATE.live.goal=b.dataset.goal));
 $("#lBuy").onclick=()=>{const on=!(LSTATE&&LSTATE.road&&LSTATE.road.auto);confirmBox(on?"Turn on auto buy?":"Turn off auto buy?",on?"The script buys the next items when there is enough honey and material.":"Nothing more is bought by itself.",()=>liveCmd({a:"buyset",on},()=>LSTATE.road.auto=on))};
+const ASKS={};
+async function askAtlas(q){q=q.trim();if(!q)return;const d=el("div");d.append(el("b","",q),document.createTextNode("Waiting for the game..."));$("#lAns").prepend(d);while($("#lAns").children.length>6)$("#lAns").lastChild.remove();
+  if(!LIVE){d.lastChild.textContent=/mat|honey/i.test(q)?"Now 1.25B honey, 340M per hour, earned 7.7B since the script started.":"Preview only. Connect an account to get a real answer.";return}
+  const id=await sendCmd({a:"ask",q2:q},true);if(!id){d.lastChild.textContent="Could not send.";return}ASKS[id]=d;delete pending[id];setTimeout(()=>{if(ASKS[id]){delete ASKS[id];d.lastChild.textContent="No answer. The script needs to be running, b230 or newer."}},45000)}
+$("#lAsk").onsubmit=e=>{e.preventDefault();askAtlas($("#lQ").value);$("#lQ").value=""};
+$("#lChips").replaceChildren(...["How much honey","What is next","What is wrong","What to buy","Weakest bees"].map(q=>{const b=el("button","",q);b.type="button";b.onclick=()=>askAtlas(q);return b}));
 if(LIVE)setInterval(askLive,45000);
-if(!LIVE)LSTATE={live:{rate:"1.24B / hour",sub:"Earned 7.7B in 6h12",bars:Array.from({length:24},(_,i)=>600+i*22+Math.sin(i/2)*160+(i>16&&i<21?700:0)),on:true,goal:"honey",pilot:"Looking after 22 things",field:"Pine Tree Forest",boosts:{"Pine Tree Forest":"x2"},locked:{"Pepper Patch":true},hive:{x:-10,z:330},me:{x:-150,z:-60},goalSpot:{x:-328,z:-187},marks:[{kind:"planter",x:-300,z:-160},{kind:"planter",x:160,z:-10,ready:true},{kind:"boss",x:-120,z:130,ready:true}],friends:[{n:"AccPhu",x:110,z:60}],caption:"Walking to Pine Tree Forest",rows:[{t:"x2",s:"Boost in Pine Tree Forest, staying here",hot:true},{t:"3/9",s:"Bucko Bee: Pine Pollen"},{t:"0:42",s:"Paper Planter in Bamboo"},{t:"3:10",s:"Wealth Clock"},{t:"7:55",s:"Blue Field Booster"}]},road:{head:"22 of 45 items owned",auto:false,trail:"d".repeat(22)+"n"+"l".repeat(22),list:[{n:"Bubble Mask",s:"Enough honey in about 34 min",lines:[{t:"Honey",m:"68M / 100M",p:.68},{t:"Blue Extract",m:"50 / 50",p:1}]},{n:"Glider",s:"Ready to buy",ready:true,lines:[{t:"Honey",m:"5M / 5M",p:1}]},{n:"Petal Wand",s:"Shop opens at 35 bees",locked:true,lines:[{t:"Honey",m:"68M / 1.5B",p:.05}]}]}};
-drawLand();renderLive();
+if(!LIVE)LSTATE={live:{rate:"1.24B / hour",sub:"Earned 7.7B in 6h12",bars:Array.from({length:24},(_,i)=>600+i*22+Math.sin(i/2)*160+(i>16&&i<21?700:0)),on:true,goal:"honey",pilot:"Looking after 22 things",field:"Pine Tree Forest",boosts:{"Pine Tree Forest":"x2"},locked:{"Pepper Patch":true},hive:{x:-10,z:330},me:{x:-150,z:-60},goalSpot:{x:-328,z:-187},marks:[{kind:"planter",x:-300,z:-160},{kind:"planter",x:160,z:-10,ready:true},{kind:"boss",x:-120,z:130,ready:true}],friends:[],caption:"Walking to Pine Tree Forest",rows:[{t:"x2",s:"Boost in Pine Tree Forest, staying here",hot:true},{t:"3/9",s:"Bucko Bee: Pine Pollen"},{t:"0:42",s:"Paper Planter in Bamboo"},{t:"3:10",s:"Wealth Clock"},{t:"7:55",s:"Blue Field Booster"}]},road:{head:"22 of 45 items owned",auto:false,trail:"d".repeat(22)+"n"+"l".repeat(22),list:[{n:"Bubble Mask",s:"Enough honey in about 34 min",lines:[{t:"Honey",m:"68M / 100M",p:.68},{t:"Blue Extract",m:"50 / 50",p:1}]},{n:"Glider",s:"Ready to buy",ready:true,lines:[{t:"Honey",m:"5M / 5M",p:1}]},{n:"Petal Wand",s:"Shop opens at 35 bees",locked:true,lines:[{t:"Honey",m:"68M / 1.5B",p:.05}]}]}};
+
+// ---------- All accounts: every saved account answers with its own "L|{...}" ----------
+const LACC={},LES={},COLOR=["#ffcb45","#8fd0ff","#ff9ec4","#9be29a","#d3b3ff","#ffb077","#8ee6d8","#e6e08a"];
+const accColor=k=>COLOR[Math.max(0,ACCS.findIndex(a=>a.k===k))%COLOR.length];
+function accLive(k,text){if(!text.startsWith("L|"))return;try{const d=JSON.parse(text.slice(2));if(d&&d.live){LACC[k]={d,at:Date.now()};if(d.acc)addAcc(k,d.acc);renderTeam();renderLive()}}catch(e){}}
+function teamWatch(){
+  if(!LIVE)return;const seen=!document.hidden&&!$("#vLive").hidden;
+  for(const a of ACCS){if(a.k===KEY)continue;
+    if(seen&&!LES[a.k])LES[a.k]=HOSTS.map(h=>{const es=new EventSource(h+"/kc_"+a.k+"_s/sse");es.onmessage=async e=>{try{const ev=JSON.parse(e.data);if(ev.event==="message")accLive(a.k,await evText(ev))}catch(_){}};return es});
+    if(!seen&&LES[a.k]){LES[a.k].forEach(e=>e.close());delete LES[a.k]}
+    if(seen)accSend(a.k,{a:"live",q:1})}
+}
+function teamDo(k,cmd,text){if(!LIVE){const v=LACC[k];if(v){if(cmd.a==="pilotset")v.d.live.on=cmd.on;if(cmd.a==="stopset")v.d.stop=cmd.on;if(cmd.a==="farmset")v.d.farm=cmd.on}renderTeam();return}toast(text||"Command sent");k===KEY?sendCmd(cmd,true):accSend(k,cmd);setTimeout(teamWatch,2500)}
+function renderTeam(){
+  $("#lTeam").hidden=ACCS.length<2;if(ACCS.length<2)return;
+  let sum=0,run=0;
+  $("#lGrid").replaceChildren(...ACCS.map(a=>{const s=LACC[a.k],ok=s&&Date.now()-s.at<90000,v=s&&s.d.live,c=el("div","lacc"+(ok?"":" off"));c.style.setProperty("--c",accColor(a.k));
+    if(ok&&!s.d.stop){sum+=+s.d.r||0;run++}
+    const h=el("h3");h.append(el("i"),document.createTextNode(s&&s.d.acc||a.n),el("span","",ok?(s.d.stop?"stopped":s.d.farm===false?"farm off":"running"):s?"silent":"no answer"));c.append(h);
+    c.append(el("div","v",v?v.rate:"-"),el("p","",v?v.caption||"":"Script off, web control off, or older than b225"));
+    const b=el("div","b"),p=el("button",v&&v.on?"on":"","Autopilot"),st=el("button",s&&s.d.stop?"":"red",s&&s.d.stop?"Resume":"Stop"),o=el("button","","Open");
+    p.disabled=st.disabled=!ok;p.onclick=()=>teamDo(a.k,{a:"pilotset",on:!v.on});st.onclick=()=>teamDo(a.k,{a:"stopset",on:!s.d.stop});o.disabled=a.k===KEY||!LIVE;o.onclick=()=>{location.hash=a.k;location.reload()};
+    b.append(p,st,o);c.append(b);return c}));
+  $("#lSum").textContent=run+" of "+ACCS.length+" running, "+shortN(sum)+" honey per hour together";
+}
+document.querySelectorAll("[data-all]").forEach(b=>b.onclick=()=>{const w=b.dataset.all,cmd=w==="pilot"?{a:"pilotset",on:true}:w==="farm"?{a:"farmset",on:true}:{a:"stopset",on:true};
+  confirmBox(w==="pilot"?"Turn on Autopilot on every account?":w==="farm"?"Turn on farming on every account?":"Stop every account?",ACCS.length+" accounts get this command.",()=>ACCS.forEach(a=>teamDo(a.k,cmd,"Sent to "+ACCS.length+" accounts")))});
+if(LIVE)setInterval(teamWatch,45000);
+if(!LIVE){LACC.demo1={at:Date.now()+1e9,d:{acc:"AccChinh",r:1.24e9,farm:true,stop:false,live:LSTATE.live}};LACC.demo2={at:Date.now()+1e9,d:{acc:"AccPhu",r:4.6e8,farm:true,stop:false,live:{rate:"460M / hour",caption:"Turning pollen into honey",on:false,me:{x:110,z:60}}}}}
+setInterval(()=>{if(!$("#vLive").hidden)renderTeam()},15000);
+drawLand();renderTeam();renderLive();
 {let v="live";try{v=localStorage.getItem("kitcet_view")||v}catch(e){}show(["live","menu","farm","hive"].includes(v)?v:"live")}
 if(LIVE){renderMenu();startLive();accPull(false)} else {setMenu(demoMenu);renderAll()}
 </script>

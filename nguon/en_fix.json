@@ -1,6 +1,7 @@
 {
-"tắt": "off",
-"Đã ": "",
-"Đổi server khi lag mạng": "High ping",
-"Farm thử lần lượt các field đã chọn, rồi ở lại field kiếm nhiều nhất.\\nKhông chọn field nào thì script tự chọn theo màu ong trong tổ.\\nSẽ tắt \\\"Tự đổi field theo số ong\\\". Bạn tự đổi field thì script dừng thử.": "Farms each chosen field in turn, then stays in the one that earns most.\\nWith no field chosen, fields that suit the colours in your hive are picked for you.\\nTurns off \\\"Change field by number of bees\\\". Changing the field yourself stops the test."
+ "tắt": "off",
+ "Đã ": "",
+ "Đổi server khi lag mạng": "High ping",
+ "Farm thử lần lượt các field đã chọn, rồi ở lại field kiếm nhiều nhất.\\nKhông chọn field nào thì script tự chọn theo màu ong trong tổ.\\nSẽ tắt \\\"Tự đổi field theo số ong\\\". Bạn tự đổi field thì script dừng thử.": "Farms each chosen field in turn, then stays in the one that earns most.\\nWith no field chosen, fields that suit the colours in your hive are picked for you.\\nTurns off \\\"Change field by number of bees\\\". Changing the field yourself stops the test.",
+ "Khung nhỏ: bản đồ mini, mật mỗi giờ, đang làm gì, việc sắp tới, nút Tự lái, Farm và Dừng. Kéo để đổi chỗ, bấm dấu trừ để thu gọn.": "Small panel: mini map, honey per hour, what it does now, what comes next, Autopilot, Farm and Stop. Drag to move it, press the minus to fold it."
 }

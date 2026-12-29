@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b226"
+_G.KitcetBuild = "b230"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -3106,10 +3106,8 @@ local viDict = {
 ["Time per field (minutes)"] = "Thử mỗi field (phút)",
 ["Test again after (hours)"] = "Thử lại sau (giờ)",
 ["Test again now"] = "Thử lại ngay",
-["Measuring"] = "Đang đo",
-["Outside a field"] = "Ngoài field",
 ["Show a small HUD on screen"] = "Hiện HUD nhỏ trên màn hình",
-["A small box: honey/hour, location, bag, next item, Farm and Stop buttons. Drag to move it."] = "Khung nhỏ: mật/giờ, đang ở đâu, balo, món sắp mua, nút Farm và Stop. Kéo để đổi chỗ.",
+["Small panel: mini map, honey per hour, what it does now, what comes next, Autopilot, Farm and Stop. Drag to move it, press the minus to fold it."] = "Khung nhỏ: bản đồ mini, mật mỗi giờ, đang làm gì, việc sắp tới, nút Tự lái, Farm và Dừng. Kéo để đổi chỗ, bấm dấu trừ để thu gọn.",
 ["Move the HUD to the left corner"] = "Đưa HUD về góc trái",
 ["🍯 Honey earned"] = "🍯 Mật kiếm được",
 ["📈 Average / hour"] = "📈 Trung bình / giờ",
@@ -3882,6 +3880,19 @@ local viDict = {
 ["Field board"] = "Bảng bãi",
 ["Garden"] = "Vườn planter",
 ["Event board"] = "Bảng sự kiện",
+["Lab"] = "Thử nghiệm",
+["Test settings by itself"] = "Tự thử các cài đặt",
+["Minutes for each try"] = "Số phút mỗi lần thử",
+["Forget all results"] = "Xoá kết quả đã thử",
+["Trophies"] = "Cúp thành tích",
+["Colour sets"] = "Bộ màu",
+["Ask Atlas"] = "Trợ lý hỏi đáp",
+["Ask or tell me something"] = "Hỏi hoặc ra lệnh",
+["How much honey"] = "Mật bao nhiêu",
+["What comes next"] = "Sắp làm gì",
+["What is wrong"] = "Có gì sai",
+["What to buy"] = "Cần mua gì",
+["Weakest bees"] = "Ong yếu nhất",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -6205,6 +6216,51 @@ local function keep(o) o:SetAttribute("AtlasPreserveBeeColors", true) return o e
 local function round(o, r) return new("UICorner", { CornerRadius = r and UDim.new(0, r) or UDim.new(1, 0) }, o) end
 local function hex(n) return Color3.fromRGB(math.floor(n / 65536) % 256, math.floor(n / 256) % 256, n % 256) end
 S.new, S.keep, S.round = new, keep, round
+
+local EDGE, RIM, PANEL, CHIP = hex(0xc08a13 + 0), hex(0xe39d22 + 0), hex(0x0b1614 + 0), hex(0x2a3a36 + 0)
+S.skins = {
+{ key = "honey", 0xffcb45 + 0, 0xc08a13 + 0, 0xe39d22 + 0, 0x3a2606, 0x0b1614 + 0, 0x2a3a36 + 0 }, { key = "sakura", 0xff9ec4, 0xc4567f, 0xf07aa8, 0x3d0f22, 0x1a0f16, 0x3b2a33 },
+{ key = "ocean", 0x6fd3ff, 0x2a86b5, 0x45b3e6, 0x06283a, 0x08161f, 0x20343f }, { key = "mint", 0x8ef0b0, 0x3c9c62, 0x5fd08a, 0x08301a, 0x0a1712, 0x233a2f },
+{ key = "grape", 0xc9a7ff, 0x7b52c4, 0xa67df0, 0x22103f, 0x130f1c, 0x322a42 }, { key = "ember", 0xff8f5a, 0xb8481d, 0xee6c34, 0x3a1204, 0x1a0f0b, 0x3e2a22 },
+{ key = "frost", 0xe8f1ff, 0x8fa6c4, 0xbcd0ea, 0x1a2636, 0x0c131c, 0x28323f }, { key = "lime", 0xd6f25a, 0x8aa31c, 0xb5d437, 0x2a3306, 0x12160a, 0x323a22 },
+}
+S.skinRoots = {}
+S.skin = function(key)
+local pick = S.skins[1]
+for _, one in ipairs(S.skins) do if one.key == key then pick = one end end
+local old = { HONEY, EDGE, RIM, COCOA, PANEL, CHIP }
+local new6 = {}
+for i = 1, 6 do new6[i] = hex(pick[i]) end
+HONEY, EDGE, RIM, COCOA, PANEL, CHIP = new6[1], new6[2], new6[3], new6[4], new6[5], new6[6]
+S.HONEY, S.COCOA, S.skinKey = HONEY, COCOA, pick.key
+local function near(a, b) return math.abs(a.R - b.R) < 0.003 and math.abs(a.G - b.G) < 0.003 and math.abs(a.B - b.B) < 0.003 end
+local function swap(o, prop)
+local now = o[prop]
+if not now then return end
+for i = 1, 6 do if near(now, old[i]) then o[prop] = new6[i] return end end
+end
+local roots = { ImageLabel }
+for _, root in ipairs(S.skinRoots) do if root.Parent then table.insert(roots, root) end end
+for _, root in ipairs(roots) do
+for _, o in ipairs(root:GetDescendants()) do
+if o:IsA("GuiObject") and not o:GetAttribute("KcSkinFree") then
+swap(o, "BackgroundColor3")
+if o:IsA("TextLabel") or o:IsA("TextButton") or o:IsA("TextBox") then swap(o, "TextColor3") end
+elseif o:IsA("UIStroke") then swap(o, "Color") end
+end
+end
+for _, cell in ipairs(S.cells or {}) do cell.look = nil end
+for _, b in pairs(S.boards or {}) do for _, tile in ipairs(b.tiles) do tile.look = nil end b.due = 0 end
+for _, tab in ipairs(uiParts.kcTabs) do for _, sec in ipairs(tab.list or {}) do sec.look = nil end end
+if state and state.rbcCombat then state.rbcCombat.themeOriginal, state.rbcCombat.themeSig = nil, nil end
+S.pageDue, S.drawn, S.pilotOn = 0, nil, nil
+S.tint()
+if S.stage then pcall(S.paintCells, true) end
+pcall(S.drawSigns)
+pcall(S.deckTick)
+pcall(S.pageTick)
+end
+
 S.splash = function(parent, at, reach, size)
 if not S.moves() or not ImageLabel.Visible or (S.drops or 0) >= 4 then return end
 S.drops = (S.drops or 0) + 1
@@ -6524,7 +6580,7 @@ b.MouseButton1Up:Connect(up)
 b.MouseLeave:Connect(up)
 return b, under
 end
-local farmBtn, farmEdge = big("Farm", HONEY, Color3.fromRGB(192, 138, 19), COCOA, function()
+local farmBtn, farmEdge = big("Farm", HONEY, EDGE, COCOA, function()
 local c = controls and controls["Autofarm"]
 if not c then return end
 if state.stop then ui.Notify("Farm", "Everything is stopped, press Resume first") return end
@@ -6599,7 +6655,7 @@ local flipped = cell.on ~= nil and cell.on ~= on
 cell.look, cell.on = look, on
 local face = on and HONEY or low
 dye(cell.edge, on and hex(0x8a5a10) or mix(low, Color3.new(0, 0, 0), 0.5))
-dye(cell.rim, on and hex(0xe39d22) or mix(low, hex(d[5]), 0.2))
+dye(cell.rim, on and RIM or mix(low, hex(d[5]), 0.2))
 dye(cell.core, face)
 cell.shine.BackgroundTransparency = on and 0.45 or 0.9
 cell.label.TextColor3 = on and COCOA or INK
@@ -6752,7 +6808,7 @@ round(paper, 8)
 local jarPart = text({ Name = "Part", TextColor3 = COCOA, TextXAlignment = Enum.TextXAlignment.Center, Text = "0%", Position = UDim2.new(0, 0, 0.06, 0), Size = UDim2.new(1, 0, 0.56, 0) }, "ExtraBold", paper)
 local jarWord = text({ Name = "Word", TextColor3 = hex(0x7a5a1c), TextXAlignment = Enum.TextXAlignment.Center, Text = "balo", Position = UDim2.new(0, 0, 0.58, 0), Size = UDim2.new(1, 0, 0.32, 0) }, "Bold", paper)
 round(keep(new("Frame", { Name = "LidLow", BackgroundColor3 = hex(0x8a5a10), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.06, 0), Size = UDim2.new(0.86, 0, 0.1, 0) }, pot)), 6)
-round(keep(new("Frame", { Name = "Lid", BackgroundColor3 = hex(0xe39d22), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.02, 0), Size = UDim2.new(0.86, 0, 0.1, 0) }, pot)), 6)
+round(keep(new("Frame", { Name = "Lid", BackgroundColor3 = RIM, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.02, 0), Size = UDim2.new(0.86, 0, 0.1, 0) }, pot)), 6)
 S.fillJar = function()
 local part = math.clamp(S.bag or 0, 0, 1)
 local cut = math.clamp(1 - part, 0.002, 0.997)
@@ -6784,9 +6840,9 @@ for _, o in ipairs(dock:GetChildren()) do if o:IsA("GuiObject") then o:Destroy()
 local size = S.pillH >= 36 and 13 or 12
 local used = 0
 local function pill(name, order, main, click)
-local wide = math.floor((utf8.len(name) or #name) * size * 0.56) + (size >= 13 and 28 or 18)
+local wide = math.floor((utf8.len(name) or #name) * size * 0.56) + (size >= 13 and 28 or 16)
 used += wide + 8
-local b = keep(new("TextButton", { Name = "KcPillBtn", AutoButtonColor = false, BackgroundColor3 = main and HONEY or hex(0x0b1614), BackgroundTransparency = main and 0 or 0.3, Text = name, TextColor3 = main and COCOA or INK, TextSize = size, LayoutOrder = order, Size = UDim2.new(0, wide, 0, S.pillH) }, dock))
+local b = keep(new("TextButton", { Name = "KcPillBtn", AutoButtonColor = false, BackgroundColor3 = main and HONEY or PANEL, BackgroundTransparency = main and 0 or 0.3, Text = name, TextColor3 = main and COCOA or INK, TextSize = size, LayoutOrder = order, Size = UDim2.new(0, wide, 0, S.pillH) }, dock))
 round(b)
 S.font(b, "Bold")
 b.MouseEnter:Connect(function() if not main then b.BackgroundTransparency = 0.1 end end)
@@ -6803,7 +6859,7 @@ end
 end
 
 local shown = S.view()
-for order, one in ipairs({ { "map", _G.KcT("Map", "Bản đồ") }, { "bees", _G.KcT("Bees", "Tổ ong") }, { "journey", _G.KcT("Journey", "Lên đồ") }, { "stats", _G.KcT("Stats", "Thống kê") }, { "hive", _G.KcT("Switches", "Công tắc") } }) do
+for order, one in ipairs({ { "map", _G.KcT("Map", "Bản đồ") }, { "bees", _G.KcT("Bees", "Tổ ong") }, { "journey", _G.KcT("Journey", "Lên đồ") }, { "stats", _G.KcT("Stats", "Thống kê") }, { "lab", _G.KcT("Lab", "Thử") }, { "hive", _G.KcT("Switches", "Công tắc") } }) do
 local key = one[1]
 if key == "hive" or key == "map" and not S.deckBad or S.pages and S.pages[key] and not S.pageBad[key] then
 pill(one[2], order - 10, key == shown, function()
@@ -6820,8 +6876,8 @@ for i, sec in ipairs(tab.list) do
 if sec.btn.Visible then
 first = first or sec
 local name = i == 1 and _G.KcT("Quick settings", "Cài đặt nhanh") or sec.label.Text
-if used + math.floor((utf8.len(name) or #name) * size * 0.56) + 28 > width - (size >= 13 and 100 or 78) then
-pill(_G.KcT("More...", "Tất cả..."), 99, false, openSec(first))
+if used + math.floor((utf8.len(name) or #name) * size * 0.56) + 28 > width - (size >= 13 and 100 or 46) then
+pill(size >= 13 and _G.KcT("More...", "Tất cả...") or "...", 99, false, openSec(first))
 break
 end
 pill(name, i, false, openSec(sec))
@@ -6926,9 +6982,22 @@ round(sea, 16)
 local land = new("Frame", { Name = "Land", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0) }, sea)
 local fields = new("Frame", { Name = "Fields", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0) }, sea)
 local moving = new("Frame", { Name = "Moving", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0) }, sea)
-local caption = keep(new("Frame", { Name = "Caption", BackgroundColor3 = hex(0x0b1614), BackgroundTransparency = 0.25, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.new(0, 120, 0, 24) }, sea))
+local caption = keep(new("Frame", { Name = "Caption", BackgroundColor3 = PANEL, BackgroundTransparency = 0.25, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -8), Size = UDim2.new(0, 120, 0, 24) }, sea))
 round(caption, 8)
 local captionText = text({ Name = "Text", TextSize = 12, Position = UDim2.new(0, 9, 0, 0), Size = UDim2.new(1, -18, 1, 0), Text = "" }, "Bold", caption)
+
+local pin = keep(new("TextButton", { Name = "Pin", AutoButtonColor = false, Text = "", TextSize = 12, TextColor3 = INK, BackgroundColor3 = PANEL, BackgroundTransparency = 0.25, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -8, 1, -38), Size = UDim2.new(0, 104, 0, 24) }, sea))
+round(pin, 8)
+S.font(pin, "ExtraBold")
+pin.MouseButton1Click:Connect(function()
+local item = S.findSwitch and S.findSwitch("kcplus", "hud")
+if item then item.api.KcClick() S.deckTick() end
+end)
+S.pinTick = function()
+local on = cfg.kcplus and cfg.kcplus.hud == true
+pin.Text = on and _G.KcT("Hide panel", "Ẩn khung nổi") or _G.KcT("Small panel", "Khung nổi")
+pin.BackgroundColor3, pin.TextColor3 = on and HONEY or PANEL, on and COCOA or INK
+end
 
 
 local side = new("Frame", { Name = "Side", BackgroundTransparency = 1 }, deck)
@@ -6942,11 +7011,11 @@ round(bars[i], 2)
 end
 local under = keep(new("Frame", { Name = "PilotEdge", BackgroundColor3 = hex(0x14181a) }, side))
 round(under, 14)
-local pilot = keep(new("TextButton", { Name = "Pilot", AutoButtonColor = false, Text = "", BackgroundColor3 = hex(0x2a3a36) }, side))
+local pilot = keep(new("TextButton", { Name = "Pilot", AutoButtonColor = false, Text = "", BackgroundColor3 = CHIP }, side))
 round(pilot, 14)
 local pilotName = text({ Name = "Name", Text = "", Position = UDim2.new(0, 14, 0, 7) }, "ExtraBold", pilot)
 local pilotSub = text({ Name = "Sub", Text = "", TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", pilot)
-local slot = keep(new("Frame", { Name = "Slot", BackgroundColor3 = hex(0x0b1614), AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.new(0, 44, 0, 24) }, pilot))
+local slot = keep(new("Frame", { Name = "Slot", BackgroundColor3 = PANEL, AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.new(0, 44, 0, 24) }, pilot))
 round(slot)
 local knob = keep(new("Frame", { Name = "Knob", BackgroundColor3 = INK, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 3, 0.5, 0), Size = UDim2.new(0, 18, 0, 18) }, slot))
 round(knob)
@@ -6958,7 +7027,7 @@ S.font(b, "ExtraBold")
 b.MouseButton1Click:Connect(function() if uiParts.kcDeck then task.spawn(pcall, uiParts.kcDeck.Goal, one) task.delay(0.1, S.deckTick) end end)
 goals[i] = { b = b, key = one }
 end
-local board = keep(new("Frame", { Name = "Board", BackgroundColor3 = hex(0x0b1614), BackgroundTransparency = 0.28 }, side))
+local board = keep(new("Frame", { Name = "Board", BackgroundColor3 = PANEL, BackgroundTransparency = 0.28 }, side))
 round(board, 14)
 local rows = {}
 for i = 1, 9 do
@@ -6998,14 +7067,14 @@ return b
 end
 S.deckBees = {}
 local me = makeBee(HONEY, COCOA)
-local home = keep(new("Frame", { Name = "Hive", BackgroundColor3 = hex(0xe39d22), AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 14, 0, 14), Rotation = 45, Visible = false }, moving))
+local home = keep(new("Frame", { Name = "Hive", BackgroundColor3 = RIM, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 14, 0, 14), Rotation = 45, Visible = false }, moving))
 round(home, 3)
 new("UIStroke", { Color = COCOA, Thickness = 2 }, home)
 local marks, friends = {}, {}
 for i = 1, 12 do
 local m = keep(new("Frame", { Name = "Mark", AnchorPoint = Vector2.new(0.5, 0.5), Visible = false }, moving))
 round(m)
-new("UIStroke", { Color = hex(0x0b1614), Thickness = 2, Transparency = 0.2 }, m)
+new("UIStroke", { Color = PANEL, Thickness = 2, Transparency = 0.2 }, m)
 marks[i] = m
 end
 
@@ -7069,9 +7138,9 @@ if not tiles[f.n] then
 local tint = hex((scenes[f.n] or scenes["Pine Tree Forest"])[9])
 local b = keep(new("TextButton", { Name = "Field", AutoButtonColor = false, Text = "", BackgroundColor3 = tint, AnchorPoint = Vector2.new(0.5, 0.5) }, fields))
 round(b, 7)
-local edge = new("UIStroke", { Color = hex(0x0b1614), Transparency = 0.55, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+local edge = new("UIStroke", { Color = PANEL, Transparency = 0.55, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
 local name = mid(text({ Name = "Name", Text = "", TextWrapped = true, TextColor3 = Color3.new(1, 1, 1), Size = UDim2.new(1, 0, 1, 0) }, "ExtraBold", b))
-new("UIStroke", { Color = hex(0x0b1614), Transparency = 0.35, Thickness = 1.4 }, name)
+new("UIStroke", { Color = PANEL, Transparency = 0.35, Thickness = 1.4 }, name)
 local boost = keep(new("Frame", { Name = "Boost", BackgroundColor3 = HONEY, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -3, 0, 2), Size = UDim2.new(0, 24, 0, 16), Visible = false }, b))
 round(boost, 6)
 local boostText = mid(text({ Name = "Text", Text = "", TextSize = 11, TextColor3 = COCOA, Size = UDim2.new(1, 0, 1, 0) }, "ExtraBold", boost))
@@ -7152,6 +7221,7 @@ S.building = nil
 if not ok then S.deckFail(err) end
 end)
 end
+S.pinTick()
 local now = at.Live(S.deckRows or 0)
 big.Text = now.rate
 small.Text = now.sub
@@ -7163,9 +7233,9 @@ b.Size = UDim2.new(1 / 24, -3, 0, math.max(2, math.floor(part * 44)))
 end
 local on = now.on == true
 pilotName.Text, pilotSub.Text = _G.KcT("Autopilot", "Tự lái"), now.pilot
-pilot.BackgroundColor3, under.BackgroundColor3 = on and HONEY or hex(0x2a3a36), on and hex(0xc08a13) or hex(0x14181a)
-pilotName.TextColor3, pilotSub.TextColor3 = on and COCOA or INK, on and hex(0x6b4a12) or DIM
-slot.BackgroundColor3 = on and COCOA or hex(0x0b1614)
+pilot.BackgroundColor3, under.BackgroundColor3 = on and HONEY or CHIP, on and EDGE or hex(0x14181a)
+pilotName.TextColor3, pilotSub.TextColor3 = on and COCOA or INK, on and COCOA or DIM
+slot.BackgroundColor3 = on and COCOA or PANEL
 knob.BackgroundColor3 = on and HONEY or DIM
 local place = UDim2.new(0, on and 23 or 3, 0.5, 0)
 if S.pilotOn ~= on and S.moves() then TweenService:Create(knob, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = place }):Play() else knob.Position = place end
@@ -7173,7 +7243,7 @@ S.pilotOn = on
 for _, g in ipairs(goals) do
 local mine = now.goal == g.key
 g.b.Text = g.key == "honey" and _G.KcT("Honey", "Mật") or _G.KcT("Growth", "Lên đồ")
-g.b.BackgroundColor3, g.b.BackgroundTransparency, g.b.TextColor3 = mine and hex(0xf3e3bd) or hex(0x0b1614), mine and 0 or 0.35, mine and COCOA or INK
+g.b.BackgroundColor3, g.b.BackgroundTransparency, g.b.TextColor3 = mine and hex(0xf3e3bd) or PANEL, mine and 0 or 0.35, mine and COCOA or INK
 end
 for i, r in ipairs(rows) do
 local one = i <= (S.deckRows or 0) and now.rows[i] or nil
@@ -7191,7 +7261,7 @@ return
 end
 for name, tile in pairs(tiles) do
 local here, boost = name == now.field, now.boosts[name]
-tile.edge.Color, tile.edge.Transparency, tile.edge.Thickness = here and HONEY or boost and hex(0xffe9a8) or hex(0x0b1614), (here or boost) and 0 or 0.55, here and 3 or boost and 2 or 1.5
+tile.edge.Color, tile.edge.Transparency, tile.edge.Thickness = here and HONEY or boost and hex(0xffe9a8) or PANEL, (here or boost) and 0 or 0.55, here and 3 or boost and 2 or 1.5
 tile.b.BackgroundTransparency = now.locked[name] and 0.55 or here and 0 or 0.12
 tile.name.Text = tile.words
 tile.name.TextTransparency = now.locked[name] and 0.45 or 0
@@ -7312,7 +7382,7 @@ end
 
 local pagesOk, pagesErr = pcall(function()
 S.pages, S.pageBad = {}, {}
-local DARK, SOFT = hex(0x0b1614), Color3.fromRGB(214, 216, 210)
+local DARK, SOFT = PANEL, Color3.fromRGB(214, 216, 210)
 local BEE = { Blue = hex(0x5c9df2), Red = hex(0xee6a62), White = hex(0xefe6cc) }
 local function mid(t) t.TextXAlignment = Enum.TextXAlignment.Center return t end
 local function cut(t) t.TextTruncate = Enum.TextTruncate.AtEnd return t end
@@ -7333,7 +7403,7 @@ if S.moves() then TweenService:Create(fill, TweenInfo.new(0.35, Enum.EasingStyle
 end }
 end
 local function button(parent, name, main, click)
-local b = keep(new("TextButton", { Name = name, AutoButtonColor = false, Text = "", BackgroundColor3 = main and HONEY or hex(0x2a3a36), TextColor3 = main and COCOA or INK }, parent))
+local b = keep(new("TextButton", { Name = name, AutoButtonColor = false, Text = "", BackgroundColor3 = main and HONEY or CHIP, TextColor3 = main and COCOA or INK }, parent))
 round(b, 10)
 S.font(b, "ExtraBold")
 b.MouseButton1Click:Connect(function() task.spawn(function() pcall(click) S.pageDue = 0 pcall(S.pageTick) end) end)
@@ -7437,7 +7507,7 @@ bees.info.Text = bee and bee.info or ""
 bees.grow.Set(bee and bee.part or 0)
 bees.growText.Text = bee and bee.grow or ""
 bees.feed.Text = bees.sure and os.clock() - bees.sure < 8 and _G.KcT("Press again to feed", "Bấm lần nữa để cho ăn") or d.feed
-bees.feed.BackgroundColor3, bees.feed.TextColor3 = d.canFeed and HONEY or hex(0x2a3a36), d.canFeed and COCOA or DIM
+bees.feed.BackgroundColor3, bees.feed.TextColor3 = d.canFeed and HONEY or CHIP, d.canFeed and COCOA or DIM
 bees.weakHead.Text = _G.KcT("Weakest bees", "Ong yếu nhất")
 for i, r in ipairs(bees.weak) do
 local one = d.weak[i]
@@ -7530,7 +7600,7 @@ local function draw(at)
 local d = at.Journey()
 j.head.Text = d.head
 j.auto.Text = d.auto and _G.KcT("Auto buy is on", "Đang tự mua đồ") or _G.KcT("Turn on auto buy", "Bật tự mua đồ")
-j.auto.BackgroundColor3, j.auto.TextColor3 = d.auto and HONEY or hex(0x2a3a36), d.auto and COCOA or INK
+j.auto.BackgroundColor3, j.auto.TextColor3 = d.auto and HONEY or CHIP, d.auto and COCOA or INK
 local n = math.max(#d.trail, 1)
 for i = 1, math.max(#j.dots, #d.trail) do
 local dot, one = j.dots[i], d.trail[i]
@@ -7573,9 +7643,9 @@ local body = page("journey", layout, draw)
 j.road = panel(body, "Road")
 j.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", j.road))
 j.auto = button(j.road, "Auto", false, function() if uiParts.kcDeck then uiParts.kcDeck.AutoBuy() end end)
-j.line = keep(new("Frame", { Name = "Line", BackgroundColor3 = hex(0x2a3a36) }, j.road))
+j.line = keep(new("Frame", { Name = "Line", BackgroundColor3 = CHIP }, j.road))
 round(j.line)
-j.fill = keep(new("Frame", { Name = "Fill", BackgroundColor3 = hex(0xc08a13), Size = UDim2.new(0, 0, 1, 0) }, j.line))
+j.fill = keep(new("Frame", { Name = "Fill", BackgroundColor3 = EDGE, Size = UDim2.new(0, 0, 1, 0) }, j.line))
 round(j.fill)
 j.bee = new("Frame", { Name = "Bee", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 22, 0, 16) }, j.line)
 round(keep(new("Frame", { Name = "Wing", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.12, Position = UDim2.new(0, 6, 0, 0), Size = UDim2.new(0, 9, 0, 9) }, j.bee)))
@@ -7596,7 +7666,7 @@ end
 
 do
 local s = { days = {}, fields = {}, split = {}, facts = {} }
-local SPLIT = { hex(0xffcb45), hex(0x5c9df2), hex(0xe39d22), hex(0x7d8a84) }
+local SPLIT = { HONEY, hex(0x5c9df2), RIM, hex(0x7d8a84) }
 local function layout(w, h, tall)
 local lw = math.floor(w * 0.54)
 local rw = w - lw - 12
@@ -7710,6 +7780,94 @@ end
 for i = 1, 12 do s.facts[i] = pair(s.rightLow) end
 end
 
+
+do
+local l = { arms = {}, rows = {} }
+local function layout(w, h, tall)
+local top = tall and 172 or 104
+put(l.now, 0, 0, w, top)
+local bw = tall and 170 or 116
+l.title.TextSize, l.sub.TextSize = tall and 17 or 13, tall and 12 or 10
+put(l.title, 14, tall and 10 or 6, w - bw - 34, tall and 22 or 16)
+put(l.sub, 14, tall and 33 or 22, w - bw - 34, tall and 16 or 13)
+put(l.go, w - bw - 12, tall and 12 or 7, bw, tall and 34 or 26)
+l.go.TextSize = tall and 13 or 11
+put(l.bar.back, 14, tall and 56 or 39, w - 28, tall and 7 or 5)
+local ah = tall and 19 or 14
+for i, a in ipairs(l.arms) do
+local y = (tall and 72 or 50) + (i - 1) * (ah + (tall and 1 or 0))
+a.fits = y + ah <= top - 3
+a.name.TextSize, a.much.TextSize = tall and 12 or 10, tall and 12 or 10
+put(a.name, 14, y, w * 0.3, ah)
+put(a.bar.back, 14 + w * 0.3, y + ah * 0.5 - 4, w * 0.44, tall and 9 or 7)
+put(a.much, w * 0.76, y, w * 0.24 - 14, ah)
+end
+local rh, gap = tall and 44 or 34, tall and 8 or 5
+local cols = w >= 520 and 2 or 1
+local cw = (w - 10 * (cols - 1)) / cols
+for i, r in ipairs(l.rows) do
+local x, y = (i - 1) % cols * (cw + 10), top + 10 + math.floor((i - 1) / cols) * (rh + gap)
+r.fits = y + rh <= h
+put(r.box, x, y, cw, rh)
+r.name.TextSize, r.sub.TextSize = tall and 13 or 11, tall and 11 or 9
+put(r.name, 12, tall and 6 or 4, cw - 96, tall and 17 or 14)
+put(r.sub, 12, tall and 23 or 18, cw - 96, tall and 15 or 12)
+r.gain.TextSize = tall and 15 or 12
+put(r.gain, cw - 84, 0, 72, rh)
+end
+end
+local function draw(at)
+local d = at.Lab()
+l.title.Text, l.sub.Text = d.title, d.sub
+l.go.Text = d.on and _G.KcT("Stop testing", "Dừng thử") or _G.KcT("Start testing", "Bắt đầu thử")
+l.go.BackgroundColor3, l.go.TextColor3 = d.on and CHIP or HONEY, d.on and INK or COCOA
+l.bar.Set(d.part)
+for i, a in ipairs(l.arms) do
+local one = a.fits and d.arms[i] or nil
+a.name.Visible, a.much.Visible, a.bar.back.Visible = one ~= nil, one ~= nil, one ~= nil
+if one then
+a.name.Text, a.much.Text = one.n, one.v
+a.name.TextColor3 = one.live and HONEY or INK
+a.bar.fill.BackgroundColor3 = one.best and hex(0x8fe08a) or HONEY
+a.bar.Set(one.p)
+end
+end
+for i, r in ipairs(l.rows) do
+local one = r.fits and d.rows[i] or nil
+r.box.Visible = one ~= nil
+if one then
+r.key = one.key
+r.name.Text, r.sub.Text, r.gain.Text = one.n, one.s, one.g
+r.gain.TextColor3 = one.good and hex(0x8fe08a) or DIM
+r.box.BackgroundTransparency = one.live and 0 or 0.24
+end
+end
+end
+local body = page("lab", layout, draw)
+l.now = panel(body, "Now")
+l.title = cut(text({ Name = "Title", Text = "" }, "ExtraBold", l.now))
+l.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", l.now))
+l.go = button(l.now, "Go", true, function() if uiParts.kcDeck and uiParts.kcDeck.LabPress then uiParts.kcDeck.LabPress() end end)
+l.bar = meter(l.now)
+for i = 1, 5 do
+local much = cut(text({ Name = "Much", Text = "" }, "ExtraBold", l.now))
+much.TextXAlignment = Enum.TextXAlignment.Right
+l.arms[i] = { name = cut(text({ Name = "Arm", Text = "" }, "Bold", l.now)), bar = meter(l.now), much = much }
+end
+for i = 1, 12 do
+local box = keep(new("TextButton", { Name = "Test", AutoButtonColor = false, Text = "", BackgroundColor3 = DARK, BackgroundTransparency = 0.24 }, body))
+round(box, 12)
+local gain = text({ Name = "Gain", Text = "" }, "ExtraBold", box)
+gain.TextXAlignment = Enum.TextXAlignment.Right
+local r = { box = box, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)), gain = gain }
+box.MouseButton1Click:Connect(function()
+if not r.key or not uiParts.kcDeck then return end
+task.spawn(function() pcall(uiParts.kcDeck.LabPick, r.key) S.pageDue = 0 S.pageTick() end)
+end)
+l.rows[i] = r
+end
+end
+
 S.pageFail = function(key, err)
 if S.pageBad[key] then return end
 S.pageBad[key] = true
@@ -7733,7 +7891,7 @@ end
 S.pageTick = function()
 local key = S.view()
 local p, at = S.pages[key], uiParts.kcDeck
-if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or os.clock() < (S.pageDue or 0) then return end
+if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or os.clock() < (S.pageDue or 0) then return end
 S.pageDue = os.clock() + 1.5
 local ok, err = pcall(p.draw, at)
 if not ok then S.pageFail(key, err) end
@@ -7803,7 +7961,7 @@ coin = { b = { { 0, 0, 29, 29, 15 }, { 0, 0, 5, 15, 1, 0, true } }, m = { { 0, 0
 for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 S.signs = signs
 local pick = {
-["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Boss board"] = "crown", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 ["Anti Lag"] = "bolt", ["Less RAM (phone)"] = "phone",
 ["Alt auto farm + gear up"] = "follow", ["Items to buy (Atlas Premium route)"] = "shop", ["Quests to do"] = "quest", ["Make your own item list"] = "wrench", ["Use Silver / Basic Eggs on the hive"] = "egg",
 ["Menu colors (advanced)"] = "paint", ["Main color"] = "drop", ["Menu style"] = "screen", ["Menu background image"] = "photo", ["Home tab image"] = "camera",
@@ -7964,13 +8122,13 @@ local holder = folder.AddLabel("")
 holder.Name, holder.Text, holder.AutomaticSize = "KcBoard", "", Enum.AutomaticSize.None
 holder.Size = UDim2.new(1, -6, 0, 40)
 local b = { name = name, holder = holder, folder = folder, tiles = {}, tall = 40 }
-local TILE = hex(0x0b1614)
+local TILE = PANEL
 local function make(i)
 local t = {}
 t.box = keep(new("TextButton", { Name = "KcTile", AutoButtonColor = false, Text = "", BackgroundColor3 = TILE, BackgroundTransparency = 0.35 }, holder))
 round(t.box, 12)
 t.edge = new("UIStroke", { Color = HONEY, Thickness = 1.5, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, t.box)
-t.plate = keep(new("Frame", { Name = "Plate", BackgroundColor3 = hex(0x2a3a36), Position = UDim2.new(0, 9, 0, 9), Size = UDim2.new(0, 38, 0, 38) }, t.box))
+t.plate = keep(new("Frame", { Name = "Plate", BackgroundColor3 = CHIP, Position = UDim2.new(0, 9, 0, 9), Size = UDim2.new(0, 38, 0, 38) }, t.box))
 round(t.plate, 10)
 t.title = text({ Name = "Title", Text = "", TextSize = 13, Position = UDim2.new(0, 56, 0, 8), Size = UDim2.new(1, -64, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd }, "ExtraBold", t.box)
 t.sub = text({ Name = "Sub", Text = "", TextSize = 12, TextColor3 = DIM, Position = UDim2.new(0, 56, 0, 27), Size = UDim2.new(1, -64, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", t.box)
@@ -8018,7 +8176,7 @@ t.box.Position = UDim2.new(x / cols, x > 0 and 4 or 0, 0, y)
 t.box.Size = UDim2.new(1 / cols, cols == 1 and 0 or (x == 0 or x == cols - 1) and -4 or -8, 0, tall)
 x += 1
 draw(t, one.icon)
-local plate = one.on and (one.tint or HONEY) or hex(0x2a3a36)
+local plate = one.on and (one.tint or HONEY) or CHIP
 local look = tostring(one.on) .. tostring(one.tint and one.tint.R) .. tostring(one.off)
 if t.look ~= look then
 t.look = look
@@ -8107,7 +8265,7 @@ local pots, rows = {}, {}
 local NECTAR = { Comforting = hex(0x7ea7ff), Motivating = hex(0xb58cf0), Satisfying = hex(0xf58fc0), Refreshing = hex(0x7fd68a), Invigorating = hex(0xf0706a) }
 for i = 1, 3 do
 local p = {}
-p.box = keep(new("Frame", { Name = "Pot", BackgroundColor3 = hex(0x0b1614), BackgroundTransparency = 0.35, Position = UDim2.new((i - 1) / 3, i > 1 and 3 or 0, 0, 0), Size = UDim2.new(1 / 3, -4, 0, 156) }, b.holder))
+p.box = keep(new("Frame", { Name = "Pot", BackgroundColor3 = PANEL, BackgroundTransparency = 0.35, Position = UDim2.new((i - 1) / 3, i > 1 and 3 or 0, 0, 0), Size = UDim2.new(1 / 3, -4, 0, 156) }, b.holder))
 round(p.box, 12)
 local art = new("Frame", { Name = "Art", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 102), Size = UDim2.new(0, 90, 0, 96) }, p.box)
 local function part(n, c, x, y, w, h, r, turn)
@@ -8119,7 +8277,7 @@ p.stem = part("Stem", hex(0x57b765), 0, 26, 5, 10, 2)
 p.leaves = { part("Leaf", hex(0x5dbb6d), -11, 34, 22, 10, 5, 28), part("Leaf", hex(0x5dbb6d), 11, 34, 22, 10, 5, -28), part("Leaf", hex(0x74cf83), -10, 52, 20, 9, 5, 28), part("Leaf", hex(0x74cf83), 10, 52, 20, 9, 5, -28) }
 p.bloom = {}
 for k, at in ipairs({ { 0, 12 }, { -11, 4 }, { 11, 4 }, { -7, -8 }, { 7, -8 } }) do p.bloom[k] = part("Petal", hex(0xffb3d1), at[1], 70 + at[2], 14, 14, 7) end
-p.bloom[6] = part("Heart", hex(0xffcb45), 0, 71, 11, 11, 6)
+p.bloom[6] = part("Heart", HONEY, 0, 71, 11, 11, 6)
 part("Pot", hex(0xb8693c), 0, 0, 44, 26, 6)
 part("Rim", hex(0xd98650), 0, 20, 52, 9, 4)
 p.title = text({ Name = "Title", Text = "", TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.new(0, 4, 0, 106), Size = UDim2.new(1, -8, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd }, "ExtraBold", p.box)
@@ -8161,6 +8319,148 @@ r.fill.Size = UDim2.new(math.clamp(one.p, 0, 1), 0, 1, 0)
 end
 end
 return b
+end
+
+
+S.hud = function(gui, opt, act)
+local DARK, SOFT = hex(0x0f1c1a), Color3.fromRGB(205, 207, 200)
+local big, small = UDim2.fromOffset(276, 160), UDim2.fromOffset(176, 46)
+local h = {}
+local frame = keep(new("Frame", { Name = "Card", Active = true, BackgroundColor3 = DARK, BackgroundTransparency = 0.08, ClipsDescendants = true, Position = UDim2.fromOffset(tonumber(opt.hudx) or 12, tonumber(opt.hudy) or 120), Size = opt.hudmin and small or big }, gui))
+round(frame, 16)
+h.frame = frame
+table.insert(S.skinRoots, frame)
+new("UIStroke", { Color = HONEY, Transparency = 0.62, Thickness = 1.4 }, frame)
+local full = new("Frame", { Name = "Full", BackgroundTransparency = 1, Size = big, Visible = not opt.hudmin }, frame)
+local mini = new("Frame", { Name = "Mini", BackgroundTransparency = 1, Size = small, Visible = opt.hudmin == true }, frame)
+
+local map = keep(new("Frame", { Name = "Map", BackgroundColor3 = hex(0x123c49), ClipsDescendants = true, Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(108, 92) }, full))
+round(map, 10)
+local land = new("Frame", { Name = "Land", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0) }, map)
+local dots = new("Frame", { Name = "Dots", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0) }, map)
+local W1, tiles = nil, {}
+local function spot(x, z) return math.clamp((x - W1.x0) / (W1.x1 - W1.x0), 0.02, 0.98), math.clamp((z - W1.z0) / (W1.z1 - W1.z0), 0.02, 0.98) end
+h.Build = function(world)
+local x0, x1, z0, z1 = 1e9, -1e9, 1e9, -1e9
+for _, f in ipairs(world.fields) do
+x0, x1, z0, z1 = math.min(x0, f.x - f.w / 2), math.max(x1, f.x + f.w / 2), math.min(z0, f.z - f.d / 2), math.max(z1, f.z + f.d / 2)
+end
+if x1 <= x0 or z1 <= z0 then return end
+W1 = { x0 = x0 - 50, x1 = x1 + 50, z0 = z0 - 50, z1 = z1 + 50 }
+local cols, lines, on = 22, 19, {}
+for _, n in ipairs(world.nodes or {}) do
+local cx, cz = math.floor((n[1] - W1.x0) / (W1.x1 - W1.x0) * cols), math.floor((n[3] - W1.z0) / (W1.z1 - W1.z0) * lines)
+if cx >= 0 and cx < cols and cz >= 0 and cz < lines then on[cz * 100 + cx] = true end
+end
+for cz = 0, lines - 1 do
+local from = nil
+for cx = 0, cols do
+local yes = cx < cols and on[cz * 100 + cx]
+if yes and not from then from = cx elseif not yes and from then
+round(keep(new("Frame", { Name = "Ground", BackgroundColor3 = hex(0x2f6140), Position = UDim2.new(from / cols, -1, cz / lines, -1), Size = UDim2.new((cx - from) / cols, 2, 1 / lines, 2) }, land)), 3)
+from = nil
+end
+end
+end
+for _, f in ipairs(world.fields) do
+local x, z = spot(f.x, f.z)
+local o = keep(new("Frame", { Name = "Field", BackgroundColor3 = hex((scenes[f.n] or scenes["Pine Tree Forest"])[9]), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(x, 0, z, 0), Size = UDim2.new(f.w / (W1.x1 - W1.x0), 0, f.d / (W1.z1 - W1.z0), 0) }, dots))
+round(o, 3)
+tiles[f.n] = { o = o, edge = new("UIStroke", { Color = HONEY, Thickness = 2, Transparency = 1 }, o) }
+end
+end
+local mates = {}
+for i = 1, 5 do
+mates[i] = keep(new("Frame", { Name = "Mate", BackgroundColor3 = hex(0x8fd0ff), AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(7, 7), Visible = false }, map))
+round(mates[i])
+end
+local function bee(parent, k)
+local b = new("Frame", { Name = "Bee", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(24 * k, 18 * k) }, parent)
+round(keep(new("Frame", { Name = "Wing", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.1, Position = UDim2.new(0.29, 0, 0, 0), Size = UDim2.new(0.38, 0, 0.55, 0) }, b)))
+round(keep(new("Frame", { Name = "Body", BackgroundColor3 = HONEY, Position = UDim2.new(0, 0, 0.28, 0), Size = UDim2.new(1, 0, 0.72, 0) }, b)))
+for _, x in ipairs({ 0.29, 0.58 }) do keep(new("Frame", { Name = "Stripe", BackgroundColor3 = COCOA, Position = UDim2.new(x, 0, 0.28, 0), Size = UDim2.new(0.17, 0, 0.72, 0) }, b)) end
+return b
+end
+local me = bee(map, 0.7)
+me.Visible = false
+
+local rate = text({ Name = "Rate", Text = "", TextSize = 19, Position = UDim2.fromOffset(128, 8), Size = UDim2.fromOffset(112, 24), TextTruncate = Enum.TextTruncate.AtEnd }, "ExtraBold", full)
+local now = text({ Name = "Now", Text = "", TextSize = 11, TextColor3 = INK, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(128, 33), Size = UDim2.fromOffset(140, 27) }, "Bold", full)
+local nexts = {}
+for i = 1, 2 do
+nexts[i] = { t = text({ Name = "Time", Text = "", TextSize = 11, TextColor3 = HONEY, Position = UDim2.fromOffset(128, 64 + (i - 1) * 16), Size = UDim2.fromOffset(38, 15) }, "ExtraBold", full), s = text({ Name = "What", Text = "", TextSize = 11, TextColor3 = SOFT, Position = UDim2.fromOffset(167, 64 + (i - 1) * 16), Size = UDim2.fromOffset(102, 15), TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", full) }
+end
+local function bar(parent, x, y, w)
+local back = keep(new("Frame", { Name = "Bag", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, 5) }, parent))
+round(back)
+local fill = keep(new("Frame", { Name = "Fill", BackgroundColor3 = HONEY, Size = UDim2.new(0, 0, 1, 0) }, back))
+round(fill)
+return fill
+end
+local bag, bagMini = bar(full, 10, 109, 256), bar(mini, 44, 34, 96)
+local function button(name, x, w, click)
+local b = keep(new("TextButton", { Name = name, AutoButtonColor = false, Text = "", TextSize = 12, Position = UDim2.fromOffset(x, 121), Size = UDim2.fromOffset(w, 30) }, full))
+round(b, 9)
+S.font(b, "ExtraBold")
+b.MouseButton1Click:Connect(function() task.spawn(function() pcall(click) task.wait(0.1) pcall(h.Paint) end) end)
+return b
+end
+local pilot, farm, stop = button("Pilot", 10, 92, act.pilot), button("Farm", 108, 76, act.farm), button("Stop", 190, 76, act.stop)
+
+bee(mini, 1).Position = UDim2.fromOffset(24, 23)
+local rateMini = text({ Name = "Rate", Text = "", TextSize = 14, Position = UDim2.fromOffset(44, 9), Size = UDim2.fromOffset(100, 20), TextTruncate = Enum.TextTruncate.AtEnd }, "ExtraBold", mini)
+local function corner(parent, x, mark)
+local b = keep(new("TextButton", { Name = "Fold", AutoButtonColor = false, Text = mark, TextSize = 16, TextColor3 = SOFT, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.6, Position = UDim2.fromOffset(x, 10), Size = UDim2.fromOffset(24, 24) }, parent))
+round(b, 8)
+S.font(b, "ExtraBold")
+b.MouseButton1Click:Connect(function()
+if h.moved then return end
+opt.hudmin = not opt.hudmin
+full.Visible, mini.Visible = not opt.hudmin, opt.hudmin
+local size = opt.hudmin and small or big
+if S.moves() then TweenService:Create(frame, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = size }):Play() else frame.Size = size end
+act.saved()
+end)
+end
+corner(full, 243, "–")
+corner(mini, 145, "+")
+h.Paint = function()
+local d = act.data()
+if not W1 and d.world then h.Build(d.world) end
+local text1 = d.stop and _G.KcT("Stopped", "Đang dừng") or d.rate
+rate.Text, rateMini.Text = text1, text1
+now.Text = d.now
+for i, one in ipairs(nexts) do
+local r = d.rows[i]
+one.t.Text, one.s.Text = r and r.t or "", r and r.s or ""
+one.t.TextColor3 = r and r.hot and hex(0x8fe08a) or HONEY
+end
+for _, fill in ipairs({ bag, bagMini }) do
+fill.Size = UDim2.new(math.clamp(d.bag, 0, 1), 0, 1, 0)
+fill.BackgroundColor3 = d.bag >= 0.95 and Color3.fromRGB(240, 138, 53) or HONEY
+end
+local function look(b, on, words, color, ink) b.Text, b.BackgroundColor3, b.TextColor3 = words, on and (color or HONEY) or CHIP, on and (ink or COCOA) or INK end
+look(pilot, d.pilot, _G.KcT("Autopilot", "Tự lái"))
+look(farm, d.farm, d.farm and _G.KcT("Farming", "Đang farm") or _G.KcT("Farm", "Bật farm"))
+look(stop, true, d.stop and _G.KcT("Resume", "Chạy lại") or _G.KcT("Stop", "Dừng"), Color3.fromRGB(213, 72, 63), Color3.new(1, 1, 1))
+if not W1 then return end
+for name, tile in pairs(tiles) do
+tile.edge.Transparency = name == d.field and 0 or 1
+tile.o.BackgroundTransparency = d.locked[name] and 0.6 or 0
+end
+me.Visible = d.me ~= nil
+if d.me then
+local x, z = spot(d.me.x, d.me.z)
+local to = UDim2.new(x, 0, z, 0)
+if S.moves() then TweenService:Create(me, TweenInfo.new(1, Enum.EasingStyle.Linear), { Position = to }):Play() else me.Position = to end
+end
+for i, dot in ipairs(mates) do
+local one = d.friends[i]
+dot.Visible = one ~= nil
+if one then local x, z = spot(one.x, one.z) dot.Position = UDim2.new(x, 0, z, 0) end
+end
+end
+return h
 end
 
 
@@ -8393,7 +8693,7 @@ end
 S.addSec = function(tab, card, header, parent, raw)
 local sec = { tab = tab, card = card, on = {}, raw = raw }
 
-local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Machine board"] = 1, ["Quest board"] = 1, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1 })[raw] or #tab.list + 11
+local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Machine board"] = 1, ["Quest board"] = 1, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 round(sec.btn, 11)
@@ -8679,7 +8979,7 @@ end
 farmBtn.Text = farm and _G.KcT("Farming", "Đang farm") or _G.KcT("Start farming", "Bật farm")
 farmBtn.BackgroundColor3 = farm and HONEY or Color3.fromRGB(44, 50, 48)
 farmBtn.TextColor3 = farm and COCOA or INK
-farmEdge.BackgroundColor3 = farm and Color3.fromRGB(192, 138, 19) or Color3.fromRGB(20, 24, 23)
+farmEdge.BackgroundColor3 = farm and EDGE or Color3.fromRGB(20, 24, 23)
 stopBtn.Text = stopped and _G.KcT("Resume", "Chạy lại") or _G.KcT("Stop all", "Dừng hết")
 S.farming = farm and not stopped
 local now = os.clock()
@@ -94817,8 +95117,8 @@ local bestLabel = bestFolder.AddLabel("Off")
 bestFolder.AddButton("Test again now", function() live.trial = nil db.bestAt = 0 end)
 
 
-local hudGui, hudText, hudFarm, hudStop, hudPaint
-local function hudClose() if hudGui then pcall(function() hudGui:Destroy() end) end hudGui, hudText, hudFarm, hudStop, hudPaint = nil, nil, nil, nil, nil end
+local hudGui, hudPaint
+local function hudClose() if hudGui then pcall(function() hudGui:Destroy() end) end hudGui, hudPaint = nil, nil end
 local function hudOpen()
 hudClose()
 if not _G.atlas then return end
@@ -94827,46 +95127,28 @@ hudGui = Instance.new("ScreenGui")
 hudGui.Name = "KitcetHud"
 hudGui.ResetOnSpawn = false
 hudGui.DisplayOrder = 5
-local frame = S.new("Frame", { Name = "Card", Active = true, BackgroundTransparency = 0.06, Position = UDim2.fromOffset(tonumber(opt.hudx) or 12, tonumber(opt.hudy) or 120), Size = UDim2.fromOffset(224, 138) }, hudGui)
-S.round(frame, 16)
-local edge = S.new("UIStroke", { Transparency = 0.7, Thickness = 1 }, frame)
-local dot = S.new("Frame", { Name = "Dot", Position = UDim2.fromOffset(14, 16), Size = UDim2.fromOffset(9, 9) }, frame)
-S.round(dot)
-local place = S.text({ Name = "Place", Text = "Measuring", TextSize = 13, TextColor3 = Color3.fromRGB(214, 216, 210), Position = UDim2.fromOffset(30, 11), Size = UDim2.new(1, -44, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", frame)
-hudText = S.text({ Name = "Rate", Text = "Measuring", TextSize = 21, Position = UDim2.fromOffset(14, 29), Size = UDim2.new(1, -28, 0, 26), TextTruncate = Enum.TextTruncate.AtEnd }, "ExtraBold", frame)
-local sub = S.text({ Name = "Sub", TextSize = 12, TextColor3 = S.DIM, Position = UDim2.fromOffset(14, 55), Size = UDim2.new(1, -28, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd }, "SemiBold", frame)
-local track = S.new("Frame", { Name = "Bag", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.55, Position = UDim2.fromOffset(14, 77), Size = UDim2.new(1, -28, 0, 6) }, frame)
-S.round(track)
-local fill = S.new("Frame", { Name = "Fill", BackgroundColor3 = S.HONEY, Size = UDim2.new(0, 0, 1, 0) }, track)
-S.round(fill)
-local function hudButton(name, right, click)
-local b = S.new("TextButton", { Name = name, AutoButtonColor = false, TextSize = 13, Position = UDim2.new(right and 0.5 or 0, right and 4 or 14, 1, -44), Size = UDim2.new(0.5, -18, 0, 32) }, frame)
-S.round(b, 10)
-S.font(b, "ExtraBold")
-b.MouseButton1Click:Connect(function() task.spawn(click) end)
-return b
-end
-hudFarm = hudButton("Farm", false, function()
+
+local lastData, view = {}, nil
+view = S.hud(hudGui, opt, {
+saved = function() pcall(saveConfig) end,
+pilot = function() if state.kcPilot then state.kcPilot.Set(cfg.kcpilot.on ~= true) end end,
+farm = function()
 if state.stop then ui.Notify("HUD", "Everything is stopped, press Resume first") return end
 switch("Autofarm", not cfg.autofarm.enabled)
-end)
-hudStop = hudButton("Stop", true, function() switch("Stop Everything", not state.stop) end)
+end,
+stop = function() switch("Stop Everything", not state.stop) end,
+data = function()
+local deck = uiParts.kcDeck
+local live = deck and deck.Live(3) or { rows = {}, locked = {}, friends = {}, caption = "" }
+local world = nil
+if deck and not view.world then view.world = true world = deck.World() end
+return { world = world, stop = state.stop == true, farm = cfg.autofarm.enabled == true, pilot = cfg.kcpilot and cfg.kcpilot.on == true, rate = live.rate or "", now = live.caption, rows = live.rows, field = live.field, locked = live.locked, me = live.me, friends = live.friends, bag = lastData.bag or 0 }
+end,
+})
+local frame = view.frame
 hudPaint = function(d)
-local h, sat = (_G.uicolor or Color3.fromRGB(60, 120, 90)):ToHSV()
-frame.BackgroundColor3 = Color3.fromHSV(h, sat * 0.68, 0.13)
-edge.Color = Color3.fromHSV(h, sat, 0.95)
-dot.BackgroundColor3 = d.stop and Color3.fromRGB(213, 72, 63) or S.accent or S.HONEY
-place.Text = d.stop and _G.KcT("Everything is stopped", "Đang dừng hết") or d.at and ui.Tr(d.at) or _G.KcT("Outside a field", "Ngoài field")
-hudText.Text = d.rate > 0 and short(d.rate) .. _G.KcT(" honey/hr", " mật/giờ") or "Measuring"
-sub.Text = d.next and short(d.honey) .. _G.KcT(", next to buy ", ", sắp mua ") .. d.next or _G.KcT("There are ", "Có ") .. short(d.honey) .. _G.KcT(" honey, bag ", " mật, balo ") .. math.floor(d.bag * 100) .. "%"
-fill.Size = UDim2.new(math.clamp(d.bag, 0, 1), 0, 1, 0)
-fill.BackgroundColor3 = d.bag >= 0.95 and Color3.fromRGB(240, 138, 53) or S.HONEY
-hudFarm.Text = cfg.autofarm.enabled and _G.KcT("Farming", "Đang farm") or _G.KcT("Start farming", "Bật farm")
-hudFarm.BackgroundColor3 = cfg.autofarm.enabled and S.HONEY or Color3.fromHSV(h, sat * 0.5, 0.26)
-hudFarm.TextColor3 = cfg.autofarm.enabled and S.COCOA or S.INK
-hudStop.Text = d.stop and _G.KcT("Resume", "Chạy lại") or _G.KcT("Stop all", "Dừng hết")
-hudStop.BackgroundColor3 = Color3.fromRGB(213, 72, 63)
-hudStop.TextColor3 = Color3.new(1, 1, 1)
+lastData = d
+view.Paint()
 end
 
 local dragStart, startPos, dragInput
@@ -94892,7 +95174,7 @@ end))
 hudGui.Parent = _G.atlas.Parent
 _G.atlas.Destroying:Connect(hudClose)
 end
-statFolder.AddSwitch("Show a small HUD on screen", function(on) if on then pcall(hudOpen) else hudClose() end end, "kcplus", "hud", { Tooltip = "A small box: honey/hour, location, bag, next item, Farm and Stop buttons. Drag to move it." })
+statFolder.AddSwitch("Show a small HUD on screen", function(on) if on then pcall(hudOpen) else hudClose() end end, "kcplus", "hud", { Tooltip = "Small panel: mini map, honey per hour, what it does now, what comes next, Autopilot, Farm and Stop. Drag to move it, press the minus to fold it." })
 statFolder.AddButton("Move the HUD to the left corner", function()
 opt.hudx, opt.hudy = 12, 120
 if opt.hud then pcall(hudOpen) end
@@ -96467,6 +96749,11 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Ask Atlas: type a question or an order", "Trợ lý: gõ câu hỏi hoặc ra lệnh", "Ask Atlas" },
+{ "Trophies: 12 goals with levels", "Cúp thành tích: 12 mục tiêu nhiều bậc", "Trophies" },
+{ "Eight colour sets for the whole menu", "8 bộ màu cho cả menu", "Colour sets" },
+{ "Small panel on screen: mini map, honey per hour, what comes next", "Khung nổi mới: bản đồ mini, mật mỗi giờ, việc sắp tới", "So sánh field + HUD" },
+{ "Lab: tests your settings and keeps what earns more", "Thử nghiệm: tự thử cài đặt, giữ cách nhiều mật hơn", "Lab" },
 { "Boards: tap a boss, a machine or a field to switch it", "Bảng hình: bấm boss, máy hay bãi là bật tắt", "Boss board" },
 { "Field boosts: stays in the field and uses spare items then", "Bãi được boost: ở yên trong bãi và dùng đồ thừa lúc đó", "Boosters" },
 { "All accounts: one button for everyone, split fields, silent alert", "Nhiều acc: 1 nút cho tất cả, tự chia bãi, báo acc im lặng", "My accounts" },
@@ -97027,7 +97314,7 @@ local SPEND = { { "toys", "kcboost", "Use spare boosts while farming" }, { "toys
 pilot.Want = function()
 local list, seen = {}, {}
 local function want(name)
-if not seen[name] and not opt.skip[name] and control(name) and control(name).Get() ~= true then seen[name] = true table.insert(list, name) end
+if not seen[name] and not opt.skip[name] and not (state.kcLab and state.kcLab.held[name]) and control(name) and control(name).Get() ~= true then seen[name] = true table.insert(list, name) end
 end
 for _, name in ipairs(state.kcEasy and state.kcEasy.Plan(opt.goal == "grow") or {}) do if name ~= "Autofarm" then want(name) end end
 want("Stay in the field during a boost")
@@ -97146,7 +97433,7 @@ if not opt.active then pilot.Begin() end
 local keep, lost = {}, {}
 for _, name in ipairs(opt.did) do
 local c = control(name)
-if c and c.Get() == true then table.insert(keep, name) elseif c then table.insert(lost, name) end
+if c and (c.Get() == true or state.kcLab and state.kcLab.held[name]) then table.insert(keep, name) elseif c then table.insert(lost, name) end
 end
 if #lost >= 6 and #lost >= #opt.did * 0.6 then
 opt.did = keep
@@ -97701,7 +97988,7 @@ local live = { till = 0 }
 local function round(spot) return spot and { x = math.floor(spot.x), z = math.floor(spot.z) } or nil end
 live.Pack = function(zones)
 local v = deck.Live(8)
-local out = { v = 1, t = os.time(), acc = localPlayer.Name, live = v }
+local out = { v = 1, t = os.time(), acc = localPlayer.Name, live = v, r = math.floor(state.kcHoneyRate and state.kcHoneyRate() or 0), stop = state.stop == true, farm = cfg.autofarm.enabled == true }
 local bars2 = {}
 for i, n in ipairs(v.bars) do bars2[i] = math.floor(n) end
 v.bars, v.me, v.goalSpot, v.hive = bars2, round(v.me), round(v.goalSpot), round(v.hive)
@@ -97971,6 +98258,650 @@ task.wait(0.5)
 end
 end)
 end local kcOk, kcErr = pcall(kitcetBoardsInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetBoardsInit: ", "[KIT_CET] lỗi khởi tạo kitcetBoardsInit: ") .. tostring(kcErr)) end end
+
+
+
+do local function kitcetLabInit()
+
+local T = _G.KcT
+local S, deck = uiParts.kcShell, uiParts.kcDeck
+if type(cfg.kclab) ~= "table" then cfg.kclab = {} end
+local opt = cfg.kclab
+if type(opt.done) ~= "table" then opt.done = {} end
+if tonumber(opt.mins) == nil then opt.mins = 5 end
+local lab = { held = {}, picked = nil }
+state.kcLab = lab
+local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+local ON, NO = function() return T("on", "bật") end, function() return T("off", "tắt") end
+local function glider() local wear = gameApi:Cache("EquippedParachute") return wear == "Glider" or wear == "Parachute" end
+
+local TESTS = {
+{ key = "pattern", n = function() return T("Walk in a pattern", "Đi theo hình định sẵn") end, src = "autofarm", ck = "patternenabled", arms = { false, true } },
+{ key = "shape", n = function() return T("Which pattern", "Hình đi nào tốt nhất") end, src = "autofarm", ck = "pattern", k = "d", arms = { "CornerXSnake", "Tideshift", "Diamond", "Square" }, when = function() return cfg.autofarm.patternenabled == true end },
+{ key = "bag", n = function() return T("Go home at how much bag", "Balo đầy bao nhiêu thì về") end, src = "convert", ck = "convertHoneyAt", k = "r", arms = { 100, 90, 80 } },
+{ key = "reset", n = function() return T("Respawn to get home", "Hồi sinh để về tổ") end, src = "convert", ck = "resetWhenConverting", arms = { false, true } },
+{ key = "cannon", n = function() return T("Red Cannon to the field", "Bắn Red Cannon ra bãi") end, src = "vars", ck = "cannon", arms = { false, true }, when = glider },
+{ key = "skip", n = function() return T("Respawn to skip long walks", "Hồi sinh để khỏi đi bộ xa") end, src = "vars", ck = "kcskip", arms = { false, true } },
+{ key = "petals", n = function() return T("Pick up petals", "Nhặt cánh hoa") end, src = "autofarm", ck = "farmpetals", arms = { false, true } },
+{ key = "bubbles", n = function() return T("Pop bubbles", "Đạp bong bóng") end, src = "autofarm", ck = "farmbubbles", arms = { false, true } },
+{ key = "mobs", n = function() return T("Walk around monsters", "Né quái") end, src = "combat", ck = "avoidmobs", arms = { false, true } },
+{ key = "balloon", n = function() return T("Convert the hive balloon", "Đổi mật cả bóng tổ") end, src = "convert", ck = "convertHiveBalloon", arms = { false, true } },
+}
+lab.tests = TESTS
+local byKey = {}
+for _, test in ipairs(TESTS) do byKey[test.key] = test end
+local function item(test) return S.findSwitch(test.src, test.ck, test.k) end
+local function read(test)
+local value = type(cfg[test.src]) == "table" and cfg[test.src][test.ck]
+if test.k == "r" then return tonumber(value) elseif test.k == "d" then return value end
+return value == true
+end
+local function write(test, value)
+if read(test) == value then return true end
+local one = item(test)
+if not one then return false end
+local busy = state.kcModeBusy
+state.kcModeBusy = true
+local ok = pcall(one.api.Set, value)
+state.kcModeBusy = busy
+return ok and read(test) == value
+end
+local function say(test, value)
+if value == true then return ON() elseif value == false then return NO() end
+return test.key == "bag" and tostring(value) .. "%" or tostring(value)
+end
+local function fits(test)
+if not item(test) or test.when and not test.when() then return false end
+return true
+end
+local function due(test)
+local old = opt.done[test.key]
+return not old or os.time() - (tonumber(old.at) or 0) > 604800
+end
+lab.Next = function()
+local want = lab.picked and byKey[lab.picked]
+lab.picked = nil
+if want and fits(want) then return want end
+for _, test in ipairs(TESTS) do if due(test) and fits(test) then return test end end
+end
+
+lab.Start = function(test)
+local was = read(test)
+local arms = {}
+if was ~= nil and not table.find(test.arms, was) then table.insert(arms, was) end
+for _, value in ipairs(test.arms) do table.insert(arms, value) end
+local run = { test = test, was = was, arms = arms, slot = 0, sums = {}, warm = 0, t = 0, g = 0 }
+for i = 1, #arms do run.sums[i] = { {}, {} } end
+lab.run = run
+opt.live = { key = test.key, was = was }
+local one = item(test)
+lab.held = { [one.t] = true }
+lab.Slot()
+end
+lab.Slot = function()
+local run = lab.run
+run.slot += 1
+local total = #run.arms * 2
+if run.slot > total then lab.Finish() return end
+run.round = run.slot <= #run.arms and 1 or 2
+run.arm = (run.slot - 1) % #run.arms + 1
+if run.round == 2 then run.arm = #run.arms + 1 - run.arm end
+run.warm, run.t, run.g, run.picked = 0, 0, 0, nil
+run.field = cfg.autofarm.field1
+if not write(run.test, run.arms[run.arm]) then lab.Stop(T("This setting could not be changed", "Không đổi được cài đặt này"), true) end
+end
+local function mean(sum) return (sum[1].rate or 0) * 0.5 + (sum[2].rate or 0) * 0.5 end
+lab.Finish = function()
+local run = lab.run
+local base, best = nil, 1
+for i, value in ipairs(run.arms) do
+if value == run.was then base = i end
+if mean(run.sums[i]) > mean(run.sums[best]) then best = i end
+end
+base = base or 1
+local a, b = run.sums[base], run.sums[best]
+local gain = mean(a) > 0 and mean(b) / mean(a) - 1 or 0
+local sure = best ~= base and gain >= 0.04 and b[1].rate > a[1].rate and b[2].rate > a[2].rate
+local pick = sure and best or base
+write(run.test, run.arms[pick])
+local rates = {}
+for i, value in ipairs(run.arms) do rates[i] = { v = say(run.test, value), r = math.floor(mean(run.sums[i])) } end
+opt.done[run.test.key] = { at = os.time(), pick = say(run.test, run.arms[pick]), gain = sure and math.floor(gain * 1000 + 0.5) / 10 or 0, rates = rates }
+if sure and state.kcPilot and cfg.kcpilot then
+local title = item(run.test).t
+local at = table.find(cfg.kcpilot.did or {}, title)
+if run.arms[pick] == false then
+if at then table.remove(cfg.kcpilot.did, at) end
+cfg.kcpilot.skip[title] = true
+elseif run.arms[pick] == true then cfg.kcpilot.skip[title] = nil end
+end
+local name = run.test.n()
+if state.kcLog then
+local text = sure and say(run.test, run.arms[pick]) .. " +" .. math.floor(gain * 100 + 0.5) .. "%" or T("no real difference", "không khác mấy")
+state.kcLog.Add("Test done: " .. name .. ", " .. text, "Thử xong: " .. name .. ", " .. text)
+end
+ui.Notify(T("Lab", "Thử nghiệm"), name .. "\n" .. (sure and T("Best: ", "Tốt nhất: ") .. say(run.test, run.arms[pick]) .. ", +" .. math.floor(gain * 100 + 0.5) .. "%" or T("No real difference, kept your setting", "Không khác mấy, giữ như cũ")))
+lab.run, lab.held, opt.live = nil, {}, nil
+lab.rest = os.clock() + 20
+saveConfig()
+end
+lab.Stop = function(why, bad)
+local run = lab.run
+if run then
+if read(run.test) == run.arms[run.arm or 1] then write(run.test, run.was) end
+if bad then opt.done[run.test.key] = { at = os.time(), pick = why, gain = 0, rates = {}, bad = true } end
+end
+lab.run, lab.held, opt.live = nil, {}, nil
+lab.why = why
+lab.rest = os.clock() + 20
+saveConfig()
+end
+
+lab.Tick = function(dt)
+if opt.on ~= true then if lab.run then lab.Stop() end lab.wait = nil return end
+if state.stop or not cfg.autofarm.enabled then lab.wait = T("Waiting for Autofarm", "Chờ bật Autofarm") return end
+if cfg.rbc.enabled or cfg.misc.kcrobo then lab.wait = T("Waiting, another mode is running", "Đang chờ chế độ khác xong") return end
+if state.kcFieldTest and state.kcFieldTest() then lab.wait = T("Waiting for the field test", "Chờ đo bãi xong") return end
+if state.kcBurst and state.kcBurst.on then lab.wait = T("Waiting for the field boost to end", "Chờ hết boost bãi") return end
+lab.wait = nil
+local run = lab.run
+if not run then
+if os.clock() < (lab.rest or 0) then return end
+local test = lab.Next()
+if not test then opt.on = false saveConfig() ui.Notify(T("Lab", "Thử nghiệm"), T("Every test is done. They run again after a week.", "Đã thử hết. Một tuần sau mới cần thử lại.")) return end
+lab.Start(test)
+return
+end
+if read(run.test) ~= run.arms[run.arm] then lab.Stop(T("You changed this setting, test stopped", "Bạn đã chỉnh mục này nên dừng thử"), true) return end
+if run.field ~= cfg.autofarm.field1 then run.field, run.warm, run.t, run.g = cfg.autofarm.field1, 0, 0, 0 end
+local picked = state.kcPicked and state.kcPicked() or 0
+local gain = picked - (run.picked or picked)
+run.picked = picked
+if run.warm < 45 then run.warm += dt return end
+run.t += dt
+run.g += gain
+if run.t >= opt.mins * 60 then
+run.sums[run.arm][run.round].rate = run.g / run.t * 3600
+lab.Slot()
+end
+end
+
+
+if type(opt.live) == "table" and byKey[opt.live.key] then
+task.delay(6, function()
+if lab.run or type(opt.live) ~= "table" then return end
+pcall(write, byKey[opt.live.key], opt.live.was)
+opt.live = nil
+saveConfig()
+end)
+end
+
+
+deck.LabPress = function()
+opt.on = opt.on ~= true
+local c = S.findSwitch("kclab", "on")
+if c and c.api.Get() ~= opt.on then pcall(c.api.Set, opt.on) end
+if not opt.on and lab.run then lab.Stop() end
+lab.rest, lab.why = 0, nil
+saveConfig()
+end
+deck.LabPick = function(key)
+local test = byKey[key]
+if not test then return end
+if not fits(test) then ui.Notify(T("Lab", "Thử nghiệm"), T("This test does not fit your account now.", "Phép thử này chưa hợp với acc lúc này.")) return end
+if lab.run and lab.run.test == test then return end
+if lab.run then lab.Stop() end
+lab.picked, lab.rest = key, 0
+if opt.on ~= true then deck.LabPress() end
+ui.Notify(T("Lab", "Thử nghiệm"), T("Next test: ", "Thử tiếp: ") .. test.n())
+end
+deck.Lab = function()
+local run = lab.run
+local out = { on = opt.on == true, arms = {}, rows = {}, part = 0 }
+if run then
+local total = #run.arms * 2
+out.part = (run.slot - 1 + math.clamp((math.min(run.warm, 45) + run.t) / (opt.mins * 60 + 45), 0, 1)) / total
+out.title = run.test.n()
+local left = math.ceil((1 - out.part) * total * (opt.mins * 60 + 45) / 60)
+out.sub = lab.wait or T("Round ", "Vòng ") .. run.round .. T(" of 2, now: ", " trên 2, đang thử: ") .. say(run.test, run.arms[run.arm]) .. T(", about ", ", còn khoảng ") .. left .. T(" min left", " phút")
+local top, best, rates = 1, nil, {}
+for i in ipairs(run.arms) do
+local sum, n = 0, 0
+for r = 1, 2 do if run.sums[i][r].rate then sum += run.sums[i][r].rate n += 1 end end
+if i == run.arm and run.t > 30 then sum += run.g / run.t * 3600 n += 1 end
+rates[i] = n > 0 and sum / n or nil
+if rates[i] and rates[i] > top then top, best = rates[i], i end
+end
+for i, value in ipairs(run.arms) do out.arms[i] = { n = say(run.test, value), v = rates[i] and short(rates[i]) .. T("/hr", "/giờ") or T("waiting", "chờ"), p = (rates[i] or 0) / top, live = i == run.arm, best = i == best } end
+else
+out.title = opt.on and T("Getting ready", "Đang chuẩn bị") or T("Find what earns more for you", "Tìm cách farm nhiều hơn cho acc bạn")
+out.sub = lab.wait or lab.why or T("Tries one setting at a time, twice each, and keeps the better one.", "Thử từng cài đặt, mỗi cách đo 2 lần, giữ cách tốt hơn.")
+end
+for _, test in ipairs(TESTS) do
+local old, can = opt.done[test.key], fits(test)
+local live = run and run.test == test
+local gain = old and tonumber(old.gain) or 0
+table.insert(out.rows, {
+key = test.key, n = test.n(), live = live, good = gain > 0,
+s = live and T("Testing now", "Đang thử") or old and (old.bad and tostring(old.pick) or T("Best: ", "Tốt nhất: ") .. tostring(old.pick)) or not can and T("Does not fit this account yet", "Chưa hợp với acc này") or T("Not tested yet, tap to test", "Chưa thử, bấm để thử"),
+g = gain > 0 and "+" .. (gain % 1 == 0 and string.format("%d", gain) or string.format("%.1f", gain)) .. "%" or old and not old.bad and "=" or "",
+})
+end
+local place = {}
+for i, row in ipairs(out.rows) do place[row.key] = i end
+local function weight(row) return row.live and 0 or row.good and 1 or opt.done[row.key] and 3 or fits(byKey[row.key]) and 2 or 4 end
+table.sort(out.rows, function(a, b) local x, y = weight(a), weight(b) return x < y or x == y and place[a.key] < place[b.key] end)
+return out
+end
+
+
+if type(cfg.kcrecord) ~= "table" then cfg.kcrecord = {} end
+local record = cfg.kcrecord
+lab.Records = function()
+local rate = state.kcHoneyRate and state.kcHoneyRate() or 0
+local function beat(key, value, en, vi, show)
+local old = tonumber(record[key]) or 0
+if value <= old then return end
+record[key] = value
+if old > 0 and value > old * 1.05 and os.clock() - (lab.toldAt or -9999) > 900 then
+lab.toldAt = os.clock()
+ui.Notify(T("New record", "Kỷ lục mới"), T(en, vi) .. ": " .. (show or short(value)))
+if state.kcLog then state.kcLog.Add("New record, " .. en .. ": " .. (show or short(value)), "Kỷ lục mới, " .. vi .. ": " .. (show or short(value))) end
+end
+end
+if os.clock() - lab.bornAt > 660 then beat("rate", rate, "honey per hour", "mật mỗi giờ") end
+local days = state.kcDays and state.kcDays() or {}
+local today = days[#days]
+if today then beat("day", tonumber(today.h) or 0, "honey in one run", "mật trong 1 lần chạy") end
+local boost = state.kcBurst and state.kcBurst.last
+if boost and boost.times and boost.times >= 1.2 then beat("boost", math.floor(boost.times * 10) / 10, "best field boost", "boost bãi tốt nhất", string.format("x%.1f", boost.times)) end
+end
+lab.bornAt = os.clock()
+local stats = deck.Stats
+deck.Stats = function(force)
+local out = stats(force)
+if not out.kcrec then
+out.kcrec = true
+if (record.boost or 0) > 0 then table.insert(out.facts, 1, { n = T("Best field boost", "Boost bãi tốt nhất"), v = "x" .. string.format("%.1f", record.boost) }) end
+if (record.day or 0) > 0 then table.insert(out.facts, 1, { n = T("Best run ever", "Lần chạy nhiều mật nhất"), v = short(record.day) }) end
+if (record.rate or 0) > 0 then table.insert(out.facts, 1, { n = T("Best honey per hour", "Mật mỗi giờ cao nhất"), v = short(record.rate) }) end
+end
+return out
+end
+
+local folder = controls.farming.AddFolder("Lab")
+folder.AddLabel(T("Tries one setting at a time while you farm, in the order A, B, B, A, and measures the pollen you really collect. A setting only changes when it wins both rounds by at least 4 percent. Results are on Home > Lab.",
+"Vừa farm vừa thử từng cài đặt theo thứ tự A, B, B, A và đo phấn thu được thật. Chỉ đổi khi thắng cả 2 vòng và hơn ít nhất 4%. Kết quả ở Home > Thử."))
+folder.AddSwitch("Test settings by itself", nil, "kclab", "on")
+folder.AddSlider("Minutes for each try", nil, 3, 15, "kclab", "mins", { Left = true })
+folder.AddButton("Forget all results", function() opt.done = {} saveConfig() ui.Notify(T("Lab", "Thử nghiệm"), T("Results cleared", "Đã xoá kết quả")) end, 150)
+
+threads:Cancel("kcLab")
+threads:Add("kcLab", function()
+local bad, n = 0, 0
+while cfg and state and state.kcLab == lab do
+local ok, err = pcall(lab.Tick, 1)
+if not ok then bad += 1 if bad <= 3 then logger.warn("Lab:", tostring(err)) end if bad >= 10 then opt.on = false pcall(lab.Stop) bad = 0 end end
+n += 1
+if n % 30 == 0 then pcall(lab.Records) end
+task.wait(1)
+end
+end)
+end local kcOk, kcErr = pcall(kitcetLabInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetLabInit: ", "[KIT_CET] lỗi khởi tạo kitcetLabInit: ") .. tostring(kcErr)) end end
+
+
+
+do local function kitcetCupInit()
+
+local T = _G.KcT
+local S = uiParts.kcShell
+local p = state.hiveProgression
+if type(cfg.kccup) ~= "table" then cfg.kccup = {} end
+local got = cfg.kccup
+local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return (tonumber(n) or 0) < 10000 and tostring(math.floor(tonumber(n) or 0)) or ok and tostring(s) or tostring(n) end
+local function hive()
+local bees, gifted, kinds, levels = 0, 0, {}, 0
+for _, cell in ipairs(p:Cells(gameApi:Cache("Honeycomb"))) do
+if cell.bee.Type ~= "Empty" then
+bees += 1
+levels += tonumber(cell.bee.Lvl) or 1
+kinds[cell.bee.Type] = true
+if p:Gifted(cell.bee) then gifted += 1 end
+end
+end
+local types = 0
+for _ in pairs(kinds) do types += 1 end
+return { bees = bees, gifted = gifted, types = types, level = bees > 0 and levels / bees or 0 }
+end
+local function count(list) local n = 0 for _ in pairs(type(list) == "table" and list or {}) do n += 1 end return n end
+
+local CUPS = {
+{ "bees", "hive", function() return T("Growing hive", "Tổ ong lớn dần") end, { 5, 10, 15, 20, 25, 30, 35, 40, 45, 50 }, function(h) return h.bees end },
+{ "gifted", "star", function() return T("Gifted bees", "Ong Gifted") end, { 1, 3, 5, 10, 15, 20, 30, 40, 50 }, function(h) return h.gifted end },
+{ "types", "sticker", function() return T("Different kinds", "Nhiều loại ong") end, { 5, 10, 15, 20, 25, 30, 35, 40, 45 }, function(h) return h.types end },
+{ "level", "up", function() return T("Average bee level", "Cấp ong trung bình") end, { 3, 5, 7, 9, 11, 13, 15, 17, 19, 20 }, function(h) return h.level end },
+{ "quests", "quest", function() return T("Quests finished", "Nhiệm vụ đã xong") end, { 5, 15, 30, 60, 100, 150, 250, 400, 700, 1000 }, function(_, d) return count(d.Quests and d.Quests.Completed) end },
+{ "gear", "shop", function() return T("Gear on the road", "Món đồ trên đường") end, { 5, 10, 15, 20, 25, 30, 35, 40, 45, 55 }, function() local j = state.kcJourney and state.kcJourney() or { trail = {} } local n = 0 for _, one in ipairs(j.trail) do if one == "done" then n += 1 end end return n end },
+{ "fields", "farm", function() return T("Fields opened", "Bãi đã mở") end, { 5, 8, 11, 14, 17 }, function() local n = 0 for _, zone in ipairs(workspace.FlowerZones:GetChildren()) do if availableFields[zone.Name] then n += 1 end end return n end },
+{ "rate", "jar", function() return T("Honey per hour", "Mật mỗi giờ") end, { 1e6, 1e7, 5e7, 1e8, 5e8, 1e9, 5e9, 1e10, 5e10, 1e11 }, function() return tonumber(cfg.kcrecord and cfg.kcrecord.rate) or 0 end },
+{ "run", "coin", function() return T("Honey in one run", "Mật trong 1 lần chạy") end, { 1e7, 1e8, 1e9, 5e9, 1e10, 5e10, 1e11, 5e11, 1e12 }, function() return tonumber(cfg.kcrecord and cfg.kcrecord.day) or 0 end },
+{ "honey", "coin", function() return T("Honey saved up", "Mật đang có") end, { 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13 }, function() return localPlayer.CoreStats.Honey.Value end },
+{ "stickers", "sticker", function() return T("Stickers in the book", "Sticker trong sổ") end, { 1, 5, 10, 20, 40, 60, 80, 100, 150 }, function(_, d) return count(d.Stickers and d.Stickers.Book) end },
+{ "lab", "flask", function() return T("Tests finished", "Phép thử đã xong") end, { 1, 3, 5, 8, 10 }, function() return count(cfg.kclab and cfg.kclab.done) end },
+}
+local cups = { list = CUPS }
+state.kcCups = cups
+cups.Read = function()
+local out, h, data = {}, hive(), gameApi:Cache() or {}
+for _, cup in ipairs(CUPS) do
+local ok, value = pcall(cup[5], h, data)
+value = ok and tonumber(value) or 0
+local tier = 0
+for i, goal in ipairs(cup[4]) do if value >= goal then tier = i end end
+table.insert(out, { key = cup[1], icon = cup[2], name = cup[3](), value = value, tier = tier, tiers = #cup[4], goal = cup[4][tier + 1], from = cup[4][tier] or 0 })
+end
+return out
+end
+cups.Check = function(quiet)
+for _, one in ipairs(cups.Read()) do
+local old = tonumber(got[one.key])
+if one.tier > (old or 0) then
+if old ~= nil and not quiet then
+ui.Notify(T("Trophy", "Cúp mới"), one.name .. ", " .. T("level ", "bậc ") .. one.tier .. "/" .. one.tiers)
+if state.kcLog then state.kcLog.Add("Trophy: " .. one.name .. ", level " .. one.tier, "Cúp mới: " .. one.name .. " bậc " .. one.tier) end
+end
+got[one.key] = one.tier
+cups.dirty = true
+elseif old == nil then got[one.key] = one.tier cups.dirty = true end
+end
+if cups.dirty then cups.dirty = nil saveConfig() end
+end
+local board = S.board(controls.home.AddFolder("Trophies"), "Trophies", 170)
+board.show, board.every = board.Set, 3
+board.data = function()
+local list, all, most = {}, 0, 0
+local rows = cups.Read()
+for _, one in ipairs(rows) do all += one.tier most += one.tiers end
+table.insert(list, { icon = "goal", title = all .. T(" of ", " trên ") .. most .. T(" levels", " bậc"), sub = T("Your trophies", "Cúp của bạn"), on = true, mark = true, part = all / math.max(1, most) })
+for _, one in ipairs(rows) do
+local low = one.key == "level" and string.format("%.1f", one.value) or short(one.value)
+table.insert(list, { icon = one.icon, title = one.name, on = one.tier > 0, hot = not one.goal, sub = one.goal and low .. " / " .. short(one.goal) .. "  (" .. one.tier .. "/" .. one.tiers .. ")" or low .. T(", every level done", ", đủ mọi bậc"), part = one.goal and math.clamp((one.value - one.from) / math.max(1e-9, one.goal - one.from), 0, 1) or 1 })
+end
+return list
+end
+
+
+local NAMES = { honey = { "Honey", "Mật ong" }, sakura = { "Sakura", "Hoa anh đào" }, ocean = { "Ocean", "Đại dương" }, mint = { "Mint", "Bạc hà" }, grape = { "Grape", "Nho tím" }, ember = { "Ember", "Than hồng" }, frost = { "Frost", "Băng giá" }, lime = { "Lime", "Chanh" } }
+local skins = S.board(controls.kctheme.AddFolder("Colour sets"), "Colour sets", 140)
+skins.show, skins.every = skins.Set, 5
+skins.data = function()
+local list = {}
+for _, one in ipairs(S.skins) do
+local mine = (cfg.misc.kcskin or "honey") == one.key
+table.insert(list, { icon = "paint", title = T(NAMES[one.key][1], NAMES[one.key][2]), sub = mine and T("In use", "Đang dùng") or T("Tap to use", "Bấm để dùng"), hot = mine, mark = mine, on = true, tint = Color3.fromRGB(math.floor(one[1] / 65536) % 256, math.floor(one[1] / 256) % 256, one[1] % 256), click = function()
+cfg.misc.kcskin = one.key
+saveConfig()
+S.skin(one.key)
+end })
+end
+return list
+end
+S.boardFront()
+if type(cfg.misc.kcskin) == "string" and cfg.misc.kcskin ~= "honey" then S.skin(cfg.misc.kcskin) end
+threads:Cancel("kcCups")
+threads:Add("kcCups", function()
+task.wait(40)
+pcall(cups.Check, true)
+while cfg and state do
+task.wait(60)
+pcall(cups.Check)
+end
+end)
+end local kcOk, kcErr = pcall(kitcetCupInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetCupInit: ", "[KIT_CET] lỗi khởi tạo kitcetCupInit: ") .. tostring(kcErr)) end end
+
+
+
+do local function kitcetAskInit()
+
+local T = _G.KcT
+local S, deck, pilot = uiParts.kcShell, uiParts.kcDeck, state.kcPilot
+local ask = { log = {} }
+state.kcAsk = ask
+local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+local function has(text, ...)
+for _, word in ipairs({ ... }) do if string.find(text, " " .. word .. " ", 1, true) then return true end end
+return false
+end
+local function clean(text) return " " .. string.gsub(string.gsub(string.gsub(S.plain(text), "[%p%c]", " "), "%s+", " "), "^%s*(.-)%s*$", "%1") .. " " end
+local function span(sec)
+sec = math.max(0, math.floor(sec))
+if sec >= 3600 then return math.floor(sec / 3600) .. T(" h ", " giờ ") .. math.floor(sec / 60) % 60 .. T(" min", " phút") end
+return sec >= 60 and math.ceil(sec / 60) .. T(" min", " phút") or sec .. T(" seconds", " giây")
+end
+local function first(text, max)
+local out = {}
+for line in string.gmatch(tostring(text), "[^\n]+") do table.insert(out, line) if #out >= max then break end end
+return table.concat(out, "\n")
+end
+
+
+local function fieldIn(text)
+local best
+for _, zone in ipairs(workspace.FlowerZones:GetChildren()) do
+local short2 = string.gsub(string.gsub(string.gsub(zone.Name, " Field$", ""), " Patch$", ""), " Forest$", "")
+for _, name in ipairs({ clean(zone.Name), clean(short2), clean(ui.Tr(zone.Name)) }) do
+if string.find(text, name, 1, true) and (not best or #name > #best.key) then best = { key = name, name = zone.Name } end
+end
+end
+return best and best.name
+end
+
+local WEAK = { auto = true, bat = true, tat = true, turn = true, on = true, off = true, the = true, cai = true, cho = true, toi = true, giup = true, di = true, len = true, dum = true, enable = true, disable = true, switch = true, please = true, tu = true, dong = true }
+ask.Switch = function(text)
+local words, n = {}, 0
+for word in string.gmatch(text, "%S+") do if not WEAK[word] then words[word] = true n += 1 end end
+if n == 0 then return nil end
+local best, score = nil, 0
+for _, e in ipairs(uiParts.kcMenu and uiParts.kcMenu.items or {}) do
+if e.k == "s" and e.cs and type(e.t) == "string" and e.api and e.api.Get and not ({ bqdel2 = true, discardstickers = true, bqdelconf = true })[e.ck] then
+for _, title in ipairs({ e.t, ui.Tr(e.t) }) do
+local hit, all = 0, 0
+for word in string.gmatch(clean(title), "%S+") do
+if not WEAK[word] then all += 1 if words[word] then hit += 1 end end
+end
+local mark = all > 0 and hit / math.max(n, 1) * 0.6 + hit / all * 0.4 or 0
+if hit > 0 and mark > score + 1e-6 then best, score = e, mark end
+end
+end
+end
+return best, score
+end
+
+
+local TOPIC = {
+{ { "planter", "chau", "nectar" }, "planter" }, { { "quest", "nhiem vu" }, "quest" }, { { "stick bug", "stickbug" }, "stick" }, { { "boss", "king beetle", "tunnel bear", "vicious", "windy" }, "boss" },
+{ { "token" }, "token" }, { { "mat", "honey", "convert", "doi mat" }, "honey" }, { { "bai", "field" }, "field" }, { { "webhook", "discord" }, "webhook" },
+}
+local function why(text)
+local list = {}
+for _, one in ipairs(state.kcTeam and state.kcTeam.Doctor() or {}) do table.insert(list, { t = T(one.en, one.vi), k = clean(one.en .. " " .. one.vi) }) end
+for name, guard in pairs(state.kcGuards or {}) do
+if guard.untilAt and os.clock() < guard.untilAt then table.insert(list, { t = name .. T(" is resting for ", " đang nghỉ ") .. span(guard.untilAt - os.clock()) .. ": " .. string.sub(tostring(guard.err), 1, 90), k = clean(name) }) end
+end
+local picked = {}
+for _, topic in ipairs(TOPIC) do
+if has(text, table.unpack(topic[1])) then
+for _, one in ipairs(list) do if string.find(one.k, topic[2], 1, true) then table.insert(picked, one.t) end end
+if #picked == 0 then
+if topic[2] == "planter" then
+if not cfg.planters.enabled then return T("Auto Planters is off. Say \"turn on auto planters\".", "Auto Planters đang tắt. Gõ \"bật auto planters\".") end
+return #tracked.planters > 0 and #tracked.planters .. T(" planters are growing. A new one is placed when a slot is free.", " chậu đang lớn. Có chỗ trống thì script đặt chậu mới.") or T("No planter is out yet. It places one on the next free moment, if you own a planter.", "Chưa có chậu nào ngoài bãi. Có planter trong túi thì lượt rảnh tới sẽ đặt.")
+elseif topic[2] == "quest" and not cfg.autoquest.enabled then return T("Auto Quest is off. Say \"turn on auto quest\".", "Auto Quest đang tắt. Gõ \"bật auto quest\".")
+elseif topic[2] == "stick" then return tostring(state.kcStickText or (cfg.stickbug.enabled and T("Waiting for a battle or the free entry.", "Đang chờ có trận hoặc lượt miễn phí.") or T("Auto Stick Bug is off.", "Auto Stick Bug đang tắt."))) end
+end
+end
+end
+if #picked == 0 then for i = 1, math.min(3, #list) do table.insert(picked, list[i].t) end end
+return #picked > 0 and table.concat(picked, "\n", 1, math.min(#picked, 3)) or T("I see nothing wrong. Now: ", "Mình không thấy gì sai. Hiện tại: ") .. (state.kcLog and state.kcLog.Now() or "")
+end
+
+local BOSS = { ["king beetle"] = "King Beetle Cave", ["tunnel bear"] = "TunnelBear", ["coconut crab"] = "CoconutCrab", ["cua dua"] = "CoconutCrab", ["stump snail"] = "StumpSnail", ["oc sen"] = "StumpSnail" }
+local HELP = function() return T("You can ask: how much honey, what is next, why no planters, when is King Beetle back, weakest bees, what to buy.\nOr tell me: farm Pine Tree, turn on autopilot, turn off auto dig, stop, resume, start testing.",
+"Hỏi được: mật bao nhiêu, sắp làm gì, vì sao không đặt planter, King Beetle bao lâu hồi, ong nào yếu, cần mua gì.\nRa lệnh được: farm Pine Tree, bật tự lái, tắt auto dig, dừng, chạy lại, bắt đầu thử nghiệm.") end
+ask.Answer = function(raw)
+local text = clean(raw)
+if #text < 3 then return HELP() end
+local on = has(text, "bat", "mo", "turn on", "enable", "start", "bat dau")
+local off = has(text, "tat", "turn off", "disable", "ngung", "stop")
+if has(text, "help", "giup", "lam duoc gi", "lenh gi", "huong dan") and not on and not off then return HELP() end
+if has(text, "vi sao", "tai sao", "sao", "why", "bi gi", "loi gi", "problem") then return why(text) end
+if has(text, "tu lai", "autopilot", "auto pilot") then
+if on or off then pilot.Set(on and not off) return cfg.kcpilot.on and T("Autopilot is on. It looks after ", "Đã bật Tự lái, đang lo ") .. #cfg.kcpilot.did .. T(" things.", " mục.") or T("Autopilot is off, everything is back as it was.", "Đã tắt Tự lái, mọi thứ như cũ.") end
+return pilot.Status()
+end
+local timed = has(text, "bao lau", "khi nao", "luc nao", "when", "how long", "hoi", "back")
+for name, nest in pairs(BOSS) do
+if has(text, name) and not on and not off then
+local at = getTimer(nest)
+return tonumber(at) and at > os.time() and T("Back in ", "Hồi sau ") .. span(at - os.time()) or monsterSpawners and monsterSpawners[nest] and mobCooldown(monsterSpawners[nest], true) == nil and T("It is up now.", "Đang có rồi.") or T("I do not know the time yet.", "Mình chưa biết giờ hồi.")
+end
+end
+local field = fieldIn(text)
+if field and (has(text, "farm", "qua", "di", "ve", "go", "toi", "sang", "chuyen", "move") or #text < 24) and not has(text, "bao nhieu", "how much") then
+deck.Field(field)
+return tostring(pilot.say or field)
+end
+if not on and has(text, "dung", "dung lai", "dung het", "stop", "pause", "tam dung") and not has(text, "dang dung") and #text < 26 then
+local e = controls["Stop Everything"]
+if e and not state.stop then e.Set(true) end
+return T("Stopped. Say \"resume\" to go on.", "Đã dừng hết. Gõ \"chạy lại\" để tiếp tục.")
+end
+if has(text, "chay lai", "tiep tuc", "resume", "continue") then
+local e = controls["Stop Everything"]
+if e and state.stop then e.Set(false) end
+return T("Running again.", "Đã chạy lại.")
+end
+if has(text, "thu nghiem", "lab", "testing") and (on or off) then
+if (cfg.kclab.on == true) ~= (on and not off) then deck.LabPress() end
+return cfg.kclab.on and T("Testing has started, see Home > Lab.", "Đã bắt đầu thử, xem Home > Thử.") or T("Testing stopped.", "Đã dừng thử.")
+end
+if on or off then
+local e, score = ask.Switch(text)
+if e and score >= 0.55 then
+local want = on and not off
+if state.stop then return T("Everything is stopped, say \"resume\" first.", "Đang dừng hết, gõ \"chạy lại\" trước.") end
+if e.api.Get() ~= want then e.api.KcClick() end
+local now = e.api.Get() == true
+return ui.Tr(e.t) .. (now and T(" is on.", " đang bật.") or T(" is off.", " đang tắt.")) .. (now ~= want and "\n" .. T("It could not be changed, see the notice.", "Chưa đổi được, xem thông báo trên màn hình.") or "")
+end
+return e and T("Did you mean \"", "Ý bạn là \"") .. ui.Tr(e.t) .. T("\"? Type its full name.", "\"? Gõ đủ tên giúp mình.") or T("I found no switch with that name.", "Mình không thấy công tắc nào tên vậy.")
+end
+if has(text, "mua", "mon", "do", "buy", "gear", "item", "len do", "du mat", "enough") then
+local road = deck.Journey()
+local lines = { road.head }
+for i = 1, math.min(3, #road.list) do table.insert(lines, road.list[i].n .. ": " .. road.list[i].s) end
+return table.concat(lines, "\n")
+end
+if has(text, "mat", "honey", "tien", "money", "rate") then
+local rate = state.kcHoneyRate and state.kcHoneyRate() or 0
+return T("Now ", "Đang có ") .. short(localPlayer.CoreStats.Honey.Value) .. T(" honey, ", " mật, ") .. (rate > 0 and short(rate) .. T(" per hour", " mỗi giờ") or T("speed is being measured", "đang đo tốc độ")) .. T(", earned ", ", kiếm được ") .. short(state.kcGained and state.kcGained() or 0) .. T(" since the script started.", " từ lúc chạy script.")
+end
+if has(text, "nhiem vu", "quest", "quests") then return first(state.kcTeam.Quests(), 7) end
+if has(text, "ong", "bee", "bees", "hive", "to") then
+local hive = deck.Bees()
+local lines = { hive.sum, hive.mix }
+if #hive.weak > 0 then table.insert(lines, T("Weakest: ", "Yếu nhất: ") .. hive.weak[1].s .. (hive.weak[2] and ", " .. hive.weak[2].s or "")) end
+return table.concat(lines, "\n")
+end
+if has(text, "bai", "field", "fields") then
+local rank, lines = state.kcFieldRank and state.kcFieldRank() or {}, {}
+for i = 1, math.min(4, #rank) do table.insert(lines, i .. ". " .. ui.Tr(rank[i].name) .. ": " .. short(rank[i].rate) .. T("/hr", "/giờ")) end
+return #lines > 0 and table.concat(lines, "\n") or T("Farm a field for 3 minutes first, then I can rank it.", "Farm một bãi 3 phút trở lên thì mình mới xếp hạng được.")
+end
+if has(text, "boost") then
+local burst = state.kcBurst
+return burst and burst.on and T("Yes, x", "Có, x") .. tostring(burst.amount) .. T(" in ", " ở ") .. ui.Tr(burst.field) or T("No field boost right now.", "Hiện chưa có boost bãi.")
+end
+if timed or has(text, "sap", "tiep theo", "next", "dang lam", "lam gi", "doing", "now", "viec") then
+local lines = { state.kcLog and state.kcLog.Now() or "" }
+for _, row in ipairs(pilot.Rows(5)) do table.insert(lines, row.t .. "  " .. row.s) end
+return table.concat(lines, "\n")
+end
+local e, score = ask.Switch(text)
+if e and score >= 0.6 then return ui.Tr(e.t) .. (e.api.Get() == true and T(" is on. Say \"turn off\" and its name to change it.", " đang bật. Gõ \"tắt\" kèm tên để đổi.") or T(" is off. Say \"turn on\" and its name to change it.", " đang tắt. Gõ \"bật\" kèm tên để đổi.")) end
+return T("I did not understand that.\n", "Mình chưa hiểu câu này.\n") .. HELP()
+end
+
+local function viet(raw)
+local low = string.lower(tostring(raw))
+if S.plain(low) ~= low then return true end
+local text, hit = clean(raw), 0
+if has(text, "bat", "tat", "khong", "nhieu", "nghiem", "sap", "vu", "lau", "yeu", "chau", "mua", "giup") then return true end
+for _, word in ipairs({ "mat", "bao", "nhieu", "gi", "khong", "sao", "bat", "tat", "nao", "lam", "dang", "sap", "qua", "bai", "chay", "lai", "dung", "ong", "mua", "lau", "tu", "toi", "di", "vu", "nhiem" }) do if has(text, word) then hit += 1 end end
+return hit >= 2 or hit == 1 and not string.find(string.gsub(text, "^%s+", ""), " %S")
+end
+ask.Say = function(raw)
+local was = _G.KcLangVi
+if viet(raw) then _G.KcLangVi = true elseif string.find(tostring(raw), "%a") then _G.KcLangVi = nil end
+pilot.rows, pilot.quest = nil, nil
+local ok, text = pcall(ask.Answer, raw)
+_G.KcLangVi = was
+pilot.rows, pilot.quest = nil, nil
+if not ok then logger.warn("Assistant:", tostring(text)) text = T("Something went wrong, try other words.", "Có lỗi, thử câu khác giúp mình.") end
+table.insert(ask.log, { q = tostring(raw), a = tostring(text) })
+while #ask.log > 6 do table.remove(ask.log, 1) end
+return tostring(text)
+end
+
+local folder = controls.home.AddFolder("Ask Atlas")
+folder.AddLabel(T("Type a question or an order, in English or Vietnamese. It answers from this account and never sends anything out.", "Gõ câu hỏi hoặc lệnh, có dấu hay không dấu đều được. Trả lời bằng số liệu của acc này, không gửi gì ra ngoài."))
+local label
+local function show()
+local lines = {}
+for i = #ask.log, math.max(1, #ask.log - 2), -1 do table.insert(lines, "› " .. ask.log[i].q .. "\n" .. ask.log[i].a) end
+label.Text = #lines > 0 and table.concat(lines, "\n\n") or HELP()
+task.wait(0.05)
+pcall(function() label.Size = UDim2.new(1, -6, 0, math.max(17, math.ceil(label.TextBounds.Y))) folder.Refresh() end)
+end
+folder.AddTextBox("Ask or tell me something", function(text)
+if string.gsub(tostring(text), "%s", "") == "" then return end
+task.spawn(function() ask.Say(text) show() end)
+end, nil, true, { Clear = true, Size = 260 })
+for _, one in ipairs({ { "How much honey", "honey" }, { "What comes next", "next" }, { "What is wrong", "why" }, { "What to buy", "buy" }, { "Weakest bees", "bees" } }) do
+folder.AddButton(one[1], function() task.spawn(function() ask.Say(one[2]) ask.log[#ask.log].q = ui.Tr(one[1]) show() end) end, 130)
+end
+label = folder.AddLabel("")
+task.spawn(function() task.wait(3) pcall(show) end)
+
+local acts = state.kcRemoteActions
+if type(acts) == "table" then
+acts.ask = function(cmd)
+if type(cmd.q2) ~= "string" or #cmd.q2 > 200 then return false, T("Type a question", "Gõ câu hỏi") end
+return true, ask.Say(cmd.q2)
+end
+end
+
+
+local check = state.kcCheck
+if check and check.Write then
+local write = check.Write
+check.Write = function()
+write()
+local more = {}
+local function add(name, fn) local ok, text = pcall(fn) table.insert(more, name .. " " .. string.sub(ok and tostring(text) or "LOI " .. tostring(text), 1, 1500)) end
+add("PILOT", function() return "on=" .. tostring(cfg.kcpilot.on) .. " goal=" .. tostring(cfg.kcpilot.goal) .. " did=" .. table.concat(cfg.kcpilot.did or {}, ",") end)
+add("HOME", function() local bad = {} for key in pairs(S.pageBad or {}) do table.insert(bad, key) end return "view=" .. S.view() .. " map=" .. tostring(S.world ~= nil) .. " loi=" .. tostring(S.deckBad) .. " " .. table.concat(bad, ",") end)
+add("BOARDS", function() local list = {} for name, b in pairs(S.boards) do table.insert(list, name .. (b.bad and " HONG" or "")) end return table.concat(list, ", ") end)
+add("BEES", function() local d = deck.Bees() return d.sum .. " | " .. d.mix end)
+add("JOURNEY", function() local d = deck.Journey() local list = { d.head } for _, one in ipairs(d.list) do local parts = {} for _, l in ipairs(one.lines) do table.insert(parts, l.t .. " " .. l.m) end table.insert(list, one.n .. " [" .. one.s .. "; " .. table.concat(parts, ", ") .. "]") end return table.concat(list, " | ") end)
+add("BURST", function() local b = state.kcBurst return "on=" .. tostring(b.on) .. " last=" .. tostring(b.last and b.last.field) .. " x" .. tostring(b.last and b.last.times) end)
+add("LAB", function() local list = {} for key, one in pairs(cfg.kclab.done or {}) do table.insert(list, key .. "=" .. tostring(one.pick) .. " " .. tostring(one.gain)) end return table.concat(list, ", ") end)
+check.last = tostring(check.last) .. "\n=== MOI\n" .. table.concat(more, "\n")
+if writefile then pcall(writefile, "kitcet_check_" .. localPlayer.Name .. ".txt", check.last) end
+return check.last
+end
+end
+end local kcOk, kcErr = pcall(kitcetAskInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetAskInit: ", "[KIT_CET] lỗi khởi tạo kitcetAskInit: ") .. tostring(kcErr)) end end
 
 
 

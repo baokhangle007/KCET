@@ -48,3 +48,6 @@ Bản mới bị lỗi, đang mở bản dự phòng	The new version failed, ope
 [KIT_CET] các trang mới trên Home lỗi lúc dựng: 	[KIT_CET] the new Home pages could not be built: 
 [KIT_CET] lỗi khởi tạo kitcetBoardsInit: 	[KIT_CET] failed to start kitcetBoardsInit: 
 [KIT_CET] một bảng hình lỗi, đã ẩn: 	[KIT_CET] a board failed and is hidden: 
+[KIT_CET] lỗi khởi tạo kitcetLabInit: 	[KIT_CET] failed to start kitcetLabInit: 
+[KIT_CET] lỗi khởi tạo kitcetCupInit: 	[KIT_CET] failed to start kitcetCupInit: 
+[KIT_CET] lỗi khởi tạo kitcetAskInit: 	[KIT_CET] failed to start kitcetAskInit: 
