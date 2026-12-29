@@ -174,6 +174,27 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 @media (max-width:1150px){.folds{columns:1}}
 @media (max-width:800px){.mwrap{grid-template-columns:minmax(0,1fr);padding:12px 14px;gap:12px}.nav{padding:10px 14px 0}.nav button{padding:8px 12px}
 .mside{position:static;flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:6px}.mside button{background:var(--card);flex:none}.mtop .search{flex:1 1 100%;margin:0}}
+.lwrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;padding:18px 22px;max-width:1240px;margin:0 auto}
+.lmap{background:#123c49;border-radius:18px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.lmap svg{display:block;width:100%;height:auto;max-height:74vh;touch-action:manipulation}
+.lmap .fld{cursor:pointer}.lmap .fld rect{stroke:#0b1614;stroke-width:3;transition:stroke .2s}.lmap .fld.on rect{stroke:#ffcb45;stroke-width:9}.lmap .fld.boost rect{stroke:#ffe9a8;stroke-width:7}.lmap .fld.off{opacity:.45}
+.lmap .fld text{font-weight:800;fill:#fff;paint-order:stroke;stroke:#0b1614;stroke-width:5px;text-anchor:middle;pointer-events:none}
+.lmap .bee{transition:transform 5s linear}
+.lcap{position:absolute;right:12px;bottom:12px;background:#0b1614cc;border-radius:10px;padding:6px 12px;font-size:13px;font-weight:600;max-width:80%}
+.lside{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lrate{font-size:34px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.lspark{display:flex;align-items:flex-end;gap:3px;height:46px}.lspark i{flex:1;background:#ffcb45;border-radius:3px;min-height:2px}
+.lpilot{display:flex;align-items:center;gap:12px;text-align:left;border:0;border-radius:16px;padding:13px 16px;background:#2a3a36;color:#f6f1e4;box-shadow:0 4px 0 #14181a}
+.lpilot b{display:block;font-size:17px}.lpilot span{font-size:13px;color:#b9b8b0}.lpilot i{margin-left:auto;width:48px;height:26px;border-radius:99px;background:#0b1614;position:relative;flex:none}.lpilot i::after{content:"";position:absolute;left:4px;top:4px;width:18px;height:18px;border-radius:50%;background:#b9b8b0;transition:left .2s}
+.lpilot.on{background:#ffcb45;color:#3a2606;box-shadow:0 4px 0 #c08a13}.lpilot.on span{color:#6b4a12}.lpilot.on i{background:#3a2606}.lpilot.on i::after{left:26px;background:#ffcb45}.lpilot:active{transform:translateY(3px);box-shadow:none}
+.lgoal{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lgoal button{border:0;border-radius:10px;padding:9px;background:#0b1614;color:#f6f1e4;font-weight:700}.lgoal button.on{background:#f3e3bd;color:#3a2606}
+.lrows{background:#0b1614;border-radius:14px;padding:10px 14px}.lrows div{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:4px 0;font-size:14px}.lrows b{color:#ffcb45;font-variant-numeric:tabular-nums}.lrows .hot b{color:#8fe08a}
+.lroad{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.ltrail{display:flex;gap:3px;margin:10px 0 14px}.ltrail i{flex:1;height:8px;border-radius:99px;background:#38453f}.ltrail i.d{background:#ffcb45}.ltrail i.n{background:#fff}
+.lcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.lcard{background:#0b1614;border-radius:14px;padding:12px 14px;min-width:0}.lcard b{display:block}.lcard .s{font-size:13px;color:var(--muted);margin-bottom:6px}.lcard .s.ok{color:#8fe08a}.lcard .s.no{color:#f0a08e}
+.lneed{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-top:5px}.lbar{height:6px;border-radius:99px;background:#000;overflow:hidden;margin-top:3px}.lbar i{display:block;height:100%;background:#ffcb45;border-radius:99px}.lbar i.ok{background:#8fe08a}
+@media (max-width:900px){.lwrap{grid-template-columns:minmax(0,1fr);padding:12px 14px}.lrate{font-size:28px}}
+@media (prefers-reduced-motion:reduce){.lmap .bee,.lpilot i::after{transition:none}}
 </style>
 </head>
 <body>
@@ -187,7 +208,19 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div class="toast" id="toast"><span id="toastText"></span><button onclick="hideToast()">✕</button></div>
 
 <div class="fctl" id="join" style="display:none;margin:12px auto;padding:0 21px;max-width:1240px"><input class="search" id="jKey" style="margin:0;flex:1 1 260px" placeholder="Paste the control code from the script (Webhook tab)" aria-label="Control code"><button class="btn primary" id="jGo">Connect</button><span id="jList" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>
-<div class="nav" id="nav"><button data-view="menu">In-game menu</button><button data-view="farm">Farm board</button><button data-view="hive">Hive</button></div>
+<div class="nav" id="nav"><button data-view="live">Live</button><button data-view="menu">In-game menu</button><button data-view="farm">Farm board</button><button data-view="hive">Hive</button></div>
+
+<div class="lwrap" id="vLive">
+  <div class="lmap"><svg id="lSvg" role="img" aria-label="Live map of the island"></svg><div class="lcap" id="lCap">Waiting for the game...</div></div>
+  <div class="lside">
+    <div><div class="lrate" id="lRate">-</div><div class="sub" id="lSub">Needs version b225 or newer</div></div>
+    <div class="lspark" id="lSpark" aria-hidden="true"></div>
+    <button class="lpilot" id="lPilot" aria-pressed="false"><div><b>Autopilot</b><span id="lPilotSub">One switch runs the account</span></div><i></i></button>
+    <div class="lgoal"><button data-goal="honey">Honey</button><button data-goal="grow">Growth</button></div>
+    <div class="lrows" id="lRows"></div>
+  </div>
+  <div class="lroad"><div class="fhead"><h2 id="lHead">Road to better gear</h2><span class="spacer"></span><button class="btn" id="lBuy">Turn on auto buy</button></div><div class="ltrail" id="lTrail"></div><div class="lcards" id="lCards"></div></div>
+</div>
 
 <div class="mwrap" id="vMenu">
   <div class="mside" id="mTabs"></div>
@@ -613,6 +646,7 @@ if(LIVE) setInterval(()=>{if(!document.hidden&&CAP&&CAP.includes("farmget"))send
 function onMsg(text){
   if (typeof text!=="string") return;
   if (text.startsWith("F|")) { try{FARM=JSON.parse(text.slice(2));ASTATE[KEY]=FARM;addAcc(KEY,FARM.acc);renderFarm();renderAccs()}catch(e){} return }
+  if (text.startsWith("L|")) { try{const d=JSON.parse(text.slice(2));if(d&&d.live){if(Array.isArray(d.zones)&&d.zones.length){ZONES=d.zones;drawLand()}LSTATE=d;liveAt=Date.now();renderLive()}}catch(e){} return }
   if (text.startsWith("M|")) { try{setMenu(JSON.parse(text.slice(2)))}catch(e){toast("Menu error: "+e.message,true)} return }
   if (text.startsWith("V|")) { try{setValues(JSON.parse(text.slice(2)))}catch(e){} return }
   if (text.startsWith("S|")) {
@@ -764,7 +798,7 @@ function showBox(find){
   $("#pFind").oninput=draw; draw();
 }
 function boxSet(f,ri,fi,x){if(!f.m)f.v=x;else{const s=new Set(f.v);x.list.forEach(c=>c.on?s.add(c.o):s.delete(c.o));f.v=[...s]}const y=$("#pBody").scrollTop;showBox($("#pFind").value);$("#pBody").scrollTop=y;setItem(lastBox.it,x,[ri,fi])}
-function show(v){for(const [k,s] of [["menu","#vMenu"],["farm","#vFarm"],["hive","#vHive"]])$(s).hidden=k!==v;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.view===v));try{localStorage.setItem("kitcet_view",v)}catch(e){}}
+function show(v){for(const [k,s] of [["live","#vLive"],["menu","#vMenu"],["farm","#vFarm"],["hive","#vHive"]])$(s).hidden=k!==v;document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.view===v));try{localStorage.setItem("kitcet_view",v)}catch(e){}if(v==="live")setTimeout(askLive,50)}
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset.view));
 if(LIVE)setInterval(()=>{if(!document.hidden&&!$("#vMenu").hidden)askValues()},60000);
 
@@ -800,7 +834,53 @@ document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>{tab=t.dataset.tab;re
 $("#search").oninput=renderCards;
 if(LIVE) addAcc(KEY);
 renderFarm();renderAccs();
-{let v="menu";try{v=localStorage.getItem("kitcet_view")||v}catch(e){}show(["menu","farm","hive"].includes(v)?v:"menu")}
+
+// ---------- LIVE: map + autopilot, the game sends "L|{...}" every 5 seconds while this page is open ----------
+const LAND={"x0":-575,"z0":-270,"s":18,"c":62,"r":51,"g":[1,0,4,20,1,0,23,26,1,0,28,62,1,1,4,27,1,1,28,61,1,2,4,27,1,2,28,61,1,3,4,27,1,3,28,60,1,4,4,60,1,5,4,60,1,6,4,60,1,7,4,60,1,8,4,60,1,9,4,60,1,10,4,57,1,11,4,57,1,12,2,56,1,13,1,52,1,13,53,56,1,14,1,52,1,15,1,52,1,16,1,51,1,17,2,52,1,18,4,53,1,19,4,53,1,20,4,53,1,21,4,53,1,22,4,54,1,23,3,54,1,24,3,54,1,25,3,54,1,26,9,53,1,27,9,53,1,28,7,53,1,29,7,53,1,30,7,53,1,31,7,43,1,32,7,44,1,33,5,44,1,34,0,44,1,35,0,22,1,35,31,38,1,35,39,46,1,36,0,22,1,36,31,47,1,37,0,22,1,37,31,47,1,38,0,22,1,38,31,47,1,39,0,22,1,39,30,47,1,40,0,22,1,40,30,47,1,41,0,22,1,41,23,26,1,41,30,46,1,42,1,26,1,42,31,46,1,43,1,26,1,43,31,43,1,44,1,24,1,44,31,43,1,45,1,14,1,45,21,24,1,45,31,43,1,46,1,13,1,46,31,43,1,47,1,12,1,47,40,43,1,48,1,11,1,48,31,34,1,49,1,11,1,49,31,34,1,50,31,34,2,0,52,55,2,1,5,19,2,1,33,38,2,1,42,50,2,2,5,26,2,2,30,40,2,2,42,50,2,2,52,59,2,3,5,26,2,3,29,39,2,3,42,51,2,3,52,59,2,4,5,26,2,4,29,32,2,4,33,41,2,4,42,51,2,4,52,59,2,5,8,27,2,5,30,32,2,5,33,40,2,5,42,50,2,5,52,59,2,6,5,26,2,6,33,39,2,6,40,42,2,6,43,51,2,6,52,59,2,7,5,26,2,7,29,31,2,7,33,43,2,7,44,51,2,7,52,59,2,8,5,28,2,8,29,31,2,8,33,59,2,9,5,28,2,9,29,31,2,9,39,53,2,10,5,28,2,10,39,53,2,11,5,20,2,11,21,27,2,11,40,42,2,11,44,46,2,11,47,51,2,12,5,12,2,12,44,51,2,13,3,15,2,13,45,51,2,14,4,12,2,14,18,20,2,14,44,48,2,14,49,51,2,15,4,12,2,15,14,18,2,15,44,50,2,16,3,12,2,16,45,48,2,17,5,12,2,17,14,16,2,18,5,11,2,18,16,18,2,18,45,51,2,19,14,18,2,19,46,51,2,20,46,50,2,21,46,50,2,22,46,50,2,24,10,16,2,25,10,16,2,26,12,16,2,26,48,51,2,27,12,16,2,27,48,52,2,28,11,16,2,29,11,16,2,29,36,39,2,29,49,52,2,30,35,38,2,31,36,39,2,32,35,38,2,33,35,37,2,33,39,43,2,34,9,11,2,34,40,43,2,35,1,8,2,35,9,11,2,35,41,43,2,36,1,8,2,36,43,45,2,37,1,8,2,37,12,14,2,38,1,4,2,38,6,21,2,38,44,46,2,39,1,21,2,40,1,21,2,40,31,33,2,41,2,21,2,42,2,21,2,43,2,22,2,44,2,13,2,45,2,12,2,46,2,11,2,47,2,10,2,48,2,10,3,1,33,38,3,2,30,40,3,3,29,39,3,4,29,32,3,4,33,41,3,5,25,27,3,5,30,32,3,5,33,40,3,6,33,39,3,6,40,42,3,7,29,31,3,7,33,39,3,8,25,28,3,8,29,31,3,8,33,39,3,9,26,28,3,9,29,31,3,10,25,28,3,11,5,11,3,11,25,27,3,12,5,12,3,13,5,12,3,14,5,12,3,15,5,12,3,15,48,50,3,16,5,12,3,17,5,12,3,18,5,11,3,35,1,8,3,36,1,8,3,37,1,4,3,37,5,8,3,38,1,4,3,38,6,8,3,39,1,8,3,40,1,8,3,41,2,8,3,42,2,8,3,43,2,8,3,44,2,8,3,45,2,8,3,46,2,8,3,47,2,8,3,48,2,8]};
+let ZONES=[["Sunflower Field",-208,177,80,132],["Dandelion Field",-30,221,143,72],["Mushroom Field",-89,111,128,92],["Blue Flower Field",146,99,172,67],["Clover Field",157,196,117,125],["Strawberry Field",-178,-9,90,107],["Spider Field",-43,-4,111,109],["Bamboo Field",133,-25,156,74],["Pineapple Patch",256,-207,128,87],["Stump Field",424,-174,111,110],["Cactus Field",-188,-101,129,70],["Pumpkin Patch",-189,-186,129,69],["Pine Tree Forest",-328,-187,91,124],["Rose Field",-327,129,125,77],["Mountain Top Field",77,-165,97,112],["Coconut Field",-254,469,120,84],["Pepper Patch",-488,535,84,110]];
+const TINT={"Pine Tree Forest":"#63b385","Bamboo Field":"#94bf57","Rose Field":"#e0697f","Sunflower Field":"#eba43a","Blue Flower Field":"#6a9bf0","Dandelion Field":"#c0c65a","Mushroom Field":"#e0705c","Clover Field":"#5dbb6d","Spider Field":"#9c8ad0","Strawberry Field":"#e75f70","Pineapple Patch":"#e6b545","Stump Field":"#cf8f55","Cactus Field":"#e0a55a","Pumpkin Patch":"#f08a35","Mountain Top Field":"#7fa9d4","Coconut Field":"#4fb8c4","Pepper Patch":"#f0594a"};
+const SVGNS="http://www.w3.org/2000/svg",sv=(n,a,p)=>{const o=document.createElementNS(SVGNS,n);for(const k in a)o.setAttribute(k,a[k]);if(p)p.append(o);return o};
+let LSTATE=null,liveAt=0,beeEl=null,routeEl=null,extraEl=null;const fldEl={};
+function beeSvg(p,a,b){const g=sv("g",{class:"bee"},p);sv("ellipse",{cx:-2,cy:-15,rx:11,ry:13,fill:"#fff",opacity:.92},g);sv("rect",{x:-27,y:-12,width:54,height:30,rx:15,fill:a},g);for(const x of [-11,5])sv("rect",{x,y:-12,width:9,height:30,fill:b},g);return g}
+function drawLand(){
+  const s=$("#lSvg"),L=LAND;s.replaceChildren();s.setAttribute("viewBox",`${L.x0} ${L.z0} ${L.c*L.s} ${L.r*L.s}`);
+  const col=["","#2f6140","#4a7d48","#7f9b62"];
+  for(let h=1;h<=3;h++){let d="";for(let i=0;i<L.g.length;i+=4)if(L.g[i]===h){const x=L.x0+L.g[i+2]*L.s-3,y=L.z0+L.g[i+1]*L.s-2,w=(L.g[i+3]-L.g[i+2])*L.s+6,q=L.s+4,r=9;d+=`M${x+r} ${y}h${w-2*r}a${r} ${r} 0 0 1 0 ${q}h${-(w-2*r)}a${r} ${r} 0 0 1 0 ${-q}z`}sv("path",{d,fill:col[h]},s)}
+  const F=sv("g",{},s);
+  for(const [n,x,z,w,d] of ZONES){const g=sv("g",{class:"fld",tabindex:0,role:"button","aria-label":n},F);sv("rect",{x:x-w/2,y:z-d/2,width:w,height:d,rx:14,fill:TINT[n]||"#8aa"},g);
+    const words=n.replace(/ (Field|Patch|Forest)$/,""),size=Math.min(27,w/Math.max(...words.split(" ").map(q=>q.length))*1.62),parts=words.length*size*.55>w?words.split(" "):[words];
+    parts.forEach((q,i)=>{const e=sv("text",{x,y:z+size*.35+(i-(parts.length-1)/2)*size,"font-size":size},g);e.textContent=q});
+    const b=sv("g",{class:"bst",visibility:"hidden",transform:`translate(${x+w/2-4},${z-d/2+4})`},g);sv("rect",{x:-26,y:-17,width:52,height:34,rx:12,fill:"#ffcb45"},b);sv("text",{x:0,y:9,"font-size":25,style:"fill:#3a2606;stroke:none"},b);
+    const go=()=>{if(LSTATE&&LSTATE.live.locked&&LSTATE.live.locked[n]){toast(n+" is not open on this account yet.",true);return}confirmBox(`Farm ${n}?`,"The character goes there and keeps farming that field.",()=>liveCmd({a:"mapfield",field:n},()=>{LSTATE.live.field=n;LSTATE.live.caption="Farming "+n}))};
+    g.onclick=go;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}};fldEl[n]=g}
+  routeEl=sv("line",{stroke:"#ffcb45","stroke-width":7,"stroke-linecap":"round",opacity:.6,visibility:"hidden"},s);extraEl=sv("g",{},s);beeEl=beeSvg(s,"#ffcb45","#3a2606");beeEl.setAttribute("visibility","hidden");
+}
+function liveCmd(cmd,demo){if(LIVE){sendCmd(cmd);setTimeout(askLive,1500);return}demo();renderLive()}
+function renderLive(){
+  const st=LSTATE;if(!st||!st.live)return;const v=st.live,m=v.me;
+  $("#lRate").textContent=v.rate;$("#lSub").textContent=v.sub;$("#lCap").textContent=v.caption||"";
+  const top=Math.max(1,...(v.bars||[]));$("#lSpark").replaceChildren(...(v.bars||[]).map((n,i)=>{const b=el("i");b.style.height=Math.max(4,n/top*100)+"%";b.style.opacity=.45+i*.023;return b}));
+  $("#lPilot").classList.toggle("on",!!v.on);$("#lPilot").setAttribute("aria-pressed",!!v.on);$("#lPilotSub").textContent=v.pilot;
+  document.querySelectorAll(".lgoal button").forEach(b=>b.classList.toggle("on",b.dataset.goal===v.goal));
+  $("#lRows").replaceChildren(...(Array.isArray(v.rows)?v.rows:[]).map(r=>{const d=el("div",r.hot?"hot":"");d.append(el("b","",r.t),el("span","",r.s));return d}));
+  for(const [n] of ZONES){const g=fldEl[n],b=v.boosts&&v.boosts[n];if(!g)continue;g.classList.toggle("on",n===v.field);g.classList.toggle("boost",!!b);g.classList.toggle("off",!!(v.locked&&v.locked[n]));const q=g.querySelector(".bst");q.setAttribute("visibility",b?"visible":"hidden");if(b)q.lastChild.textContent=b}
+  if(m){beeEl.setAttribute("visibility","visible");beeEl.style.transform=`translate(${m.x}px,${m.z}px)`}
+  const g=v.goalSpot;routeEl.setAttribute("visibility",g&&m?"visible":"hidden");if(g&&m)for(const [k,q] of [["x1",m.x],["y1",m.z],["x2",g.x],["y2",g.z]])routeEl.setAttribute(k,q);
+  extraEl.replaceChildren();
+  if(v.hive)sv("rect",{x:v.hive.x-15,y:v.hive.z-15,width:30,height:30,rx:6,fill:"#e39d22",stroke:"#3a2606","stroke-width":5,transform:`rotate(45 ${v.hive.x} ${v.hive.z})`},extraEl);
+  for(const k of Array.isArray(v.marks)?v.marks:[])sv("circle",{cx:k.x,cy:k.z,r:k.ready?15:11,fill:k.kind==="planter"?(k.ready?"#8fe08a":"#3f8f55"):"#e0523f",stroke:"#0b1614","stroke-width":5},extraEl);
+  for(const f of Array.isArray(v.friends)?v.friends:[]){const b=beeSvg(extraEl,"#8fd0ff","#17324a");b.classList.remove("bee");b.setAttribute("transform",`translate(${f.x},${f.z})`);const e=sv("text",{y:42,"font-size":22,"text-anchor":"middle",fill:"#fff","font-weight":800},b);e.textContent=f.n}
+  const j=st.road;if(j){$("#lHead").textContent=j.head||"Road to better gear";$("#lBuy").textContent=j.auto?"Auto buy is on":"Turn on auto buy";$("#lTrail").replaceChildren(...(j.trail||"").split("").map(c=>el("i",c==="d"?"d":c==="n"?"n":"")));
+    $("#lCards").replaceChildren(...(Array.isArray(j.list)?j.list:[]).map(o=>{const c=el("div","lcard");c.append(el("b","",o.n),el("div","s"+(o.ready?" ok":o.locked?" no":""),o.s));for(const l of Array.isArray(o.lines)?o.lines:[]){const r=el("div","lneed");r.append(el("span","",l.t),el("span","",l.m));const w=el("div","lbar"),i=el("i",l.p>=1?"ok":"");i.style.width=Math.min(1,l.p||0)*100+"%";w.append(i);c.append(r,w)}return c}))}
+}
+function askLive(){if(LIVE&&!document.hidden&&!$("#vLive").hidden){sendCmd({a:"live",w:liveAt?undefined:1},true)}}
+$("#lPilot").onclick=()=>{const on=!(LSTATE&&LSTATE.live.on);const go=()=>liveCmd({a:"pilotset",on},()=>{LSTATE.live.on=on;LSTATE.live.pilot=on?"Looking after 22 things":"One switch runs the account"});if(on)confirmBox("Turn on Autopilot?","It turns on what suits this account. Turning it off puts everything back.",go);else go()};
+document.querySelectorAll(".lgoal button").forEach(b=>b.onclick=()=>liveCmd({a:"pilotset",goal:b.dataset.goal},()=>LSTATE.live.goal=b.dataset.goal));
+$("#lBuy").onclick=()=>{const on=!(LSTATE&&LSTATE.road&&LSTATE.road.auto);confirmBox(on?"Turn on auto buy?":"Turn off auto buy?",on?"The script buys the next items when there is enough honey and material.":"Nothing more is bought by itself.",()=>liveCmd({a:"buyset",on},()=>LSTATE.road.auto=on))};
+if(LIVE)setInterval(askLive,45000);
+if(!LIVE)LSTATE={live:{rate:"1.24B / hour",sub:"Earned 7.7B in 6h12",bars:Array.from({length:24},(_,i)=>600+i*22+Math.sin(i/2)*160+(i>16&&i<21?700:0)),on:true,goal:"honey",pilot:"Looking after 22 things",field:"Pine Tree Forest",boosts:{"Pine Tree Forest":"x2"},locked:{"Pepper Patch":true},hive:{x:-10,z:330},me:{x:-150,z:-60},goalSpot:{x:-328,z:-187},marks:[{kind:"planter",x:-300,z:-160},{kind:"planter",x:160,z:-10,ready:true},{kind:"boss",x:-120,z:130,ready:true}],friends:[{n:"AccPhu",x:110,z:60}],caption:"Walking to Pine Tree Forest",rows:[{t:"x2",s:"Boost in Pine Tree Forest, staying here",hot:true},{t:"3/9",s:"Bucko Bee: Pine Pollen"},{t:"0:42",s:"Paper Planter in Bamboo"},{t:"3:10",s:"Wealth Clock"},{t:"7:55",s:"Blue Field Booster"}]},road:{head:"22 of 45 items owned",auto:false,trail:"d".repeat(22)+"n"+"l".repeat(22),list:[{n:"Bubble Mask",s:"Enough honey in about 34 min",lines:[{t:"Honey",m:"68M / 100M",p:.68},{t:"Blue Extract",m:"50 / 50",p:1}]},{n:"Glider",s:"Ready to buy",ready:true,lines:[{t:"Honey",m:"5M / 5M",p:1}]},{n:"Petal Wand",s:"Shop opens at 35 bees",locked:true,lines:[{t:"Honey",m:"68M / 1.5B",p:.05}]}]}};
+drawLand();renderLive();
+{let v="live";try{v=localStorage.getItem("kitcet_view")||v}catch(e){}show(["live","menu","farm","hive"].includes(v)?v:"live")}
 if(LIVE){renderMenu();startLive();accPull(false)} else {setMenu(demoMenu);renderAll()}
 </script>
 </body>
