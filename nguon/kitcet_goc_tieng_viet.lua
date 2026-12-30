@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b257" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b258" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -5465,7 +5465,11 @@ end))
 		}
 		S.A = A
 		S.arts = setmetatable({}, { __mode = "k" })
-		local function art(id) return id and "rbxassetid://" .. tostring(A[id] or id) or "" end
+		local function art(id) -- mã hình, tên trong bảng, hoặc đường dẫn có sẵn của game
+			if not id then return "" end
+			id = tostring(A[id] or id)
+			return string.find(id, "://", 1, true) and id or string.find(id, "^http") and id or "rbxassetid://" .. id
+		end
 		S.artUrl = art
 		-- một hình trong menu; trong suốt ở ngoài viền nên đặt lên nền nào cũng được
 		S.pic = function(parent, id, props)
@@ -5474,6 +5478,34 @@ end))
 			o.Parent = parent
 			S.arts[o] = true
 			return o
+		end
+		-- b258: mặt, màu thân và màu mặt của từng loại ong (mã hình gốc trên Roblox)
+		local BEES = { Baby = { 1463188896, 0x1b2a35, 0xf1f1f1 }, Basic = { 1463188462, 0x1b2a35, 0xf1f1f1 }, Bear = { 1512080368, 0xe09557, 0x232323 }, Bomber = { 1463189728, 0xf1f1f1, 0x1b2a35 }, Brave = { 1463276253, 0x9f9f9f, 0x1b2a35 }, Bubble = { 1463286833, 0xafd7f6, 0x3b8ed1 }, Bucko = { 1463233085, 0x1b2a35, 0x3b8ed1 }, Bumble = { 1463193821, 0x1b2a35, 0x3b8ed1 }, Buoyant = { 8045544966, 0x1d68d9, 0x56f7f9 }, Carpenter = { 2497134562, 0xb17e65, 0xffffff }, Cobalt = { 1867677323, 0x0021fb, 0xf1f1f1 }, Commander = { 1670047108, 0x32be4e, 0x020202 }, Cool = { 1463194365, 0x3b5e9d, 0xafd7f6 }, Crimson = { 1873708943, 0xfc002c, 0xf1f1f1 }, Demo = { 1463194926, 0x1b2a35, 0xe5cf38 }, Demon = { 1463195639, 0x1b2a35, 0xf3492d }, Diamond = { 1463196025, 0xafd7f6, 0xf1f1f1 }, Digital = { 11871422222, 0x7f8688, 0xa8ff61 }, Exhausted = { 1463196451, 0x1b2a35, 0xf1f1f1 }, Festive = { 2652618736, 0xb72424, 0xf1f1f1 }, Fire = { 1463197016, 0x9d2916, 0xe5cf38 }, Frosty = { 1463197532, 0xf1f1f1, 0x3b8ed1 }, Fuzzy = { 4841437038, 0xab8163, 0x382821 }, Gummy = { 1837450254, 0xf281ff, 0x21ffac }, Hasty = { 1463299358, 0xf1f1f1, 0x1b2a35 }, Honey = { 1463198396, 0xe5cf38, 0x1b2a35 }, Lion = { 1463198852, 0xe5b238, 0x1b2a35 }, Looker = { 1670054484, 0x32be4e, 0xffffff }, Music = { 1625855788, 0x1b2a35, 0xffffff }, Ninja = { 1463199338, 0x1b2a35, 0x3b8ed1 }, Photon = { 1671321464, 0xe7ff2c, 0x1b2a35 }, Precise = { 8165860683, 0xeb4b4e, 0x560707 }, Puppy = { 2305425690, 0xfbdc87, 0x1b2a35 }, Rad = { 1463283104, 0xf1f1f1, 0x9d2916 }, Rage = { 1463396473, 0xe7a769, 0xee3010 }, Rascal = { 1463284132, 0x1b2a35, 0xf3492d }, Riley = { 1463201282, 0x1b2a35, 0xf3492d }, Shocked = { 1463201737, 0x1b2a35, 0xf1f1f1 }, Shy = { 1463202136, 0x9f9f9f, 0xf1f1f1 }, Spicy = { 4503856569, 0xcf2013, 0x2e0600 }, Stubborn = { 2590503075, 0x1b2a35, 0xfdffbc }, Tabby = { 1753904608, 0xf99d27, 0x232323 }, Tadpole = { 4151307911, 0x4fd9a8, 0x35525e }, Vector = { 4151720857, 0xb7bcc8, 0xffffff }, Vicious = { 2260267963, 0x0e141d, 0xc8f5ff }, Windy = { 2866923270, 0xf2ffff, 0x6884a2 } }
+		S.BEES = BEES
+		local function bare(kind) return (string.gsub(string.gsub(tostring(kind or ""), "^Gifted ", ""), " Bee$", "")) end
+		S.beeFace = function(kind, gifted) -- { hình, màu mặt, màu thân }; game có bảng riêng thì theo game, con Gifted có màu riêng
+			kind = bare(kind)
+			local own = BEES[kind]
+			local def = uiParts.kcBeeDef and uiParts.kcBeeDef(kind)
+			local face = def and (gifted and def.GiftedFaceColor or def.FaceColor)
+			local body = def and (gifted and def.GiftedBodyColor or def.BodyColor)
+			local image = own and own[1] or def and type(def.FaceOutline) == "string" and #def.FaceOutline > 8 and def.FaceOutline
+			if not image then return nil end
+			return { image, typeof(face) == "Color3" and face or own and hex(own[3]) or Color3.new(1, 1, 1), typeof(body) == "Color3" and body or own and hex(own[2]) or hex(0x1b2a35) }
+		end
+		S.beeSet = function(pic, kind, gifted, open) -- đổi một hình thành con ong đó; open = nền trong suốt (ô tổ ong đã tô màu thân)
+			local one = kind and S.beeFace(kind, gifted) or nil
+			local corner = pic:FindFirstChildOfClass("UICorner")
+			if one and not open and not corner then round(pic, 6) end
+			pic.Image, pic.ImageColor3 = one and art(one[1]) or "", one and one[2] or Color3.new(1, 1, 1)
+			pic.BackgroundTransparency = one and not open and 0 or 1
+			if one then pic.BackgroundColor3 = one[3] end
+			return one
+		end
+		S.beeWords = function(words) -- câu có tên ong -> tên, có Gifted không ("Level 3 Bubble Bee", "Bumble, level 7 > 8")
+			words = tostring(words or "")
+			local name = string.match(words, "(%a+) Bee") or string.match(string.gsub(words, "^Gifted ", ""), "^(%a+),")
+			if name and S.beeFace(name) then return name, string.find(words, "Gifted", 1, true) ~= nil end
 		end
 		S.fieldArt = {
 			["Sunflower Field"] = A.sunflower, ["Dandelion Field"] = A.dandelion, ["Mushroom Field"] = A.mushroom, ["Clover Field"] = A.clover, ["Blue Flower Field"] = A.blueflower, ["Bamboo Field"] = A.bamboo, ["Spider Field"] = A.web, ["Strawberry Field"] = A.strawfield,
@@ -5528,6 +5560,7 @@ end))
 		end
 		local CARDS = { Item = true, Enemy = true, Idea = true, Pot = true, Nectar = true, Job = true, Buff = true, Bear = true, Choice = true, Test = true }
 		local worn = setmetatable({}, { __mode = "k" })
+		local taken = setmetatable({}, { __mode = "k" })
 		S.dress = function(key, body, again)
 			local top = body:FindFirstChild("Top")
 			local head = top and top:FindFirstChild("Head")
@@ -5615,6 +5648,7 @@ end))
 							round(w.dot)
 							new("UIStroke", { Color = Color3.fromRGB(11, 22, 20), Thickness = 1.5 }, w.dot)
 							worn[light] = w
+							if w.name then taken[w.name] = true end
 						end
 						local name = w.name
 						if name then
@@ -5635,8 +5669,11 @@ end))
 							local look = name.Text .. math.floor(c.R * 99) .. "," .. math.floor(c.G * 99)
 							if w.look ~= look then
 								w.look = look
-								local id = key == "upgrade" and uiParts.kcBeeArt and uiParts.kcBeeArt(name.Text) or S.artOf(name.Text)
-								w.pic.Image = art(id or stamp(c))
+								local id = key == "upgrade" and S.beeSet(w.pic, name.Text, true) or nil
+								if not id then
+									id = S.artOf(name.Text)
+									w.pic.Image, w.pic.ImageColor3, w.pic.BackgroundTransparency = art(id or stamp(c)), Color3.new(1, 1, 1), 1
+								end
 								w.dot.Visible, w.dot.BackgroundColor3 = id ~= nil, c
 							end
 						end
@@ -5644,6 +5681,30 @@ end))
 				end
 			end
 			rows(body)
+			if key ~= "upgrade" then return end
+			for _, box in ipairs(body:GetChildren()) do -- dòng nào nói về một con ong thì kèm ảnh con đó
+				for _, o in ipairs(box:IsA("Frame") and box:GetChildren() or {}) do
+					if o:IsA("TextLabel") and o.Name == "Name" and not taken[o] and o.Position.X.Scale == 0 then
+						local w = worn[o]
+						if not w then w = { pic = S.pic(box, nil, { Name = "RowArt" }) } worn[o] = w end
+						local x, y = o.Position.X.Offset, o.Position.Y.Offset
+						if w.x ~= x or w.y ~= y then
+							local low, near = y + o.Size.Y.Offset, { o }
+							for _, q in ipairs(box:GetChildren()) do
+								if q ~= o and q:IsA("TextLabel") and q.Name == "Sub" and q.Position.X.Offset == x and q.Position.Y.Offset >= y and q.Position.Y.Offset <= low + 4 then low = q.Position.Y.Offset + math.min(18, q.Size.Y.Offset) table.insert(near, q) end
+							end
+							local size = math.clamp(low - y, 12, 30)
+							w.pic.Position, w.pic.Size = UDim2.new(0, x - 3, 0, y + (low - y - size) / 2), UDim2.new(0, size, 0, size)
+							for _, q in ipairs(near) do slide(q, size + 4) end
+							w.x, w.y = o.Position.X.Offset, y
+						end
+						local kind, gifted = nil, nil
+						if o.Visible then kind, gifted = S.beeWords(o.Text) end
+						w.pic.Visible = kind ~= nil
+						if kind and w.look ~= o.Text then w.look = o.Text S.beeSet(w.pic, kind, gifted) end
+					end
+				end
+			end
 		end
 
 		-- ===== cảnh field: loại cây, tông màu + độ đậm của cả menu, trời trên, trời dưới, đồi xa, đồi gần, cây, màu thanh kéo =====
@@ -6672,10 +6733,10 @@ end))
 						local row, col = math.floor((i - 1) / 10), (i - 1) % 10
 						s.box.Position = UDim2.new(0, left + cw * (col + 0.5 + (row % 2) * 0.5), 0, c * (0.5 + row * 0.75))
 						s.box.Size = UDim2.new(0, cw * 0.93, 0, c * 0.93)
-						s.level.TextSize = math.clamp(math.floor(c * 0.34), 9, 20)
+						s.level.TextSize = math.clamp(math.floor(c * 0.27), 9, 16)
 						s.kind.TextSize = math.clamp(math.floor(c * 0.17), 7, 11)
 						s.kind.Visible = c >= 42
-						s.level.Position = UDim2.new(0, 0, c >= 42 and 0.2 or 0.26, 0)
+						if not s.face.Visible then s.level.Position = UDim2.new(0, 0, c >= 42 and 0.2 or 0.26, 0) end
 					end
 					put(comb, 0, 0, mw, top + 2)
 					put(bees.sum, 0, top + (tall and 12 or 6), mw, h - top - (tall and 12 or 6))
@@ -6691,19 +6752,24 @@ end))
 					put(card, mw + 12, 0, sw, h)
 					local f, y = tall and 1 or 0.78, tall and 12 or 7
 					bees.name.TextSize = tall and 18 or 14
-					put(bees.name, 12, y, sw - 24, 22 * f) y += 23 * f
+					local big = tall and 64 or 44
+					put(bees.photo, sw - big - 8, tall and 6 or 3, big, big)
+					put(bees.name, 12, y, sw - big - 26, 22 * f) y += 23 * f
 					bees.info.TextSize = tall and 12 or 10
-					put(bees.info, 12, y, sw - 24, 34 * f) y += 38 * f
+					put(bees.info, 12, y, sw - big - 26, 50 * f) y += 54 * f
 					put(bees.grow.back, 12, y, sw - 24, 8) y += 12
 					bees.growText.TextSize = tall and 12 or 10
 					put(bees.growText, 12, y, sw - 24, 16 * f) y += 24 * f
 					put(bees.feed, 12, y, sw - 24, tall and 34 or 26) bees.feed.TextSize = tall and 13 or 11 y += (tall and 34 or 26) + 8
 					bees.weakHead.TextSize = tall and 12 or 10
 					put(bees.weakHead, 12, y, sw - 24, 16 * f) y += 18 * f
-					for _, r in ipairs(bees.weak) do
+					for i, r in ipairs(bees.weak) do
 						r.TextSize = tall and 12 or 10
-						put(r, 12, y, sw - 24, tall and 20 or 15)
+						local k = tall and 20 or 15
+						put(bees.weakPic[i], 10, y, k, k)
+						put(r, 16 + k, y, sw - 28 - k, k)
 						r.Visible = y + (tall and 20 or 15) <= h - 6
+						bees.weakPic[i].Visible = r.Visible
 						y += tall and 21 or 16
 					end
 				end
@@ -6712,17 +6778,19 @@ end))
 					if not S.beePick or not d.cells[S.beePick] then S.beePick = d.weak[1] and d.weak[1].i or nil end
 					for i, s in ipairs(slots) do
 						local bee = d.cells[i]
-						local look = bee and bee.kind .. bee.lvl .. tostring(bee.gifted) .. tostring(S.beePick == i) or d.open[i] and "o" or "x"
+						local face = bee and S.beeFace(bee.kind, bee.gifted) or nil
+						local look = bee and bee.kind .. bee.lvl .. tostring(bee.gifted) .. tostring(S.beePick == i) .. (face and face[2].R + face[2].B * 3 .. "," .. face[3].R + face[3].G * 3 + face[3].B * 7 or "") or d.open[i] and "o" or "x"
 						if s.look ~= look then
 							s.look = look
-							s.paint(bee and (BEE[bee.color] or BEE.White) or hex(d.open[i] and 0x2f4640 or 0x15262b), 0)
-							s.rim(S.beePick == i and bee and Color3.new(1, 1, 1) or bee and bee.gifted and HONEY or DARK, (S.beePick == i or bee and bee.gifted) and bee and 0 or 1)
+							s.rim(S.beePick == i and bee and Color3.new(1, 1, 1) or bee and bee.gifted and HONEY or bee and (BEE[bee.color] or BEE.White) or DARK, bee and 0 or 1)
 							s.level.Text = bee and tostring(bee.lvl) or d.open[i] and "+" or ""
-							local face = bee and uiParts.kcBeeArt and uiParts.kcBeeArt(bee.kind)
-							s.face.Visible, s.face.Image = face ~= nil and face ~= false, face and S.artUrl(face) or ""
-							s.level.Size, s.level.Position = UDim2.new(1, 0, face and 0.3 or 0.4, 0), UDim2.new(0, 0, face and 0.17 or 0.2, 0)
+							s.paint(face and face[3] or bee and (BEE[bee.color] or BEE.White) or hex(d.open[i] and 0x2f4640 or 0x15262b), 0)
+							s.face.Visible = face ~= nil
+							if face then S.beeSet(s.face, bee.kind, bee.gifted, true) end
+							s.level.Size, s.level.Position = UDim2.new(1, 0, face and 0.28 or 0.4, 0), UDim2.new(0, 0, face and 0.67 or 0.2, 0)
+							s.edge.Enabled = face ~= nil
 							s.kind.TextTransparency = face and 1 or 0
-							s.level.TextColor3 = bee and hex(0x1b2320) or SOFT
+							s.level.TextColor3 = face and Color3.new(1, 1, 1) or bee and hex(0x1b2320) or SOFT
 							s.kind.Text = bee and string.sub(bee.kind, 1, 6) or ""
 						end
 					end
@@ -6739,6 +6807,7 @@ end))
 					bees.name.Text = bee and bee.title or _G.KcT("No bees yet", "Chưa có ong")
 					bees.name.TextColor3 = bee and bee.gifted and HONEY or INK
 					bees.info.Text = bee and bee.info or ""
+					S.beeSet(bees.photo, bee and bee.kind, bee and bee.gifted)
 					bees.grow.Set(bee and bee.part or 0)
 					bees.growText.Text = bee and bee.grow or ""
 					bees.feed.Text = bees.sure and os.clock() - bees.sure < 8 and _G.KcT("Press again to feed", "Bấm lần nữa để cho ăn") or d.feed
@@ -6747,6 +6816,8 @@ end))
 					for i, r in ipairs(bees.weak) do
 						local one = d.weak[i]
 						r.Text = one and one.s or ""
+						local weak = one and d.cells[one.i]
+						S.beeSet(bees.weakPic[i], weak and weak.kind, weak and weak.gifted)
 						bees.weakAt[i] = one and one.i
 					end
 				end
@@ -6758,11 +6829,12 @@ end))
 					local rimBox, rim = hexagon(box, 3)
 					local coreBox, paint = hexagon(box, 3)
 					coreBox.Size = UDim2.new(0.86, 0, 0.86, 0)
+					local face = S.pic(box, nil, { Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.4, 0), Size = UDim2.new(0.74, 0, 0.6, 0), Visible = false })
 					local level = mid(text({ Name = "Level", Text = "", Size = UDim2.new(1, 0, 0.4, 0), Position = UDim2.new(0, 0, 0.2, 0) }, "ExtraBold", box))
 					local kind = mid(text({ Name = "Kind", Text = "", TextColor3 = hex(0x33403b), Size = UDim2.new(1, 0, 0.2, 0), Position = UDim2.new(0, 0, 0.58, 0) }, "Bold", box))
 					local hit = new("TextButton", { Name = "Hit", BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Size = UDim2.new(1, 0, 1, 0) }, box)
 					hit.MouseButton1Click:Connect(function() S.beePick, bees.sure = i, nil S.pageDue = 0 S.pageTick() end)
-					slots[i] = { box = box, rim = rim, paint = paint, level = level, kind = kind, face = S.pic(box, nil, { Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.67, 0), Size = UDim2.new(0.6, 0, 0.44, 0), Visible = false }) }
+					slots[i] = { box = box, rim = rim, paint = paint, level = level, kind = kind, face = face, edge = new("UIStroke", { Color = hex(0x14201c), Thickness = 2, Enabled = false }, level) }
 				end
 				bees.sum = panel(body, "Sum")
 				bees.sumText = cut(text({ Name = "Text", Text = "" }, "ExtraBold", bees.sum))
@@ -6773,6 +6845,7 @@ end))
 				bees.mixText = cut(text({ Name = "MixText", Text = "", TextColor3 = SOFT }, "Bold", bees.sum))
 				bees.kinds = text({ Name = "Kinds", Text = "", TextColor3 = SOFT, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ClipsDescendants = true, TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", bees.sum)
 				card = panel(body, "Card")
+				bees.photo = S.pic(card, nil, { Name = "Photo" })
 				bees.name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", card))
 				bees.info = text({ Name = "Info", Text = "", TextColor3 = SOFT, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top }, "Bold", card)
 				bees.grow = meter(card)
@@ -6783,13 +6856,14 @@ end))
 					if bees.sure and os.clock() - bees.sure < 8 then bees.sure = nil at.FeedBee(S.beePick) else bees.sure = os.clock() end
 				end)
 				bees.weakHead = text({ Name = "WeakHead", Text = "", TextColor3 = DIM }, "Bold", card)
-				bees.weak, bees.weakAt = {}, {}
+				bees.weak, bees.weakAt, bees.weakPic = {}, {}, {}
 				for i = 1, 6 do
 					local r = keep(new("TextButton", { Name = "Weak", AutoButtonColor = false, BackgroundTransparency = 1, Text = "", TextColor3 = SOFT, TextXAlignment = Enum.TextXAlignment.Left }, card))
 					S.font(r, "Bold")
 					cut(r)
 					r.MouseButton1Click:Connect(function() if bees.weakAt[i] then S.beePick, bees.sure = bees.weakAt[i], nil S.pageDue = 0 S.pageTick() end end)
 					bees.weak[i] = r
+					bees.weakPic[i] = S.pic(card, nil, { Name = "WeakPic" })
 				end
 			end)
 
@@ -99839,6 +99913,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Bees page: every cell shows the face and colours of that bee, all 46 kinds", "Trang Tổ ong: mỗi ô là mặt và màu của đúng con ong đó, đủ 46 loại" },
 						{ "New look: real Bee Swarm pictures everywhere instead of drawn shapes", "Giao diện mới: hình thật của Bee Swarm ở mọi nơi thay cho hình tự vẽ" },
 						{ "Hop page: every server visited, what was there, why it waits, one place to turn it on", "Trang Hop: từng server đã qua, có gì, vì sao chờ, bật tắt 1 chỗ", "Hop log" },
 						{ "Stick Bug page: every fight second by second, points per field, loot, health and past fights", "Trang Stick Bug: từng trận từng giây, điểm mỗi bãi, đồ, máu và các trận trước", "Stick Bug fights" },
@@ -109641,7 +109716,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							if ok and type(all) == "table" then
 								local made, many = {}, 0
 								for key, info in pairs(all) do
-									local id = type(info) == "table" and type(info.Icon) == "string" and string.match(info.Icon, "(%d%d%d%d%d%d+)")
+									local id = type(info) == "table" and type(info.Icon) == "string" and #info.Icon > 8 and info.Icon
 									if id then
 										made[flat(key)] = id
 										if type(info.DisplayName) == "string" then made[flat(info.DisplayName)] = id end
@@ -109653,19 +109728,15 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						end
 						return map and map[flat(name)] or nil
 					end
-					-- mặt thật của từng loại ong, lấy từ mô hình ong trong game
-					local faces = {}
-					uiParts.kcBeeArt = function(kind)
-						kind = string.gsub(string.gsub(tostring(kind), "^Gifted ", ""), " Bee$", "")
-						local got = faces[kind]
+					-- b258: bảng loại ong của game: màu riêng của con Gifted, và ong mới ra sau này
+					local defs = {}
+					uiParts.kcBeeDef = function(kind)
+						local got = defs[kind]
 						if got == nil then
-							local ok, id = pcall(function()
-								local model = ReplicatedStorage.BeeModels:FindFirstChild(kind)
-								local face = model and model:FindFirstChild("FaceTexture")
-								return face and string.match(face.Texture, "(%d%d%d%d%d%d+)")
-							end)
-							got = ok and id or false
-							faces[kind] = got
+							if not gameApi.BeeTypes then return nil end
+							local ok, def = pcall(function() return secureCall(gameApi.BeeTypes.Get, gameApi.BeeTypes, kind) end)
+							got = ok and type(def) == "table" and def or false
+							defs[kind] = got
 						end
 						return got or nil
 					end
@@ -109682,7 +109753,12 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 									if o.IsLoaded then good += 1 elseif #wait < 8 then table.insert(wait, string.match(o.Image, "%d+") or "?") end
 								end
 							end
-							return "\nART hinh=" .. all .. " da tai=" .. good .. " tu game=" .. tostring(map ~= nil) .. (#wait > 0 and " chua=" .. table.concat(wait, ",") or "")
+							local bees, shellNow = {}, uiParts.kcShell
+							for _, kind in ipairs({ "Basic", "Bubble", "Tadpole" }) do
+								local one, def = shellNow and shellNow.beeFace(kind, true), uiParts.kcBeeDef(kind)
+								table.insert(bees, kind .. "=" .. tostring(one and one[1]) .. (def and "/game " .. tostring(def.FaceOutline) or ""))
+							end
+							return "\nART ong " .. table.concat(bees, " ") .. "\nART hinh=" .. all .. " da tai=" .. good .. " tu game=" .. tostring(map ~= nil) .. (#wait > 0 and " chua=" .. table.concat(wait, ",") or "")
 						end)
 						if ok then text ..= line end
 						check.last = text
