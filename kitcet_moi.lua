@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b260"
+_G.KitcetBuild = "b261"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -11872,19 +11872,12 @@ for i = 1, 3 do
 local p = {}
 p.box = keep(new("Frame", { Name = "Pot", BackgroundColor3 = PANEL, BackgroundTransparency = 0.35, Position = UDim2.new((i - 1) / 3, i > 1 and 3 or 0, 0, 0), Size = UDim2.new(1 / 3, -4, 0, 156) }, b.holder))
 round(p.box, 12)
-local art = new("Frame", { Name = "Art", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 102), Size = UDim2.new(0, 90, 0, 96) }, p.box)
-local function part(n, c, x, y, w, h, r, turn)
-local o = keep(new("Frame", { Name = n, BackgroundColor3 = c, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, x, 1, -y), Size = UDim2.new(0, w, 0, h), Rotation = turn or 0 }, art))
-if r then round(o, r) end
-return o
-end
-p.stem = part("Stem", hex(0x57b765), 0, 26, 5, 10, 2)
-p.leaves = { part("Leaf", hex(0x5dbb6d), -11, 34, 22, 10, 5, 28), part("Leaf", hex(0x5dbb6d), 11, 34, 22, 10, 5, -28), part("Leaf", hex(0x74cf83), -10, 52, 20, 9, 5, 28), part("Leaf", hex(0x74cf83), 10, 52, 20, 9, 5, -28) }
-p.bloom = {}
-for k, at in ipairs({ { 0, 12 }, { -11, 4 }, { 11, 4 }, { -7, -8 }, { 7, -8 } }) do p.bloom[k] = part("Petal", hex(0xffb3d1), at[1], 70 + at[2], 14, 14, 7) end
-p.bloom[6] = part("Heart", HONEY, 0, 71, 11, 11, 6)
-part("Pot", hex(0xb8693c), 0, 0, 44, 26, 6)
-part("Rim", hex(0xd98650), 0, 20, 52, 9, 4)
+
+local art = new("Frame", { Name = "Art", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 102), Size = UDim2.new(0, 92, 0, 92) }, p.box)
+p.ghost = S.pic(art, nil, { Name = "Empty", ImageColor3 = Color3.fromRGB(150, 158, 154) })
+p.pic = S.pic(art, nil, { Name = "Planter" })
+p.grow = new("UIGradient", { Rotation = 90 }, p.pic)
+p.field = S.pic(art, nil, { Name = "FieldArt", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 12, 1, 2), Size = UDim2.new(0, 34, 0, 34) })
 p.title = text({ Name = "Title", Text = "", TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.new(0, 4, 0, 106), Size = UDim2.new(1, -8, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd }, "ExtraBold", p.box)
 p.sub = text({ Name = "Sub", Text = "", TextSize = 11, TextColor3 = DIM, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.new(0, 4, 0, 122), Size = UDim2.new(1, -8, 0, 14), TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", p.box)
 p.back = keep(new("Frame", { Name = "Meter", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, Position = UDim2.new(0, 10, 0, 142), Size = UDim2.new(1, -20, 0, 5) }, p.box))
@@ -11895,7 +11888,7 @@ pots[i] = p
 end
 for i = 1, 5 do
 local y = 166 + (i - 1) * 24
-local r = { name = text({ Name = "Nectar", Text = "", TextSize = 12, Position = UDim2.new(0, 4, 0, y), Size = UDim2.new(0.34, 0, 0, 18) }, "Bold", b.holder) }
+local r = { pic = S.pic(b.holder, nil, { Name = "NectarArt", Position = UDim2.new(0, 2, 0, y - 2), Size = UDim2.new(0, 22, 0, 22) }), name = text({ Name = "Nectar", Text = "", TextSize = 12, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.new(0, 29, 0, y), Size = UDim2.new(0.34, -25, 0, 18) }, "Bold", b.holder) }
 r.back = keep(new("Frame", { Name = "NectarBar", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, Position = UDim2.new(0.34, 4, 0, y + 5), Size = UDim2.new(0.46, 0, 0, 8) }, b.holder))
 round(r.back)
 r.fill = keep(new("Frame", { Name = "Fill", Size = UDim2.new(0, 0, 1, 0) }, r.back))
@@ -11908,17 +11901,28 @@ b.show = function(d)
 for i, p in ipairs(pots) do
 local one = d.pots[i]
 local grown = one and math.clamp(one.part or 0, 0, 1) or 0
-p.title.Text, p.sub.Text = one and one.title or d.empty, one and one.sub or ""
+p.title.Text = one and one.title or d.empty
+local said = one and tostring(one.sub or "") or ""
+for _, long in ipairs({ "Est. harvest in ", ui.Tr("Est. harvest in ") }) do local a, z = string.find(said, long, 1, true) if a then said = string.sub(said, 1, a - 1) .. string.sub(said, z + 1) end end
+p.sub.Text = string.gsub(string.gsub(said, " Forest,", ","), " Patch,", ",")
 p.sub.TextColor3 = one and one.ready and hex(0x8fe08a) or Color3.fromRGB(200, 202, 196)
-p.stem.Visible = one ~= nil
-p.stem.Size = UDim2.new(0, 5, 0, 8 + 44 * grown)
-for k, leaf in ipairs(p.leaves) do leaf.Visible = one ~= nil and grown >= (k <= 2 and 0.2 or 0.55) end
-for _, petal in ipairs(p.bloom) do petal.Visible = one ~= nil and grown >= 0.9 end
+local look = one and tostring(one.title) .. tostring(one.f) .. math.floor(grown * 50) or "x"
+if p.look ~= look then
+p.look = look
+local id = one and (S.artOf(tostring(one.title) .. " Planter") or "pot")
+p.ghost.Image, p.pic.Image = S.artUrl(id or "pot"), S.artUrl(id or nil)
+p.ghost.ImageTransparency = one and 0.3 or 0.7
+p.pic.Visible, p.field.Visible = one ~= nil and grown > 0.01, one ~= nil and S.fieldArt[one.f or ""] ~= nil
+if one then p.field.Image = S.artUrl(S.fieldArt[one.f or ""] or nil) end
+local edge = math.clamp(1 - grown, 0.002, 0.997)
+p.grow.Transparency = grown >= 0.99 and NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0) }) or NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(edge, 1), NumberSequenceKeypoint.new(edge + 0.001, 0), NumberSequenceKeypoint.new(1, 0) })
+end
 p.fill.Size, p.fill.BackgroundColor3 = UDim2.new(grown, 0, 1, 0), grown >= 1 and hex(0x8fe08a) or HONEY
 end
 for i, r in ipairs(rows) do
 local one = d.nectar[i]
 r.name.Text, r.much.Text = one.n, one.v
+if r.key ~= one.key then r.key = one.key r.pic.Image = S.artUrl(S.artOf(tostring(one.key)) or "comfort") end
 r.fill.BackgroundColor3 = NECTAR[one.key] or HONEY
 r.fill.Size = UDim2.new(math.clamp(one.p, 0, 1), 0, 1, 0)
 end
@@ -101068,6 +101072,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Planter board: the real picture of each planter, it fills up as it grows", "Bảng planter: ảnh thật của từng loại chậu, đầy dần theo độ lớn" },
 { "Walk Speed is back (Config > Movement), up to 45. It warns you that it can get you banned", "Có lại Walk Speed (Config > Movement), tối đa 45. Bật lên sẽ cảnh báo có thể bị ban" },
 { "Reset When Converting waits until the bag has stayed full for 15 seconds (Farming > Convert Settings)", "Reset khi đổi mật giờ chờ balo đầy liên tục 15 giây (Farming > Convert Settings)" },
 { "Vicious page: every Vicious and Windy Bee you met, won or missed and why, which level you can take", "Trang Vicious: từng con Vicious và Windy đã gặp, thắng hay bỏ lỡ vì sao, đánh nổi cấp mấy", "Vicious and Windy log" },
@@ -102625,7 +102630,7 @@ local pot = tracked.planters[i]
 if pot then
 local ok, part = pcall(function() return pot.percent.Value end)
 local okText, text = pcall(planterTimeLeft, pot)
-out.pots[i] = { title = (string.gsub(tostring(pot.name), " Planter$", "")), part = ok and part or 0, ready = ok and part >= 1, sub = ok and part >= 1 and T("Full grown", "Đã lớn") or string.gsub(tostring(pot.field or "?"), " Field$", "") .. (okText and type(text) == "string" and ", " .. string.gsub(text, " left$", "") or "") }
+out.pots[i] = { title = (string.gsub(tostring(pot.name), " Planter$", "")), f = pot.field, part = ok and part or 0, ready = ok and part >= 1, sub = ok and part >= 1 and T("Full grown", "Đã lớn") or string.gsub(tostring(pot.field or "?"), " Field$", "") .. (okText and type(text) == "string" and ", " .. string.gsub(text, " left$", "") or "") }
 end
 end
 for i, name in ipairs(NAMES) do
