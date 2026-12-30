@@ -80,3 +80,4 @@ Bản mới bị lỗi, đang mở bản dự phòng	The new version failed, ope
 [KIT_CET] lỗi khởi tạo kitcetSbInit: 	[KIT_CET] failed to start kitcetSbInit: 
 [KIT_CET] lỗi khởi tạo kitcetHopInit: 	[KIT_CET] failed to start kitcetHopInit: 
 [KIT_CET] lỗi khởi tạo kitcetArtInit: 	[KIT_CET] failed to start kitcetArtInit: 
+[KIT_CET] lỗi khởi tạo kitcetStingInit: 	[KIT_CET] failed to start kitcetStingInit: 

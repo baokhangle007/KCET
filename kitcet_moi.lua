@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b258"
+_G.KitcetBuild = "b259"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -3979,6 +3979,11 @@ local viDict = {
 ["Hop log"] = "Sổ nhảy server",
 ["Open the hop page"] = "Mở trang Hop",
 ["Clear the hop log"] = "Xoá sổ nhảy server",
+["Vicious and Windy log"] = "Sổ Vicious và Windy",
+["Open the Vicious page"] = "Mở trang Vicious",
+["Clear the Vicious log"] = "Xoá sổ Vicious",
+["Full bag before reset (seconds)"] = "Balo đầy bao lâu mới reset (giây)",
+["When the bag stays full for the time below, respawns at the hive if that is faster than walking. Close fields still walk."] = "Balo đầy liên tục đủ số giây bên dưới mà vẫn đầy thì hồi sinh ở tổ nếu nhanh hơn đi bộ. Bãi gần vẫn đi bộ.",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -6469,7 +6474,7 @@ Home = "house", Progression = "jelly", ["Auto Alt (Test)"] = "alt", Farming = "s
 ["Anti Lag"] = "bolt", Webhook = "chat", ["Interface"] = "beans", Config = "gear", Debug = "beetle", QOL = "star", ["RBC Boosts"] = "drive", Dev = "beetle",
 }
 S.pageArt = {
-map = "map", advice = "brown", goal = "star", report = "chest", bees = "bee", journey = "jelly", quests = "black", bag = "pack", beesmas = "gift", rules = "traffic", health = "plus", history = "hourglass", stats = "honey", hopping = "rocket", stickbug = "stick",
+map = "map", advice = "brown", goal = "star", report = "chest", bees = "bee", journey = "jelly", quests = "black", bag = "pack", beesmas = "gift", rules = "traffic", health = "plus", history = "hourglass", stats = "honey", hopping = "rocket", sting = "stinger", stickbug = "stick",
 flow = "science", tokens = "token", medals = "medal", upgrade = "starjelly", garden = "pot", boost = "bolt", sleep = "sleep", fights = "sword", time = "clock", soon = "whistle", trial = "potion", smooth = "haste", team = "cub", lab = "potion", hive = "comb", all = "comb",
 }
 
@@ -6511,6 +6516,7 @@ local p, s = o.Position, o.Size
 o.Position = UDim2.new(p.X.Scale, p.X.Offset + dx, p.Y.Scale, p.Y.Offset)
 o.Size = UDim2.new(s.X.Scale, s.X.Offset - dx, s.Y.Scale, s.Y.Offset)
 end
+local PLAIN = { upgrade = true, stats = true, quests = true, report = true, garden = true }
 local CARDS = { Item = true, Enemy = true, Idea = true, Pot = true, Nectar = true, Job = true, Buff = true, Bear = true, Choice = true, Test = true }
 local worn = setmetatable({}, { __mode = "k" })
 local taken = setmetatable({}, { __mode = "k" })
@@ -6536,7 +6542,7 @@ end
 end
 end
 local function card(box, mark)
-local name, sub = box:FindFirstChild("Name"), box:FindFirstChild("Sub")
+local name, sub = box:FindFirstChild("Name") or box:FindFirstChild("When"), box:FindFirstChild("Sub") or box:FindFirstChild("Act")
 if not name or not name:IsA("TextLabel") or name.Position.X.Scale ~= 0 then return end
 local w = worn[box]
 if not w then
@@ -6634,9 +6640,9 @@ elseif light:IsA("Frame") or light:IsA("ScrollingFrame") or light:IsA("TextButto
 end
 end
 rows(body)
-if key ~= "upgrade" then return end
+if not PLAIN[key] then return end
 for _, box in ipairs(body:GetChildren()) do
-for _, o in ipairs(box:IsA("Frame") and box:GetChildren() or {}) do
+for _, o in ipairs(box:IsA("Frame") and not worn[box] and box.Name ~= "Top" and box:GetChildren() or {}) do
 if o:IsA("TextLabel") and o.Name == "Name" and not taken[o] and o.Position.X.Scale == 0 then
 local w = worn[o]
 if not w then w = { pic = S.pic(box, nil, { Name = "RowArt" }) } worn[o] = w end
@@ -6652,8 +6658,10 @@ for _, q in ipairs(near) do slide(q, size + 4) end
 w.x, w.y = o.Position.X.Offset, y
 end
 local kind, gifted = nil, nil
-if o.Visible then kind, gifted = S.beeWords(o.Text) end
-w.pic.Visible = kind ~= nil
+if o.Visible and key == "upgrade" then kind, gifted = S.beeWords(o.Text) end
+local thing = not kind and o.Visible and o.Text ~= "" and S.artOf(o.Text) or nil
+w.pic.Visible = kind ~= nil or thing ~= nil
+if thing and w.look ~= o.Text then w.look = o.Text w.pic.Image = art(thing) end
 if kind and w.look ~= o.Text then w.look = o.Text S.beeSet(w.pic, kind, gifted) end
 end
 end
@@ -7094,7 +7102,7 @@ if key == "hive" then S.popIn() end
 end
 local PAGES = {
 { "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "advice", _G.KcT("Advice", "Nên làm gì"), _G.KcT("What to do next, one press each", "Việc nên làm, bấm là xong") }, { "goal", _G.KcT("Goal", "Mục tiêu"), _G.KcT("Pick one thing, get there", "Chọn 1 thứ, làm tới khi có") }, { "report", _G.KcT("Report", "Báo cáo"), _G.KcT("While you were away", "Lúc bạn đi vắng") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "bag", _G.KcT("Bag", "Túi đồ"), _G.KcT("Items, what is short", "Đồ đang có, đang thiếu") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
-{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "hopping", "Hop", _G.KcT("Servers visited, why it waits", "Server đã qua, vì sao chờ") }, { "stickbug", "Stick Bug", _G.KcT("Every fight, second by second", "Từng trận, từng giây") }, { "flow", _G.KcT("Bottleneck", "Nút thắt"), _G.KcT("Which upgrade helps most", "Nâng cái gì lời nhất") }, { "tokens", _G.KcT("Tokens", "Token"), _G.KcT("Caught, missed and why", "Nhặt được, hụt, vì sao") }, { "medals", _G.KcT("Badges", "Huy hiệu"), _G.KcT("Next tier, what it unlocks", "Sắp lên bậc, mở khoá gì") }, { "upgrade", _G.KcT("Upgrade", "Nâng tổ"), _G.KcT("Gifted, weak bees, Treats", "Gifted, ong yếu, chia Treat") }, { "garden", _G.KcT("Garden", "Vườn"), _G.KcT("Pots, nectar, what to plant", "Chậu, nectar, trồng gì") }, { "boost", "Boost", _G.KcT("Buffs now, boost one field", "Buff đang có, dồn boost 1 bãi") }, { "sleep", _G.KcT("Sleep", "Đi ngủ"), _G.KcT("Ready for the night", "Treo máy qua đêm") }, { "fights", _G.KcT("Fights", "Trận đánh"), _G.KcT("Won, lost and loot", "Thắng, thua, đồ rơi") }, { "time", _G.KcT("Time", "Thời gian"), _G.KcT("Where every minute goes", "Từng phút đi đâu") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
+{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "sting", "Vicious", _G.KcT("Vicious and Windy, won or missed", "Vicious và Windy, thắng hay hụt") }, { "hopping", "Hop", _G.KcT("Servers visited, why it waits", "Server đã qua, vì sao chờ") }, { "stickbug", "Stick Bug", _G.KcT("Every fight, second by second", "Từng trận, từng giây") }, { "flow", _G.KcT("Bottleneck", "Nút thắt"), _G.KcT("Which upgrade helps most", "Nâng cái gì lời nhất") }, { "tokens", _G.KcT("Tokens", "Token"), _G.KcT("Caught, missed and why", "Nhặt được, hụt, vì sao") }, { "medals", _G.KcT("Badges", "Huy hiệu"), _G.KcT("Next tier, what it unlocks", "Sắp lên bậc, mở khoá gì") }, { "upgrade", _G.KcT("Upgrade", "Nâng tổ"), _G.KcT("Gifted, weak bees, Treats", "Gifted, ong yếu, chia Treat") }, { "garden", _G.KcT("Garden", "Vườn"), _G.KcT("Pots, nectar, what to plant", "Chậu, nectar, trồng gì") }, { "boost", "Boost", _G.KcT("Buffs now, boost one field", "Buff đang có, dồn boost 1 bãi") }, { "sleep", _G.KcT("Sleep", "Đi ngủ"), _G.KcT("Ready for the night", "Treo máy qua đêm") }, { "fights", _G.KcT("Fights", "Trận đánh"), _G.KcT("Won, lost and loot", "Thắng, thua, đồ rơi") }, { "time", _G.KcT("Time", "Thời gian"), _G.KcT("Where every minute goes", "Từng phút đi đâu") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
 }
 local open = {}
 for _, one in ipairs(PAGES) do
@@ -11303,6 +11311,155 @@ v.pace = cut(text({ Name = "Pace", Text = "", TextColor3 = HONEY }, "Bold", v.in
 for i = 1, 2 do v.sw[i] = button(body, "Switch", false, function() if v.keys[i] then call("HopTurn", v.keys[i]) end end) end
 end)
 
+
+lazy("sting", function()
+local v = { cards = {}, cols = {}, rows = {}, why = {}, kinds = {}, codes = {} }
+local COLOR = { good = hex(0x8fe08a), slow = HONEY, bad = hex(0xee6a62), none = hex(0x33413c) }
+local STATE = { ok = hex(0x8fe08a), bad = hex(0xee6a62), miss = hex(0x9aa39f) }
+local function layout(w, h, tall)
+local top, gap = tall and 58 or 40, tall and 8 or 5
+put(v.top, 0, 0, w, top)
+local bw = tall and 130 or 88
+v.head.TextSize, v.sub.TextSize, v.go.TextSize = tall and 17 or 12, tall and 12 or 9, tall and 12 or 9
+put(v.head, 14, tall and 8 or 3, w - bw - 40, tall and 22 or 16)
+put(v.sub, 14, tall and 32 or 21, w - bw - 40, tall and 18 or 13)
+put(v.go, w - bw - 12, tall and 12 or 7, bw, tall and 34 or 26)
+local y0, ch, half = top + gap, tall and 56 or 34, (w - gap) / 2
+for i, c in ipairs(v.cards) do
+local k, sw = tall and 40 or 26, tall and 52 or 38
+put(c.box, (i - 1) * (half + gap), y0, half, ch)
+put(c.face, 9, (ch - k) / 2, k, k)
+c.name.TextSize, c.sub.TextSize, c.best.TextSize, c.sw.TextSize = tall and 14 or 10, tall and 11 or 8, tall and 11 or 8, tall and 12 or 9
+put(c.name, k + 18, tall and 5 or 2, half - k - sw - 30, tall and 18 or 13)
+put(c.sub, k + 18, tall and 22 or 13, half - k - sw - 30, tall and 15 or 11)
+put(c.best, k + 18, tall and 36 or 22, half - k - sw - 30, tall and 15 or 11)
+put(c.sw, half - sw - 8, (ch - (tall and 28 or 20)) / 2, sw, tall and 28 or 20)
+end
+local y1, sh = y0 + ch + gap, tall and 92 or 40
+put(v.strip, 0, y1, w, sh)
+v.stitle.TextSize = tall and 12 or 9
+put(v.stitle, 12, tall and 5 or 2, w - 24, tall and 16 or 11)
+local cw = (w - 24 + 5) / 12
+local base = sh - (tall and 16 or 11)
+v.full = base - (tall and 38 or 20)
+for i, c in ipairs(v.cols) do
+local x = 12 + (i - 1) * cw
+put(c.hit, x, tall and 20 or 12, cw - 5, sh - (tall and 21 or 12))
+c.time.TextSize, c.num.TextSize = tall and 9 or 7, tall and 11 or 8
+put(c.time, x, tall and 21 or 11, cw - 5, tall and 12 or 8)
+c.time.Visible = tall
+put(c.num, x, base, cw - 5, tall and 15 or 10)
+c.x, c.w, c.base = x, cw - 5, base
+end
+local y2 = y1 + sh + gap
+local lw, room = math.floor(w * 0.58), h - y2
+put(v.left, 0, y2, lw, room)
+v.ltitle.TextSize = tall and 13 or 10
+put(v.ltitle, 12, tall and 6 or 2, lw - 24, tall and 18 or 13)
+local rh = tall and 34 or 22
+for i, r in ipairs(v.rows) do
+local y, k = (tall and 28 or 16) + (i - 1) * rh, tall and 26 or 17
+r.fits = y + rh <= room + 2
+r.name.TextSize, r.sub.TextSize, r.time.TextSize = tall and 12 or 9, tall and 10 or 8, tall and 11 or 8
+put(r.face, 12, y + 1, k, k)
+put(r.dot, 12 + k - 5, y + k - 5, 8, 8)
+put(r.name, k + 22, y, lw - k - (tall and 80 or 62), tall and 16 or 11)
+put(r.sub, k + 22, y + (tall and 15 or 10), lw - k - 34, tall and 13 or 9)
+put(r.time, lw - (tall and 62 or 46), y, tall and 50 or 36, tall and 16 or 11)
+end
+local rx, rw = lw + gap, w - lw - gap
+put(v.right, rx, y2, rw, room)
+v.rtitle.TextSize, v.power.TextSize = tall and 13 or 10, tall and 11 or 8
+put(v.rtitle, 12, tall and 6 or 2, rw - 24, tall and 18 or 13)
+local bh = tall and 34 or 22
+for i, r in ipairs(v.why) do
+local y = (tall and 30 or 16) + (i - 1) * bh
+r.fits = y + bh <= room - (tall and 34 or 20)
+r.name.TextSize, r.many.TextSize, r.fix.TextSize = tall and 11 or 8, tall and 12 or 9, tall and 11 or 8
+put(r.many, 12, y, tall and 26 or 20, bh - 6)
+put(r.name, tall and 40 or 32, y, rw - (tall and 126 or 92), bh - 4)
+put(r.fix, rw - (tall and 80 or 56), y + 1, tall and 70 or 48, bh - 8)
+end
+put(v.power, 12, room - (tall and 34 or 20), rw - 24, tall and 30 or 18)
+end
+local function draw(at)
+local d = at.StingSee()
+v.head.Text, v.sub.Text = d.head, d.sub
+v.go.Visible, v.go.Text = d.go ~= nil, d.go or ""
+for i, c in ipairs(v.cards) do
+local one = d.cards[i]
+v.kinds[i] = one.k
+S.beeSet(c.face, one.k == "w" and "Windy" or "Vicious")
+c.name.Text, c.sub.Text, c.best.Text = one.n, one.s, one.t
+c.sw.Text = one.on and _G.KcT("On", "Bật") or _G.KcT("Off", "Tắt")
+c.sw.BackgroundColor3, c.sw.TextColor3 = one.on and HONEY or CHIP, one.on and COCOA or INK
+end
+v.stitle.Text = _G.KcT("Vicious Bee by level: how long it takes you. Tap a level to stop there.", "Vicious theo cấp: bạn đánh mất bao lâu. Bấm 1 cấp để chỉ đánh tới đó.")
+for i, c in ipairs(v.cols) do
+local one = d.levels[i]
+local tall = math.max(3, v.full * one.p)
+put(c.bar, c.x, c.base - tall - 1, c.w, tall)
+c.bar.BackgroundColor3 = COLOR[one.k]
+c.bar.BackgroundTransparency = one.real and 0 or one.k == "none" and 0.3 or 0.45
+c.time.Text, c.num.Text = one.t, tostring(one.l)
+c.num.TextColor3 = one.cap and HONEY or SOFT
+end
+v.ltitle.Text = #d.rows > 0 and _G.KcT("Every one you met, newest first", "Từng con đã gặp, mới nhất ở trên") or _G.KcT("Every Vicious and Windy Bee will be listed here", "Mỗi con Vicious, Windy sẽ hiện ở đây")
+for i, r in ipairs(v.rows) do
+local one = r.fits and d.rows[i] or nil
+for _, o in ipairs({ r.face, r.dot, r.name, r.sub, r.time }) do o.Visible = one ~= nil end
+if one then
+S.beeSet(r.face, one.b, one.g)
+r.name.Text, r.sub.Text, r.time.Text = one.n, one.s, one.t
+r.dot.BackgroundColor3 = STATE[one.k]
+r.name.TextColor3 = one.k == "miss" and SOFT or INK
+end
+end
+v.rtitle.Text = #d.why > 0 and _G.KcT("Why some were missed", "Vì sao bỏ lỡ") or _G.KcT("None missed so far", "Chưa bỏ lỡ con nào")
+for i, r in ipairs(v.why) do
+local one = r.fits and d.why[i] or nil
+r.name.Visible, r.many.Visible, r.fix.Visible = one ~= nil, one ~= nil, one ~= nil and one.b ~= nil
+if one then v.codes[i] = one.k r.name.Text, r.many.Text, r.fix.Text = one.n, one.m .. "x", one.b or "" end
+end
+v.power.Text = d.power or ""
+end
+local body = page("sting", layout, draw)
+local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then at[name](...) end end
+v.top = panel(body, "Top")
+v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+v.go = button(v.top, "Go", true, function() call("StingGo") end)
+for i = 1, 2 do
+local box = panel(body, "Kind")
+v.cards[i] = { box = box, face = S.pic(box, nil, { Name = "Face" }), name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", box)), best = cut(text({ Name = "Best", Text = "", TextColor3 = HONEY }, "Bold", box)),
+sw = button(box, "Switch", false, function() if v.kinds[i] then call("StingFlip", v.kinds[i]) end end) }
+end
+v.strip = panel(body, "Levels")
+v.stitle = cut(text({ Name = "Head", Text = "" }, "Bold", v.strip))
+for i = 1, 12 do
+local bar = keep(new("Frame", { Name = "Bar", BackgroundColor3 = DIM }, v.strip))
+round(bar, 3)
+local hit = new("TextButton", { Name = "Level", BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, v.strip)
+hit.MouseButton1Click:Connect(function() call("StingMax", i) S.pageDue = 0 S.pageTick() end)
+v.cols[i] = { bar = bar, hit = hit, time = mid(text({ Name = "Time", Text = "", TextColor3 = SOFT }, "Bold", v.strip)), num = mid(text({ Name = "Num", Text = "" }, "ExtraBold", v.strip)) }
+end
+v.left = panel(body, "Met")
+v.ltitle = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.left))
+for i = 1, 10 do
+local r = { face = S.pic(v.left, nil, { Name = "Face" }), dot = keep(new("Frame", { Name = "Dot", BackgroundColor3 = DIM }, v.left)), name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", v.left)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.left)), time = text({ Name = "Time", Text = "", TextColor3 = HONEY }, "Bold", v.left) }
+round(r.dot)
+r.time.TextXAlignment = Enum.TextXAlignment.Right
+v.rows[i] = r
+end
+v.right = panel(body, "Missed")
+v.rtitle = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.right))
+for i = 1, 4 do
+local r = { many = text({ Name = "Many", Text = "", TextColor3 = HONEY }, "ExtraBold", v.right), name = text({ Name = "Why", Text = "", TextWrapped = true }, "Bold", v.right) }
+r.fix = button(v.right, "Fix", true, function() if v.codes[i] then call("StingFix", v.codes[i]) end end)
+v.why[i] = r
+end
+v.power = text({ Name = "Power", Text = "", TextColor3 = SOFT, TextWrapped = true }, "Bold", v.right)
+end)
 S.pageFail = function(key, err)
 if S.pageBad[key] then return end
 S.pageBad[key] = true
@@ -11349,7 +11506,7 @@ end
 S.pageTick = function()
 local key = S.view()
 local p, at = S.pages[key], uiParts.kcDeck or key == "all" and { Bees = true } or nil
-if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or key == "fights" and not at.Fights or key == "report" and not at.Report or key == "sleep" and not at.Sleep or key == "goal" and not at.Goal or key == "garden" and not at.Garden or key == "upgrade" and not at.Lift or key == "medals" and not at.Medal or key == "tokens" and not at.Catch or key == "flow" and not at.Flow or key == "stickbug" and not at.Sb or key == "hopping" and not at.HopSee or os.clock() < (S.pageDue or 0) then return end
+if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or key == "fights" and not at.Fights or key == "report" and not at.Report or key == "sleep" and not at.Sleep or key == "goal" and not at.Goal or key == "garden" and not at.Garden or key == "upgrade" and not at.Lift or key == "medals" and not at.Medal or key == "tokens" and not at.Catch or key == "flow" and not at.Flow or key == "stickbug" and not at.Sb or key == "hopping" and not at.HopSee or key == "sting" and not at.StingSee or os.clock() < (S.pageDue or 0) then return end
 local made, why = S.buildPage(key)
 if not made then S.pageFail(key, why) return end
 S.pageDue = os.clock() + 1.5 * math.min(2, state and state.kcPace or 1)
@@ -11378,7 +11535,7 @@ vicious = { "stinger", "sway" }, windy = { "wind", "run" }, ant = { "ant", "run"
 }) do signs[name] = { b = {}, img = one[1], m = { MOVE[one[2]] } } end
 S.signs = signs
 local pick = {
-["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Sleep mode"] = "clock", ["Search and pages"] = "find", ["Goal"] = "goal", ["Garden page"] = "sprout", ["Upgrade the hive"] = "hive", ["Badge cabinet"] = "medal", ["Token count"] = "gem", Bottleneck = "up", ["Stick Bug fights"] = "stick", ["Hop log"] = "robot", ["Way up to Stick Bug"] = "route", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Sleep mode"] = "clock", ["Search and pages"] = "find", ["Goal"] = "goal", ["Garden page"] = "sprout", ["Upgrade the hive"] = "hive", ["Badge cabinet"] = "medal", ["Token count"] = "gem", Bottleneck = "up", ["Stick Bug fights"] = "stick", ["Hop log"] = "robot", ["Vicious and Windy log"] = "vicious", ["Way up to Stick Bug"] = "route", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 ["Anti Lag"] = "bolt", ["Less RAM (phone)"] = "phone",
 ["Alt auto farm + gear up"] = "follow", ["Items to buy (Atlas Premium route)"] = "shop", ["Quests to do"] = "quest", ["Make your own item list"] = "wrench", ["Use Silver / Basic Eggs on the hive"] = "egg",
 ["Menu colors (advanced)"] = "paint", ["Main color"] = "drop", ["Menu style"] = "screen", ["Menu background image"] = "photo", ["Home tab image"] = "camera",
@@ -12118,7 +12275,7 @@ end
 S.addSec = function(tab, card, header, parent, raw)
 local sec = { tab = tab, card = card, on = {}, raw = raw }
 
-local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Report"] = 3, ["Sleep mode"] = 3, ["Search and pages"] = 3, ["Goal"] = 3, ["Garden page"] = 4, ["Upgrade the hive"] = 4, ["Badge cabinet"] = 4, ["Token count"] = 4, Bottleneck = 4, ["Stick Bug fights"] = 4, ["Hop log"] = 4, ["Way up to Stick Bug"] = 4, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Report"] = 3, ["Sleep mode"] = 3, ["Search and pages"] = 3, ["Goal"] = 3, ["Garden page"] = 4, ["Upgrade the hive"] = 4, ["Badge cabinet"] = 4, ["Token count"] = 4, Bottleneck = 4, ["Stick Bug fights"] = 4, ["Hop log"] = 4, ["Vicious and Windy log"] = 4, ["Way up to Stick Bug"] = 4, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 round(sec.btn, 11)
@@ -70830,12 +70987,13 @@ end
 end
 
 
-state.kcResetFar = function()
+state.kcResetFar = function(peek)
 if not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 9) then return false end
 if state.kcResetAt and os.clock() - state.kcResetAt < 25 then return false end
 
 local walk = distanceTo(localPlayer.SpawnPos.Value.Position, true) * 1.15 / math.max(16, tonumber(getHumanoid().WalkSpeed) or 16)
 if walk < (state.kcRespawnTime or 6) + 2 then return false end
+if peek then return true end
 state.kcResetAt = os.clock()
 return true
 end
@@ -70856,6 +71014,16 @@ return false
 end
 return true
 end
+
+state.kcResetHold = function(fill)
+local now = os.clock()
+local since = state.kcFullSince
+if fill < math.min(tonumber(cfg.convert.convertHoneyAt) or 100, 99.5) then state.kcFullSince, state.kcFullSeen = nil, now return false end
+if not since or now - (state.kcFullSeen or 0) > 10 then since = now end
+state.kcFullSince, state.kcFullSeen = since, now
+if not cfg.convert.resetWhenConverting or not cfg.convert.convertHoney then return false end
+return now - since < (tonumber(cfg.convert.kcresetwait) or 15) and state.kcResetFar(true)
+end
 shouldConvert = function(v124, v125)
 
 if cfg.convert.resetWhenConverting and cfg.convert.convertHoney and state.kcResetAt and os.clock() - state.kcResetAt < 20
@@ -70864,6 +71032,7 @@ and not (distanceTo(localPlayer.SpawnPos.Value.Position, true) > 12) then
 return true
 end
 local bagFill = bagPercent()
+if state.kcResetHold(bagFill) and not v124 and not v125 then return end
 
 if not (not v124 or not cfg.convert.convertHoney or not (not buffs.FestiveBlessing and not not (cfg.convert.convertHoneyAt <= bagFill))) then
 local ok25 = not cache.Materials.coconut
@@ -75270,7 +75439,7 @@ end
 
 if state.hiveProgression:ShouldHuntVicious() then
 for _, v131 in ipairs({ "vicious", "giftedvicious" }) do
-if v131 == "giftedvicious" or not cfg.combat.giftedvicious then
+if (v131 == "giftedvicious" or not cfg.combat.giftedvicious) and not (state.kcFight and state.kcFight.Resting("Vicious Bee")) then
 for k in pairs(tracked[v131]) do
 local v132 = tonumber(string.match(k.Name, "%d+"))
 local HumanoidRootPart = k:FindFirstChild("HumanoidRootPart")
@@ -75343,7 +75512,7 @@ end
 end
 end
 
-if (combat.killwindy or (state.roboRepair and state.roboRepair.forceWindy)) and not (state.roboRepair and state.roboRepair:IsActive() and not state.roboRepair.forceWindy) then
+if (combat.killwindy and not (state.kcFight and state.kcFight.Resting("Windy Bee")) or (state.roboRepair and state.roboRepair.forceWindy)) and not (state.roboRepair and state.roboRepair:IsActive() and not state.roboRepair.forceWindy) then
 for k in pairs(tracked.windy) do
 local field2 = getFieldAt(k.Position)
 local v132 = false
@@ -88583,7 +88752,9 @@ state.kitcetBeesmasFolder("Beesmas honey convert").AddSwitch("Maintain Cool Bree
 end
 
 controls["Use Enzymes Balloon"] = convertFolder.AddSwitch("Use Enzymes For Converting Balloon", nil, "convert", "useEnzymesBalloon")
-controls["Reset When Converting"] = convertFolder.AddSwitch("Reset When Converting", nil, "convert", "resetWhenConverting", { Tooltip = "When the bag is full, respawns at the hive if that is faster than walking. Close fields still walk." })
+controls["Reset When Converting"] = convertFolder.AddSwitch("Reset When Converting", nil, "convert", "resetWhenConverting", { Tooltip = "When the bag stays full for the time below, respawns at the hive if that is faster than walking. Close fields still walk." })
+if type(cfg.convert.kcresetwait) ~= "number" then cfg.convert.kcresetwait = 15 end
+convertFolder.AddSlider("Full bag before reset (seconds)", nil, 0, 60, "convert", "kcresetwait", { Left = true })
 controls["Auto Guiding Star"] = guidingStarFolder.AddSwitch("Auto Guiding Star", nil, "autofarm", "autoguidingstar")
 guidingStarFolder.AddDropdown("Allowed Fields", availableFields, true, nil, "autofarm", "guidingfieldblacklist", { Field = true, Multiple = true, Blacklist = true })
 
@@ -88990,8 +89161,8 @@ end
 end)
 
 Bosses.AddSwitch("Wait For Baby Love", nil, "combat", "babylove")
-controls["Auto Kill Tunnel Bear"] = Bosses.AddSwitch("Auto Kill Tunnel Bear", nil, "combat", "killtunnelbear")
-controls["Auto Kill King Beetle"] = Bosses.AddSwitch("Auto Kill King Beetle", nil, "combat", "killkingbeetle")
+controls["Auto Kill Tunnel Bear"] = Bosses.AddSwitch("Auto Kill Tunnel Bear", function(on) if state.kcBossTold then state.kcBossTold("Tunnel Bear", on) end end, "combat", "killtunnelbear")
+controls["Auto Kill King Beetle"] = Bosses.AddSwitch("Auto Kill King Beetle", function(on) if state.kcBossTold then state.kcBossTold("King Beetle", on) end end, "combat", "killkingbeetle")
 Bosses.AddSwitch("Auto King Beetle Amulet", nil, "amulet", "kb")
 Bosses.AddSwitch("Auto Keep Old", nil, "amulet", "kb2")
 Bosses.AddAmuletModal("King Beetle Amulet", "kb", true)
@@ -100866,6 +101037,8 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Reset When Converting waits until the bag has stayed full for 15 seconds (Farming > Convert Settings)", "Reset khi đổi mật giờ chờ balo đầy liên tục 15 giây (Farming > Convert Settings)" },
+{ "Vicious page: every Vicious and Windy Bee you met, won or missed and why, which level you can take", "Trang Vicious: từng con Vicious và Windy đã gặp, thắng hay bỏ lỡ vì sao, đánh nổi cấp mấy", "Vicious and Windy log" },
 { "Bees page: every cell shows the face and colours of that bee, all 46 kinds", "Trang Tổ ong: mỗi ô là mặt và màu của đúng con ong đó, đủ 46 loại" },
 { "New look: real Bee Swarm pictures everywhere instead of drawn shapes", "Giao diện mới: hình thật của Bee Swarm ở mọi nơi thay cho hình tự vẽ" },
 { "Hop page: every server visited, what was there, why it waits, one place to turn it on", "Trang Hop: từng server đã qua, có gì, vì sao chờ, bật tắt 1 chỗ", "Hop log" },
@@ -107085,7 +107258,7 @@ w += e.w l += e.l
 local at, rest = SWITCH[name], M.Resting(name) and M.rest[name] - os.clock() or nil
 local on = at and type(cfg[at[1]]) == "table" and cfg[at[1]][at[2]] == true
 local s = T("won ", "thắng ") .. e.w .. (e.l > 0 and T(", lost ", ", thua ") .. e.l or "") .. (e.w > 0 and T(", about ", ", khoảng ") .. clock(e.t) or "") .. ((tonumber(e.lvl) or 0) > 0 and T(", up to level ", ", tới cấp ") .. e.lvl or "")
-table.insert(out.rows, { id = name, n = name, s = s, got = rest and T("Resting ", "Đang nghỉ ") .. clock(rest) or e.got or "", p = e.w / math.max(1, e.w + e.l), bad = e.l > e.w or rest ~= nil, b = rest and T("Fight again", "Đánh tiếp") or at and (on and T("On", "Đang bật") or T("Off", "Đang tắt")) or nil, on = rest ~= nil or on, n2 = e.w + e.l })
+table.insert(out.rows, { id = name, n = name, s = s, got = rest and T("Resting ", "Đang nghỉ ") .. clock(rest) or state.kcBossBack and state.kcBossBack(name) or e.got or "", p = e.w / math.max(1, e.w + e.l), bad = e.l > e.w or rest ~= nil, b = rest and T("Fight again", "Đánh tiếp") or at and (on and T("On", "Đang bật") or T("Off", "Đang tắt")) or nil, on = rest ~= nil or on, n2 = e.w + e.l })
 end
 end
 table.sort(out.rows, function(a, b) if a.bad ~= b.bad then return a.bad end return a.n2 > b.n2 or a.n2 == b.n2 and a.n < b.n end)
@@ -107735,7 +107908,7 @@ state.kcFinder = F
 local plain = S.plain or function(s) return string.lower(tostring(s)) end
 local function trim(s) return (string.gsub(string.gsub(string.gsub(s, "^%s+", ""), "%s+$", ""), "%s+", " ")) end
 local WORDS = {
-hopping = "hop nhay server vicious sprout scout", stickbug = "stick bug tran diem cap totem", flow = "nut that nang cap gi truoc balo doi mat vong", tokens = "token nhat bo lo hut uu tien link", medals = "huy hieu badge bac ticket len hang sprinkler", upgrade = "nang to gifted ong yeu thay treat cho an", garden = "vuon planter chau nectar trong", goal = "muc tieu target want muon", map = "dao tu lai autopilot island", advice = "goi y suggest tips improve", report = "di vang dem qua away overnight honey", bees = "tu ong hive egg", journey = "do sap mua gear items buy", quests = "nhiem vu", beesmas = "noel giang sinh christmas",
+sting = "vicious windy bee stinger ong doc gio cap level", hopping = "hop nhay server vicious sprout scout", stickbug = "stick bug tran diem cap totem", flow = "nut that nang cap gi truoc balo doi mat vong", tokens = "token nhat bo lo hut uu tien link", medals = "huy hieu badge bac ticket len hang sprinkler", upgrade = "nang to gifted ong yeu thay treat cho an", garden = "vuon planter chau nectar trong", goal = "muc tieu target want muon", map = "dao tu lai autopilot island", advice = "goi y suggest tips improve", report = "di vang dem qua away overnight honey", bees = "tu ong hive egg", journey = "do sap mua gear items buy", quests = "nhiem vu", beesmas = "noel giang sinh christmas",
 bag = "tui do kho items inventory", rules = "luat tu dong if when", health = "kham loi hong broken", history = "hoan tac undo", stats = "thong ke", boost = "buff glitter", sleep = "treo dem night afk ngu", fights = "boss quai thua thang death", time = "phi thoi gian errands",
 soon = "dong ho timer cooldown sap toi", trial = "test thu", smooth = "lag fps muot", team = "acc phu alt account", lab = "thu nghiem compare", hive = "to ong",
 }
@@ -110719,6 +110892,409 @@ check.Save(text)
 return text
 end
 end local kcOk, kcErr = pcall(kitcetArtInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetArtInit: ", "[KIT_CET] lỗi khởi tạo kitcetArtInit: ") .. tostring(kcErr)) end end
+do local function kitcetStingInit()
+
+local T = _G.KcT
+local S, deck = uiParts.kcShell, uiParts.kcDeck
+if type(cfg.kcsting) ~= "table" then cfg.kcsting = {} end
+local opt = cfg.kcsting
+if type(opt.log) ~= "table" then opt.log = {} end
+if type(opt.by) ~= "table" then opt.by = {} end
+local V = { live = {}, late = {}, dead = false }
+state.kcSting = V
+local NAME = { v = "Vicious Bee", w = "Windy Bee" }
+local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+local function clock(sec) sec = math.max(0, math.floor((tonumber(sec) or 0) + 0.5)) return math.floor(sec / 60) .. ":" .. string.format("%02d", sec % 60) end
+V.Now = function() return os.time() end
+V.Health = function(kind, lvl)
+lvl = tonumber(lvl) or 1
+if kind == "w" then return math.floor(lvl ^ 2) * 250 + 250 end
+return math.max(1, math.floor(lvl ^ 1.7)) * 1000
+end
+local function loot()
+local got = state.kcTeam and state.kcTeam.loot and state.kcTeam.loot.got
+return type(got) == "table" and table.clone(got) or {}
+end
+
+
+V.Look = function()
+local out = {}
+local folder = workspace:FindFirstChild("Monsters")
+for _, mob in ipairs(folder and folder:GetChildren() or {}) do
+local kind = string.find(mob.Name, "Vicious", 1, true) and "v" or string.find(mob.Name, "Windy", 1, true) and "w"
+local body = kind and mob:FindFirstChild("HumanoidRootPart")
+if body then
+local human = mob:FindFirstChildWhichIsA("Humanoid")
+out[kind == "w" and "w" or mob] = { k = kind, g = string.find(mob.Name, "Gifted", 1, true) ~= nil, l = tonumber(string.match(mob.Name, "%d+")), pos = body.Position, hp = human and human.MaxHealth > 0 and math.clamp(human.Health / human.MaxHealth, 0, 1) or nil }
+end
+end
+local bees = workspace:FindFirstChild("NPCBees")
+local wild = bees and bees:FindFirstChild("Windy")
+if wild and not out.w then out.w = { k = "w", pos = wild.Position, calm = true } end
+for _, one in pairs(out) do
+local field = getFieldAt(one.pos)
+one.f = field and field.Name or nil
+end
+return out
+end
+
+
+V.On = function(kind)
+if kind == "w" then return cfg.combat.killwindy == true end
+local hive = state.hiveProgression
+if hive and hive.ShouldHuntVicious then local ok, yes = pcall(hive.ShouldHuntVicious, hive) if ok then return yes == true end end
+return cfg.combat.killvicious == true
+end
+V.Why = function(one)
+if state.stop then return "stop" end
+if not V.On(one.k) then return one.k == "w" and "offw" or "offv" end
+if one.k == "v" then
+if cfg.combat.giftedvicious and not one.g then return "gifted" end
+local low, high = tonumber(cfg.combat.viciousmin) or 1, tonumber(cfg.combat.viciousmax) or 12
+if one.l and cfg.combat.killvicious and (one.l < math.min(low, high) or one.l > math.max(low, high)) then return "level" end
+end
+if one.f and not availableFields[one.f] then return "field" end
+if state.kcFight and state.kcFight.Resting(NAME[one.k]) then return "rest" end
+if cfg.rbc.enabled then return "rbc" end
+if buffs and buffs.AntChallenge then return "ant" end
+return "busy"
+end
+V.Say = function(code, one)
+one = one or {}
+if code == "stop" then return T("Stop Everything was on", "Đang bật Stop Everything")
+elseif code == "offv" then return T("Auto Kill Vicious Bee is off", "Auto Kill Vicious Bee đang tắt")
+elseif code == "offw" then return T("Auto Kill Windy Bee is off", "Auto Kill Windy Bee đang tắt")
+elseif code == "gifted" then return T("Gifted Vicious Only is on", "Đang bật chỉ đánh con Gifted")
+elseif code == "level" then return T("Level is outside your Min and Max", "Cấp nằm ngoài khoảng Min và Max bạn đặt")
+elseif code == "field" then return T("That field is not open for you yet", "Bạn chưa mở bãi đó")
+elseif code == "rest" then return T("Left alone after losing twice", "Đang cho nghỉ vì thua 2 trận liền")
+elseif code == "rbc" then return T("Robo Bear Challenge was running", "Đang chơi Robo Bear Challenge")
+elseif code == "ant" then return T("Ant Challenge was running", "Đang chơi Ant Challenge")
+elseif code == "far" then return T("It left before you got there", "Chưa kịp tới thì nó đi mất") end
+return T("Busy with something else", "Đang bận việc khác")
+end
+local BUTTON = { stop = true, offv = true, offw = true, gifted = true, level = true, rest = true }
+local function set(src, key, on)
+local found = S.findSwitch and S.findSwitch(src, key)
+if found and found.api and found.api.Set then found.api.Set(on) else cfg[src][key] = on saveConfig() end
+end
+V.Fix = function(code)
+if code == "stop" then
+local c = controls["Stop Everything"]
+if c then c.Set(false) end
+return true, T("Running again", "Đã chạy lại")
+elseif code == "offv" then set("combat", "killvicious", true) return true, T("Auto Kill Vicious Bee is on", "Đã bật Auto Kill Vicious Bee")
+elseif code == "offw" then set("combat", "killwindy", true) return true, T("Auto Kill Windy Bee is on", "Đã bật Auto Kill Windy Bee")
+elseif code == "gifted" then set("combat", "giftedvicious", false) return true, T("Normal Vicious Bees are fought too now", "Từ giờ đánh cả con thường")
+elseif code == "level" then return V.Max((V.Best("v")))
+elseif code == "rest" then
+if state.kcFight then for _, name in pairs(NAME) do state.kcFight.rest[name], state.kcFight.row[name] = nil, 0 end end
+return true, T("It will be fought again", "Sẽ đánh lại")
+end
+return false, "?"
+end
+V.Max = function(lvl)
+lvl = math.clamp(math.floor(tonumber(lvl) or 12), 1, 12)
+set("combat", "viciousmax", lvl)
+if (tonumber(cfg.combat.viciousmin) or 1) > lvl then set("combat", "viciousmin", 1) end
+return true, T("Vicious Bees are fought up to level ", "Đánh Vicious tới cấp ") .. lvl
+end
+
+
+local function book(kind, lvl)
+local mine = opt.by[kind]
+if type(mine) ~= "table" then mine = {} opt.by[kind] = mine end
+local key = tostring(lvl or 0)
+if type(mine[key]) ~= "table" then mine[key] = { w = 0, l = 0, t = 0 } end
+return mine[key]
+end
+V.Power = function(kind)
+local sum, weight = 0, 0
+for i, row in ipairs(opt.log) do
+if row.k == kind and row.r == "won" and row.l and (tonumber(row.s) or 0) >= 3 then
+local much = 0.8 ^ weight
+sum += V.Health(kind, row.l) / row.s * much
+weight += 1
+if weight >= 6 then break end
+end
+end
+if weight == 0 then return nil end
+local total = 0
+for i = 0, weight - 1 do total += 0.8 ^ i end
+return sum / total
+end
+V.Levels = function(kind)
+local power, out = V.Power(kind), {}
+for lvl = 1, 12 do
+local mine = type(opt.by[kind]) == "table" and opt.by[kind][tostring(lvl)] or nil
+local real = mine and mine.w > 0 and mine.t or nil
+local sec = real or power and V.Health(kind, lvl) / power or nil
+out[lvl] = { l = lvl, w = mine and mine.w or 0, x = mine and mine.l or 0, sec = sec, real = real ~= nil }
+out[lvl].k = out[lvl].x > out[lvl].w and "bad" or sec == nil and "none" or sec > 240 and "bad" or sec > 100 and "slow" or "good"
+end
+return out, power
+end
+V.Best = function(kind)
+local rows, power = V.Levels(kind)
+if not power then return 12, false end
+local best = 1
+for lvl, row in ipairs(rows) do if row.k == "good" or row.k == "slow" then best = lvl else break end end
+return best, true
+end
+
+
+local function close(one, result)
+local now = os.clock()
+local row = { k = one.k, g = one.g or nil, l = one.top or one.l, f = one.f, t = V.Now(), r = result, d = one.deaths > 0 and one.deaths or nil, n = one.kills > 1 and one.kills or nil }
+if result == "won" then
+row.s = math.max(1, math.floor((one.took or (one.seen - (one.on or one.at))) + 0.5))
+if one.k == "v" then
+local mine = book("v", row.l)
+mine.w += 1
+mine.t = (mine.t * (mine.w - 1) + row.s) / mine.w
+end
+elseif result == "lost" then book(one.k, row.l).l += 1 row.h = one.low
+elseif result == "left" then row.h = one.low
+elseif result == "skip" then
+local best, much = "busy", 0
+for code, sec in pairs(one.why) do if sec > much then best, much = code, sec end end
+row.w = one.close and best == "busy" and "far" or best
+end
+table.insert(opt.log, 1, row)
+while #opt.log > 60 do table.remove(opt.log) end
+if result ~= "skip" then table.insert(V.late, { row = row, before = one.loot, at = now }) end
+saveConfig()
+if state.kcLog and result == "skip" and BUTTON[row.w] then state.kcLog.Add(NAME[one.k] .. " missed: " .. V.Say(row.w), "Bỏ lỡ " .. NAME[one.k] .. ": " .. V.Say(row.w)) end
+return row
+end
+V.Step = function()
+local now = os.clock()
+local dt = math.clamp(now - (V.last or now), 0, 5)
+V.last = now
+local human, root = getHumanoid(), getRootPart()
+for i = #V.late, 1, -1 do
+local late = V.late[i]
+if now - late.at > 12 then
+local got = {}
+for name, n in pairs(loot()) do local more = n - (late.before[name] or 0) if more > 0 then table.insert(got, { name, more }) end end
+table.sort(got, function(a, b) return (a[1] == "Stinger") ~= (b[1] == "Stinger") and a[1] == "Stinger" or (a[1] == "Stinger") == (b[1] == "Stinger") and (a[2] < b[2] or a[2] == b[2] and a[1] < b[1]) end)
+local text = {}
+for k = 1, math.min(3, #got) do
+table.insert(text, "+" .. short(got[k][2]) .. " " .. got[k][1])
+if got[k][1] == "Stinger" then opt.sting = (tonumber(opt.sting) or 0) + got[k][2] end
+end
+late.row.i = #text > 0 and table.concat(text, ", ") or nil
+table.remove(V.late, i)
+saveConfig()
+end
+end
+local died = human ~= nil and human.Health <= 0
+local fresh = died and not V.dead
+V.dead = died
+local here = V.Look()
+for key, see in pairs(here) do
+local one = V.live[key]
+if not one then
+one = { k = see.k, g = see.g, l = see.l, f = see.f, at = now, deaths = 0, kills = 0, why = {}, loot = loot() }
+V.live[key] = one
+end
+one.seen, one.g, one.f, one.calm = now, see.g or one.g, see.f or one.f, see.calm
+if see.l then
+if one.k == "w" and one.l and see.l > one.l and one.on then
+one.kills += 1
+one.top, one.took = one.l, now - (one.round or one.on)
+local mine = book("w", one.l)
+mine.w += 1
+mine.t = (mine.t * (mine.w - 1) + one.took) / mine.w
+one.round, one.low = now, 1
+end
+one.l = see.l
+end
+local gap = root and (see.pos - root.Position).Magnitude or 9999
+one.gap = gap
+if gap < 70 and not state.stop and V.On(one.k) and not died then
+if not one.on and not see.calm then one.on, one.round = now, now end
+one.near = now
+end
+if one.on and see.hp then one.low = math.min(one.low or 1, see.hp) end
+if fresh and one.near and now - one.near < 6 and one.on then one.deaths += 1 end
+if not one.on then
+local code = V.Why(one)
+one.code = code
+one.why[code] = (one.why[code] or 0) + math.max(dt, 0.1)
+if gap < 200 and code == "busy" then one.close = true end
+end
+end
+for key, one in pairs(V.live) do
+if not here[key] and now - one.seen > (one.k == "w" and 8 or 2.5) then
+V.live[key] = nil
+local result
+if one.kills > 0 then result = "won"
+elseif not one.on then result = "skip"
+elseif one.k == "v" and (one.low or 1) < 0.35 or one.k == "w" and (one.low or 1) < 0.1 then result = "won"
+elseif one.deaths > 0 then result = "lost"
+else result = "left" end
+if one.seen - one.at > 1 or result ~= "skip" then close(one, result) end
+end
+end
+end
+
+
+local function title(row) return (row.k == "w" and "Windy" or "Vicious") .. (row.l and T(" level ", " cấp ") .. row.l or "") .. (row.g and " Gifted" or "") end
+V.Tell = function(row)
+local where = row.f and ui.Tr(row.f) .. ", " or ""
+if row.r == "won" then return where .. (row.n and T("beaten ", "hạ ") .. row.n .. T(" times", " lần") or T("won in ", "thắng trong ") .. clock(row.s)) .. (row.i and ", " .. row.i or "") .. (row.d and T(", died ", ", chết ") .. row.d .. "x" or "")
+elseif row.r == "lost" then return where .. T("lost, it had ", "thua, nó còn ") .. math.floor((row.h or 1) * 100 + 0.5) .. T("% health left", "% máu")
+elseif row.r == "left" then return where .. T("it got away with ", "nó đi mất, còn ") .. math.floor((row.h or 1) * 100 + 0.5) .. T("% health", "% máu") end
+return where .. T("missed: ", "bỏ lỡ: ") .. V.Say(row.w)
+end
+local function count(kind)
+local c = { won = 0, lost = 0, left = 0, skip = 0, top = 0 }
+for _, row in ipairs(opt.log) do if row.k == kind then c[row.r] = (c[row.r] or 0) + 1 if row.r == "won" then c.top = math.max(c.top, row.l or 0) end end end
+return c
+end
+V.Missed = function()
+local many = {}
+for _, row in ipairs(opt.log) do if row.r == "skip" then many[row.w or "busy"] = (many[row.w or "busy"] or 0) + 1 end end
+local list = {}
+for code, n in pairs(many) do table.insert(list, { k = code, m = n, n = V.Say(code), b = BUTTON[code] and V.Still(code) and (code == "stop" and T("Resume", "Chạy lại") or code == "level" and T("Set level", "Chỉnh cấp") or code == "rest" and T("Fight again", "Đánh lại") or code == "gifted" and T("Fight all", "Đánh hết") or T("Turn on", "Bật")) or nil }) end
+table.sort(list, function(a, b) return a.m > b.m or a.m == b.m and a.k < b.k end)
+return list
+end
+V.Still = function(code)
+if code == "stop" then return state.stop == true elseif code == "offv" then return not V.On("v") elseif code == "offw" then return not V.On("w") elseif code == "gifted" then return cfg.combat.giftedvicious == true
+elseif code == "level" then return (tonumber(cfg.combat.viciousmax) or 12) < V.Best("v") elseif code == "rest" then return state.kcFight ~= nil and (state.kcFight.Resting(NAME.v) or state.kcFight.Resting(NAME.w)) end
+return false
+end
+deck.StingSee = function()
+local out = { rows = {}, why = {}, cards = {}, levels = {} }
+local now, live = os.clock(), nil
+for _, one in pairs(V.live) do if not live or one.on and not live.on or (one.l or 0) > (live.l or 0) and (one.on ~= nil) == (live.on ~= nil) then live = one end end
+local best, known = V.Best("v")
+if live then
+out.head = title(live) .. (live.f and T(" in ", " ở ") .. ui.Tr(live.f) or "")
+if live.on then out.sub = T("Fighting for ", "Đang đánh ") .. clock(now - live.on) .. (live.low and T(", ", ", còn ") .. math.floor(live.low * 100 + 0.5) .. T("% health left", "% máu") or "") .. (live.kills > 0 and T(", beaten ", ", đã hạ ") .. live.kills .. "x" or "") out.part = live.low and 1 - live.low or nil
+else
+local code = live.code or "busy"
+out.sub = code == "busy" and T("Seen, going there next", "Đã thấy, sắp tới đánh") or T("Not fighting it: ", "Không đánh: ") .. V.Say(code)
+if BUTTON[code] then out.go, out.code = code == "stop" and T("Resume", "Chạy lại") or T("Fix it", "Sửa luôn"), code end
+end
+else
+local night = S.night == true
+out.head = night and T("Night: Vicious Bees are out", "Trời tối: Vicious đang ra") or T("Day: Vicious Bees come at night", "Ban ngày: Vicious ra lúc trời tối")
+out.sub = known and T("You can take level ", "Bạn đánh nổi cấp ") .. best .. T(" at your current strength. Fighting up to level ", " với sức hiện tại. Đang đánh tới cấp ") .. (tonumber(cfg.combat.viciousmax) or 12) .. "." or T("After the first win it knows which level you can take.", "Thắng 1 trận là biết bạn đánh nổi cấp mấy.")
+if not V.On("v") then out.go, out.code = T("Turn on", "Bật"), "offv" elseif known and best ~= (tonumber(cfg.combat.viciousmax) or 12) and best < 12 then out.go, out.code = T("Fight up to ", "Đánh tới cấp ") .. best, "best" end
+end
+for i, kind in ipairs({ "v", "w" }) do
+local c = count(kind)
+out.cards[i] = { k = kind, n = NAME[kind], on = V.On(kind), s = c.won + c.lost + c.left + c.skip == 0 and T("Not seen yet", "Chưa gặp") or T("won ", "thắng ") .. c.won .. T(", lost ", ", thua ") .. c.lost + c.left .. T(", missed ", ", bỏ lỡ ") .. c.skip, t = c.top > 0 and T("Best level ", "Cấp cao nhất ") .. c.top .. (kind == "v" and (tonumber(opt.sting) or 0) > 0 and ", +" .. short(opt.sting) .. " Stinger" or "") or "" }
+end
+local rows, power = V.Levels("v")
+local cap, most = tonumber(cfg.combat.viciousmax) or 12, 1
+for _, row in ipairs(rows) do most = math.max(most, row.sec or 0) end
+for i, row in ipairs(rows) do out.levels[i] = { l = i, k = row.k, p = row.sec and math.clamp(row.sec / most, 0.06, 1) or 0.06, t = row.sec and clock(row.sec) or "", cap = i == cap, real = row.real } end
+out.power = power and T("Your bees do about ", "Ong của bạn đánh khoảng ") .. short(power) .. T(" damage a second to it.", " máu mỗi giây.") or nil
+for i, row in ipairs(opt.log) do
+if i > 10 then break end
+out.rows[i] = { b = row.k == "w" and "Windy" or "Vicious", g = row.g == true, n = title(row), s = V.Tell(row), t = os.date("%H:%M", row.t), k = row.r == "won" and "ok" or row.r == "skip" and "miss" or "bad" }
+end
+for i, one in ipairs(V.Missed()) do if i <= 4 then out.why[i] = one end end
+return out
+end
+deck.StingGo = function()
+local d = deck.StingSee()
+if not d.code then return end
+local _, said
+if d.code == "best" then _, said = V.Max((V.Best("v"))) else _, said = V.Fix(d.code) end
+ui.Notify("Vicious Bee", said)
+end
+deck.StingFix = function(code) local _, said = V.Fix(code) ui.Notify("Vicious Bee", said) end
+deck.StingMax = function(lvl) local _, said = V.Max(lvl) ui.Notify("Vicious Bee", said) end
+deck.StingFlip = function(kind)
+local key = kind == "w" and "killwindy" or "killvicious"
+set("combat", key, not cfg.combat[key])
+ui.Notify(NAME[kind] or "?", cfg.combat[key] and T("On", "Đã bật") or T("Off", "Đã tắt"))
+end
+V.Clear = function() opt.log, opt.by, opt.sting = {}, {}, nil V.live, V.late = {}, {} saveConfig() end
+V.Text = function()
+local d = deck.StingSee()
+local lines = { d.head .. ". " .. d.sub }
+for _, one in ipairs(d.cards) do table.insert(lines, one.n .. ": " .. one.s .. (one.t ~= "" and ", " .. one.t or "")) end
+if d.why[1] then table.insert(lines, T("Missed most because: ", "Hay bỏ lỡ nhất vì: ") .. d.why[1].n .. " (" .. d.why[1].m .. "x)") end
+if d.power then table.insert(lines, d.power) end
+return table.concat(lines, "\n")
+end
+
+local folder = controls.combat.AddFolder("Vicious and Windy log")
+folder.AddLabel(T("Every Vicious and Windy Bee you met: won, lost, or missed and why. Also which level you can take. See Home > Vicious.", "Từng con Vicious và Windy đã gặp: thắng, thua, hay bỏ lỡ vì sao. Và bạn đánh nổi cấp mấy. Xem ở Home > Vicious."))
+folder.AddButton("Open the Vicious page", function() cfg.misc.kcview = "sting" S.classic = false S.stageSync() end, 170)
+folder.AddButton("Clear the Vicious log", function() V.Clear() ui.Notify("Vicious Bee", T("Cleared", "Đã xoá")) end, 160)
+
+local askbox, live, acts, check = state.kcAsk, state.kcLive, state.kcRemoteActions, state.kcCheck
+if askbox and askbox.Tools then
+local answer, has, clean = askbox.Answer, askbox.Tools.has, askbox.Tools.clean
+askbox.Answer = function(raw)
+local text = clean(raw)
+if has(text, "vicious", "windy", "stinger") and has(text, "thang", "thua", "bo lo", "hut", "cap may", "danh noi", "won", "lost", "miss", "level", "bao nhieu", "may con", "ra sao", "how") and not has(text, "khi", "neu", "when", "if", "hop", "mua", "che") then return V.Text() end
+return answer(raw)
+end
+end
+if live and live.Extra then
+local extra = live.Extra
+live.Extra = function(out) extra(out) if out.hp then out.sting = deck.StingSee() end end
+end
+if type(acts) == "table" then
+acts.sting = function(cmd)
+if live then live.sigAt = 0 end
+if cmd.x == "go" then
+local d = deck.StingSee()
+if d.code == "best" then return V.Max((V.Best("v"))) elseif d.code then return V.Fix(d.code) end
+return false, T("Nothing to fix", "Không có gì phải sửa")
+elseif cmd.x == "fix" then return V.Fix(tostring(cmd.v))
+elseif cmd.x == "max" and tonumber(cmd.v) then return V.Max(cmd.v)
+elseif cmd.x == "flip" and (cmd.v == "v" or cmd.v == "w") then deck.StingFlip(cmd.v) return true, T("Done", "Xong") end
+return false, "?"
+end
+end
+if check and check.Write then
+local write = check.Write
+check.Write = function()
+local text = tostring(write() or check.last)
+task.wait()
+local ok, said = pcall(V.Text)
+text ..= "\nSTING n=" .. #opt.log .. " " .. (string.gsub(tostring(said), "\n", "\n  "))
+for i = 1, math.min(4, #opt.log) do local row = opt.log[i] text ..= "\n  " .. tostring(row.r) .. " " .. title(row) .. " " .. tostring(row.w or "") .. " s=" .. tostring(row.s) .. " h=" .. tostring(row.h) end
+check.last = text
+check.Save(text)
+return text
+end
+end
+
+
+local NEST = { ["King Beetle"] = "King Beetle Cave", ["Tunnel Bear"] = "TunnelBear", ["Coconut Crab"] = "CoconutCrab", ["Stump Snail"] = "StumpSnail", ["Commando Chick"] = "Commando Chick" }
+state.kcBossBack = function(name)
+local nest = NEST[name] and monsterSpawners and monsterSpawners[NEST[name]]
+local left = nest and mobCooldown(nest, true)
+if type(left) ~= "string" or left == "?" or not string.find(left, ":", 1, true) then return nil end
+return T("Back in ", "Hồi sau ") .. left, left
+end
+state.kcBossTold = function(name, on)
+if not on then return end
+local _, left = state.kcBossBack(name)
+if left then ui.Notify(name, T("On. It was beaten already and comes back in ", "Đã bật. Con này bị hạ rồi, còn ") .. left .. T(name == "King Beetle" and ". The game gives it 24 hours." or ".", " nữa mới sống lại.")) end
+end
+
+threads:Cancel("kcSting")
+threads:Add("kcSting", function()
+task.wait(6)
+local bad = 0
+while cfg and state and state.kcSting == V do
+local ok, err = pcall(V.Step)
+if not ok then bad += 1 if bad <= 3 then logger.warn("Vicious page:", tostring(err)) end end
+task.wait(next(V.live) and 0.5 or 1.5)
+end
+end)
+end local kcOk, kcErr = pcall(kitcetStingInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetStingInit: ", "[KIT_CET] lỗi khởi tạo kitcetStingInit: ") .. tostring(kcErr)) end end
 do local function kitcetRescueInit()
 
 local tab = controls.farming
