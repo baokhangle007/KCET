@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b262"
+_G.KitcetBuild = "b263"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -3071,7 +3071,6 @@ local viDict = {
 ["Web control"] = "Điều khiển web",
 ["This executor cannot send web requests (request)"] = "Executor không hỗ trợ gửi web (request)",
 ["Copy the control link"] = "Copy link điều khiển",
-["Link copied. Open it in a browser."] = "Đã copy link. Mở trên trình duyệt.",
 ["Change the secret code (the old link stops working)"] = "Đổi mã bí mật (link cũ hết dùng)",
 ["Code changed. Press Copy the control link for the new one."] = "Đã đổi mã. Bấm Copy link để lấy link mới.",
 ["Errors logged: 0"] = "Lỗi đã ghi: 0",
@@ -98769,9 +98768,8 @@ end)
 end, "kcremote", "enabled")
 folder.AddButton("Copy the control link", function()
 
-local offline = isfile and isfile("atlas_kitcet.lua")
-local link = offline and rc.key or PANEL_URL .. "#" .. rc.key
-if setclipboard then pcall(setclipboard, link) ui.Notify(_G.KcT("Web control", "Điều khiển web"), offline and _G.KcT("Code copied. Open bang_dieu_khien.html\non your computer, paste it and press Connect.", "Đã copy mã. Mở file bang_dieu_khien.html\ntrên máy, dán vào rồi bấm Connect.") or _G.KcT("Link copied. Open it in a browser.", "Đã copy link. Mở trên trình duyệt."))
+local link = PANEL_URL .. "#" .. rc.key
+if setclipboard and pcall(setclipboard, link) then ui.Notify(_G.KcT("Web control", "Điều khiển web"), _G.KcT("Link copied. Open it on any phone or computer.\nDo not share it, it controls this account.", "Đã copy link. Mở trên điện thoại hay máy nào cũng được.\nĐừng gửi cho ai, có link là điều khiển được acc."))
 else ui.Notify(_G.KcT("Web control", "Điều khiển web"), link) end
 end)
 folder.AddButton("Change the secret code (the old link stops working)", function()
@@ -101090,6 +101088,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Web page: real bee faces in the hive, game pictures everywhere, a Vicious card. The copied link opens straight away", "Trang web: mặt ong thật trong tổ, hình của game ở mọi nơi, thẻ Vicious. Link copy ra là mở được ngay" },
 { "Every account has its own settings file. Loading a config copies it, accounts never share one", "Mỗi acc một file cài đặt riêng. Nạp config là chép vào, không acc nào dùng chung" },
 { "Planter board: the real picture of each planter, it fills up as it grows", "Bảng planter: ảnh thật của từng loại chậu, đầy dần theo độ lớn" },
 { "Walk Speed is back (Config > Movement), up to 45. It warns you that it can get you banned", "Có lại Walk Speed (Config > Movement), tối đa 45. Bật lên sẽ cảnh báo có thể bị ban" },
