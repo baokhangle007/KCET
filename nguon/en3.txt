@@ -74,3 +74,4 @@ Bản mới bị lỗi, đang mở bản dự phòng	The new version failed, ope
 [KIT_CET] lỗi khởi tạo kitcetYardInit: 	[KIT_CET] failed to start kitcetYardInit: 
 [KIT_CET] lỗi khởi tạo kitcetLiftInit: 	[KIT_CET] failed to start kitcetLiftInit: 
 [KIT_CET] lỗi khởi tạo kitcetMedalInit: 	[KIT_CET] failed to start kitcetMedalInit: 
+[KIT_CET] lỗi khởi tạo kitcetCatchInit: 	[KIT_CET] failed to start kitcetCatchInit: 

@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b250"
+_G.KitcetBuild = "b251"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1602,6 +1602,8 @@ opt("GateManager", function() return require(ReplicatedStorage.GateManager).Upda
 opt("Blender", function() return require(ReplicatedStorage.BlenderRecipes).Get end)
 opt("EggTypes", function() return require(ReplicatedStorage.EggTypes).GetTypes end)
 opt("PlanterTypes", function() return require(ReplicatedStorage.PlanterTypes).GetTypes end)
+opt("AbilityDefs", function() return require(ReplicatedStorage.BeeAbilityDefs) end)
+opt("Collectibles", function() return require(ReplicatedStorage.Collectibles) end)
 opt("NectarTypes", function() return require(ReplicatedStorage.NectarTypes).GetTypes end)
 opt("StatReqs", function() return require(ReplicatedStorage.StatReqs).Check end)
 opt("BeeMutations", function() return require(ReplicatedStorage.BeeStats.BeeMutations) end)
@@ -3962,6 +3964,9 @@ local viDict = {
 ["Badge cabinet"] = "Tủ huy hiệu",
 ["Open the badge page"] = "Mở trang Huy hiệu",
 ["Claim badges now"] = "Nhận huy hiệu ngay",
+["Token count"] = "Đếm token",
+["Open the token page"] = "Mở trang Token",
+["Clear the token count"] = "Xoá số đếm token",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -6940,7 +6945,7 @@ if key == "hive" then S.popIn() end
 end
 local PAGES = {
 { "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "advice", _G.KcT("Advice", "Nên làm gì"), _G.KcT("What to do next, one press each", "Việc nên làm, bấm là xong") }, { "goal", _G.KcT("Goal", "Mục tiêu"), _G.KcT("Pick one thing, get there", "Chọn 1 thứ, làm tới khi có") }, { "report", _G.KcT("Report", "Báo cáo"), _G.KcT("While you were away", "Lúc bạn đi vắng") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "bag", _G.KcT("Bag", "Túi đồ"), _G.KcT("Items, what is short", "Đồ đang có, đang thiếu") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
-{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "medals", _G.KcT("Badges", "Huy hiệu"), _G.KcT("Next tier, what it unlocks", "Sắp lên bậc, mở khoá gì") }, { "upgrade", _G.KcT("Upgrade", "Nâng tổ"), _G.KcT("Gifted, weak bees, Treats", "Gifted, ong yếu, chia Treat") }, { "garden", _G.KcT("Garden", "Vườn"), _G.KcT("Pots, nectar, what to plant", "Chậu, nectar, trồng gì") }, { "boost", "Boost", _G.KcT("Buffs now, boost one field", "Buff đang có, dồn boost 1 bãi") }, { "sleep", _G.KcT("Sleep", "Đi ngủ"), _G.KcT("Ready for the night", "Treo máy qua đêm") }, { "fights", _G.KcT("Fights", "Trận đánh"), _G.KcT("Won, lost and loot", "Thắng, thua, đồ rơi") }, { "time", _G.KcT("Time", "Thời gian"), _G.KcT("Where every minute goes", "Từng phút đi đâu") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
+{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "tokens", _G.KcT("Tokens", "Token"), _G.KcT("Caught, missed and why", "Nhặt được, hụt, vì sao") }, { "medals", _G.KcT("Badges", "Huy hiệu"), _G.KcT("Next tier, what it unlocks", "Sắp lên bậc, mở khoá gì") }, { "upgrade", _G.KcT("Upgrade", "Nâng tổ"), _G.KcT("Gifted, weak bees, Treats", "Gifted, ong yếu, chia Treat") }, { "garden", _G.KcT("Garden", "Vườn"), _G.KcT("Pots, nectar, what to plant", "Chậu, nectar, trồng gì") }, { "boost", "Boost", _G.KcT("Buffs now, boost one field", "Buff đang có, dồn boost 1 bãi") }, { "sleep", _G.KcT("Sleep", "Đi ngủ"), _G.KcT("Ready for the night", "Treo máy qua đêm") }, { "fights", _G.KcT("Fights", "Trận đánh"), _G.KcT("Won, lost and loot", "Thắng, thua, đồ rơi") }, { "time", _G.KcT("Time", "Thời gian"), _G.KcT("Where every minute goes", "Từng phút đi đâu") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
 }
 local open = {}
 for _, one in ipairs(PAGES) do
@@ -10560,6 +10565,163 @@ v.needs[i] = r
 end
 end)
 
+
+lazy("tokens", function()
+local v = { views = {}, keys = {}, rows = {}, why = {}, best = {} }
+local WHY = { busy = hex(0xffcb45), away = hex(0x7ea7ff), far = hex(0xb58cf0), ran = hex(0xf0706a), off = hex(0x9a7b5a) }
+local GREEN = hex(0x8fe08a)
+local function layout(w, h, tall)
+local top, gap = tall and 58 or 40, tall and 8 or 5
+put(v.top, 0, 0, w, top)
+local cw = tall and 78 or 58
+v.head.TextSize, v.sub.TextSize = tall and 17 or 12, tall and 12 or 9
+put(v.head, 14, tall and 8 or 3, w - cw * 3 - 44, tall and 22 or 16)
+put(v.sub, 14, tall and 32 or 21, w - cw * 3 - 44, tall and 18 or 13)
+for i, b in ipairs(v.views) do b.TextSize = tall and 12 or 9 put(b, w - 8 - (4 - i) * (cw + 5), tall and 14 or 8, cw, tall and 30 or 24) end
+local y1 = top + gap
+local lw, room = math.floor(w * 0.56), h - y1
+put(v.left, 0, y1, lw, room)
+v.ltitle.TextSize = tall and 13 or 10
+put(v.ltitle, 12, tall and 6 or 2, lw - 24, tall and 18 or 13)
+local rh = tall and 40 or 26
+for i, r in ipairs(v.rows) do
+local y = (tall and 28 or 16) + (i - 1) * rh
+r.fits = y + rh <= room + 2
+local s, bw = tall and 28 or 19, tall and 50 or 34
+put(r.spot, 12, y + (tall and 3 or 2), s, s)
+local x = s + (tall and 22 or 18)
+r.letter.TextSize = tall and 11 or 8
+r.name.TextSize, r.sub.TextSize, r.pct.TextSize, r.first.TextSize = tall and 12 or 9, tall and 10 or 8, tall and 12 or 9, tall and 10 or 8
+put(r.name, x, y, lw - x - bw - (tall and 62 or 46), tall and 16 or 12)
+put(r.pct, lw - bw - (tall and 58 or 44), y, tall and 42 or 32, tall and 16 or 12)
+put(r.sub, x, y + (tall and 15 or 11), lw - x - bw - 20, tall and 13 or 9)
+put(r.bar, x, y + (tall and 30 or 20), lw - x - bw - 20, tall and 5 or 3)
+put(r.first, lw - bw - 9, y + (tall and 5 or 2), bw, tall and 25 or 18)
+end
+local rx, rw = lw + gap, w - lw - gap
+local plan = tall and 132 or 74
+local wh = room - plan - gap
+put(v.lost, rx, y1, rw, wh)
+v.wtitle.TextSize = tall and 13 or 10
+put(v.wtitle, 12, tall and 6 or 2, rw - 24, tall and 18 or 13)
+local oh = tall and 40 or 25
+for i, r in ipairs(v.why) do
+local y = (tall and 28 or 15) + (i - 1) * oh
+r.fits = y + oh <= wh + 2
+r.name.TextSize, r.sub.TextSize, r.many.TextSize = tall and 12 or 9, tall and 10 or 8, tall and 12 or 9
+put(r.name, 12, y, rw - (tall and 70 or 54), tall and 16 or 11)
+put(r.many, rw - (tall and 54 or 42), y, tall and 42 or 32, tall and 16 or 11)
+put(r.sub, 12, y + (tall and 15 or 10), rw - 24, tall and 13 or 9)
+put(r.bar.back, 12, y + (tall and 30 or 20), rw - 24, tall and 5 or 3)
+end
+put(v.plan, rx, y1 + wh + gap, rw, plan)
+v.ptitle.TextSize = tall and 12 or 9
+put(v.ptitle, 12, tall and 7 or 3, rw - 24, tall and 18 or 12)
+local s = math.min(tall and 28 or 22, (rw - 24 - 6 * 6) / 7)
+for i, c in ipairs(v.best) do put(c.spot, 12 + (i - 1) * (s + 6), tall and 29 or 17, s, s) c.letter.TextSize = tall and 11 or 8 end
+v.names.TextSize = tall and 10 or 8
+put(v.names, 12, tall and 61 or 40, rw - 24, tall and 27 or 10)
+v.names.TextWrapped = tall
+v.use.TextSize, v.keep.TextSize = tall and 12 or 9, tall and 12 or 9
+v.rw, v.by, v.bh = rw, tall and 92 or 52, tall and 32 or 19
+end
+local function draw(at)
+local d = at.Catch()
+v.head.Text, v.sub.Text = d.head, d.sub
+for i, b in ipairs(v.views) do
+local one = d.views[i]
+v.keys[i] = one.k
+b.Text = one.n
+b.BackgroundColor3, b.TextColor3 = d.view == one.k and HONEY or CHIP, d.view == one.k and COCOA or INK
+end
+v.ltitle.Text = #d.rows > 0 and _G.KcT("Biggest losses first", "Mất nhiều nhất ở trên") or _G.KcT("Tokens will show up here", "Token sẽ hiện ở đây")
+for i, r in ipairs(v.rows) do
+local one = r.fits and d.rows[i] or nil
+for _, o in ipairs({ r.spot, r.name, r.sub, r.pct, r.bar }) do o.Visible = one ~= nil end
+r.first.Visible = one ~= nil and one.can == true
+if one then
+r.k = one.k
+r.name.Text, r.sub.Text, r.pct.Text = one.n, one.s, one.v
+r.name.TextColor3 = one.good and HONEY or INK
+r.art(one.art, one.n)
+r.walk.Size, r.link.Size, r.link.Position = UDim2.new(math.max(0, one.p - one.l), 0, 1, 0), UDim2.new(one.l, 0, 1, 0), UDim2.new(math.max(0, one.p - one.l), 0, 0, 0)
+r.first.Text = one.first and _G.KcT("First", "Trước") or _G.KcT("Put first", "Lên trước")
+r.first.BackgroundColor3, r.first.TextColor3 = one.first and HONEY or CHIP, one.first and COCOA or INK
+end
+end
+v.wtitle.Text = #d.why > 0 and _G.KcT("Why the rest was missed", "Vì sao hụt") or _G.KcT("Nothing missed so far", "Chưa hụt cái nào")
+for i, r in ipairs(v.why) do
+local one = r.fits and d.why[i] or nil
+for _, o in ipairs({ r.name, r.sub, r.many, r.bar.back }) do o.Visible = one ~= nil end
+if one then
+r.name.Text, r.sub.Text, r.many.Text = one.n, one.s, math.floor(one.p * 100 + 0.5) .. "%"
+r.bar.Set(one.p)
+r.bar.fill.BackgroundColor3 = WHY[one.k] or HONEY
+end
+end
+v.ptitle.Text = d.plan or ""
+local names = {}
+for i, c in ipairs(v.best) do
+local one = d.best[i]
+c.spot.Visible = one ~= nil
+if one then
+table.insert(names, one.k)
+c.art(one.art, one.k, one.on)
+c.spot.BackgroundColor3 = one.on and HONEY or CHIP
+end
+end
+v.names.Text = table.concat(names, ", ")
+v.use.Visible, v.keep.Visible = d.use ~= nil, d.keep ~= nil
+v.use.Text, v.keep.Text = d.use or "", d.keep or ""
+local half = (v.rw - 32) / 2
+put(v.keep, 12, v.by, half, v.bh)
+if d.keep then put(v.use, 20 + half, v.by, half, v.bh) else put(v.use, 12, v.by, v.rw - 24, v.bh) end
+v.use.BackgroundColor3, v.use.TextColor3 = d.keep and CHIP or HONEY, d.keep and INK or COCOA
+end
+local body = page("tokens", layout, draw)
+local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then at[name](...) end end
+local function coin(parent)
+local spot = keep(new("Frame", { Name = "Coin", BackgroundColor3 = CHIP }, parent))
+round(spot)
+local art = new("ImageLabel", { Name = "Art", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0.74, 0, 0.74, 0), Image = "" }, spot)
+local letter = mid(text({ Name = "Letter", Text = "", Size = UDim2.new(1, 0, 1, 0), TextColor3 = SOFT }, "ExtraBold", spot))
+return spot, function(id, name, dark)
+art.Image = id and "rbxassetid://" .. id or ""
+letter.Text = id and "" or string.upper(string.sub(name, 1, 1)) .. (string.match(name, "%s(%a)") or "")
+letter.TextColor3 = dark and COCOA or SOFT
+end, letter
+end
+v.top = panel(body, "Top")
+v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+for i = 1, 3 do v.views[i] = button(v.top, "View", false, function() if v.keys[i] then call("CatchView", v.keys[i]) end end) end
+v.left = panel(body, "List")
+v.ltitle = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.left))
+for i = 1, 12 do
+local spot, art, letter = coin(v.left)
+local bar = keep(new("Frame", { Name = "Bar", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, ClipsDescendants = true }, v.left))
+round(bar)
+local r = { spot = spot, art = art, letter = letter, bar = bar, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", v.left)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.left)), pct = text({ Name = "Pct", Text = "" }, "ExtraBold", v.left),
+walk = keep(new("Frame", { Name = "Walk", BackgroundColor3 = GREEN }, bar)), link = keep(new("Frame", { Name = "Link", BackgroundColor3 = hex(0x5fd0e0) }, bar)) }
+r.pct.TextXAlignment = Enum.TextXAlignment.Right
+r.first = button(v.left, "First", false, function() if r.k then call("CatchFirst", r.k) end end)
+v.rows[i] = r
+end
+v.lost = panel(body, "Why")
+v.wtitle = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.lost))
+for i = 1, 5 do
+local r = { name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", v.lost)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.lost)), many = text({ Name = "Many", Text = "" }, "ExtraBold", v.lost), bar = meter(v.lost, HONEY) }
+r.many.TextXAlignment = Enum.TextXAlignment.Right
+v.why[i] = r
+end
+v.plan = panel(body, "Plan")
+v.ptitle = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.plan))
+for i = 1, 7 do local spot, art, letter = coin(v.plan) v.best[i] = { spot = spot, art = art, letter = letter } end
+v.names = cut(text({ Name = "Names", Text = "", TextColor3 = SOFT }, "Bold", v.plan))
+v.keep = button(v.plan, "Keep", true, function() call("CatchKeep") end)
+v.use = button(v.plan, "Use", true, function() call("CatchUse") end)
+end)
+
 S.pageFail = function(key, err)
 if S.pageBad[key] then return end
 S.pageBad[key] = true
@@ -10604,7 +10766,7 @@ end
 S.pageTick = function()
 local key = S.view()
 local p, at = S.pages[key], uiParts.kcDeck or key == "all" and { Bees = true } or nil
-if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or key == "fights" and not at.Fights or key == "report" and not at.Report or key == "sleep" and not at.Sleep or key == "goal" and not at.Goal or key == "garden" and not at.Garden or key == "upgrade" and not at.Lift or key == "medals" and not at.Medal or os.clock() < (S.pageDue or 0) then return end
+if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or key == "fights" and not at.Fights or key == "report" and not at.Report or key == "sleep" and not at.Sleep or key == "goal" and not at.Goal or key == "garden" and not at.Garden or key == "upgrade" and not at.Lift or key == "medals" and not at.Medal or key == "tokens" and not at.Catch or os.clock() < (S.pageDue or 0) then return end
 local made, why = S.buildPage(key)
 if not made then S.pageFail(key, why) return end
 S.pageDue = os.clock() + 1.5 * math.min(2, state and state.kcPace or 1)
@@ -10676,7 +10838,7 @@ coin = { b = { { 0, 0, 29, 29, 15 }, { 0, 0, 5, 15, 1, 0, true } }, m = { { 0, 0
 for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 S.signs = signs
 local pick = {
-["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Sleep mode"] = "clock", ["Search and pages"] = "find", ["Goal"] = "goal", ["Garden page"] = "sprout", ["Upgrade the hive"] = "hive", ["Badge cabinet"] = "medal", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Sleep mode"] = "clock", ["Search and pages"] = "find", ["Goal"] = "goal", ["Garden page"] = "sprout", ["Upgrade the hive"] = "hive", ["Badge cabinet"] = "medal", ["Token count"] = "gem", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 ["Anti Lag"] = "bolt", ["Less RAM (phone)"] = "phone",
 ["Alt auto farm + gear up"] = "follow", ["Items to buy (Atlas Premium route)"] = "shop", ["Quests to do"] = "quest", ["Make your own item list"] = "wrench", ["Use Silver / Basic Eggs on the hive"] = "egg",
 ["Menu colors (advanced)"] = "paint", ["Main color"] = "drop", ["Menu style"] = "screen", ["Menu background image"] = "photo", ["Home tab image"] = "camera",
@@ -11416,7 +11578,7 @@ end
 S.addSec = function(tab, card, header, parent, raw)
 local sec = { tab = tab, card = card, on = {}, raw = raw }
 
-local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Report"] = 3, ["Sleep mode"] = 3, ["Search and pages"] = 3, ["Goal"] = 3, ["Garden page"] = 4, ["Upgrade the hive"] = 4, ["Badge cabinet"] = 4, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Report"] = 3, ["Sleep mode"] = 3, ["Search and pages"] = 3, ["Goal"] = 3, ["Garden page"] = 4, ["Upgrade the hive"] = 4, ["Badge cabinet"] = 4, ["Token count"] = 4, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 round(sec.btn, 11)
@@ -99863,6 +100025,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Tokens: how many of each type you catch, why the rest is missed, which to pick first", "Token: mỗi loại nhặt được bao nhiêu, vì sao hụt, nên nhặt loại nào trước", "Token count" },
 { "Badges: time to the next tier, what it unlocks, farm the right field for it", "Huy hiệu: bao lâu nữa lên bậc, mở khoá gì, farm đúng bãi giúp bạn", "Badge cabinet" },
 { "Upgrade: missing Gifted bonuses, bees to replace, best way to split Treats", "Nâng tổ: Gifted còn thiếu, ong nên thay, chia Treat cho lời nhất", "Upgrade the hive" },
 { "Garden: real planter numbers, measured growth, what to plant next", "Vườn: số thật của game, tự đo giờ lớn, nên trồng gì tiếp", "Garden page" },
@@ -105664,6 +105827,7 @@ for _, tip in ipairs(state.kcFight and state.kcFight.Tips() or {}) do add(tip) e
 for _, tip in ipairs(state.kcYard and state.kcYard.Tips() or {}) do add(tip) end
 for _, tip in ipairs(state.kcLift and state.kcLift.Tips() or {}) do add(tip) end
 for _, tip in ipairs(state.kcMedal and state.kcMedal.Tips() or {}) do add(tip) end
+for _, tip in ipairs(state.kcCatch and state.kcCatch.Tips() or {}) do add(tip) end
 local hour, sleep = tonumber(os.date("%H")) or 12, state.kcSleep
 if sleep and not cfg.kcsleep.on and (hour >= 21 or hour < 3) then
 local n = 0
@@ -106699,7 +106863,7 @@ state.kcFinder = F
 local plain = S.plain or function(s) return string.lower(tostring(s)) end
 local function trim(s) return (string.gsub(string.gsub(string.gsub(s, "^%s+", ""), "%s+$", ""), "%s+", " ")) end
 local WORDS = {
-medals = "huy hieu badge bac ticket len hang sprinkler", upgrade = "nang to gifted ong yeu thay treat cho an", garden = "vuon planter chau nectar trong", goal = "muc tieu target want muon", map = "dao tu lai autopilot island", advice = "goi y suggest tips improve", report = "di vang dem qua away overnight honey", bees = "tu ong hive egg", journey = "do sap mua gear items buy", quests = "nhiem vu", beesmas = "noel giang sinh christmas",
+tokens = "token nhat bo lo hut uu tien link", medals = "huy hieu badge bac ticket len hang sprinkler", upgrade = "nang to gifted ong yeu thay treat cho an", garden = "vuon planter chau nectar trong", goal = "muc tieu target want muon", map = "dao tu lai autopilot island", advice = "goi y suggest tips improve", report = "di vang dem qua away overnight honey", bees = "tu ong hive egg", journey = "do sap mua gear items buy", quests = "nhiem vu", beesmas = "noel giang sinh christmas",
 bag = "tui do kho items inventory", rules = "luat tu dong if when", health = "kham loi hong broken", history = "hoan tac undo", stats = "thong ke", boost = "buff glitter", sleep = "treo dem night afk ngu", fights = "boss quai thua thang death", time = "phi thoi gian errands",
 soon = "dong ho timer cooldown sap toi", trial = "test thu", smooth = "lag fps muot", team = "acc phu alt account", lab = "thu nghiem compare", hive = "to ong",
 }
@@ -108337,6 +108501,408 @@ end
 state.kcBadgeField = nil
 end)
 end local kcOk, kcErr = pcall(kitcetMedalInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetMedalInit: ", "[KIT_CET] lỗi khởi tạo kitcetMedalInit: ") .. tostring(kcErr)) end end
+
+
+
+do local function kitcetCatchInit()
+
+local T = _G.KcT
+local S, deck = uiParts.kcShell, uiParts.kcDeck
+if type(cfg.kccatch) ~= "table" then cfg.kccatch = {} end
+local opt = cfg.kccatch
+if type(opt.days) ~= "table" then opt.days = {} end
+if opt.view ~= "day" and opt.view ~= "week" then opt.view = "now" end
+local C = { live = {}, count = 0, source = "part", tickAt = os.clock(), dirty = 0 }
+state.kcCatch = C
+C.Today = function() return os.date("%Y-%m-%d") end
+local function sheet() return { t = {}, why = {}, sec = 0 } end
+C.now = sheet()
+local WHY = { "busy", "away", "far", "ran", "off" }
+
+
+local ICONS = { ["1629547638"] = "Token Link", ["1472135114"] = "Honey", ["2028574353"] = "Honey", ["1442863423"] = "Blue Boost", ["1442859163"] = "Red Boost", ["65867881"] = "Haste", ["1629649299"] = "Focus", ["1472256444"] = "Baby Love", ["253828517"] = "Melody",
+["8083436978"] = "Inflate Balloons", ["8083943936"] = "Surprise Party", ["4889322534"] = "Fuzz Bombs", ["4889470194"] = "Pollen Haze", ["8173559749"] = "Target Practice", ["4519549299"] = "Inferno", ["4528208186"] = "Flame Fuel", ["4528414666"] = "Summon Frog", ["4519523935"] = "Triangulate",
+["2499540966"] = "Pollen Mark", ["2499514197"] = "Honey Mark", ["4528379338"] = "Mark Surge", ["1874564120"] = "Festive Gift", ["3582519526"] = "Tornado", ["6087969886"] = "Snowflake", ["6077173317"] = "Gingerbread Bear", ["1952682401"] = "Sunflower Seed", ["1952679735"] = "Strawberry",
+["1952681305"] = "Pineapple", ["1952680613"] = "Blueberry", ["1952681863"] = "Coconut", ["6087992633"] = "Neonberry", ["6087985073"] = "Bitterberry" }
+local PICK = { ["Inflate Balloons"] = "Inflate Balloon" }
+for _, name in ipairs({ "Blue Boost", "Red Boost", "Haste", "Focus", "Baby Love", "Melody", "Surprise Party", "Fuzz Bombs", "Pollen Haze", "Target Practice", "Inferno", "Flame Fuel", "Summon Frog", "Triangulate", "Pollen Mark", "Honey Mark", "Mark Surge", "Festive Gift", "Tornado", "Snowflake", "Gingerbread Bear", "Sunflower Seed", "Strawberry", "Pineapple", "Blueberry", "Coconut", "Neonberry", "Bitterberry", "Honey" }) do PICK[name] = name end
+local seen, art, about = {}, {}, {}
+for id, name in pairs(ICONS) do art[name] = art[name] or id end
+C.Learn = function()
+if C.learned then return end
+C.learned = true
+local ok, defs = pcall(secureCall, gameApi.AbilityDefs)
+local n = 0
+if ok and type(defs) == "table" then
+local names = {}
+for name, def in pairs(defs) do if type(name) == "string" and type(def) == "table" and type(def.Collectible) == "table" and name ~= "Test Station" then table.insert(names, name) end end
+table.sort(names, function(a, b) return #a < #b or #a == #b and a < b end)
+for _, name in ipairs(names) do
+local def = defs[name]
+about[name] = { dur = tonumber(def.Collectible.Dur), s = type(def.Description) == "string" and string.match(string.gsub(def.Description, "%s+", " "), "^(.-[%.!])%s") or nil }
+local got, _, icon, tint = pcall(secureCall, gameApi.Collectibles and gameApi.Collectibles.GetVisuals, def.Collectible)
+local id = got and type(icon) == "string" and string.match(icon, "%d%d%d%d+")
+if id then
+seen[id] = seen[id] or {}
+table.insert(seen[id], { name, tint })
+art[name] = id
+n += 1
+end
+end
+end
+local okE, eggs = pcall(secureCall, gameApi.EggTypes)
+for key, egg in pairs(okE and type(eggs) == "table" and eggs or {}) do
+local id = type(egg) == "table" and type(egg.Icon) == "string" and string.match(egg.Icon, "%d%d%d%d+")
+if id and id ~= "1471846464" and id ~= "1471882621" and not ICONS[id] and not seen[id] then
+local name = type(egg.DisplayName) == "string" and egg.DisplayName or tostring(key)
+ICONS[id], art[name] = name, id
+end
+end
+C.known = n
+end
+local function near(a, b) local ok, d = pcall(function() return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) end) return ok and d or 9 end
+C.Name = function(icon, tint)
+local id = string.match(tostring(icon), "%d%d%d%d+")
+if not id then return "Other", nil end
+local list = seen[id]
+if list then
+local best, low = list[1], 99
+if #list > 1 and tint then for _, one in ipairs(list) do local d = one[2] and near(one[2], tint) or 9 if d < low - 0.01 then best, low = one, d end end end
+return best[1], id
+end
+return ICONS[id] or "Other", id
+end
+
+
+local WORTH = { ["Token Link"] = { 100 }, Inspire = { 95 }, ["Baby Love"] = { 92 }, Beamstorm = { 88 }, Focus = { 82 }, Melody = { 82 }, ["Haste"] = { 70 }, ["Haste+"] = { 70 }, ["Pollen Mark"] = { 80 }, ["Pollen Mark+"] = { 82 }, ["Honey Mark"] = { 60 }, ["Honey Mark+"] = { 62 }, ["Mark Surge"] = { 74 }, ["Pollen Boost"] = { 78 },
+["Blue Boost"] = { 45, Blue = 90 }, ["Red Boost"] = { 45, Red = 90 }, ["White Boost"] = { 45, White = 90 }, ["Blue Bomb Sync"] = { 35, Blue = 78 }, ["Red Bomb Sync"] = { 35, Red = 78 }, ["Blue Pulse"] = { 35, Blue = 72 }, ["Red Pulse"] = { 35, Red = 72 }, ["Inflate Balloons"] = { 40, Blue = 84 }, ["Surprise Party"] = { 55, Blue = 86 }, ["Summon Frog"] = { 40, Blue = 76 },
+["Target Practice"] = { 45, Red = 88 }, Inferno = { 45, Red = 84 }, ["Flame Fuel"] = { 35, Red = 76 }, Triangulate = { 72 }, ["Festive Gift"] = { 86 }, ["Festive Mark"] = { 60, Red = 80 }, Glitch = { 84 }, ["Fuzz Bombs"] = { 60 }, ["Pollen Haze"] = { 70 }, ["Puppy Love"] = { 58 }, ["Tabby Love"] = { 58 }, Fetch = { 62 }, Tornado = { 56 }, ["Rain Cloud"] = { 40 }, ["Map Corruption"] = { 60 }, ["Snowglobe Shake"] = { 60 },
+["Blue Bomb"] = { 30, Blue = 50 }, ["Blue Bomb+"] = { 34, Blue = 56 }, ["Red Bomb"] = { 30, Red = 50 }, ["Red Bomb+"] = { 34, Red = 56 }, ["Buzz Bomb"] = { 38 }, ["Buzz Bomb+"] = { 44 }, Glob = { 40 }, ["Gumdrop Barrage"] = { 44 }, Rage = { 24 }, ["Rage+"] = { 24 }, Impale = { 24 }, ["Mind Hack"] = { 20 }, Scratch = { 30 }, Bond = { 48 }, Honey = { 22 }, Other = { 20 }, Snowflake = { 66 }, ["Gingerbread Bear"] = { 60 } }
+local function color() local lift = state.kcLift local ok, data = pcall(function() return lift and lift.Read() end) return ok and data and data.color or "Mixed" end
+C.Worth = function(name, hive) local w = WORTH[name] return w and (w[hive] or w[1]) or 34 end
+
+
+local function today()
+local last = opt.days[#opt.days]
+if not last or last.d ~= C.Today() then
+last = sheet()
+last.d = C.Today()
+table.insert(opt.days, last)
+while #opt.days > 7 do table.remove(opt.days, 1) end
+end
+return last
+end
+local function mark(name, key, why)
+for _, book in ipairs({ C.now, today() }) do
+local one = book.t[name] or { n = 0, c = 0, l = 0 }
+book.t[name] = one
+one.n += 1
+if key == "miss" then
+book.why[why] = (book.why[why] or 0) + 1
+one.w = one.w or {}
+one.w[why] = (one.w[why] or 0) + 1
+else
+one.c += 1
+if key == "link" then one.l += 1 end
+end
+end
+if opt.trial then local good = C.Worth(name, C.hive or "Mixed") >= 70 if good then opt.trial.n = (opt.trial.n or 0) + 1 if key ~= "miss" then opt.trial.c = (opt.trial.c or 0) + 1 end end end
+C.dirty += 1
+end
+local function ready() return cfg and cfg.autofarm.enabled and not state.stop and not cfg.rbc.enabled end
+C.Spawn = function(id, icon, pos, dur, tint)
+if C.count >= 300 or not ready() or typeof(pos) ~= "Vector3" then return end
+local root = getRootPart()
+local field = root and getFieldAt(pos)
+if not field or field.Name ~= currentFieldName then return end
+local flat = Vector3.new(pos.X - root.Position.X, 0, pos.Z - root.Position.Z).Magnitude
+if flat > 250 then return end
+local human = getHumanoid()
+local name = C.Name(icon, tint)
+dur = tonumber(dur) or about[name] and about[name].dur or 8
+C.live[id] = { name = name, pos = pos, y = pos.Y, at = os.clock(), dur = dur, d0 = flat, min = flat, here = 0, all = 0, field = field, speed = human and human.WalkSpeed or 16 }
+C.count += 1
+end
+local function drop(id) if C.live[id] then C.live[id] = nil C.count -= 1 end end
+C.Took = function(id)
+local one = C.live[id]
+if not one then return end
+local root = getRootPart()
+local now = root and Vector3.new(one.pos.X - root.Position.X, 0, one.pos.Z - root.Position.Z).Magnitude or 99
+mark(one.name, math.min(one.min, now) > 8 and "link" or "walk")
+drop(id)
+end
+C.Why = function(one)
+if one.name == "Honey" and cfg.autofarm.ignorehoneytokens then return "off" end
+if one.all > 0 and one.here < one.all * 0.5 then return "away" end
+if one.min < 3.5 then return "ran" end
+if one.d0 > one.speed * one.dur * 0.9 then return "far" end
+return "busy"
+end
+C.Miss = function(id)
+local one = C.live[id]
+if not one then return end
+if ready() then mark(one.name, "miss", C.Why(one)) end
+drop(id)
+end
+C.Tick = function()
+local now = os.clock()
+local dt = math.clamp(now - C.tickAt, 0, 1)
+C.tickAt = now
+local root = getRootPart()
+if not root then return end
+local at, from = root.Position, C.from or root.Position
+C.from = at
+local spot = getFieldAt(at)
+if ready() and spot and spot.Name == currentFieldName then C.now.sec += dt today().sec += dt end
+for id, one in pairs(C.live) do
+
+local ax, az, bx, bz = from.X - one.pos.X, from.Z - one.pos.Z, at.X - from.X, at.Z - from.Z
+local len = bx * bx + bz * bz
+local part = len > 0.001 and math.clamp(-(ax * bx + az * bz) / len, 0, 1) or 0
+local dx, dz = ax + bx * part, az + bz * part
+one.min = math.min(one.min, math.sqrt(dx * dx + dz * dz))
+one.all += dt
+if spot == one.field then one.here += dt end
+if one.part then
+local ok, up, y = pcall(function() return one.part.CFrame.UpVector.Y, one.part.Position.Y end)
+if ok and (math.abs(up) < 0.8 or y - one.y > 1.2) then C.Took(id) elseif now - one.at > 60 then drop(id) end
+elseif now - one.at > one.dur + 0.8 then C.Miss(id) end
+end
+end
+
+
+C.Hear = function(what, data)
+if type(data) ~= "table" or data.ID == nil then return end
+if what == "Spawn" then
+if data.TreasureID or data.Transparent or not tonumber(data.Dur) then return end
+if C.source ~= "event" then C.source = "event" for id, one in pairs(C.live) do if one.part then drop(id) end end end
+C.Spawn(data.ID, data.Icon, data.Pos, data.Dur, data.IconColor)
+elseif what == "Collect" then C.Took(data.ID)
+elseif what == "Destroy" then drop(data.ID) end
+end
+C.Listen = function()
+connections:Cancel("kcCatchEvent")
+connections:Cancel("kcCatchAdd")
+connections:Cancel("kcCatchGone")
+local remote = gameApi.Events and gameApi.Events:FindFirstChild("CollectibleEvent")
+if remote and remote.OnClientEvent then connections:Add("kcCatchEvent", remote.OnClientEvent:Connect(function(what, data) local ok, err = pcall(C.Hear, what, data) if not ok and not C.warned then C.warned = true logger.warn("Token page:", tostring(err)) end end)) end
+local folder = workspace:FindFirstChild("Collectibles")
+if folder then
+connections:Add("kcCatchAdd", folder.ChildAdded:Connect(function(part)
+if C.source == "event" then return end
+local decal = part:FindFirstChild("FrontDecal") or part:WaitForChild("FrontDecal", 2)
+if not decal or C.source == "event" or not part.Parent then return end
+C.Spawn(part, decal.Texture, part.Position, nil, decal.Color3)
+if C.live[part] then C.live[part].part = part end
+end))
+connections:Add("kcCatchGone", folder.ChildRemoved:Connect(function(part) if C.live[part] and C.source ~= "event" then C.Miss(part) end end))
+end
+end
+
+
+C.Sum = function(view)
+view = view or opt.view
+local books = view == "now" and { C.now } or view == "day" and { today() } or opt.days
+local out = { list = {}, by = {}, why = {}, n = 0, c = 0, l = 0, sec = 0, good = { n = 0, c = 0 } }
+C.hive = color()
+for _, book in ipairs(books) do
+out.sec += tonumber(book.sec) or 0
+for key, n in pairs(type(book.why) == "table" and book.why or {}) do out.why[key] = (out.why[key] or 0) + n end
+for name, one in pairs(type(book.t) == "table" and book.t or {}) do
+local sum = out.by[name]
+if not sum then sum = { k = name, n = 0, c = 0, l = 0, w = {}, v = C.Worth(name, C.hive) } out.by[name] = sum table.insert(out.list, sum) end
+sum.n += one.n sum.c += one.c sum.l += one.l or 0
+for key, n in pairs(one.w or {}) do sum.w[key] = (sum.w[key] or 0) + n end
+end
+end
+for _, one in ipairs(out.list) do
+out.n += one.n out.c += one.c out.l += one.l
+if one.v >= 70 then out.good.n += one.n out.good.c += one.c end
+one.lost = (one.n - one.c) * one.v
+end
+table.sort(out.list, function(a, b) return a.lost > b.lost or a.lost == b.lost and (a.n > b.n or a.n == b.n and a.k < b.k) end)
+local link = out.by["Token Link"]
+out.per = link and link.c >= 3 and out.l / link.c >= 0.5 and out.l / link.c or nil
+return out
+end
+
+
+local function current() local map = {} for key, on in pairs(type(cfg.autofarm.prioritytokens) == "table" and cfg.autofarm.prioritytokens or {}) do if on == true then map[key] = true end end return map end
+local function apply(map)
+local control = controls["Priority Tokens"]
+if control and control.Set then control.Set(map) else cfg.autofarm.prioritytokens = map end
+saveConfig()
+end
+C.Best = function(sum)
+local list = {}
+for name, key in pairs(PICK) do
+local v, one = C.Worth(name, C.hive or color()), sum.by[name]
+if v >= 70 and (sum.n < 60 or one and one.n >= 2) then table.insert(list, { k = key, n = name, v = v + (one and math.min(8, one.n / 10) or 0) }) end
+end
+table.sort(list, function(a, b) return a.v > b.v or a.v == b.v and a.n < b.n end)
+while #list > 7 do table.remove(list) end
+return list
+end
+C.Use = function()
+if opt.trial then
+local old = opt.trial.old
+opt.trial = nil
+apply(type(old) == "table" and old or {})
+return true, T("Your old list is back", "Đã trả lại danh sách cũ")
+end
+local sum = C.Sum("week")
+local list, map, same = C.Best(sum), {}, true
+if #list == 0 then return false, T("No strong token has dropped yet", "Chưa thấy token mạnh nào rơi") end
+local old = current()
+for _, one in ipairs(list) do map[one.k] = true if not old[one.k] then same = false end end
+for key in pairs(old) do if not map[key] then same = false end end
+if same then return false, T("You already use this list", "Bạn đang dùng đúng danh sách này rồi") end
+opt.trial = { old = old, bn = sum.good.n, bc = sum.good.c, n = 0, c = 0, at = os.time() }
+apply(map)
+if state.kcLog then state.kcLog.Add("New tokens to pick first", "Đổi danh sách token nhặt trước") end
+return true, T("These tokens are picked first now", "Từ giờ sẽ nhặt các token này trước")
+end
+C.Keep = function() opt.trial = nil saveConfig() return true, T("Kept", "Đã giữ") end
+C.First = function(name)
+local key = PICK[name]
+if not key then return false, T("This one cannot be put first", "Loại này không đặt lên trước được") end
+local map = current()
+map[key] = not map[key] or nil
+apply(map)
+return true, name .. (map[key] and T(" goes first", " được nhặt trước") or T(" no longer goes first", " không còn được nhặt trước"))
+end
+
+
+local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+local function pct(c, n) return n > 0 and math.floor(c / n * 100 + 0.5) .. "%" or "0%" end
+local function reason(key)
+if key == "busy" then return T("Went for another one", "Mải nhặt cái khác"), T("It ran out before its turn came.", "Tới lượt nó thì đã hết giờ.") end
+if key == "away" then return T("You were away", "Lúc đó không ở bãi"), T("At the hive, on a quest or walking back.", "Đang về tổ, làm nhiệm vụ hoặc đi đường.") end
+if key == "far" then return T("Too far to reach", "Xa quá, chạy không kịp"), T("It vanished faster than you can run there.", "Nó biến mất trước khi chạy tới nơi.") end
+if key == "ran" then return T("Ran over it, not taken", "Chạy qua mà không dính"), T("Lag. Above 20% the script slows down by itself.", "Do lag. Quá 20% thì script tự đi chậm lại.") end
+return T("Switched off", "Bạn đang tắt"), T("Ignore Honey Tokens is on.", "Đang bật Ignore Honey Tokens.")
+end
+deck.CatchView = function(view) if view == "now" or view == "day" or view == "week" then opt.view = view saveConfig() end end
+deck.CatchUse = function() local _, said = C.Use() ui.Notify("Tokens", said) end
+deck.CatchKeep = function() local _, said = C.Keep() ui.Notify("Tokens", said) end
+deck.CatchFirst = function(name) local _, said = C.First(name) ui.Notify("Tokens", said) end
+deck.Catch = function()
+local sum = C.Sum()
+local out = { rows = {}, why = {}, best = {}, view = opt.view, views = { { k = "now", n = T("This run", "Lần chạy này") }, { k = "day", n = T("Today", "Hôm nay") }, { k = "week", n = T("7 days", "7 ngày") } } }
+if sum.n == 0 then
+out.head = T("No token counted yet", "Chưa đếm được token nào")
+out.sub = cfg.autofarm.enabled and T("Counting starts as soon as tokens drop in your field.", "Có token rơi ở bãi là bắt đầu đếm.") or T("Turn Autofarm on to start counting.", "Bật Autofarm để bắt đầu đếm.")
+else
+out.head = pct(sum.c, sum.n) .. T(" of tokens caught", " token nhặt được")
+out.sub = short(sum.c) .. T(" of ", " trên ") .. short(sum.n) .. (sum.sec >= 60 and ", " .. math.floor(sum.c / sum.sec * 60 + 0.5) .. T(" a minute", " cái mỗi phút") or "") .. "." .. (sum.per and T(" Each Token Link brings ", " Mỗi Token Link kéo về ") .. string.format("%.1f", sum.per) .. T(" more.", " cái nữa.") or "")
+end
+local mine = current()
+for i, one in ipairs(sum.list) do
+if i <= 12 then
+local top, most = nil, 0
+for _, key in ipairs(WHY) do if (one.w[key] or 0) > most then top, most = key, one.w[key] end end
+out.rows[i] = { k = one.k, n = one.k == "Other" and T("Other", "Loại khác") or one.k, art = art[one.k], c = one.c, all = one.n, p = one.c / one.n, l = one.l / one.n, v = pct(one.c, one.n), good = one.v >= 70, can = PICK[one.k] ~= nil, first = PICK[one.k] ~= nil and mine[PICK[one.k]] == true,
+s = one.c .. T(" of ", " trên ") .. one.n .. (top and ", " .. string.lower((reason(top))) or "") }
+end
+end
+local missed = sum.n - sum.c
+for _, key in ipairs(WHY) do local n = sum.why[key] or 0 if n > 0 then local name, s = reason(key) table.insert(out.why, { k = key, n = name, s = s, c = n, p = missed > 0 and n / missed or 0 }) end end
+table.sort(out.why, function(a, b) return a.c > b.c end)
+local same, list = true, C.Best(C.Sum("week"))
+for _, one in ipairs(list) do table.insert(out.best, { k = one.n, art = art[one.n], on = mine[one.k] == true }) if not mine[one.k] then same = false end end
+C.hive = color()
+if opt.trial then
+out.use, out.keep = T("Go back", "Về như cũ"), T("Keep", "Giữ")
+local before = (opt.trial.bn or 0) > 0 and pct(opt.trial.bc, opt.trial.bn) or nil
+out.plan = (opt.trial.n or 0) >= 30 and T("Strong tokens caught: ", "Token mạnh nhặt được: ") .. pct(opt.trial.c, opt.trial.n) .. (before and T(", before ", ", trước đó ") .. before or "") or T("Measuring the new list, ", "Đang đo danh sách mới, ") .. (opt.trial.n or 0) .. " / 30"
+else
+if #list > 0 and not same then out.use = T("Use this list", "Dùng danh sách này") end
+out.plan = #list == 0 and T("Nothing to suggest yet", "Chưa có gì để gợi ý") or same and T("You already pick these first", "Bạn đang nhặt đúng các loại này trước") or T("Best to pick first for ", "Nên nhặt trước với ") .. (C.hive == "Blue" and T("a blue hive", "tổ xanh") or C.hive == "Red" and T("a red hive", "tổ đỏ") or C.hive == "White" and T("a white hive", "tổ trắng") or T("your hive", "tổ của bạn"))
+end
+return out
+end
+C.Text = function()
+local d = deck.Catch()
+local lines, worst, why = { d.head .. ". " .. d.sub }, {}, {}
+for i, one in ipairs(d.rows) do if i <= 3 and one.p < 1 then table.insert(worst, one.n .. " " .. one.v .. " (" .. one.s .. ")") end end
+for i, one in ipairs(d.why) do if i <= 3 then table.insert(why, one.n .. " " .. math.floor(one.p * 100 + 0.5) .. "%") end end
+if #worst > 0 then table.insert(lines, T("Biggest losses: ", "Mất nhiều nhất: ") .. table.concat(worst, "; ")) end
+if #why > 0 then table.insert(lines, T("Why: ", "Vì sao: ") .. table.concat(why, ", ")) end
+local names = {}
+for _, one in ipairs(d.best) do table.insert(names, one.k) end
+if #names > 0 then table.insert(lines, d.plan .. ": " .. table.concat(names, ", ")) end
+return table.concat(lines, "\n")
+end
+C.Tips = function()
+local list, sum = {}, C.Sum("week")
+if not opt.trial and sum.good.n >= 60 and sum.good.c / sum.good.n < 0.7 then
+local mine, lack = current(), {}
+for _, one in ipairs(C.Best(sum)) do if not mine[one.k] then table.insert(lack, one.n) end end
+if #lack >= 2 then table.insert(list, { id = "tokens first", n = T("Pick the strong tokens first", "Nhặt token mạnh trước"), s = T("Only ", "Mới nhặt được ") .. pct(sum.good.c, sum.good.n) .. T(" of them are caught. Missing from your list: ", " số đó. Danh sách của bạn còn thiếu: ") .. table.concat(lack, ", ", 1, math.min(3, #lack)) .. ".", w = 57, b = T("Use it", "Dùng luôn"), go = function() C.Use() return true end, isOn = function() return opt.trial ~= nil end }) end
+end
+return list
+end
+
+local folder = controls.home.AddFolder("Token count")
+folder.AddLabel(T("Every token type: how many dropped, how many you caught, why the rest was missed. See Home > Tokens.", "Từng loại token: rơi bao nhiêu, nhặt được bao nhiêu, vì sao hụt. Xem ở Home > Token."))
+folder.AddButton("Open the token page", function() cfg.misc.kcview = "tokens" S.classic = false S.stageSync() end, 160)
+folder.AddButton("Clear the token count", function() C.now = sheet() opt.days = {} saveConfig() ui.Notify("Tokens", T("Cleared", "Đã xoá")) end, 160)
+
+
+local askbox, live, acts, check = state.kcAsk, state.kcLive, state.kcRemoteActions, state.kcCheck
+if askbox and askbox.Tools then
+local answer, has, clean = askbox.Answer, askbox.Tools.has, askbox.Tools.clean
+askbox.Answer = function(raw)
+local text = clean(raw)
+if has(text, "token") and has(text, "bo lo", "nhat duoc", "hut", "mat bao nhieu", "bao nhieu token", "loai nao", "uu tien", "nen nhat", "missed", "caught", "which token", "how many token", "token count") and not has(text, "khi", "when", "neu") then return C.Text() end
+return answer(raw)
+end
+end
+if live and live.Extra then
+local extra = live.Extra
+live.Extra = function(out)
+extra(out)
+if out.hp then out.catch = deck.Catch() end
+end
+end
+if type(acts) == "table" then
+acts.catch = function(cmd)
+if live then live.sigAt = 0 end
+if cmd.x == "use" then return C.Use() elseif cmd.x == "keep" then return C.Keep() elseif cmd.x == "first" then return C.First(tostring(cmd.v)) elseif cmd.x == "view" then deck.CatchView(tostring(cmd.v)) return true, "OK" end
+return false, "?"
+end
+end
+if check and check.Write then
+local write = check.Write
+check.Write = function()
+local text = tostring(write() or check.last)
+task.wait()
+local ok, said = pcall(C.Text)
+text ..= "\nTOKENS source=" .. C.source .. " icons=" .. tostring(C.known) .. " " .. (string.gsub(tostring(said), "\n", "\n  "))
+check.last = text
+check.Save(text)
+return text
+end
+end
+
+threads:Cancel("kcCatch")
+threads:Add("kcCatch", function()
+task.wait(8)
+pcall(C.Learn)
+pcall(C.Listen)
+local bad, saved = 0, os.clock()
+while cfg and state and state.kcCatch == C do
+local ok, err = pcall(C.Tick)
+if not ok then bad += 1 if bad <= 3 then logger.warn("Tokens:", tostring(err)) end end
+if C.dirty > 0 and os.clock() - saved > 90 then C.dirty, saved = 0, os.clock() pcall(saveConfig) end
+task.wait(C.count > 0 and 0.2 or 0.5)
+end
+connections:Cancel("kcCatchEvent")
+connections:Cancel("kcCatchAdd")
+connections:Cancel("kcCatchGone")
+end)
+end local kcOk, kcErr = pcall(kitcetCatchInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetCatchInit: ", "[KIT_CET] lỗi khởi tạo kitcetCatchInit: ") .. tostring(kcErr)) end end
 
 
 
