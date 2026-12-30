@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b252" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b253" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1013,7 +1013,8 @@ local cfg = {
 		spawn = false,
 		kcspawnv1 = false, -- b208: đã tự bật Auto Spawn 1 lần theo Auto Stick Bug chưa
 		tickets = false,
-		kccannon = false, -- b233: chỉ khi bạn bật mới dùng pháo + dù để lên chỗ Stick Bug
+		kccannon = true, -- b253: mở trận thì bắn pháo đỏ + dù lên chỗ Stick Bug, trong trận vẫn đi bộ
+		kccannonset = false,
 		maintain = false,
 	},
 	toys = {
@@ -2879,7 +2880,7 @@ do
 		["What's new"] = "Có gì mới",
 		["Give Presents to characters"] = "Tặng Present cho các nhân vật",
 		["Takes the Presents in your bag to each character once. They give Gingerbread Bears, items and buffs back."] = "Mang Present trong túi tới từng nhân vật, mỗi người 1 lần. Họ tặng lại Gingerbread Bear, đồ và buff.",
-		["Climbs the mushrooms by jumping, no flying, and starts the challenge with your free entry, every 36 hours."] = "Tự nhảy leo lên nấm, không bay, rồi mở trận bằng lượt miễn phí, 36 giờ 1 lần.", ["Uses the Red Cannon and your Parachute or Glider to land next to Stick Bug, then starts the challenge with your free entry, every 36 hours."] = "Dùng Red Cannon và Parachute hoặc Glider để đáp xuống cạnh Stick Bug, rồi mở trận bằng lượt miễn phí, 36 giờ 1 lần.",
+		["Shoots up with the Red Cannon, lands on the mushroom with your parachute and starts the challenge with your free entry, every 36 hours."] = "Bắn Red Cannon lên, mở dù đáp xuống nấm rồi mở trận bằng lượt miễn phí, 36 giờ 1 lần.", ["Uses the Red Cannon and your Parachute or Glider to land next to Stick Bug, then starts the challenge with your free entry, every 36 hours."] = "Dùng Red Cannon và Parachute hoặc Glider để đáp xuống cạnh Stick Bug, rồi mở trận bằng lượt miễn phí, 36 giờ 1 lần.",
 		["Costs 50 Tickets each time the free entry is not ready."] = "Tốn 50 Ticket mỗi lần khi lượt miễn phí chưa hồi.",
 		["Save stickers and beequips from the inbox"] = "Tự cất sticker và beequip trong hộp thư",
 		["Things that arrive when your Sticker Book or Beequip Storage is full wait in the inbox and are deleted after 2 days. This moves them as soon as there is room."] = "Đồ nhận lúc sổ sticker hoặc kho beequip đầy sẽ nằm trong hộp thư và bị xoá sau 2 ngày. Công tắc này chuyển ra ngay khi có chỗ trống.",
@@ -2956,8 +2957,8 @@ do
 		["Save a restore point"] = "Lưu điểm khôi phục",
 		["Undo the last change"] = "Hoàn tác lần đổi cuối",
 		["Stick Bug board"] = "Bảng Stick Bug",
-		["Allow the Red Cannon and parachute"] = "Cho dùng Red Cannon và dù",
-		["Off: only walks and jumps. On: if it cannot climb up, it may glide there from the Red Cannon."] = "Tắt: chỉ đi bộ và nhảy. Bật: không leo được thì cho bay dù từ Red Cannon tới.",
+		["Use the Red Cannon to get up"] = "Bắn Red Cannon để lên",
+		["Only for the trip up to Stick Bug. Off: it tries to climb up by jumping instead. It walks during the fight either way."] = "Chỉ dùng cho chuyến lên chỗ Stick Bug. Tắt: thử leo bằng nhảy. Trong trận thì luôn đi bộ.",
 		["Quest plan"] = "Kế hoạch nhiệm vụ",
 		["Smart quest order"] = "Xếp nhiệm vụ thông minh",
 		["Open the quests page"] = "Mở trang Nhiệm vụ",
@@ -16551,6 +16552,7 @@ local function findPath(from, to, useCannon, nodes, links)
 		for _,c in ipairs(candidates) do
 			if state.kcClear(nodePositions[c.id],to) then found = c.id break end
 		end
+		if not found and blockedEnd and goalDist <= 14 then found = closed[goalNode] and goalNode or candidates[1] and candidates[1].id end -- b253: King Beetle, máy phát vé kiến
 		if not found then return nil end
 	end
 
@@ -17171,6 +17173,17 @@ do
 	-- Số liệu của game: dù bay theo hướng mặt { tốc độ ngang, tốc độ rơi }. Quỹ đạo pháo tính ngược từ các đường pháo có sẵn.
 	local kcGliders = { Parachute = { 30, 14 }, Glider = { 70, 24 } }
 	local kcCannonSpeed = Vector3.new(128, 290, -222)
+	-- b253: đọc hướng và lực bắn thật của khẩu pháo trong map, không có thì dùng số đo cũ
+	local function kcAim()
+		pcall(function()
+			local toy = workspace.Toys["Red Cannon"]
+			local plate = toy.Model.Barrel.Backplate
+			local way = plate.ShootAt.WorldPosition - plate.Mount.WorldPosition
+			local speed = way * (toy.Force.Value / way.Magnitude)
+			if speed.Y > 100 and speed.Magnitude < 900 then kcCannonSpeed = speed end
+		end)
+		return kcCannonSpeed, (tonumber(workspace.Gravity) or 196.2) / 2
+	end
 	state.kcHighSpot = function(target)
 		if not workspace.Toys:FindFirstChild("Red Cannon") then return false end
 		local gap, node = math.huge, nil
@@ -17185,9 +17198,10 @@ do
 		local glider = kcGliders[name]
 		if not glider then return nil, _G.KcT("It is too high to walk to. Buy a Parachute or a Glider so the script can get there.", "Chỗ này cao, không đi bộ lên được. Cần mua Parachute hoặc Glider thì script mới lên được.") end
 		local from = workspace.Toys["Red Cannon"].Platform.Position
+		local _, fall = kcAim()
 		for t = 0.5, 2.6, 0.1 do
 			local x, z = from.X + kcCannonSpeed.X * t, from.Z + kcCannonSpeed.Z * t
-			local y = from.Y + 2 + kcCannonSpeed.Y * t - 98.1 * t * t
+			local y = from.Y + 2 + kcCannonSpeed.Y * t - fall * t * t
 			if y - target.Y - 12 > glider[2] / glider[1] * math.sqrt((x - target.X) ^ 2 + (z - target.Z) ^ 2) then return name, glider end
 		end
 		return nil, _G.KcT("It is too high and too far from the Red Cannon.", "Chỗ này cao và quá xa Red Cannon.")
@@ -17302,7 +17316,7 @@ do
 		local name, glider = state.kcHopPlan(target)
 		state.kcHopWhy = not name and glider or nil
 		if not name then state.kcHopRest[key] = os.clock() + 600 return false end
-		for try = 1, 2 do
+		for try = 1, 3 do
 			local cannon = workspace.Toys["Red Cannon"].Platform.Position
 			if distanceTo(cannon) > 10 then travelTo(cannon, "Red Cannon", true) end
 			if distanceTo(cannon) > 14 or state.stop or getHumanoid().Health <= 0 then break end
@@ -17828,7 +17842,7 @@ do
 			if cfg.vars.movement ~= "Tween" then
 				kcHopDone = false
 				local kcTall = state.kcHighSpot(target)
-				local kcHopped = kcTall and (state.kcClimber.Go(target, label) or cfg.stickbug.kccannon == true and not state.stop and state.kcHop(target, label)) -- b233: chỗ cao thì leo bằng nhảy; pháo + dù chỉ khi bạn cho phép
+				local kcHopped = kcTall and (cfg.stickbug.kccannon == true and state.kcHop(target, label) or not state.stop and state.kcClimber.Go(target, label)) -- b233: chỗ cao thì leo bằng nhảy; pháo + dù chỉ khi bạn cho phép
 				if kcTall and not kcHopped then error("return", 0) end
 				kcHopDone = kcHopped
 				if not kcHopped then travelTo(target, label) end
@@ -71024,6 +71038,7 @@ local function destroyTotems()
 			if field and (not _G.KitcetNoFly or availableFields[field.Name]) then
 				setField(field.Name)
 				local now = os.clock()
+				if state.kcStickMark then state.kcStickMark(k, Part.Position, 26) end
 				if state.kcStickStatus then state.kcStickStatus("Phá totem ở " .. field.Name) end
 
 				while not (not Part.Parent or not Part.Parent.Parent or not (os.clock() - now < 180)) do
@@ -71032,6 +71047,8 @@ local function destroyTotems()
 						break
 					end
 
+					if state.kcStickMark then state.kcStickMark(k, Part.Position, 26) end
+					if cfg.stickbug.loot and state.kcStickLoot and next(state.kcStickLoot) then state.kcStickGrab(field.Name, 4) end
 					if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
 						goToField()
 
@@ -71058,6 +71075,7 @@ local function destroyTotems()
 				end
 
 				if cfg.stickbug.loot then
+					if state.kcStickGrab then task.wait(0.4) state.kcStickGrab(field.Name, 12) end
 					local now2 = os.clock()
 
 					while os.clock() - now2 < 6 do
@@ -71216,6 +71234,63 @@ do
 		return boss, nymphs
 	end
 
+	-- b253: đồ rơi từ Stick Bug và totem. Game báo từng token rơi ở đâu: rơi sát chúng và không phải token kỹ năng của ong thì là đồ của chúng
+	state.kcStickLoot, state.kcStickSpots, state.kcStickGot = {}, {}, { n = 0, got = 0 }
+	local function near(a, b) return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2) end
+	state.kcStickMark = function(key, pos, range) state.kcStickSpots[key] = { pos, range, os.clock() } end
+	state.kcStickToken = function(what, data, ability)
+		local now = os.clock()
+		if what ~= "Spawn" then
+			local one = state.kcStickLoot[data.ID]
+			if one and what == "Collect" then state.kcStickGot.got += 1 end
+			state.kcStickLoot[data.ID] = nil
+			return
+		end
+		if ability or not state.kcStickSeen or now - state.kcStickSeen > 15 or typeof(data.Pos) ~= "Vector3" then return end
+		for key, spot in pairs(state.kcStickSpots) do
+			if now - spot[3] > 12 then state.kcStickSpots[key] = nil
+			elseif near(spot[1], data.Pos) <= spot[2] then
+				state.kcStickLoot[data.ID] = { pos = data.Pos, die = now + (tonumber(data.Dur) or 15) }
+				state.kcStickGot.n += 1
+				return
+			end
+		end
+	end
+	-- token gần nhất trong số đó, ở đúng bãi, chỗ không nguy hiểm
+	state.kcStickNext = function(field, nymphs, hazards, boss)
+		local root, best, low = getRootPart().Position, nil, math.huge
+		for id, one in pairs(state.kcStickLoot) do
+			if os.clock() > one.die or one.tried and one.tried > 1.2 then state.kcStickLoot[id] = nil
+			else
+				local d, safe = near(root, one.pos), true
+				local zone = getFieldAt(one.pos)
+				if not zone or zone.Name ~= field or one.die - os.clock() < d / math.max(16, getHumanoid().WalkSpeed) then safe = false end
+				for _, p in ipairs(nymphs or {}) do if near(p, one.pos) < 9 then safe = false end end
+				for _, h in ipairs(hazards or {}) do if near(h[1], one.pos) < h[2] + 2 then safe = false end end
+				if boss and near(boss, one.pos) < 12 then safe = false end
+				if safe and d < low then best, low = one, d end
+			end
+		end
+		return best, low
+	end
+	state.kcStickGrab = function(field, limit) -- nhặt hết đồ của Stick Bug / totem rồi mới làm việc khác
+		local ends, any = os.clock() + limit, false
+		while os.clock() < ends and state.kcStickActive() and getHumanoid().Health > 0 do
+			local _, nymphs = nil, {}
+			for mob in pairs(tracked.stickbug) do
+				local part = mob.Parent and mob:FindFirstChild("HumanoidRootPart")
+				if part and not state.kcStickIsBoss(mob) then table.insert(nymphs, part.Position) end
+			end
+			local one, d = state.kcStickNext(field, nymphs, nil, nil)
+			if not one then break end
+			any = true
+			getHumanoid():MoveTo(one.pos)
+			local dt = RunService.Heartbeat:Wait()
+			if d < 3 then one.tried = (one.tried or 0) + (tonumber(dt) or 0.03) end -- đứng lên rồi mà không dính: bỏ, qua cái khác
+		end
+		return any
+	end
+
 	local function kcStickWalk(alone)
 		local label, lastBoss = nil, nil
 		local startedAt, low = os.clock(), false
@@ -71223,7 +71298,7 @@ do
 			RunService.Heartbeat:Wait()
 			if alone and cfg.autofarm.enabled then return end -- vừa bật Autofarm: để vòng Autofarm lo tiếp
 			state.kcStickRun = os.clock()
-			state.kcOnFoot = not cfg.stickbug.kccannon and os.clock() or nil
+			state.kcOnFoot = os.clock() -- giữa các bãi trong trận: đi bộ
 			if getHumanoid().Health <= 0 then return end
 			local target, seenField = state.kcStickField()
 			if not target and not seenField and label then target = label end -- đang chạy giữa 2 bãi: ở lại bãi cũ
@@ -71233,6 +71308,9 @@ do
 					state.kcStickStatus("Nhặt đồ ở " .. label)
 					local untilAt, loot = os.clock() + 10, { loot = true, loot2 = true }
 					task.wait(0.5)
+					local before = state.kcStickGot.n
+					state.kcStickGrab(label, 14)
+					if state.kcStickGot.n > 0 and before > 0 then untilAt = 0 end -- đã nhận ra và nhặt hết đồ: đi theo nó ngay, không nán lại nhặt token của ong
 					while os.clock() < untilAt and state.kcStickActive() and getHumanoid().Health > 0 and pickTarget(loot) do
 						pcall(farmStep, loot)
 						RunService.Heartbeat:Wait()
@@ -71258,7 +71336,11 @@ do
 			end
 
 			local boss, nymphs = kcStickMobs(label)
-			if boss then lastBoss = boss.Position end
+			if boss then lastBoss = boss.Position state.kcStickMark("boss", boss.Position, 34) end
+			for totem in pairs(tracked.totems) do
+				local part = totem:FindFirstChild("Part")
+				if part then state.kcStickMark(totem, part.Position, 26) end
+			end
 			-- Lúc Stick Bug trốn: có thanh phấn trên hoa, phải farm đúng chỗ đó
 			local bar, barAt = nil, nil
 			for part in pairs(tracked.stickbugtext) do
@@ -71295,7 +71377,12 @@ do
 				local root = getRootPart().Position
 				local half = Vector3.new(math.max(vector.X / 2 - 4, 4), 0, math.max(vector.Z / 2 - 4, 4))
 				local spot = state.kcStickSpot(root, boss and boss.Position, nymphs, hazards, position, half, low and 42 or 28)
-				if (spot - root).Magnitude > 2 then humanoid:MoveTo(spot) end
+				local loot = cfg.stickbug.loot and not low and state.kcStickNext(label, nymphs, hazards, boss and boss.Position)
+				if loot then
+					state.kcStickStatus(_G.KcT("Picking up Stick Bug loot in ", "Nhặt đồ của Stick Bug ở ") .. label)
+					humanoid:MoveTo(loot.pos)
+					if near(loot.pos, root) < 3 then loot.tried = (loot.tried or 0) + 0.12 end
+				elseif (spot - root).Magnitude > 2 then humanoid:MoveTo(spot) end
 
 				local stingers = cfg.combat.stingers and cfg.combat.wlstingers and cfg.combat.wlstingers["Stick Bug"]
 				local starsaw = cfg.combat.starsaw and cfg.combat.wlstarsaw and cfg.combat.wlstarsaw["Stick Bug"]
@@ -71309,6 +71396,7 @@ do
 					convertHoney()
 				else
 					if cfg.autofarm.autosprinkler and farmState.field ~= label then farmState:Handle() end
+					if cfg.stickbug.loot and next(state.kcStickLoot) then state.kcStickGrab(label, 12) end
 					local avoid = {}
 					for part, radius in pairs(tracked.avoid) do avoid[part] = radius end
 					for _, at in ipairs(nymphs) do avoid[at] = 12 end
@@ -73032,7 +73120,9 @@ do
 					end
 
 					logger.log("Killing King Beetle")
+					toyUse.time.kingbeetle = os.clock() - 420 -- b253: đi không tới (goTo báo lỗi) thì nghỉ 3 phút, khỏi thử lại liên tục
 					goTo(Vector3.new(182, 9, 150), "King Beetle")
+					toyUse.time.kingbeetle = nil
 					local now, v131 = os.clock()
 
 					while not v131 and os.clock() - now < 2 do
@@ -87643,9 +87733,9 @@ which bees and get all 3 targets if
 				local circleSwitch = stickBugFolder.AddSwitch("Tween In Circle", nil, "stickbug", "circle", { Tooltip = "This is to avoid sticknymphs launching\nup and killing you" })
 				stickBugFolder.AddSwitch("Destroy Totems", nil, "stickbug", "totem")
 				stickBugFolder.AddSwitch("Collect Loot", nil, "stickbug", "loot")
-				local spawnSwitch = stickBugFolder.AddSwitch("Auto Spawn", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil end, "stickbug", "spawn", { Tooltip = "Climbs the mushrooms by jumping, no flying, and starts the challenge with your free entry, every 36 hours." })
+				local spawnSwitch = stickBugFolder.AddSwitch("Auto Spawn", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil end, "stickbug", "spawn", { Tooltip = "Shoots up with the Red Cannon, lands on the mushroom with your parachute and starts the challenge with your free entry, every 36 hours." })
 				state.kcSpawnSwitch = spawnSwitch
-				if _G.KitcetNoFly then stickBugFolder.AddSwitch("Allow the Red Cannon and parachute", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold, state.kcClimber.rest = nil, nil, nil, 0 end, "stickbug", "kccannon", { Tooltip = "Off: only walks and jumps. On: if it cannot climb up, it may glide there from the Red Cannon." }) end
+				if _G.KitcetNoFly then stickBugFolder.AddSwitch("Use the Red Cannon to get up", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold, state.kcClimber.rest = nil, nil, nil, 0 end, "stickbug", "kccannon", { Tooltip = "Only for the trip up to Stick Bug. Off: it tries to climb up by jumping instead. It walks during the fight either way." }) end
 				local ticketSwitch = stickBugFolder.AddSwitch("Use Tickets", nil, "stickbug", "tickets", { Tooltip = "Costs 50 Tickets each time the free entry is not ready." })
 				local maintainSwitch = stickBugFolder.AddSwitch("Maintain Nymph Blessing", nil, "stickbug", "maintain")
 				if _G.KitcetNoFly then
@@ -95138,7 +95228,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end)
 						add("CONVERT", function() return "lan=" .. tostring(state.conversions) .. " bot cho=" .. math.floor(state.kcConvertSaved or 0) .. "s" end)
 						add("PICK", function() local p = state.kcPick return p.mode .. (p.locked and " (chot)" or "") .. " a=" .. math.floor(p.a.n) .. "/" .. math.floor(p.a.miss) .. " b=" .. p.b.n .. "/" .. p.b.miss end)
-						add("STICK", function() local c = state.kcClimber return tostring(state.kcStickText) .. " | leo: " .. tostring(c.report or c.lastWhy) .. " suc nhay=" .. tostring(c.power) .. " nhay=" .. tostring(c.jumps) .. " da len=" .. tostring(c.done) .. " mat dung=" .. tostring(c.map and #c.map.list) .. " nac=" .. tostring(c.tier) .. " hut=" .. tostring(c.gap) .. " hoc=" .. tostring(c.route and #c.route.steps) end)
+						add("STICK", function() local c = state.kcClimber return tostring(state.kcStickText) .. " | leo: " .. tostring(c.report or c.lastWhy) .. " suc nhay=" .. tostring(c.power) .. " nhay=" .. tostring(c.jumps) .. " da len=" .. tostring(c.done) .. " mat dung=" .. tostring(c.map and #c.map.list) .. " nac=" .. tostring(c.tier) .. " hut=" .. tostring(c.gap) .. " hoc=" .. tostring(c.route and #c.route.steps) .. " do=" .. state.kcStickGot.got .. "/" .. state.kcStickGot.n .. " phao=" .. tostring(state.kcHopWhy) end)
 						add("RESCUE", function() return state.kcRescueText end)
 						add("ICONS", function()
 							local list = {}
@@ -99408,7 +99498,8 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
-						{ "Stick Bug: climb up once yourself, the script remembers the way and climbs by itself", "Stick Bug: bạn leo tay 1 lần, script nhớ đường rồi tự leo", "Way up to Stick Bug" },
+						{ "Stick Bug: loot from it and its totems is picked up first during the fight", "Stick Bug: trong trận ưu tiên nhặt đồ của nó và của totem trước", "Way up to Stick Bug" },
+						{ "Stick Bug: Auto Spawn shoots up with the Red Cannon and starts the fight by itself", "Stick Bug: Auto Spawn bắn pháo đỏ lên rồi tự mở trận", "Way up to Stick Bug" },
 						{ "Tokens already collected are dropped at once, no more running back for them", "Token đã nhặt được bỏ ra ngay, không còn quay lại nhặt lần nữa", "Token count" },
 						{ "Bottleneck: one farming lap measured, which upgrade brings the most honey, what the next gear is worth", "Nút thắt: đo 1 vòng farm, nâng cái gì được nhiều mật nhất, đồ kế tiếp đáng bao nhiêu", "Bottleneck" },
 						{ "Tokens: how many of each type you catch, why the rest is missed, which to pick first", "Token: mỗi loại nhặt được bao nhiêu, vì sao hụt, nên nhặt loại nào trước", "Token count" },
@@ -108075,7 +108166,12 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					C.Hear = function(what, data)
 						if type(data) ~= "table" or data.ID == nil then return end
 						if what == "Spawn" and typeof(data.Pos) == "Vector3" and not data.TreasureID then C.spot[data.ID] = { data.Pos, os.clock() }
-						elseif what == "Collect" or what == "Destroy" then
+						end
+						if state.kcStickToken then
+							local name = what == "Spawn" and C.Name(data.Icon, data.IconColor)
+							pcall(state.kcStickToken, what, data, name and about[name] ~= nil and not string.find(name, "Gift", 1, true) and name ~= "Bond")
+						end
+						if what == "Collect" or what == "Destroy" then
 							local one = C.spot[data.ID]
 							C.spot[data.ID] = nil
 							if one and tracked then forget(one[1]) end
@@ -108625,9 +108721,9 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 				do local function kitcetWayInit()
 				-- ===== b252: nhìn bạn leo lên Stick Bug 1 lần thì nhớ đường =====
 					local T = _G.KcT
-					local climb = state.kcClimber
+					local climb, S0 = state.kcClimber, uiParts.kcShell
 					local folder = controls.home.AddFolder("Way up to Stick Bug")
-					folder.AddLabel(T("Climb up to Stick Bug once by jumping, with the script running. It remembers every jump and climbs by itself from then on. No flying, no cannon.", "Bạn nhảy leo lên chỗ Stick Bug 1 lần lúc script đang chạy. Script nhớ từng bước nhảy rồi từ đó tự leo. Không bay, không pháo."))
+					folder.AddLabel(T("The script shoots up with the Red Cannon. If you switch that off, climb up once by jumping and it remembers every jump.", "Script bắn Red Cannon để lên. Nếu bạn tắt pháo thì tự leo nhảy lên 1 lần, script sẽ nhớ từng bước."))
 					folder.AddButton("Forget the way I showed", function()
 						climb.route, climb.trail, climb.can, climb.report = false, nil, nil, nil
 						pcall(function() if delfile and isfile and isfile("kitcet_loileo.json") then delfile("kitcet_loileo.json") end end)
@@ -108652,9 +108748,22 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						if n > 0 then logger.log("Machine times read from the game:", n) end
 						return n
 					end
+					-- cấu hình cũ đang lưu "tắt pháo": bật 1 lần, sau đó bạn tắt thì vẫn giữ tắt
+					local first = cfg.stickbug.kccannonset ~= true
+					local function cannonOn()
+						cfg.stickbug.kccannonset = true
+						if cfg.stickbug.kccannon == true then return end
+						local found = S0 and S0.findSwitch and S0.findSwitch("stickbug", "kccannon")
+						if found and found.api and found.api.Set then pcall(found.api.Set, true) end
+						cfg.stickbug.kccannon = true
+						state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil
+						saveConfig()
+					end
+					if first then cannonOn() end
 					threads:Cancel("kcWay")
 					threads:Add("kcWay", function()
 						task.wait(4)
+						if first then pcall(cannonOn) end -- cấu hình có thể vừa nạp xong đè lên
 						pcall(climb.Load)
 						pcall(state.kcToySeed)
 						local bad = 0
