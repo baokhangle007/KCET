@@ -42,6 +42,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hexwrap{position:relative}
 .hex.empty{background:#2a2a2a;color:#555;cursor:default}
 .hex.gifted{outline:none}
+.hive.fitting .hexwrap:not(.fit):not(.sel){opacity:.28}.hexwrap.fit .hex{--rim:var(--green)!important}.fitrow{margin-bottom:18px;display:flex;flex-wrap:wrap;gap:8px}.fitbee{display:inline-flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:5px 11px 5px 6px;font-size:13px}.fitbee.busy{opacity:.45;cursor:default}.fitface{width:30px;height:30px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:#1b1b1b;font-weight:800;font-size:12px}.fitface .bs{width:26px;height:26px}
 .hexwrap.target .hex{background:var(--green)}
 .hexwrap.sel .hex{background:#fff}
 .lvl{position:absolute;left:0;right:0;bottom:3px;text-align:center;font-size:14px;line-height:1;color:#fff;text-shadow:-1.5px -1.5px 0 #14201c,1.5px -1.5px 0 #14201c,-1.5px 1.5px 0 #14201c,1.5px 1.5px 0 #14201c,0 2px 0 #14201c}
@@ -423,14 +424,25 @@ function deco(){
 let decoAt=0;const decoSoon=()=>{if(!decoAt)decoAt=requestAnimationFrame(()=>{decoAt=0;try{deco()}catch(e){console.error(e)}})};
 
 // ---------- vẽ ----------
+let FLIP=false;
+// ong o i deo duoc beequip b khong: theo ket qua ham cua game, ban cu thi chi biet cap
+const fits=(b,i)=>{const h=hive[i];return !!h&&(b.fit?b.fit[i]==="1":h.lvl>=b.lvl)};
+function fitBox(b){
+  const all=hive.map((h,i)=>i).filter(i=>fits(b,i)),free=all.filter(i=>!hive[i].bq),by={};
+  for(const i of all){const h=hive[i],k=(h.gifted?"Gifted ":"")+h.type;(by[k]=by[k]||{h,n:0,free:[]}).n++;if(!h.bq)by[k].free.push(i)}
+  const need=["Lvl "+b.lvl+"+",...(b.need||[])].join(", ");
+  return `<div><div class="sect">BEES THAT CAN WEAR IT (${all.length})</div><div class="sub" style="margin:0 0 10px">Needs ${need}. ${all.length?free.length+" of them wear nothing now.":"No bee in your hive fits yet."}</div><div class="fitrow">${Object.entries(by).sort((x,y)=>y[1].free.length-x[1].free.length||y[1].n-x[1].n).map(([k,v])=>{const p=beeArt(v.h.type);return `<button class="fitbee${v.free.length?"":" busy"}" ${v.free.length?"":"disabled"} title="${v.free.length?(picked===b.id?"Put it on this bee":"This bee is free"):"Already wears a beequip"}" onclick="${v.free.length?`fitGo(${v.free[0]})`:""}"><span class="fitface" style="background:${p?p[1]:beeColor(v.h.type)};${v.h.gifted?"box-shadow:0 0 0 2px #ffcb45":""}">${p?bsH(p[0]):beeShort(v.h.type)}</span>${k}${v.n>1?" x"+v.n:""}</button>`}).join("")}</div></div>`}
+function fitGo(i){const b=bq(shown),h=hive[i];if(!b||!h)return;if(picked!==b.id){toast(b.slot!=null?"Take it off its bee first.":"Move it to the Case first.",true);return}confirmBox(`Put ${b.name} on ${beeName(h.type)}?`,`${h.gifted?"Gifted, l":"L"}evel ${h.lvl}, slot ${posText(i)}. You can take it off again.`,()=>clickSlot(i))}
 function renderHive(){
   const el=$("#hive");el.innerHTML="";let eq=0;
-  hive.forEach((h,i)=>{
+  const fb=shown?bq(shown):null,order=[];for(let y=9;y>=0;y--)for(let x=0;x<5;x++)order.push(y*5+(FLIP?4-x:x));
+  el.classList.toggle("fitting",!!fb);
+  order.forEach(i=>{const h=hive[i];
     const w=document.createElement("div");w.className="hexwrap";
     if(!h){w.innerHTML='<div class="hex empty"></div>';el.appendChild(w);return}
     const b=h.bq?bq(h.bq):null;if(b)eq++;
     if(h.gifted)w.classList.add("gifted");
-    if(picked && !h.bq && h.lvl>=bq(picked).lvl)w.classList.add("target");
+    if(fb&&fits(fb,i))w.classList.add("fit");if(picked&&!h.bq&&fits(bq(picked),i))w.classList.add("target");
     if((shown && b && b.id===shown)||shownBee===i)w.classList.add("sel");
     const fa=beeArt(h.type);w.innerHTML=`<div class="hex${fa?" face":""}" style="--rim:${fa?beeRim(h.type,h.gifted):beeColor(h.type)};--body:${fa?fa[1]:""}" title="${h.gifted?"Gifted ":""}${beeName(h.type)} ${posText(i)}">${fa?bsH(fa[0]):beeShort(h.type)}<span class="lvl">${h.lvl}</span></div>`+(b?`<span class="bqicon ${b.wax.length>=5?"full":""}" title="${b.name}" style="overflow:hidden;font-size:${b.img?12:9}px;font-weight:800;color:#fff">${b.img?ic(b):initials(b.name)}</span>`:"");
     w.onclick=()=>clickSlot(i);el.appendChild(w);
@@ -482,7 +494,7 @@ function rollBee(){
 function renderDetail(){
   const el=$("#detail");if(shownBee!=null)return renderBee(el);const b=shown?bq(shown):null;
   if(!b){el.innerHTML='<div class="empty-detail">Bấm một ô ong trên tổ để xem và đổi ong / roll mutation, hoặc bấm một beequip trong Case/Storage để xem.</div>';return}
-  const s=slotOf(b);const where=s?`Hive ${posText(b.slot)} · ${beeName(s.type)}`:(b.where==="case"?"Trong Case":b.where==="storage"?"Trong Storage":"Trong Inbox");
+  const s=slotOf(b);const where=s?`Hive ${posText(b.slot)} · ${beeName(s.type)}`:(b.where==="case"?"In the Case":b.where==="storage"?"In Storage":"In the Inbox");
   const full=b.wax.length>=5;
   el.innerHTML=`
   <div class="dhead"><div class="bigicon" style="overflow:hidden;padding:4px">${ic(b)}</div>
@@ -494,7 +506,7 @@ function renderDetail(){
       [0,1,2,3,4].map(i=>{const x=b.wax[i];if(!x)return`<div class="slot">${i+1}</div>`;const w=WAX.find(w=>w.id===x.w)||{name:x.w,icon:WAXICON(x.w)};return`<div class="slot used" title="${w.name}">${w.icon}<span class="res ${x.ok?"ok":"bad"}">${x.ok?"✓":"✕"}</span></div>`}).join("")}</div></div>
   </div>
   <div>
-    ${off("wax")?"":`<div class="sect">GẮN WAX (${b.wax.length}/5)${s?" → "+posText(b.slot):""}</div>${s?"":`<div class="sub" style="color:var(--orange);margin:0 0 10px">Put it on a bee first: the game only waxes a beequip that a bee wears.</div>`}${waxSel?`<div class="sub" style="margin:0 0 10px;${/caustic/i.test(waxSel)?"color:var(--red);font-weight:700":""}">${WAXNOTE(waxSel)}</div>`:""}
+    ${off("wax")?"":`${fitBox(b)}<div class="sect">GẮN WAX (${b.wax.length}/5)${s?" → "+posText(b.slot):""}</div>${s?"":`<div class="sub" style="color:var(--orange);margin:0 0 10px">Put it on a bee first: the game only waxes a beequip that a bee wears.</div>`}${waxSel?`<div class="sub" style="margin:0 0 10px;${/caustic/i.test(waxSel)?"color:var(--red);font-weight:700":""}">${WAXNOTE(waxSel)}</div>`:""}
     <div class="waxbtns">${WAX.map(w=>`<button class="wax ${waxSel===w.id?"on":""}" ${(w.count<1||(full&&!/turp/i.test(w.id)))?"disabled":""} title="${w.note}" aria-pressed="${waxSel===w.id}" onclick="waxSel='${w.id}';renderDetail()">${w.icon} ${w.name} <b>${w.count}</b></button>`).join("")}</div>`}
     <div class="actions">
       ${off("wax")?"":`<button class="btn primary" ${(waxSel&&s&&can("wax"))?"":"disabled"} onclick="applyWax()">${!can("wax")?"Wax (needs b264)":waxSel?"Gắn "+WAX.find(w=>w.id===waxSel).name+" Wax":"Chọn loại wax"}</button>`}
@@ -560,13 +572,14 @@ function applyState(st){
   lastSnapT = Date.now(); CAP = Array.isArray(st.cap) ? st.cap : null;
   $("#acc").textContent = "Acc: "+(st.acc||"?")+" · cập nhật "+new Date((st.t||0)*1000).toLocaleTimeString();
   setConn("Đã kết nối",true);
+  FLIP = st.flip===true;
   ROOM = st.room&&!Array.isArray(st.room)?st.room:{};
   hive = Array(50).fill(null); bqs = [];
   const byU = {}; let id = 1;
   for (const b of st.bq||[]) {
     const key = b.u || ("x"+id);
     let o = byU[key];
-    if (!o) { o = {id:id++,u:b.u,img:b.img,name:b.n||"?",icon:BQICON(b.n),stars:+(b.q||0),lvl:b.l||1,color:b.c,where:"case",slot:null,
+    if (!o) { o = {id:id++,u:b.u,img:b.img,name:b.n||"?",icon:BQICON(b.n),stars:+(b.q||0),lvl:b.l||1,color:b.c,fit:typeof b.f==="string"&&b.f.length===50?b.f:null,need:Array.isArray(b.r)?b.r:null,where:"case",slot:null,
       wax:(b.wx||[]).map(([n,ok])=>({w:n,ok:!!ok})), stats:[...(b.s||[]).map(s=>[s,""]),...(b.h||[]).map(s=>["(Hive) "+s,""])]}; byU[key]=o; bqs.push(o); }
     if (b.w==="hive" && b.x) o.slot=(b.y-1)*5+(b.x-1);
     else if (b.w && b.w!=="hive") o.where=b.w;
@@ -897,7 +910,7 @@ function clickSlot(i){
   const h=hive[i];
   if(picked){const b=bq(picked);
     if(h.bq){toast("Ô này đã có beequip, tháo ra trước.",true);return}
-    if(h.lvl<b.lvl){toast(`Ong cần Lvl ${b.lvl}+ (ong này Lvl ${h.lvl}).`,true);return}
+    if(!fits(b,i)){toast(`${beeName(h.type)} cannot wear ${b.name}. It needs ${["Lvl "+b.lvl+"+",...(b.need||[])].join(", ")}.`,true);return}
     if(LIVE){if(!can("equip")){toast("Run the script again to get version b264 or newer.",true);picked=null;renderAll();return}sendCmd({a:"equip",bq:b.u,x:h.col,y:h.row});picked=null;renderAll();return}
     h.bq=b.id;b.slot=i;picked=null;toast(`Đã gắn ${b.name} lên ${beeName(h.type)} ${posText(i)}.`);renderAll();return}
   shownBee=i;shown=null;waxSel=null;renderAll();

@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b265"
+_G.KitcetBuild = "b266"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -97954,8 +97954,61 @@ end
 end)
 return lines, hive
 end
+
+local fitMemo, fitAt = {}, 0
+local function fitsOf(def)
+if type(def) ~= "table" or not def.CheckReqs then return nil end
+if os.clock() - fitAt > 2 then fitMemo, fitAt = {}, os.clock() end
+if fitMemo[def] then return fitMemo[def] end
+local comb, marks = gameApi:Cache("Honeycomb") or {}, {}
+for y = 1, 10 do
+for x = 1, 5 do
+local bee, good = comb["x" .. x] and comb["x" .. x]["y" .. y], false
+if type(bee) == "table" and bee.Type then
+local ok, fits = pcall(secureCall, def.CheckReqs, def, bee)
+if not ok then return nil end
+good = fits ~= false and fits ~= nil
+end
+marks[#marks + 1] = good and "1" or "0"
+end
+end
+fitMemo[def] = table.concat(marks)
+return fitMemo[def]
+end
+local function needsOf(req)
+if type(req) ~= "table" then return nil end
+local list = {}
+local function many(v) if type(v) ~= "table" then return tostring(v) end local s = {} for _, one in ipairs(v) do s[#s + 1] = tostring(one) end return table.concat(s, ", ") end
+if req.Color then list[#list + 1] = req.Color == "None" and "Colorless" or tostring(req.Color) end
+if req.Rarities then list[#list + 1] = many(req.Rarities) end
+if req.Types then list[#list + 1] = many(req.Types) .. " Bee" end
+if req.AbilityTags then list[#list + 1] = many(req.AbilityTags) .. " ability" end
+if req.Gifted then list[#list + 1] = "Gifted" end
+if req.Mutation or req.MutationGroup then list[#list + 1] = (type(req.Mutation) == "string" and req.Mutation .. " " or "") .. "Mutation" end
+return #list > 0 and list or nil
+end
+
+local function hiveMirrored()
+local ok, flip = pcall(function()
+local cells = state.hive and state.hive:FindFirstChild("Cells")
+local a, b = cells and cells:FindFirstChild("C1,1"), cells and cells:FindFirstChild("C5,1")
+if not a or not b then return nil end
+local from = localPlayer.SpawnPos.Value.Position
+local pa, pb = a:GetPivot().Position, b:GetPivot().Position
+local lookX, lookZ = (pa.X + pb.X) / 2 - from.X, (pa.Z + pb.Z) / 2 - from.Z
+local side = (pb.X - pa.X) * -lookZ + (pb.Z - pa.Z) * lookX
+if math.abs(side) < 1 then return nil end
+return side < 0
+end)
+if ok and flip ~= nil then state.kcHiveFlip = flip end
+return state.kcHiveFlip
+end
 local function beequipInfo(item, where, slotX, slotY)
 local info = { w = where }
+pcall(function()
+local def = secureCall(item.GetTypeDef, item)
+info.f, info.r = fitsOf(def), needsOf(def.Requirements)
+end)
 pcall(function()
 local def = secureCall(item.GetTypeDef, item)
 info.n = def.DisplayName
@@ -98029,6 +98082,7 @@ end
 do
 local gear = data.Beequips or {}
 local case, store = tonumber(gear.CaseSize), tonumber(gear.StorageSize)
+out.flip = hiveMirrored()
 out.room = { case = case and math.min(case, 25) or nil, storage = store and math.min(store, 100) or nil }
 end
 for _, category in ipairs({ "Case", "Storage", "Inbox" }) do
@@ -101257,6 +101311,8 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Web page, Hive: the hive is the same way up as in the game", "Trang web, mục Tổ ong: tổ ong đúng chiều như trong game" },
+{ "Web page, Hive: press a beequip to see exactly which bees can wear it, by the game's own rules", "Trang web, mục Tổ ong: bấm beequip là thấy đúng những ong đeo được nó, theo luật của game" },
 { "Web page, Hive: Case and Storage show the real number of slots of the account", "Trang web, mục Tổ ong: Case và Storage hiện đúng số ô của acc" },
 { "Web page, Hive: wax beequips, put them on a bee, take them off, move them. Caustic Wax asks twice, it can destroy the beequip", "Trang web, mục Tổ ong: bôi wax, đeo, tháo, cất beequip. Caustic Wax hỏi 2 lần vì có thể mất luôn beequip" },
 { "Web page: real bee faces in the hive, game pictures everywhere, a Vicious card. The copied link opens straight away", "Trang web: mặt ong thật trong tổ, hình của game ở mọi nơi, thẻ Vicious. Link copy ra là mở được ngay" },
