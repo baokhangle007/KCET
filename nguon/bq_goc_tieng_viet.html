@@ -409,8 +409,9 @@ const beeArt=t=>ART.B[beeKind(t)];
 const beePic=t=>{const b=beeArt(t);if(!b)return null;const e=bs(b[0],"beepic");e.style.backgroundColor=b[1];return e};
 const beeRim=(t,g)=>g?"#ffcb45":BLUE.includes(beeKind(t))?"#5c9df2":REDS.includes(beeKind(t))?"#ee6a62":"#efe6cc";
 const ARTW=ART.W.map(([p,i])=>[new RegExp(p),i]);
-function artOf(text){const t=String(text||""),b=t.match(/([A-Z][a-z]+) Bee\b/);if(b&&ART.B[b[1]]&&!/^(Vicious|Windy) Bee .*(level|won)/.test(t))return{bee:b[1]};const v=t.match(/^(Vicious|Windy)\b/);if(v)return{bee:v[1]};const s=t.toLowerCase();for(const [r,i] of ARTW)if(r.test(s))return{i};return null}
-const artPic=a=>a?a.bee?beePic(a.bee):bs(a.i):null;
+const GEAR=/(\bMask|\bGuard|\bBoots|\bClogs|\bBelt|Port-O-Hive|\bCanister|\bElite Barrel|\bCompressor|\bMega-Jug|\bHelmet|Propeller Hat|Strange Goggles|Golden Rake|Porcelain Dipper|Electro-Magnet|Super-Scooper)\b/;
+function artOf(text){if(GEAR.test(String(text||"")))return{none:true};const t=String(text||""),b=t.match(/([A-Z][a-z]+) Bee\b/);if(b&&ART.B[b[1]]&&!/^(Vicious|Windy) Bee .*(level|won)/.test(t))return{bee:b[1]};const v=t.match(/^(Vicious|Windy)\b/);if(v)return{bee:v[1]};const s=t.toLowerCase();for(const [r,i] of ARTW)if(r.test(s))return{i};return null}
+const artPic=a=>a&&!a.none?a.bee?beePic(a.bee):bs(a.i):null;
 const BOXART={lReport:"report",lAdvice:"advice",lGoal:"goal",lSleep:"sleep",lHop:"hopping",lSting:"sting",lSb:"stickbug",lFlow:"flow",lCatch:"tokens",lMedal:"medals",lLift:"upgrade",lGarden:"garden",lBoost:"boost",lFights:"fights",lTime:"time",lSoon:"soon",lTrial:"trial",lBag:"bag",lQuests:"quests",lBm:"beesmas",lHp:"health",lRules:"rules",lHist:"history"};
 function deco(){
   for(const h of document.querySelectorAll("#vLive .lbox h2")){const k=BOXART[h.closest(".lbox").id];if(k&&!h.querySelector(".bs"))h.prepend(bs(ART.P[k]))}

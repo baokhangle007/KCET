@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b266"
+_G.KitcetBuild = "b267"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -6550,6 +6550,124 @@ end
 return own
 end
 
+do
+local made, due, names, models = false, 0, {}, {}
+local BACK = { ["Port-O-Hive"] = true, ["Blue Port-O-Hive"] = true, ["Red Port-O-Hive"] = true, ["Porcelain Port-O-Hive"] = true, Backpack = true, Canister = true, ["Coconut Canister"] = true, ["Mega-Jug"] = true, Compressor = true, ["Elite Barrel"] = true, Pouch = true, Jar = true }
+local function look()
+if made or os.clock() < due then return made end
+due = os.clock() + 15
+local storage = game:GetService("ReplicatedStorage")
+for _, spot in ipairs({ "Accessories", "CollectorModels" }) do
+local folder = storage:FindFirstChild(spot)
+for _, one in ipairs(folder and folder:GetChildren() or {}) do
+if (one:IsA("Model") or one:IsA("BasePart") or one:IsA("Folder")) and not models[one.Name] and not string.find(one.Name, " Old$") then
+models[one.Name] = one
+table.insert(names, one.Name)
+end
+end
+end
+table.sort(names, function(a, b) if #a ~= #b then return #a > #b end return a < b end)
+made = #names > 0
+return made
+end
+S.gearNames = function() look() return names end
+S.gearOf = function(words)
+words = tostring(words or "")
+if words == "" or not look() then return nil end
+for _, name in ipairs(names) do
+local at, to = string.find(words, name, 1, true)
+if at and not string.find(string.sub(words, to + 1, to + 1), "[%w%-]") and (at == 1 or string.find(name, "[ %-]") and not string.find(string.sub(words, at - 1, at - 1), "[%w%-]")) then
+if at > 1 or to == #words or string.find(name, "[ %-]") or string.find(string.sub(words, to + 1, to + 1), "[,.:;(]") then return name end
+end
+end
+return nil
+end
+local function build(name)
+local source = models[name]
+local model = Instance.new("Model")
+for _, one in ipairs(source:IsA("Folder") and source:GetChildren() or { source }) do one:Clone().Parent = model end
+local parts, main = 0, nil
+for _, o in ipairs(model:GetDescendants()) do
+if o:IsA("BasePart") then
+o.Anchored = true
+parts += 1
+if o.Name == "Middle" or not main then main = o end
+elseif o:IsA("LuaSourceContainer") or o:IsA("Sound") or o:IsA("ParticleEmitter") or o:IsA("Trail") or o:IsA("Beam") or o:IsA("BillboardGui") then
+o:Destroy()
+end
+end
+if parts == 0 then model:Destroy() return nil end
+local box, size = model:GetBoundingBox()
+local face = main.CFrame.LookVector
+face = Vector3.new(face.X, 0, face.Z)
+face = face.Magnitude > 0.1 and face.Unit or Vector3.new(0, 0, -1)
+if BACK[name] then face = face * -1 end
+local side = Vector3.new(-face.Z, 0, face.X)
+local from = (face + side * 0.45 + Vector3.new(0, 0.3, 0)).Unit
+local far = math.max(size.Magnitude, 0.2) * 0.5 / math.sin(math.rad(15))
+return model, CFrame.new(box.Position + from * far * 0.92, box.Position)
+end
+
+S.gear = function(pic, words, exact)
+local name = exact or S.gearOf(words)
+local view = pic:FindFirstChild("Gear3D")
+if view and view:GetAttribute("Gear") == name then
+view.Visible = true
+pic.Image, pic.BackgroundTransparency = "", 1
+return true
+end
+if view then view:Destroy() end
+if not name then return false end
+local ok = pcall(function()
+local model, camera = build(name)
+if not model then error("no parts") end
+view = Instance.new("ViewportFrame")
+view.Name, view.BackgroundTransparency, view.Size = "Gear3D", 1, UDim2.new(1, 0, 1, 0)
+view.ZIndex = pic.ZIndex
+view.Ambient, view.LightColor, view.LightDirection = Color3.fromRGB(175, 175, 175), Color3.fromRGB(255, 255, 255), Vector3.new(-1, -1.4, -0.8)
+view:SetAttribute("Gear", name)
+local eye = Instance.new("Camera")
+eye.FieldOfView, eye.CFrame, eye.Parent = 30, camera, view
+view.CurrentCamera = eye
+model.Parent = view
+view.Parent = pic
+end)
+if not ok then
+if view and view.Parent == nil then view:Destroy() end
+return false
+end
+pic.Image, pic.BackgroundTransparency = "", 1
+return true
+end
+
+S.gearSheet = function()
+local old = ScreenGui:FindFirstChild("KcGear")
+if old then old:Destroy() end
+local list = table.clone(S.gearNames())
+if #list == 0 then return 0 end
+table.sort(list)
+local sheet = keep(new("TextButton", { Name = "KcGear", AutoButtonColor = false, Text = "", BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(20, 24, 28), Size = UDim2.new(1, 0, 1, 0), ZIndex = 240 }, nil))
+local wide, high = ScreenGui.AbsoluteSize.X, ScreenGui.AbsoluteSize.Y
+if wide < 100 or high < 100 then wide, high = 1280, 720 end
+local cols, best = 1, 0
+for c = 4, 24 do
+local fit = math.min(wide / c, high / math.ceil(#list / c) - 14)
+if fit > best then cols, best = c, fit end
+end
+local rows = math.ceil(#list / cols)
+for i, name in ipairs(list) do
+local x, y = (i - 1) % cols, math.floor((i - 1) / cols)
+local cell = new("Frame", { Name = "Cell", BackgroundTransparency = 1, Position = UDim2.new(x / cols, 0, y / rows, 0), Size = UDim2.new(1 / cols, 0, 1 / rows, 0), ZIndex = 241 }, sheet)
+local pic = new("ImageLabel", { Name = "Pic", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 1), Size = UDim2.new(0, math.floor(best) - 4, 0, math.floor(best) - 4), ZIndex = 242 }, cell)
+S.gear(pic, nil, name)
+new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Text = name, TextSize = 10, TextColor3 = Color3.fromRGB(235, 235, 235), Position = UDim2.new(0, 0, 1, -13), Size = UDim2.new(1, 0, 0, 12), ZIndex = 243 }, cell)
+end
+sheet.MouseButton1Click:Connect(function() sheet:Destroy() end)
+sheet.Parent = ScreenGui
+return #list
+end
+end
+
 local function stamp(c)
 if c.G > 0.6 and c.G - c.R > 0.08 then return A.yes elseif c.R > 0.8 and c.G > 0.6 and c.R - c.B > 0.25 then return A.warn elseif c.R > 0.75 and c.G < 0.55 then return A.no end
 return A.idle
@@ -6627,7 +6745,7 @@ if w.look ~= name.Text .. more then
 w.look = name.Text .. more
 local one, two = name.Text, more
 if key == "quests" then one, two = two, one end
-w.pic.Image = art(S.artOf(one) or S.artOf(two) or S.pageArt[key] or "star")
+if not S.gear(w.pic, one) and (S.artOf(one) or not S.gear(w.pic, two)) then w.pic.Image = art(S.artOf(one) or S.artOf(two) or S.pageArt[key] or "star") end
 end
 end
 local function rows(box)
@@ -6671,7 +6789,8 @@ local c = light.BackgroundColor3
 local look = name.Text .. math.floor(c.R * 99) .. "," .. math.floor(c.G * 99)
 if w.look ~= look then
 w.look = look
-local id = key == "upgrade" and S.beeSet(w.pic, name.Text, true) or nil
+local id = S.gear(w.pic, name.Text) or nil
+if not id then id = key == "upgrade" and S.beeSet(w.pic, name.Text, true) or nil end
 if not id then
 id = S.artOf(name.Text)
 w.pic.Image, w.pic.ImageColor3, w.pic.BackgroundTransparency = art(id or stamp(c)), Color3.new(1, 1, 1), 1
@@ -6702,10 +6821,11 @@ w.x, w.y = o.Position.X.Offset, y
 end
 local kind, gifted = nil, nil
 if o.Visible and key == "upgrade" then kind, gifted = S.beeWords(o.Text) end
-local thing = not kind and o.Visible and o.Text ~= "" and S.artOf(o.Text) or nil
+local own = not kind and o.Visible and S.gearOf(o.Text) or nil
+local thing = not kind and o.Visible and o.Text ~= "" and (own or S.artOf(o.Text)) or nil
 w.pic.Visible = kind ~= nil or thing ~= nil
-if thing and w.look ~= o.Text then w.look = o.Text w.pic.Image = art(thing) end
-if kind and w.look ~= o.Text then w.look = o.Text S.beeSet(w.pic, kind, gifted) end
+if thing and w.look ~= o.Text then w.look = o.Text if not S.gear(w.pic, own and o.Text or "") then w.pic.Image = art(own and (S.artOf(o.Text) or "star") or thing) end end
+if kind and w.look ~= o.Text then w.look = o.Text S.gear(w.pic, "") S.beeSet(w.pic, kind, gifted) end
 end
 end
 end
@@ -8753,7 +8873,7 @@ t.box.Visible = one ~= nil
 if one then
 t.open, t.key = one.open, one.key
 t.name.Text = one.n
-t.pic.Image = S.artUrl(one.key and S.pageArt[one.key] or S.artOf(one.n) or "gear")
+if one.key or not S.gear(t.pic, one.n) then S.gear(t.pic, "") t.pic.Image = S.artUrl(one.key and S.pageArt[one.key] or S.artOf(one.n) or "gear") end
 t.sub.Text = v.editing and (one.pin and _G.KcT("On the bar, number ", "Trên hàng nút, số ") .. one.pin or _G.KcT("Tap to add", "Bấm để thêm")) or one.s
 t.mark.BackgroundColor3 = one.pin and HONEY or one.big and TEAL or hex(0x46564f)
 end
@@ -101311,6 +101431,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Masks, guards, boots, belts, bags and tools now show the real 3D model from the game instead of a shared icon", "Mask, guard, giày, đai, balo và dụng cụ hiện đúng mô hình 3D thật của game, không còn dùng chung 1 hình" },
 { "Web page, Hive: the hive is the same way up as in the game", "Trang web, mục Tổ ong: tổ ong đúng chiều như trong game" },
 { "Web page, Hive: press a beequip to see exactly which bees can wear it, by the game's own rules", "Trang web, mục Tổ ong: bấm beequip là thấy đúng những ong đeo được nó, theo luật của game" },
 { "Web page, Hive: Case and Storage show the real number of slots of the account", "Trang web, mục Tổ ong: Case và Storage hiện đúng số ô của acc" },
@@ -106166,6 +106287,10 @@ end
 
 local folder = controls.home.AddFolder("Test everything")
 folder.AddLabel(T("Walks, farms, picks up tokens, opens every page and reads every timer, then lists what works and what is broken. See Home > Test.", "Tự đi, farm, nhặt token, mở từng trang, đọc từng đồng hồ rồi liệt kê cái nào chạy, cái nào hỏng. Xem ở Home > Chạy thử."))
+folder.AddButton("Show all gear pictures", function()
+local many = S.gearSheet()
+if many == 0 then ui.Notify("Atlas Premium", T("The game has not loaded the gear models yet, try again in a moment", "Game chưa tải mô hình đồ, lát nữa bấm lại")) end
+end, 190)
 folder.AddButton("Run the full test", function() cfg.misc.kcview = "trial" S.classic = false S.stageSync() if not X.running then deck.TrialGo() end end, 150)
 folder.AddButton("Copy the test result", deck.TrialCopy, 150)
 
