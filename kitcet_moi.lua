@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b270"
+_G.KitcetBuild = "b271"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -2270,6 +2270,15 @@ end
 end
 
 
+
+state.kcEach = function(list)
+local keys, i = {}, 0
+for key in pairs(list) do table.insert(keys, key) end
+return function()
+repeat i += 1 until keys[i] == nil or list[keys[i]]
+return keys[i]
+end
+end
 state.kcRespawn = function()
 local old, from = localPlayer.Character, os.clock()
 while os.clock() - from < 15 do
@@ -67725,7 +67734,7 @@ end
 getAggroMobs = function()
 local aggroPositions = {}
 
-for k in pairs(tracked.mobs) do
+for k in state.kcEach(tracked.mobs) do
 local Target = k:FindFirstChild("Target")
 local name = k.Name
 if not Target or not Target.Value or Target.Value.Name ~= localPlayer.Name or not string.find(name, "Ladybug") and not string.find(name, "Rhino") and not string.find(name, "Spider") and not string.find(name, "Mantis") and not string.find(name, "Scorpion") and not string.find(name, "Werewolf") then
@@ -72011,7 +72020,7 @@ if activateResult == "To Make Honey, Collect Pollen From Flower Fields" then
 v124 = true
 elseif activateResult == "Stop Making Honey" then
 if cfg.convert.festivegift then
-for k in pairs(tracked.tokens) do
+for k in state.kcEach(tracked.tokens) do
 if not ((k.Name ~= true or k.Icon ~= "rbxassetid://2652424740") and (k.Name == true or k.FrontDecal.Texture ~= "rbxassetid://2652424740") or not ((localPlayer.SpawnPos.Value.Position - k.Position).magnitude < 25)) then
 farmFor({
 ignoreflower = true,
@@ -72930,7 +72939,16 @@ error("return", 0)
 end
 
 local function destroyTotems()
+
+local order, here = {}, getFieldAt(getRootPart().Position)
 for k in pairs(tracked.totems) do
+local part = k:FindFirstChild("Part")
+local field = part and getFieldAt(part.Position)
+if field then table.insert(order, { k = k, d = field == here and 0 or distanceTo(part.Position, true) }) end
+end
+table.sort(order, function(a, b) return a.d < b.d end)
+for _, one in ipairs(order) do
+local k = one.k
 local Part = k:FindFirstChild("Part")
 
 if Part then
@@ -72953,7 +72971,7 @@ if cfg.stickbug.loot and state.kcStickLoot and next(state.kcStickLoot) then stat
 if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
 goToField()
 
-if cfg.combat.avoidmobs then
+if cfg.combat.avoidmobs and not (state.kcStickActive and state.kcStickActive()) then
 getAggroMobs()
 end
 
@@ -72966,7 +72984,7 @@ input:handleShiftLock(true)
 end
 
 if field.Name ~= "Mountain Top Field" or not tracked.mondo then
-farmStep({ skipoverlap = true })
+farmStep({ skipoverlap = true, avoid = state.kcStickAvoid and state.kcStickAvoid(field.Name) or nil })
 else
 if state.kcKillMondo then state.kcKillMondo(true) else farmStep({ skipoverlap = true }) end
 end
@@ -72976,10 +72994,12 @@ end
 end
 
 if cfg.stickbug.loot then
-if state.kcStickGrab then task.wait(0.4) state.kcStickGrab(field.Name, 12) end
+local got = false
+if state.kcStickGrab then task.wait(0.4) got = state.kcStickGrab(field.Name, 12) end
+local extra = (got or state.kcStickActive and state.kcStickActive()) and 1.5 or 6
 local now2 = os.clock()
 
-while os.clock() - now2 < 6 do
+while os.clock() - now2 < extra do
 if not RunService.Heartbeat:Wait() then
 break
 end
@@ -73002,7 +73022,9 @@ state.kcStickDisks = {}
 state.kcStickStatus = function(text)
 if state.kcStickText ~= text then
 state.kcStickText = text
-logger.log("Stick Bug:", text)
+local said = state.kcStickSaid or {}
+state.kcStickSaid = said
+if not said[text] or os.clock() - said[text] > 20 then said[text] = os.clock() logger.log("Stick Bug:", text) end
 if state.kcStickLabel then pcall(function() state.kcStickLabel.Text = text end) end
 end
 end
@@ -73174,6 +73196,15 @@ end
 end
 return best, low
 end
+
+state.kcStickAvoid = function(field)
+local avoid = {}
+for part, radius in pairs(tracked.avoid) do avoid[part] = radius end
+local boss, nymphs = kcStickMobs(field)
+for _, at in ipairs(nymphs) do avoid[{ Name = true, Position = at }] = 12 end
+if boss then avoid[{ Name = true, Position = boss.Position }] = 20 end
+return avoid
+end
 state.kcStickGrab = function(field, limit)
 local ends, any = os.clock() + limit, false
 while os.clock() < ends and state.kcStickActive() and getHumanoid().Health > 0 do
@@ -73256,9 +73287,7 @@ if boss and not (bar and (bar.Position - boss.Position).Magnitude < 15) or not b
 local humanoid = getHumanoid()
 local health = humanoid.Health / math.max(humanoid.MaxHealth, 1)
 if health <= 0 then return end
-if health < 0.35 then low = true elseif health > 0.7 then low = false end
-state.kcStickStatus((low and _G.KcT("Low health, keeping away in ", "Máu thấp, đứng xa ở ") or _G.KcT("Fighting in ", "Đang đánh ở ")) .. label)
-
+if health < 0.45 then low = true elseif health > 0.75 then low = false end
 local hazards = {}
 for disk, seenAt in pairs(state.kcStickDisks) do
 if not disk.Parent or os.clock() - seenAt > 12 then
@@ -73283,7 +73312,10 @@ if loot then
 state.kcStickStatus(_G.KcT("Picking up Stick Bug loot in ", "Nhặt đồ của Stick Bug ở ") .. label)
 humanoid:MoveTo(loot.pos)
 if near(loot.pos, root) < 3 then loot.tried = (loot.tried or 0) + 0.12 end
-elseif (spot - root).Magnitude > 2 then humanoid:MoveTo(spot) end
+else
+state.kcStickStatus((low and _G.KcT("Low health, keeping away in ", "Máu thấp, đứng xa ở ") or _G.KcT("Fighting in ", "Đang đánh ở ")) .. label)
+if (spot - root).Magnitude > 2 then humanoid:MoveTo(spot) end
+end
 
 local stingers = cfg.combat.stingers and cfg.combat.wlstingers and cfg.combat.wlstingers["Stick Bug"]
 local starsaw = cfg.combat.starsaw and cfg.combat.wlstarsaw and cfg.combat.wlstarsaw["Stick Bug"]
@@ -73300,10 +73332,10 @@ if cfg.autofarm.autosprinkler and farmState.field ~= label then farmState:Handle
 if cfg.stickbug.loot and next(state.kcStickLoot) then state.kcStickGrab(label, 12) end
 local avoid = {}
 for part, radius in pairs(tracked.avoid) do avoid[part] = radius end
-for _, at in ipairs(nymphs) do avoid[at] = 12 end
+for _, at in ipairs(nymphs) do avoid[{ Name = true, Position = at }] = 12 end
 if label == "Mountain Top Field" and tracked.mondo then
 local mondo = tracked.mondo:FindFirstChild("HumanoidRootPart")
-if mondo then avoid[mondo.Position] = 40 end
+if mondo then avoid[mondo] = 40 end
 end
 farmStep({ skipoverlap = true, avoid = avoid, origin = bar and bar.Position or nil, range = bar and 20 or nil })
 end
@@ -73574,8 +73606,12 @@ if _G.KitcetNoFly or cfg.vars.movement ~= "Tween" then
 if not state.stop and not state.kcStickActive() then state.kcStickOpen() end
 if state.kcStickActive() then
 state.kcStickThread = coroutine.running()
-local ok, err = pcall(kcStickWalk)
+local ok, err = xpcall(kcStickWalk, function(why)
+if why ~= "return" then state.kcStickErr = os.date("%H:%M:%S") .. " " .. string.sub(string.gsub(tostring(why) .. " @ " .. debug.traceback(), "%s+", " "), 1, 500) state.kcStickErrs = (state.kcStickErrs or 0) + 1 end
+return why
+end)
 state.kcStickThread = nil
+if not ok and string.find(tostring(err), "invalid key to 'next'", 1, true) then return end
 if not ok then
 if err ~= "return" then state.kcStickStatus(_G.KcT("Error: ", "Lỗi: ") .. string.sub(tostring(err), 1, 120)) end
 error(err, 0)
@@ -74388,7 +74424,7 @@ local commandoRoot = nil
 local helpingCommando = nil
 
 if not shouldKillCommando and cfg.combat.commandohelp then
-for k in pairs(tracked.commando) do
+for k in state.kcEach(tracked.commando) do
 local now = os.clock()
 local HumanoidRootPart = k:FindFirstChild("HumanoidRootPart")
 
@@ -74444,7 +74480,7 @@ if not RunService.Heartbeat:Wait() then
 break
 end
 
-for k in pairs(tracked.commando) do
+for k in state.kcEach(tracked.commando) do
 local now2 = os.clock()
 local HumanoidRootPart = k:FindFirstChild("HumanoidRootPart")
 
@@ -75689,7 +75725,7 @@ if not (not cfg.beesmas.snowbear or not (bees >= 5)) then
 local v131 = nil
 local v132 = nil
 
-for k in pairs(tracked.snowbear) do
+for k in state.kcEach(tracked.snowbear) do
 local Target = k:FindFirstChild("Target")
 
 if not (not Target or not Target.Value or Target.Value.Name ~= localPlayer.Name) then
@@ -75814,7 +75850,7 @@ end
 if state.hiveProgression:ShouldHuntVicious() then
 for _, v131 in ipairs({ "vicious", "giftedvicious" }) do
 if (v131 == "giftedvicious" or not cfg.combat.giftedvicious) and not (state.kcFight and state.kcFight.Resting("Vicious Bee")) then
-for k in pairs(tracked[v131]) do
+for k in state.kcEach(tracked[v131]) do
 local v132 = tonumber(string.match(k.Name, "%d+"))
 local HumanoidRootPart = k:FindFirstChild("HumanoidRootPart")
 if not HumanoidRootPart then
@@ -75887,7 +75923,7 @@ end
 end
 
 if (combat.killwindy and not (state.kcFight and state.kcFight.Resting("Windy Bee")) or (state.roboRepair and state.roboRepair.forceWindy)) and not (state.roboRepair and state.roboRepair:IsActive() and not state.roboRepair.forceWindy) then
-for k in pairs(tracked.windy) do
+for k in state.kcEach(tracked.windy) do
 local field2 = getFieldAt(k.Position)
 local v132 = false
 local v133 = 0
@@ -87223,8 +87259,9 @@ guard.err = string.sub(err, 1, 200)
 if guard.fails >= 3 then
 guard.rests = math.min(guard.rests + 1, 5)
 local rest = math.min(300 * 2 ^ (guard.rests - 1), 3600)
+if name == "Stick Bug" and state.kcStickBattle() then rest, guard.rests = 6, 0 end
 guard.fails, guard.untilAt = 0, os.clock() + rest
-logger.warn(name .. " keeps failing, skipped for " .. math.floor(rest / 60) .. " minutes:", guard.err)
+logger.warn(name .. " keeps failing, skipped for " .. (rest < 60 and rest .. " seconds:" or math.floor(rest / 60) .. " minutes:"), guard.err)
 else
 logger.warn(name .. ":", guard.err)
 end
@@ -87670,7 +87707,7 @@ state.kcGuard("Avoid Mobs", getAggroMobs)
 end
 
 if cfg.combat.killAphid then
-for k in pairs(tracked.aphids) do
+for k in state.kcEach(tracked.aphids) do
 local now = os.clock()
 local HumanoidRootPart = k:FindFirstChild("HumanoidRootPart")
 
@@ -97268,6 +97305,7 @@ add("STICK", function() local c = state.kcClimber return tostring(state.kcStickT
 add("FREEZE", function() local f = state.kcFreeze return "lan=" .. f.total .. " dang=" .. math.floor(f.still) .. "s cuoi: " .. tostring(f.last) end)
 add("STUCK", function() return table.concat(state.kcStuckAt or {}, " | ") end)
 add("STOPLOG", function() return tostring(state.kcStopLog) end)
+add("STICKERR", function() return "x" .. tostring(state.kcStickErrs or 0) .. " " .. tostring(state.kcStickErr) end)
 add("RESCUE", function() return state.kcRescueText end)
 add("ICONS", function()
 local list = {}
@@ -101763,6 +101801,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Stick Bug: fixed the totem error, a clear status, no long stops for small monsters, nearest totem first", "Stick Bug: sửa lỗi lúc phá totem, trạng thái hết nhấp nháy, không dừng lâu vì quái nhỏ, phá totem gần trước" },
 { "The stand-still guard no longer cuts into waxing, feeding or hatching", "Bộ canh đứng yên không còn chen vào lúc gắn wax, cho ong ăn hay dùng trứng" },
 { "Fixed standing still until you switch Autofarm off and on. If it ever happens again it starts farming by itself", "Sửa lỗi đứng yên phải tắt bật lại Autofarm. Nếu còn bị thì tự farm lại" },
 { "Token pickup plans its way: it knows which token is about to vanish, which is worth more and what it can still reach after it", "Nhặt token có tính đường: biết cái nào sắp mất, cái nào đáng hơn và nhặt tiếp được cái nào" },
