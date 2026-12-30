@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b264" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b265" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -97074,6 +97074,11 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 								end
 							end
 						end
+						do
+							local gear = data.Beequips or {}
+							local case, store = tonumber(gear.CaseSize), tonumber(gear.StorageSize)
+							out.room = { case = case and math.min(case, 25) or nil, storage = store and math.min(store, 100) or nil }
+						end
 						for _, category in ipairs({ "Case", "Storage", "Inbox" }) do
 							for _, slot in ipairs((data.Beequips or {})[category] or {}) do
 								pcall(function()
@@ -97288,9 +97293,17 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						actions.storage = function(cmd)
 							return move(cmd, "Store", function(at) return at.on and T("Take it off the bee first", "Tháo khỏi ong trước") or at.where ~= "Case" and T("It is not in the Case", "Nó không nằm trong Case") or nil end, function(one) return one ~= nil and one.where ~= "Case" end, T(" is in Storage", " đã cất vào Storage"))
 						end
+						local function full(at) -- Case của acc đầy thì khỏi gửi lệnh
+							local gear = (gameApi:Cache() or {}).Beequips or {}
+							local size = tonumber(gear.CaseSize)
+							if at.where ~= "Inbox" and size and #(gear.Case or {}) >= math.min(size, 25) then
+								return T("The Case is full, move one to Storage first", "Case đã đầy, cất bớt 1 cái vào Storage trước")
+							end
+							return nil
+						end
 						actions.case = function(cmd)
 							local from
-							return move(cmd, function(at) return at.where == "Inbox" and "Keep" or "MoveToCase" end, function(at) from = at.where return at.where == "Case" and T("It is in the Case already", "Nó ở trong Case rồi") or nil end, function(one) return one ~= nil and one.where ~= "Inbox" and (one.where == "Case" or from == "Inbox") end, T(" moved", " đã chuyển"))
+							return move(cmd, function(at) return at.where == "Inbox" and "Keep" or "MoveToCase" end, function(at) from = at.where return at.where == "Case" and T("It is in the Case already", "Nó ở trong Case rồi") or full(at) end, function(one) return one ~= nil and one.where ~= "Inbox" and (one.where == "Case" or from == "Inbox") end, T(" moved", " đã chuyển"))
 						end
 						state.kcBqTools = { Find = find, Wax = WAX }
 					end
@@ -100292,6 +100305,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Web page, Hive: Case and Storage show the real number of slots of the account", "Trang web, mục Tổ ong: Case và Storage hiện đúng số ô của acc" },
 						{ "Web page, Hive: wax beequips, put them on a bee, take them off, move them. Caustic Wax asks twice, it can destroy the beequip", "Trang web, mục Tổ ong: bôi wax, đeo, tháo, cất beequip. Caustic Wax hỏi 2 lần vì có thể mất luôn beequip" },
 						{ "Web page: real bee faces in the hive, game pictures everywhere, a Vicious card. The copied link opens straight away", "Trang web: mặt ong thật trong tổ, hình của game ở mọi nơi, thẻ Vicious. Link copy ra là mở được ngay" },
 						{ "Every account has its own settings file. Loading a config copies it, accounts never share one", "Mỗi acc một file cài đặt riêng. Nạp config là chép vào, không acc nào dùng chung" },

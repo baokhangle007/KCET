@@ -507,10 +507,11 @@ function renderDetail(){
     </div>
   </div>`;
 }
+let ROOM={};
 function renderCards(){
   const q=$("#search").value.trim().toLowerCase();
   const list=bqs.filter(b=>b.where===tab && (!q || b.name.toLowerCase().includes(q) || b.stats.some(s=>s[0].toLowerCase().includes(q))));
-  document.querySelectorAll(".tab").forEach(t=>{const n=bqs.filter(b=>b.where===t.dataset.tab).length;const cap={case:14,storage:35,inbox:99}[t.dataset.tab];t.textContent=`${t.dataset.tab==="case"?"Case":t.dataset.tab==="storage"?"Storage":"Inbox"} (${n}${t.dataset.tab==="inbox"?"":"/"+cap})`;t.classList.toggle("on",t.dataset.tab===tab)});
+  document.querySelectorAll(".tab").forEach(t=>{const n=bqs.filter(b=>b.where===t.dataset.tab).length;const cap=ROOM[t.dataset.tab];t.textContent=`${t.dataset.tab==="case"?"Case":t.dataset.tab==="storage"?"Storage":"Inbox"} (${n}${cap==null?"":"/"+cap})`;t.classList.toggle("on",t.dataset.tab===tab)});
   $("#cards").innerHTML=list.length?list.map(b=>`
     <div class="card ${picked===b.id||shown===b.id?"sel":""}" onclick="pickCard(${b.id})">
       <div class="crow"><div class="cicon" style="overflow:hidden;padding:3px">${ic(b)}</div><div><div class="cname">${b.name}</div><div><span class="stars">${b.stars}★</span> <span class="sub">· Lvl ${b.lvl}</span></div></div></div>
@@ -528,6 +529,7 @@ const KEY = (()=>{const re=/^[a-z0-9]{20,64}$/i,h=(location.hash||"").slice(1).r
 addEventListener("hashchange",()=>{if(location.hash.length>20)location.reload()});
 function signOut(){confirmBox("Sign out on this browser?","The saved code is removed here. The account keeps running. To cut off everyone who has the old link, press Change the secret code in the game.",()=>{try{sessionStorage.removeItem("kc_key");localStorage.removeItem("kc_key");localStorage.removeItem(ACCKEY)}catch(e){}location.replace(location.pathname)})}
 const LIVE = KEY.length >= 20;
+if(!LIVE){ROOM={case:14,storage:35};renderCards()}
 // 2 máy chủ trung chuyển: trang gửi lệnh lên cả 2 và nghe cả 2, script trong game dùng cái nào cũng gặp
 const HOSTS = ["https://ntfy.adminforge.de","https://ntfy.hostux.net"];
 const putCmd = async (k,cmd)=>{const body=JSON.stringify(cmd),r=await Promise.allSettled(HOSTS.map(h=>fetch(h+"/kc_"+k+"_c",{method:"POST",body}).then(x=>{if(!x.ok)throw new Error("server answered "+x.status)})));if(!r.some(x=>x.status==="fulfilled"))throw r[0].reason};
@@ -561,6 +563,7 @@ function applyState(st){
   lastSnapT = Date.now(); CAP = Array.isArray(st.cap) ? st.cap : null;
   $("#acc").textContent = "Account: "+(st.acc||"?")+" · updated "+new Date((st.t||0)*1000).toLocaleTimeString();
   setConn("Connected",true);
+  ROOM = st.room&&!Array.isArray(st.room)?st.room:{};
   hive = Array(50).fill(null); bqs = [];
   const byU = {}; let id = 1;
   for (const b of st.bq||[]) {
