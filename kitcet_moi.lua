@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b256"
+_G.KitcetBuild = "b257"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -6400,6 +6400,206 @@ end
 S.text = text
 
 
+local A = {
+sunflower = 2908769405, dandelion = 2908769047, mushroom = 2908769124, clover = 2908768973, blueflower = 2908768899, bamboo = 2908768829, web = 2908769301, strawfield = 2908769330,
+pinefield = 2908769153, stump = 2908769372, cactus = 2908768937, pumpkin = 2908769220, pine = 2908769190, rose = 2908818982, mountain = 2908769086, coconut = 2908769010, pepper = 3835712489,
+sun = 15484768616, moon = 2306224708, cloud = 15529633409, glow = 867619398, shine = 271354416, bee = 15618201755, honey = 1472135114, star = 15529633523, no = 15482554400, yes = 15460479436, warn = 15482489782, idle = 15482491802,
+house = 15460473858, jelly = 1471882621, alt = 15482490830, sword = 15460474326, brown = 15482490209, black = 15460473405, pot = 8284642158, dice = 2863468407, gift = 2659216738, robot = 15482554195, rocket = 15460478837, bolt = 15460478559, chat = 15742510907,
+beans = 3080740120, gear = 11804999942, beetle = 15482555065, clock = 15460478976, spider = 15460479658, crown = 15505168426, crab = 15460478405, chick = 1471849394, snail = 15460476433, stick = 15482492393, chest = 6304448225, hi = 15482553370,
+drive = 11782092199, arrows = 109523888477729, heart = 1472256444, medal = 15505167187, cards = 1674686518, gem = 18743050736, box = 4528640710, tree = 6077157850, snow = 6087969886, torch = 15617968799, shovel = 15460475809, treat = 2028574353,
+find = 15617969951, picture = 15529302907, globe = 15482492783, haste = 5101566678, pack = 6083456614, cycle = 15460476313, comb = 15482490715, plus = 15460479248, silver = 1471848094, gold = 1471849394, diamond = 1471850677, potion = 4935580111, smile = 8492844856,
+drops = 1838129169, sticker = 15460479124, sprout = 15482490363, puff = 15742510461, stinger = 2314214749, wind = 15482553467, ant = 15742510713, shield = 15460474929, science = 15460477388, coffee = 15529300429, hourglass = 15460478976, sleep = 15460473043,
+walkie = 2594434716, sprinkler = 3690982763, ticket = 1674871631, glue = 2504978518, glitter = 2542899798, enzyme = 2584584968, oil = 2545746569, redx = 2495935291, bluex = 2495936060, purple = 4935580111, bean = 2529092020, starjelly = 2319943273, cub = 15482492097,
+blueberry = 2028453802, strawberry = 1952740625, seed = 1952682401, slice = 1952796032, coco = 3012679515, bitter = 4483236276, neon = 4483267595, atomic = 2028603146, tornado = 15482553467, traffic = 15460473581, scale = 1436824376, castle = 15460476565,
+soft = 8277778300, hard = 8277780065, swirled = 8277783113, caustic = 8277781666, turpentine = 8310376128, robopass = 3036899811, cloudvial = 3030569073, smooth = 8054996680, loaded = 8055428094, mythic = 4520739302, basic = 1471846464, whistle = 8492845371,
+comfort = 11715984593, invig = 11715985633, motiv = 11715986643, refresh = 11715988800, satisfy = 11715987736, coal = 15460475166, paint = 15460472333, chef = 15460484053, party = 17047440768, mother = 15482490589, panda = 15460484249, polar = 15529302054, science2 = 15482934195,
+paper = 8310368347, ticketpot = 8346910600, stickerpot = 15742519363, festive = 8310370747, candy = 8284643507, redclay = 8284644329, blueclay = 8284645953, tacky = 8284648621, pesticide = 8284650236, petal = 8284657454, heat = 8284652694, hydro = 8284655951, plenty = 8310373847,
+token = 5101566678, balloon = 8058047989, bubble = 15460483804, flame = 15460475166, leaf = 15460484620, sell = 15482554967, afk = 15482555722, map = 15460477625,
+}
+S.A = A
+S.arts = setmetatable({}, { __mode = "k" })
+local function art(id) return id and "rbxassetid://" .. tostring(A[id] or id) or "" end
+S.artUrl = art
+
+S.pic = function(parent, id, props)
+local o = keep(new("ImageLabel", { Name = "Art", BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Image = art(id), Size = UDim2.new(1, 0, 1, 0) }, nil))
+for k, v in pairs(props or {}) do o[k] = v end
+o.Parent = parent
+S.arts[o] = true
+return o
+end
+S.fieldArt = {
+["Sunflower Field"] = A.sunflower, ["Dandelion Field"] = A.dandelion, ["Mushroom Field"] = A.mushroom, ["Clover Field"] = A.clover, ["Blue Flower Field"] = A.blueflower, ["Bamboo Field"] = A.bamboo, ["Spider Field"] = A.web, ["Strawberry Field"] = A.strawfield,
+["Pineapple Patch"] = A.pinefield, ["Stump Field"] = A.stump, ["Cactus Field"] = A.cactus, ["Pumpkin Patch"] = A.pumpkin, ["Pine Tree Forest"] = A.pine, ["Rose Field"] = A.rose, ["Mountain Top Field"] = A.mountain, ["Coconut Field"] = A.coconut, ["Pepper Patch"] = A.pepper,
+}
+S.tabArt = {
+Home = "house", Progression = "jelly", ["Auto Alt (Test)"] = "alt", Farming = "sunflower", Combat = "sword", Quests = "brown", Planters = "pot", Toys = "dice", Beesmas = "gift", RBC = "robot", Hop = "rocket",
+["Anti Lag"] = "bolt", Webhook = "chat", ["Interface"] = "beans", Config = "gear", Debug = "beetle", QOL = "star", ["RBC Boosts"] = "drive", Dev = "beetle",
+}
+S.pageArt = {
+map = "map", advice = "brown", goal = "star", report = "chest", bees = "bee", journey = "jelly", quests = "black", bag = "pack", beesmas = "gift", rules = "traffic", health = "plus", history = "hourglass", stats = "honey", hopping = "rocket", stickbug = "stick",
+flow = "science", tokens = "token", medals = "medal", upgrade = "starjelly", garden = "pot", boost = "bolt", sleep = "sleep", fights = "sword", time = "clock", soon = "whistle", trial = "potion", smooth = "haste", team = "cub", lab = "potion", hive = "comb", all = "comb",
+}
+
+local WORDS = {
+{ "wealth clock", "honey" }, { "night", "moon" }, { "scooper", "shovel" }, { "rake", 15617969092 }, { "clippers", "paint" }, { "magnet", 15460485365 }, { "vacuum", 15617968516 }, { "dipper", 15617969350 }, { "scythe", 15617969867 }, { "petal wand", 15617969251 }, { "wand", 15617969951 }, { "staff", 15617968590 }, { "gummyballer", 15617969675 }, { "tide popper", 15617969951 }, { "mask", 15482490039 }, { "guard", "shield" }, { "glider", 15529633314 }, { "parachute", 15529633314 }, { "boots", "haste" }, { "helmet", 8492843660 }, { "hat$", 8492843660 }, { "canister", "pack" }, { "barrel", "pack" }, { "gushers", "sprinkler" }, { "saturator", "sprinkler" }, { "hive slot", "comb" },
+{ "^petal$", "petal" }, { "^candy$", "candy" }, { "^paper$", "paper" }, { "^festive$", "festive" }, { "^plastic$", "pot" }, { "^plenty$", "plenty" }, { "blue clay", "blueclay" }, { "red clay", "redclay" }, { "candy planter", "candy" }, { "tacky", "tacky" }, { "pesticide", "pesticide" }, { "petal planter", "petal" }, { "heat%-treated", "heat" }, { "hydroponic", "hydro" }, { "of plenty", "plenty" }, { "paper planter", "paper" }, { "ticket planter", "ticketpot" }, { "sticker planter", "stickerpot" }, { "festive planter", "festive" }, { "plastic planter", "pot" },
+{ "sunflower seed", "seed" }, { "sunflower", "sunflower" }, { "dandelion", "dandelion" }, { "mushroom", "mushroom" }, { "clover", "clover" }, { "blue flower", "blueflower" }, { "bamboo", "bamboo" }, { "spider field", "web" }, { "strawberry field", "strawfield" }, { "strawberry", "strawberry" }, { "blueberry", "blueberry" }, { "pineapple slice", "slice" }, { "pineapple", "pinefield" }, { "stump field", "stump" }, { "cactus", "cactus" }, { "pumpkin", "pumpkin" }, { "pine tree", "pine" }, { "rose field", "rose" }, { "mountain", "mountain" }, { "coconut crab", "crab" }, { "coconut field", "coconut" }, { "coconut", "coco" }, { "pepper", "pepper" },
+{ "royal jelly", "jelly" }, { "star jelly", "starjelly" }, { "star treat", "atomic" }, { "atomic treat", "atomic" }, { "bitterberry", "bitter" }, { "neonberry", "neon" }, { "treat", "treat" }, { "gumdrop", "drops" }, { "stinger", "stinger" }, { "field dice", "dice" }, { "smooth dice", "smooth" }, { "loaded dice", "loaded" }, { "dice", "dice" }, { "micro%-converter", "box" }, { "jelly bean", "beans" }, { "moon charm", "moon" }, { "magic bean", "bean" }, { "glitter", "glitter" }, { "enzyme", "enzyme" }, { "oil", "oil" }, { "red extract", "redx" }, { "blue extract", "bluex" }, { "purple potion", "purple" }, { "super smoothie", 5144657109 }, { "tropical drink", 3835877932 }, { "glue", "glue" }, { "cloud vial", "cloudvial" }, { "whirligig", 8277898895 }, { "ticket", "ticket" }, { "robo pass", "robopass" }, { "robo", "robot" }, { "snowflake", "snow" }, { "gingerbread", 6077173317 }, { "turpentine", "turpentine" }, { "soft wax", "soft" }, { "hard wax", "hard" }, { "caustic wax", "caustic" }, { "swirled wax", "swirled" }, { "honeysuckle", 8277901755 }, { "marshmallow", 3027672238 }, { "gift", "gift" },
+{ "silver egg", "silver" }, { "gold egg", "gold" }, { "diamond egg", "diamond" }, { "mythic egg", "mythic" }, { "basic egg", "basic" }, { "star egg", 2007771339 }, { "egg", "basic" },
+{ "vicious", "stinger" }, { "windy", "wind" }, { "wind shrine", "wind" }, { "stick bug", "stick" }, { "snail", "snail" }, { "mondo", "chick" }, { "chick", "chick" }, { "king beetle", "crown" }, { "tunnel bear", 15460475675 }, { "ant ", "ant" }, { "ants?$", "ant" }, { "spider", "spider" }, { "ladybug", "beetle" }, { "rhino", "beetle" }, { "beetle", "beetle" }, { "mantis", "beetle" }, { "scorpion", 15460478405 }, { "werewolf", 15460474326 }, { "crab", "crab" },
+{ "comforting", "comfort" }, { "invigorating", "invig" }, { "motivating", "motiv" }, { "refreshing", "refresh" }, { "satisfying", "satisfy" }, { "nectar", "comfort" }, { "planter", "pot" }, { "sprout", "sprout" }, { "puff", "puff" }, { "firefl", "glow" }, { "leaf", "leaf" },
+{ "black bear", 1472491940 }, { "brown bear", 1472425802 }, { "panda bear", 1472580249 }, { "polar bear", 1472532912 }, { "mother bear", 2032949183 }, { "science bear", 1489734171 }, { "spirit bear", 1837410537 }, { "bee bear", "bee" }, { "bear", "brown" }, { "quest", "brown" }, { "badge", "medal" }, { "medal", "medal" },
+{ "memory match", "cards" }, { "stockings?", 15618201919 }, { "samovar", "coffee" }, { "beesmas", "gift" }, { "red cannon", 15460473734 }, { "cannon", 15460473734 }, { "sprinkler", "sprinkler" }, { "dispenser", "drops" }, { "booster", "bolt" }, { "boost", "bolt" }, { "shrine", "wind" }, { "blender", "box" }, { "honey", "honey" }, { "token", "token" }, { "sticker", "sticker" }, { "balloon", "balloon" }, { "bubble", "bubble" }, { "flame", "flame" }, { "haste", "haste" }, { "star", "star" }, { "hop", "rocket" }, { "server", "globe" }, { "machine", "dice" }, { "toy", "dice" }, { "battle", "sword" }, { "fight", "sword" }, { "boss", "crown" }, { "mob", "spider" }, { "monster", "spider" }, { "walk", "haste" }, { "farm", "sunflower" }, { "pollen", "sunflower" }, { "sleep", "sleep" }, { "bees?$", "bee" }, { "convert", "honey" }, { "amulet", "star" }, { "gifted", "star" }, { "gear", "gear" }, { "shop", "sell" }, { "backpack", "pack" }, { "bag", "pack" }, { "lag", "bolt" }, { "graphics", "picture" }, { "discord", "chat" }, { "webhook", "chat" },
+}
+local seen = {}
+S.artOf = function(words)
+words = tostring(words or "")
+local got = seen[words]
+if got ~= nil then return got or nil end
+local low = string.lower(words)
+local own = uiParts.kcItemArt and uiParts.kcItemArt(words)
+if not own then
+for _, one in ipairs(WORDS) do if string.find(low, one[1]) then own = A[one[2]] or one[2] break end end
+end
+if uiParts.kcItemArt then
+S.artMany = (S.artMany or 0) + 1
+if S.artMany > 600 then seen, S.artMany = {}, 0 end
+seen[words] = own or false
+end
+return own
+end
+
+local function stamp(c)
+if c.G > 0.6 and c.G - c.R > 0.08 then return A.yes elseif c.R > 0.8 and c.G > 0.6 and c.R - c.B > 0.25 then return A.warn elseif c.R > 0.75 and c.G < 0.55 then return A.no end
+return A.idle
+end
+local function slide(o, dx)
+local p, s = o.Position, o.Size
+o.Position = UDim2.new(p.X.Scale, p.X.Offset + dx, p.Y.Scale, p.Y.Offset)
+o.Size = UDim2.new(s.X.Scale, s.X.Offset - dx, s.Y.Scale, s.Y.Offset)
+end
+local CARDS = { Item = true, Enemy = true, Idea = true, Pot = true, Nectar = true, Job = true, Buff = true, Bear = true, Choice = true, Test = true }
+local worn = setmetatable({}, { __mode = "k" })
+S.dress = function(key, body, again)
+local top = body:FindFirstChild("Top")
+local head = top and top:FindFirstChild("Head")
+if head and head:IsA("TextLabel") and key ~= "all" then
+local w = worn[top]
+if not w then
+w = { pic = S.pic(top, S.pageArt[key] or "bee"), at = {} }
+worn[top] = w
+end
+local h = top.Size.Y.Offset
+local size = math.min(h - 8, 46)
+if h > 90 then size = math.min(46, head.Size.Y.Offset * 2 + 4) end
+local x = head.Position.X.Offset
+if w.at[head] ~= x then
+w.pic.Position, w.pic.Size = UDim2.new(0, 8, 0, h > 90 and head.Position.Y.Offset - 2 or (h - size) / 2), UDim2.new(0, size, 0, size)
+local low = w.pic.Position.Y.Offset + size - 2
+for _, o in ipairs(top:GetChildren()) do
+if o:IsA("GuiObject") and o ~= w.pic and o.Position.X.Offset == x and o.Position.X.Scale == 0 and o.Position.Y.Offset < low then slide(o, size + 14 - x) w.at[o] = o.Position.X.Offset end
+end
+end
+end
+local function card(box, mark)
+local name, sub = box:FindFirstChild("Name"), box:FindFirstChild("Sub")
+if not name or not name:IsA("TextLabel") or name.Position.X.Scale ~= 0 then return end
+local w = worn[box]
+if not w then
+w = { pic = S.pic(box, nil, { Name = "RowArt" }) }
+worn[box] = w
+end
+local x, high, wide = name.Position.X.Offset, box.Size.Y.Offset, box.Size.X.Offset
+if again or w.x ~= x or w.high ~= high or w.wide ~= wide then
+local fresh = w.x ~= x
+local size = math.clamp(high - 14, 14, 36)
+w.high, w.wide = high, wide
+if high < 42 and wide < 230 then
+size = math.clamp(high - 12, 12, 22)
+w.pic.Position, w.pic.Size = UDim2.new(0, 6, 0, (high - size) / 2 - 1), UDim2.new(0, size, 0, size)
+if fresh and size + 11 > x then
+for _, o in ipairs(box:GetChildren()) do if o:IsA("GuiObject") and o ~= w.pic and o ~= mark and o.Position.X.Offset == x and o.Position.X.Scale == 0 then slide(o, size + 11 - x) end end
+end
+w.x = name.Position.X.Offset
+elseif wide < 230 then
+size = math.clamp(high - name.Position.Y.Offset - name.Size.Y.Offset - 5, 16, 30)
+w.pic.Position, w.pic.Size, w.x = UDim2.new(1, -size - 8, 0, high - size - 4), UDim2.new(0, size, 0, size), x
+for _, o in ipairs(box:GetChildren()) do
+if o:IsA("GuiObject") and o ~= w.pic and o ~= mark and o.Position.X.Scale == 0 and o.Size.X.Scale == 0 and o.Position.X.Offset >= x and o.Position.Y.Offset + o.Size.Y.Offset > high - size - 2 then
+local over = o.Position.X.Offset + o.Size.X.Offset - (wide - size - 12)
+if over > 0 and o.Size.X.Offset - over > 20 then o.Size = UDim2.new(0, o.Size.X.Offset - over, 0, o.Size.Y.Offset) end
+end
+end
+else
+w.pic.Position, w.pic.Size = UDim2.new(0, 12, 0, math.min((high - size) / 2, 14)), UDim2.new(0, size, 0, size)
+if fresh then
+local dx = size + 20 - x
+for _, o in ipairs(box:GetChildren()) do if o:IsA("GuiObject") and o ~= w.pic and o ~= mark and o.Position.X.Offset == x and o.Position.X.Scale == 0 and dx > 0 then slide(o, dx) end end
+w.x = name.Position.X.Offset
+end
+end
+end
+local more = sub and sub:IsA("TextLabel") and sub.Text or ""
+if w.look ~= name.Text .. more then
+w.look = name.Text .. more
+local one, two = name.Text, more
+if key == "quests" then one, two = two, one end
+w.pic.Image = art(S.artOf(one) or S.artOf(two) or S.pageArt[key] or "star")
+end
+end
+local function rows(box)
+local kids = box:GetChildren()
+local mark = key ~= "all" and box:FindFirstChild("Mark")
+if mark and mark:IsA("Frame") or CARDS[box.Name] and key ~= "all" then card(box, mark) end
+for i, light in ipairs(kids) do
+if light.Name == "Light" and light:IsA("Frame") then
+local w = worn[light]
+if not w then
+w = { labels = {} }
+for k = i + 1, math.min(#kids, i + 6) do
+if kids[k].Name == "Light" then break end
+if kids[k]:IsA("TextLabel") then table.insert(w.labels, kids[k]) end
+end
+w.name = w.labels[1]
+for _, o in ipairs(w.labels) do if o.Name == "Name" then w.name = o break end end
+w.pic = S.pic(box, nil, { Name = "RowArt", Visible = false })
+w.dot = keep(new("Frame", { Name = "State", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.92, 0, 0.88, 0), Size = UDim2.new(0, 7, 0, 7) }, w.pic))
+round(w.dot)
+new("UIStroke", { Color = Color3.fromRGB(11, 22, 20), Thickness = 1.5 }, w.dot)
+worn[light] = w
+end
+local name = w.name
+if name then
+if light.Size.X.Offset > 0 then light.Size = UDim2.new(0, 0, 0, 0) end
+if w.x ~= name.Position.X.Offset or w.y ~= name.Position.Y.Offset then
+local x, y = name.Position.X.Offset, name.Position.Y.Offset
+local low = y + name.Size.Y.Offset
+for _, o in ipairs(w.labels) do if o.Position.X.Offset == x and o.Position.Y.Offset <= low + 4 then low = math.max(low, o.Position.Y.Offset + math.min(o.Size.Y.Offset, 18)) end end
+local size = math.clamp(low - y, 12, 26)
+local left = math.max(4, light.Position.X.Offset - 3)
+w.pic.Position, w.pic.Size = UDim2.new(0, left, 0, y + (low - y - size) / 2), UDim2.new(0, size, 0, size)
+local dx = left + size + 9 - x
+if dx > 0 then for _, o in ipairs(w.labels) do if o.Position.X.Offset == x and o.Position.X.Scale == 0 then slide(o, dx) end end end
+w.x, w.y = name.Position.X.Offset, name.Position.Y.Offset
+end
+w.pic.Visible = light.Visible and name.Visible and name.Text ~= ""
+local c = light.BackgroundColor3
+local look = name.Text .. math.floor(c.R * 99) .. "," .. math.floor(c.G * 99)
+if w.look ~= look then
+w.look = look
+local id = key == "upgrade" and uiParts.kcBeeArt and uiParts.kcBeeArt(name.Text) or S.artOf(name.Text)
+w.pic.Image = art(id or stamp(c))
+w.dot.Visible, w.dot.BackgroundColor3 = id ~= nil, c
+end
+end
+elseif light:IsA("Frame") or light:IsA("ScrollingFrame") or light:IsA("TextButton") then rows(light) end
+end
+end
+rows(body)
+end
+
+
 local scenes = {
 ["Pine Tree Forest"] = { "pine", 163, 59, 0x173f57, 0x6db0a2, 0x2f6b57, 0x1f4f44, 0x1a5546, 0x63b385 },
 ["Bamboo Field"] = { "cane", 105, 49, 0x2d5a4e, 0xc5cf86, 0x5f8f45, 0x3f6a35, 0x86b052, 0x94bf57 },
@@ -6431,24 +6631,15 @@ local function mix(a, b, k) return Color3.new(a.R + (b.R - a.R) * k, a.G + (b.G 
 local stars = keep(new("Frame", { Name = "Stars", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0), Visible = false }, clip))
 local twinkle = {}
 for i, p in ipairs({ { 0.31, 0.2, 2 }, { 0.36, 0.42, 2 }, { 0.41, 0.12, 3 }, { 0.46, 0.3, 2 }, { 0.51, 0.08, 2 }, { 0.55, 0.36, 2 }, { 0.59, 0.16, 3 }, { 0.64, 0.27, 2 }, { 0.68, 0.07, 2 }, { 0.8, 0.12, 2 }, { 0.84, 0.3, 3 }, { 0.88, 0.09, 2 }, { 0.92, 0.24, 2 }, { 0.97, 0.38, 2 } }) do
-local star = keep(new("Frame", { Name = "Star", BackgroundColor3 = Color3.fromRGB(235, 240, 255), BackgroundTransparency = 0.25, Position = UDim2.new(p[1], 0, p[2], 0), Size = UDim2.new(0, p[3], 0, p[3]) }, stars))
-round(star)
+local star = S.pic(stars, i % 3 == 0 and "shine" or "glow", { Name = "Star", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(p[1], 0, p[2], 0), Size = UDim2.new(0, i % 3 == 0 and 20 or p[3] * 3, 0, i % 3 == 0 and 20 or p[3] * 3) })
 if i % 3 == 0 then table.insert(twinkle, star) end
 end
-local sun = keep(new("Frame", { Name = "Sun", BackgroundColor3 = Color3.fromRGB(255, 243, 196), BackgroundTransparency = 0.1 }, clip))
-round(sun)
-local craters = {}
-for _, p in ipairs({ { 0.24, 0.26, 0.2 }, { 0.56, 0.5, 0.26 }, { 0.3, 0.64, 0.13 } }) do
-local c = keep(new("Frame", { Name = "Crater", BackgroundColor3 = Color3.fromRGB(196, 206, 224), BackgroundTransparency = 0.35, Position = UDim2.new(p[1], 0, p[2], 0), Size = UDim2.new(p[3], 0, p[3], 0), Visible = false }, sun))
-round(c)
-table.insert(craters, c)
-end
+local sun = keep(new("Frame", { Name = "Sun", BackgroundTransparency = 1 }, clip))
+S.sunPic = S.pic(sun, "sun")
 local clouds = {}
-for i, p in ipairs({ { 0.5, 0.1, 1 }, { 0.83, 0.3, 0.8 } }) do
+for i, p in ipairs({ { 0.5, 0.1, 1 }, { 0.36, 0.03, 0.72 } }) do
 local cloud = keep(new("Frame", { Name = "Cloud", BackgroundTransparency = 1, Position = UDim2.new(p[1], 0, p[2], 0), Size = UDim2.new(0, 74 * p[3], 0, 24 * p[3]) }, clip))
-for _, q in ipairs({ { 0.14, 0, 0.6, 0.3 }, { 0, 0.44, 1, 0.3 } }) do
-round(keep(new("Frame", { Name = "Puff", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.72, Position = UDim2.new(q[1], 0, q[2], 0), Size = UDim2.new(q[3], 0, q[4], 0) }, cloud)))
-end
+S.pic(cloud, "cloud", { ImageTransparency = 0.12, Position = UDim2.new(0, 0, 0, -14 * p[3]), Size = UDim2.new(1, 0, 0, 52 * p[3]) })
 clouds[i] = { cloud, p[1], p[2] }
 end
 local function hill(name) local h = keep(new("Frame", { Name = name }, clip)) round(h) return h end
@@ -6457,9 +6648,8 @@ local props = keep(new("Frame", { Name = "Props", BackgroundTransparency = 1, Si
 local hillC = hill("HillC")
 local flies = {}
 for i, p in ipairs({ { 0.45, 0.62 }, { 0.53, 0.5 }, { 0.61, 0.7 }, { 0.7, 0.46 }, { 0.78, 0.6 }, { 0.9, 0.5 } }) do
-local fly = keep(new("Frame", { Name = "Fly", BackgroundColor3 = Color3.fromRGB(255, 226, 120), BackgroundTransparency = 0.78, Position = UDim2.new(p[1], 0, p[2], 0), Size = UDim2.new(0, 12, 0, 12), Visible = false }, clip))
-round(fly)
-round(keep(new("Frame", { Name = "Core", BackgroundColor3 = Color3.fromRGB(255, 240, 170), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 4, 0, 4) }, fly)))
+local fly = keep(new("Frame", { Name = "Fly", BackgroundTransparency = 1, Position = UDim2.new(p[1], 0, p[2], 0), Size = UDim2.new(0, 22, 0, 22), Visible = false }, clip))
+S.pic(fly, "glow", { ImageColor3 = Color3.fromRGB(255, 226, 120) })
 flies[i] = { fly, p[1], p[2] }
 end
 local ground = keep(new("Frame", { Name = "Ground", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(1, 0, 0, 40), Visible = false }, clip))
@@ -6470,115 +6660,15 @@ new("UIGradient", {
 Color = ColorSequence.new(Color3.fromRGB(11, 22, 20), Color3.fromRGB(11, 22, 20)),
 Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.15), NumberSequenceKeypoint.new(0.42, 0.6), NumberSequenceKeypoint.new(0.68, 1), NumberSequenceKeypoint.new(1, 1) }),
 }, shade)
-local bee = keep(new("Frame", { Name = "Bee", BackgroundTransparency = 1, Size = UDim2.new(0, 30, 0, 22) }, clip))
+local bee = keep(new("Frame", { Name = "Bee", BackgroundTransparency = 1, Size = UDim2.new(0, 38, 0, 38) }, clip))
 local beeIn = keep(new("Frame", { Name = "In", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0) }, bee))
-round(keep(new("Frame", { Name = "Wing", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.2, Position = UDim2.new(0, 9, 0, 0), Size = UDim2.new(0, 11, 0, 13) }, beeIn)))
-round(keep(new("Frame", { Name = "Body", BackgroundColor3 = HONEY, Position = UDim2.new(0, 0, 0, 6), Size = UDim2.new(0, 30, 0, 16) }, beeIn)))
-for _, x in ipairs({ 8, 17 }) do keep(new("Frame", { Name = "Stripe", BackgroundColor3 = COCOA, Position = UDim2.new(0, x, 0, 6), Size = UDim2.new(0, 5, 0, 16) }, beeIn)) end
+S.pic(beeIn, "bee")
 
-
-local function bit(color, x, y, w, h, r, rot, sx)
-local f = keep(new("Frame", { BackgroundColor3 = color, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(sx, x, 0, y), Size = UDim2.new(0, w, 0, h), Rotation = rot or 0 }, props))
-if r then round(f, r) end
-return f
-end
 local dark = function(c, k) return Color3.new(c.R * k, c.G * k, c.B * k) end
-local kinds = {
-pine = function(c, sx, h, u) for j, s in ipairs({ 0.34, 0.5, 0.66 }) do bit(c, 0, (112 - h + (j - 1) * h * 0.27) * u, h * s * u, h * s * u, 3, 45, sx) end end,
-cane = function(c, sx, h, u, i)
-bit(c, 0, (104 - h * 1.2) * u, 7 * u, h * 1.6 * u, 3, 0, sx)
-bit(c, 12 * u, (104 - h * 1.2 + 20) * u, 18 * u, 6 * u, 3, -24, sx)
-if i % 2 == 0 then bit(c, -11 * u, (104 - h * 0.7) * u, 16 * u, 6 * u, 3, 24, sx) end
-end,
-flower = function(c, sx, h, u, i, d)
-local w = (14 + i % 3 * 5) * u
-bit(hex(d[7]), 0, (112 - h * 0.7) * u, 4 * u, h * u, nil, 0, sx)
-bit(c, 0, (112 - h * 0.7) * u - w / 2, w, w, w, 0, sx)
-bit(d[10] and hex(d[10]) or Color3.fromRGB(255, 240, 184), 0, (112 - h * 0.7) * u - w * 0.2, w * 0.4, w * 0.4, w, 0, sx)
-end,
-mushroom = function(c, sx, h, u, i)
-local w = (20 + i % 3 * 8) * u
-bit(Color3.fromRGB(240, 226, 204), 0, (106 - h * 0.4) * u, w * 0.36, h * u, 4, 0, sx)
-bit(c, 0, (106 - h * 0.4) * u - w * 0.42, w, w * 0.56, w * 0.28, 0, sx)
-bit(Color3.fromRGB(255, 240, 230), -w * 0.2, (106 - h * 0.4) * u - w * 0.3, w * 0.18, w * 0.18, w, 0, sx)
-bit(Color3.fromRGB(255, 240, 230), w * 0.18, (106 - h * 0.4) * u - w * 0.24, w * 0.14, w * 0.14, w, 0, sx)
-end,
-clover = function(c, sx, h, u, i, d)
-local y, w = (108 - h * 0.6) * u, (11 + i % 3 * 2) * u
-bit(hex(d[7]), 0, y, 3 * u, h * u, nil, 0, sx)
-for _, p in ipairs({ { -0.5, -0.9 }, { 0.5, -0.9 }, { -0.5, 0 }, { 0.5, 0 } }) do bit(c, p[1] * w, y + p[2] * w, w, w, w, 0, sx) end
-end,
-spider = function(c, sx, h, u, i)
-local y = (18 + h * 0.8) * u
-bit(Color3.fromRGB(214, 206, 232), 0, -(S.sceneY or 0), 1, y + (S.sceneY or 0), nil, 0, sx)
-local w = (12 + i % 3 * 3) * u
-for _, r in ipairs({ 24, -24 }) do bit(c, 0, y + w * 0.45, w * 2, 2, nil, r, sx) end
-bit(c, 0, y, w, w, w, 0, sx)
-bit(Color3.fromRGB(232, 90, 90), 0, y + w * 0.6, w * 0.3, w * 0.2, w, 0, sx)
-end,
-berry = function(c, sx, h, u, i, d)
-local w = (17 + i % 3 * 4) * u
-local y = (108 - h * 0.6) * u
-bit(dark(hex(d[7]), 1.25), 0, y - 5 * u, 3 * u, h * u, nil, 0, sx)
-bit(c, 0, y, w, w * 1.15, w * 0.45, 0, sx)
-bit(Color3.fromRGB(96, 170, 84), 0, y - 3 * u, w * 0.8, 6 * u, 3, 0, sx)
-end,
-pineapple = function(c, sx, h, u, i)
-local w = (20 + i % 3 * 4) * u
-local y = (108 - h * 0.5) * u
-for _, r in ipairs({ -28, 0, 28 }) do bit(Color3.fromRGB(86, 150, 74), r * 0.2 * u, y - 14 * u, 6 * u, 18 * u, 3, r, sx) end
-bit(c, 0, y, w, w * 1.6, w * 0.42, 0, sx)
-end,
-stump = function(c, sx, h, u, i)
-if i % 2 == 0 then return end
-local w = (34 + i % 3 * 8) * u
-local y = (110 - h * 0.45) * u
-bit(c, 0, y, w, h * u, 4, 0, sx)
-bit(Color3.fromRGB(226, 190, 140), 0, y - 4 * u, w, 10 * u, 5 * u, 0, sx)
-end,
-cactus = function(c, sx, h, u, i)
-if i % 3 == 0 then return end
-local y = (104 - h * 0.9) * u
-bit(c, 0, y, 13 * u, h * 1.4 * u, 6 * u, 0, sx)
-bit(c, -12 * u, y + h * 0.3 * u, 8 * u, h * 0.4 * u, 4 * u, 0, sx)
-bit(c, -7 * u, y + h * 0.55 * u, 14 * u, 7 * u, 3, 0, sx)
-bit(c, 12 * u, y + h * 0.16 * u, 8 * u, h * 0.4 * u, 4 * u, 0, sx)
-bit(c, 7 * u, y + h * 0.42 * u, 14 * u, 7 * u, 3, 0, sx)
-end,
-pumpkin = function(c, sx, h, u, i)
-local w = (24 + i % 3 * 9) * u
-local y = 112 * u - w * 0.72
-bit(Color3.fromRGB(96, 130, 60), 0, y - 5 * u, 4 * u, 9 * u, 2, 0, sx)
-bit(c, 0, y, w, w * 0.8, w * 0.4, 0, sx)
-bit(dark(c, 0.84), 0, y, w * 0.42, w * 0.8, w * 0.21, 0, sx)
-end,
-peak = function(c, sx, h, u, i)
-if i % 2 == 0 then return end
-local w = (h * 0.95) * u
-bit(dark(c, 0.8 + i % 3 * 0.1), 0, (108 - h * 0.95) * u, w, w, 3, 45, sx)
-bit(Color3.fromRGB(240, 246, 252), 0, (108 - h * 0.95) * u - w * 0.02, w * 0.3, w * 0.3, 3, 45, sx)
-end,
-palm = function(c, sx, h, u, i)
-if i % 2 == 0 then return end
-local y = (100 - h * 0.9) * u
-bit(Color3.fromRGB(134, 98, 62), 0, y, 6 * u, h * 1.5 * u, 3, 0, sx)
-for _, r in ipairs({ -32, 32 }) do
-bit(c, r * 0.42 * u, y - 7 * u, 30 * u, 7 * u, 4, r, sx)
-bit(c, r * 0.38 * u, y + 1 * u, 26 * u, 6 * u, 3, r * -0.2, sx)
-end
-bit(Color3.fromRGB(92, 62, 40), 5 * u, y + 5 * u, 8 * u, 8 * u, 8, 0, sx)
-end,
-pepper = function(c, sx, h, u, i, d)
-local y = (106 - h * 0.8) * u
-bit(Color3.fromRGB(88, 140, 70), 0, y, 4 * u, h * 1.3 * u, 2, 0, sx)
-for j = 0, 1 do
-bit(c, (j == 0 and -9 or 9) * u, y + (8 + j * 9) * u, 8 * u, 21 * u, 4 * u, j == 0 and 14 or -14, sx)
-end
-end,
-}
 local function drawScene(name)
 local d = scenes[name] or scenes["Pine Tree Forest"]
 S.scene, S.accent = name, hex(d[9])
+if S.fieldPic then S.fieldPic.Image = S.artUrl(S.fieldArt[name] or "pine") end
 local on = not (cfg and cfg.misc and cfg.misc.kcscene == false)
 S.sceneOn = on
 for _, child in ipairs(props:GetChildren()) do child:Destroy() end
@@ -6589,20 +6679,21 @@ if night then
 skyGrad.Color = ColorSequence.new(mix(hex(d[4]), NIGHT, 0.8), mix(hex(d[5]), NIGHT, 0.62))
 for _, h in ipairs({ hillA, hillB, hillC }) do h.BackgroundColor3 = mix(h.BackgroundColor3, NIGHT, 0.5) end
 end
-sun.BackgroundColor3 = night and Color3.fromRGB(226, 233, 246) or Color3.fromRGB(255, 243, 196)
+S.sunPic.Image = S.artUrl(night and "moon" or "sun")
 for _, o in ipairs({ sun, hillA, hillB, hillC, props, bee }) do o.Visible = on and not S.mini end
 stars.Visible = night and not S.mini
-for _, o in ipairs(craters) do o.Visible = night end
 for _, o in ipairs(flies) do o[1].Visible = night and not S.mini end
 S.skyBee = bee
 if S.stage and S.view and S.view() ~= "hive" then bee.Visible = false end
 for _, o in ipairs(clouds) do o[1].Visible = on and not night and not S.mini end
 if on and not S.mini then
-local u, color = S.sceneU or S.headH / 148, hex(d[8])
+local u, plant = S.sceneU or S.headH / 148, S.fieldArt[name] or S.A.pine
 local heights = { 40, 58, 46, 66, 44, 60, 50, 70, 48 }
 local at = S.stage and { 0.23, 0.31, 0.385, 0.46, 0.54, 0.61, 0.69, 0.76, 0.83, 0.885, 0.93 } or { 0.47, 0.53, 0.58, 0.64, 0.71, 0.77, 0.83, 0.89, 0.95 }
-for i, x in ipairs(at) do kinds[d[1]](color, x, heights[(i - 1) % 9 + 1], u, i, d) end
-if night then for _, o in ipairs(props:GetChildren()) do o.BackgroundColor3 = mix(o.BackgroundColor3, NIGHT, 0.45) end end
+for i, x in ipairs(at) do
+local tall = heights[(i - 1) % 9 + 1]
+S.pic(props, plant, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(x, 0, 0, (112 + tall * 0.16) * u), Size = UDim2.new(0, tall * 1.02 * u, 0, tall * 1.02 * u), ImageColor3 = night and Color3.fromRGB(118, 132, 176) or Color3.new(1, 1, 1) })
+end
 end
 ground.Visible, ground.BackgroundColor3 = on and S.stage == true and not S.mini, hillC.BackgroundColor3
 S.paintCells()
@@ -6625,9 +6716,9 @@ local function loop(o, sec, goal) table.insert(S.beeTweens, TweenService:Create(
 if S.night then
 for i, f in ipairs(flies) do
 f[1].Position = UDim2.new(f[2], 0, f[3], 0)
-loop(f[1], 2.6 + i * 0.45, { Position = UDim2.new(f[2], i % 2 == 0 and 18 or -16, f[3], -12 - i), BackgroundTransparency = 0.94 })
+loop(f[1], 2.6 + i * 0.45, { Position = UDim2.new(f[2], i % 2 == 0 and 18 or -16, f[3], -12 - i) })
 end
-for i, star in ipairs(twinkle) do star.BackgroundTransparency = 0.1 loop(star, 1.4 + i * 0.5, { BackgroundTransparency = 0.8 }) end
+for i, star in ipairs(twinkle) do star.ImageTransparency = 0 loop(star, 1.4 + i * 0.5, { ImageTransparency = 0.75 }) end
 else
 for i, c in ipairs(clouds) do c[1].Position = UDim2.new(c[2], 0, c[3], 0) loop(c[1], 26 + i * 9, { Position = UDim2.new(c[2] - 0.1, 0, c[3], 0) }) end
 end
@@ -6646,6 +6737,7 @@ uiParts.kcStatusPill = status
 local nameRow = new("Frame", { Name = "KcField", BackgroundTransparency = 1 }, bar)
 new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 10) }, nameRow)
 local fieldName = text({ Name = "Name", AutomaticSize = Enum.AutomaticSize.X, Size = UDim2.new(0, 0, 1, 0), LayoutOrder = 1, Text = "Pine Tree Forest" }, "ExtraBold", nameRow)
+S.fieldPic = S.pic(nameRow, "pine", { LayoutOrder = 0, Size = UDim2.new(0, 34, 1, 2) })
 local arrow = new("ImageLabel", { Name = "Arrow", BackgroundTransparency = 1, Image = "rbxassetid://10709790948", ImageColor3 = INK, Size = UDim2.new(0, 20, 0, 20), LayoutOrder = 2 }, nameRow)
 local pick = new("TextButton", { Name = "KcPick", BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, bar)
 local rate = text({ Name = "KcRate", TextSize = 13, TextColor3 = Color3.fromRGB(226, 228, 222), TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", bar)
@@ -6704,19 +6796,8 @@ local hive = new("Frame", { Name = "KcHive", BackgroundTransparency = 1, Visible
 S.hiveFrame = hive
 S.cells = {}
 
-local art = {
-farm = { { 0, -8, 11, 11, 9 }, { 7.6, -2.5, 11, 11, 9 }, { 4.7, 6.5, 11, 11, 9 }, { -4.7, 6.5, 11, 11, 9 }, { -7.6, -2.5, 11, 11, 9 }, { 0, 0, 10, 10, 9, 0, true }, { 0, 0, 5, 5, 9 } },
-quest = { { 0, 0, 22, 28, 4 }, { 0, -7, 13, 3, 2, 0, true }, { 0, 0, 13, 3, 2, 0, true }, { -2.5, 7, 8, 3, 2, 0, true } },
-planter = { { 0, -3, 3, 14, 1 }, { -6, -8, 12, 7, 4, 28 }, { 6, -11, 12, 7, 4, -28 }, { 0, 5, 24, 5, 2 }, { 0, 11, 17, 9, 3 } },
-toys = { { -5, -12, 9, 6, 3, 24 }, { 5, -12, 9, 6, 3, -24 }, { 0, -6, 28, 7, 2 }, { 0, 6, 23, 15, 3 }, { 0, 2, 4, 23, 0, 0, true } },
-up = { { -10, 8, 7, 9, 2 }, { 0, 4, 7, 17, 2 }, { 10, -1, 7, 27, 2 } },
-sprout = { { 0, 5, 3.5, 17, 1 }, { -8, -5, 16, 9, 5, 28 }, { 8, -8, 16, 9, 5, -28 }, { 0, 13, 20, 4, 2 } },
-puff = { { 0, 8, 11, 14, 4 }, { 0, -4, 30, 17, 9 }, { -7, -5, 6, 6, 9, 0, true }, { 5, -8, 5, 5, 9, 0, true }, { 8, 0, 4, 4, 9, 0, true } },
-vicious = { { 13, 4, 8, 8, 1, 45 }, { -3, -8, 9, 14, 6, -18 }, { 4, -8, 9, 14, 6, 18 }, { 0, 4, 26, 16, 8 }, { -3, 4, 4, 16, 0, 0, true }, { 5, 4, 4, 16, 0, 0, true } },
-windy = { { 3, -9, 20, 4, 2 }, { -1, -1, 28, 4, 2 }, { 3, 7, 18, 4, 2 }, { -10, 7, 4, 4, 2 }, { -11, -9, 4, 4, 2 } },
-ant = { { -4, 9, 2.4, 11, 1, 24 }, { 2, 9, 2.4, 11, 1, -8 }, { 7, 9, 2.4, 11, 1, -26 }, { -13, -5, 2.2, 9, 1, -28 }, { -10, 2, 10, 10, 9 }, { -1, 2, 9, 8, 9 }, { 9, 1, 14, 12, 9 } },
-robot = { { 0, -9, 2.6, 7, 0 }, { 0, -13, 6, 6, 9 }, { 0, 4, 27, 20, 6 }, { -6, 2, 5, 5, 9, 0, true }, { 6, 2, 5, 5, 9, 0, true }, { 0, 9, 11, 2.4, 1, 0, true } },
-}
+local art = { farm = {}, quest = {}, planter = {}, toys = {}, up = {}, sprout = {}, puff = {}, vicious = {}, windy = {}, ant = {}, robot = {} }
+local PICS = { farm = "sunflower", quest = "brown", planter = "pot", toys = "dice", up = "jelly", sprout = "sprout", puff = "puff", vicious = "stinger", windy = "wind", ant = "ant", robot = "robot" }
 local function hexagon(name, parent, k, r)
 local o = new("Frame", { Name = name, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(k, 0, k, 0) }, parent)
 for _, turn in ipairs({ 0, 60, 120 }) do
@@ -6746,6 +6827,8 @@ dye(cell.rim, on and RIM or mix(low, hex(d[5]), 0.2))
 dye(cell.core, face)
 cell.shine.BackgroundTransparency = on and 0.45 or 0.9
 cell.label.TextColor3 = on and COCOA or INK
+if cell.name == "farm" then cell.img.Image = S.artUrl(S.fieldArt[S.scene] or "sunflower") end
+cell.img.ImageColor3 = on and Color3.new(1, 1, 1) or Color3.fromRGB(150, 156, 152)
 for _, o in ipairs(cell.ink) do o.BackgroundColor3 = on and COCOA or hex(0xe9e2cd) end
 for _, o in ipairs(cell.cut) do o.BackgroundColor3 = face end
 if flipped and hive.Visible and S.moves() then
@@ -6772,15 +6855,16 @@ cell.rim = hexagon("Rim", cell.face, 1, 5)
 cell.core = hexagon("Core", cell.face, 0.86, 5)
 cell.shine = keep(new("Frame", { Name = "Shine", BackgroundColor3 = Color3.new(1, 1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.27, 0, 0.25, 0), Size = UDim2.new(0.2, 0, 0.045, 0), Rotation = -30 }, cell.face))
 round(cell.shine)
-local pic = new("Frame", { Name = "Pic", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.42, 0), Size = UDim2.new(0.37, 0, 0.32, 0) }, cell.face)
+local pic = new("Frame", { Name = "Pic", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.38, 0), Size = UDim2.new(0.6, 0, 0.5, 0) }, cell.face)
 cell.pic = pic
+cell.img = S.pic(pic, PICS[c[1]])
 for n, p in ipairs(art[c[1]]) do
 local o = keep(new("Frame", { Name = "Bit", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5 + p[1] / 32, 0, 0.5 + p[2] / 32, 0), Size = UDim2.new(p[3] / 32, 0, p[4] / 32, 0), Rotation = p[6] or 0 }, pic))
 if p[5] > 0 then new("UICorner", { CornerRadius = UDim.new(math.min(1, p[5] / math.min(p[3], p[4])), 0) }, o) end
 table.insert(p[7] and cell.cut or cell.ink, o)
 cell.bits[n] = o
 end
-cell.label = text({ Name = "Name", Text = c[2], TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.new(0, 0, 0.62, 0), Size = UDim2.new(1, 0, 0.16, 0) }, "ExtraBold", cell.face)
+cell.label = text({ Name = "Name", Text = c[2], TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.new(0, 0, 0.65, 0), Size = UDim2.new(1, 0, 0.16, 0) }, "ExtraBold", cell.face)
 cell.btn = new("TextButton", { Name = "Hit", BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Position = UDim2.new(0, 0, 0.12, 0), Size = UDim2.new(1, 0, 0.76, 0) }, cell.box)
 local function press(down) cell.face.Position = UDim2.new(0, 0, 0, down and 4 or 0) end
 cell.btn.MouseButton1Down:Connect(function() press(true) end)
@@ -6806,32 +6890,22 @@ local jarSub = text({ Name = "RateSub", TextXAlignment = Enum.TextXAlignment.Cen
 local pot = new("Frame", { Name = "Pot", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0) }, jar)
 local jarScale = new("UIScale", { Scale = 1 }, nil)
 jarScale.Parent = pot
-local glass = keep(new("Frame", { Name = "Glass", BackgroundColor3 = hex(0xdff0ee), BackgroundTransparency = 0.72, Position = UDim2.new(0, 0, 0.13, 0), Size = UDim2.new(1, 0, 0.87, 0) }, pot))
-new("UICorner", { CornerRadius = UDim.new(0.2, 0) }, glass)
-local honey = keep(new("Frame", { Name = "Honey", BackgroundColor3 = Color3.new(1, 1, 1), Position = UDim2.new(0.05, 0, 0.04, 0), Size = UDim2.new(0.9, 0, 0.92, 0) }, glass))
-new("UICorner", { CornerRadius = UDim.new(0.18, 0) }, honey)
-local honeyFill = new("UIGradient", { Rotation = 90, Color = ColorSequence.new(hex(0xffd257), hex(0xf0a01e)) }, honey)
-local skin = keep(new("Frame", { Name = "Skin", BackgroundColor3 = hex(0xffe48a), AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0.9, 0, 0, 6) }, glass))
+local glass = keep(new("Frame", { Name = "Glass", BackgroundTransparency = 1, Position = UDim2.new(-0.08, 0, 0, 0), Size = UDim2.new(1.16, 0, 1, 0) }, pot))
+S.pic(glass, "honey", { Name = "Empty", ImageColor3 = Color3.fromRGB(70, 82, 80) })
+local honey = S.pic(glass, "honey", { Name = "Honey" })
+local honeyFill = new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(1, 1, 1)) }, honey)
+local skin = keep(new("Frame", { Name = "Skin", BackgroundColor3 = hex(0xffe48a), AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0.44, 0, 0, 4), BackgroundTransparency = 0.35 }, glass))
 round(skin)
 
 
 local moves = {
-farm = { { 0, 7, 0, 0, 0, 0, 360, true } },
-quest = { { 2, 0.7, -2, 0, -4, 0, 0 }, { 3, 1, -1.5, 0, -3, 0, 0 }, { 4, 0.85, 2, 0, 4, 0, 0 } },
-planter = { { 1, 1, 0, -1, 0, 2, 0 }, { 2, 0.9, -0.6, -1, 0, 0, -14 }, { 3, 1.1, 0.6, -1, 0, 0, 14 } },
-toys = { { 1, 0.6, -1, -4, 0, 0, -16 }, { 2, 0.6, 1, -4, 0, 0, 16 }, { 3, 0.6, 0, -3, 0, 0, 0 } },
-up = { { 1, 0.8, 0, -4, 0, 8, 0 }, { 2, 1.1, 0, 3, 0, -6, 0 }, { 3, 0.95, 0, 3.5, 0, -7, 0 } },
-sprout = { { 2, 0.8, 0, -2, 0, 0, -16 }, { 3, 0.8, 0, -2, 0, 0, 16 } },
-puff = { { 1, 0.7, 0, 0.5, 1, -1, 0 }, { 2, 0.7, 0, 1.5, 2, -3, 0 }, { 3, 0.7, -0.5, 1.5, 0, -1, 0 }, { 4, 0.7, 0.3, 1.5, 0, -1, 0 }, { 5, 0.7, 0.5, 1.5, 0, -1, 0 } },
-vicious = { { 1, 0.45, 3, 0, 0, 0, 0 }, { 2, 0.14, -1, 0, 0, 0, -22 }, { 3, 0.14, 1, 0, 0, 0, 22 } },
-windy = { { 1, 0.9, -3, 0, 0, 0, 0 }, { 2, 0.7, 2, 0, -2, 0, 0 }, { 3, 1.1, 3, 0, 0, 0, 0 }, { 4, 1.1, 3, 0, 0, 0, 0 }, { 5, 0.9, -2, 0, 0, 0, 0 } },
-ant = { { 0, 0.5, 1.5, 0, 0, 0, 0 }, { 1, 0.2, 0, 0, 0, 0, -36 }, { 2, 0.2, 0, 0, 0, 0, 30 }, { 3, 0.2, 0, 0, 0, 0, 40 }, { 4, 0.45, 0, 0, 0, 0, -16 } },
-robot = { { 1, 0.7, 0, -1, 0, 2, 0 }, { 2, 0.7, 0, -2, 0, 0, 0 }, { 4, 0.9, 2, 0, 0, 0, 0 }, { 5, 0.9, 2, 0, 0, 0, 0 }, { 6, 0.6, 0, 0, -5, 0, 0 } },
+farm = { { 0, 7, 0, 0, 0, 0, 360, true } }, quest = { { 0, 0.7, 0, -3, 0, 0, 0 } }, planter = { { 0, 0.8, 0, -3, 0, 0, 0 } }, toys = { { 0, 0.5, 0, -2, 0, 0, 22 } }, up = { { 0, 0.7, 0, -4, 0, 0, 0 } }, sprout = { { 0, 0.8, 0, 0, 0, 0, 14 } },
+puff = { { 0, 0.7, 0, -2, 0, 0, 0 } }, vicious = { { 0, 0.18, 1.6, 0, 0, 0, 10 } }, windy = { { 0, 0.5, 3, 0, 0, 0, 12 } }, ant = { { 0, 0.4, 3, 0, 0, 0, 0 } }, robot = { { 0, 0.5, 0, -2, 0, 0, 10 } },
 }
 S.art, S.artMoves = art, moves
 local function pose(cell, m, k)
 if m[1] == 0 then
-return cell.pic, { Position = UDim2.new(0.5 + m[3] / 32 * 0.37 * k, 0, 0.42 + m[4] / 32 * 0.32 * k, 0), Rotation = m[7] * k }
+return cell.pic, { Position = UDim2.new(0.5 + m[3] / 32 * 0.37 * k, 0, 0.38 + m[4] / 32 * 0.32 * k, 0), Rotation = m[7] * k }
 end
 local p = cell.art[m[1]]
 return cell.bits[m[1]], {
@@ -6889,20 +6963,17 @@ local show = (S.showTill or 0) > os.clock()
 for _, cell in ipairs(S.cells) do cellMove(cell, run and (cell.on or show) or false) end
 jarMove(run)
 end
-round(keep(new("Frame", { Name = "Gleam", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.55, Position = UDim2.new(0.1, 0, 0.14, 0), Size = UDim2.new(0.055, 0, 0.5, 0) }, glass)))
-local paper = keep(new("Frame", { Name = "Paper", BackgroundColor3 = hex(0xfff3d3), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.58, 0), Size = UDim2.new(0.62, 0, 0.36, 0) }, glass))
-round(paper, 8)
-local jarPart = text({ Name = "Part", TextColor3 = COCOA, TextXAlignment = Enum.TextXAlignment.Center, Text = "0%", Position = UDim2.new(0, 0, 0.06, 0), Size = UDim2.new(1, 0, 0.56, 0) }, "ExtraBold", paper)
-local jarWord = text({ Name = "Word", TextColor3 = hex(0x7a5a1c), TextXAlignment = Enum.TextXAlignment.Center, Text = "balo", Position = UDim2.new(0, 0, 0.58, 0), Size = UDim2.new(1, 0, 0.32, 0) }, "Bold", paper)
-round(keep(new("Frame", { Name = "LidLow", BackgroundColor3 = hex(0x8a5a10), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.06, 0), Size = UDim2.new(0.86, 0, 0.1, 0) }, pot)), 6)
-round(keep(new("Frame", { Name = "Lid", BackgroundColor3 = RIM, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.02, 0), Size = UDim2.new(0.86, 0, 0.1, 0) }, pot)), 6)
+local paper = new("Frame", { Name = "Paper", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.62, 0), Size = UDim2.new(0.62, 0, 0.36, 0) }, glass)
+local jarPart = text({ Name = "Part", TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Center, Text = "0%", Position = UDim2.new(0, 0, 0.06, 0), Size = UDim2.new(1, 0, 0.56, 0) }, "ExtraBold", paper)
+local jarWord = text({ Name = "Word", TextColor3 = Color3.new(1, 1, 1), TextXAlignment = Enum.TextXAlignment.Center, Text = "balo", Position = UDim2.new(0, 0, 0.58, 0), Size = UDim2.new(1, 0, 0.32, 0) }, "Bold", paper)
+for _, o in ipairs({ jarPart, jarWord }) do new("UIStroke", { Color = COCOA, Thickness = 2, Transparency = 0.1 }, o) end
 S.fillJar = function()
 local part = math.clamp(S.bag or 0, 0, 1)
 local cut = math.clamp(1 - part, 0.002, 0.997)
 S.jarCut = cut
 honeyFill.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(cut, 1), NumberSequenceKeypoint.new(cut + 0.001, 0), NumberSequenceKeypoint.new(1, 0) })
 skin.Position = UDim2.new(0.5, 0, 0.04 + 0.92 * cut, 0)
-skin.Visible = part > 0.12 and part < 0.93
+skin.Visible = part > 0.2 and part < 0.6
 jarPart.Text = math.floor(part * 100) .. "%"
 local nums = uiParts.kcNums
 local function num(o) return o and (string.match(o.Text, ":%s*(.-)%s*$") or o.Text) or "0" end
@@ -6928,12 +6999,17 @@ local size = S.pillH >= 36 and width >= 640 and 13 or 12
 local slim = width < 540
 if width < 440 then size = 10 end
 local used = 0
-local function pill(name, order, main, click)
-local wide = math.floor((utf8.len(name) or #name) * size * 0.56) + (size >= 13 and 28 or slim and 9 or 16)
+local function pill(name, order, main, click, key)
+local wide = math.floor((utf8.len(name) or #name) * size * 0.56) + (size >= 13 and 42 or size >= 12 and 34 or slim and 9 or 16)
 used += wide + 8
 local b = keep(new("TextButton", { Name = "KcPillBtn", AutoButtonColor = false, BackgroundColor3 = main and HONEY or PANEL, BackgroundTransparency = main and 0 or 0.3, Text = name, TextColor3 = main and COCOA or INK, TextSize = size, LayoutOrder = order, Size = UDim2.new(0, wide, 0, S.pillH) }, dock))
 round(b)
 S.font(b, "Bold")
+if key and size >= 12 then
+local k = size >= 13 and 22 or 18
+new("UIPadding", { PaddingLeft = UDim.new(0, k + 5) }, b)
+S.pic(b, S.pageArt[key] or "bee", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -k + 2, 0.5, 0), Size = UDim2.new(0, k, 0, k) })
+end
 b.MouseEnter:Connect(function() if not main then b.BackgroundTransparency = 0.1 end end)
 b.MouseLeave:Connect(function() if not main then b.BackgroundTransparency = 0.3 end end)
 b.MouseButton1Click:Connect(click)
@@ -6974,7 +7050,7 @@ for _, one in ipairs(every) do table.insert(list, { n = one[2], s = one[3], big 
 for k, sec in ipairs(tab.list) do if sec.btn.Visible then table.insert(list, { n = k == 1 and _G.KcT("Quick settings", "Cài đặt nhanh") or sec.label.Text, s = _G.KcT("Settings", "Mục cài đặt"), open = openSec(sec) }) end end
 return list
 end
-local function need(name) return math.floor((utf8.len(name) or #name) * size * 0.56) + (size >= 13 and 28 or slim and 9 or 16) + 8 end
+local function need(name) return math.floor((utf8.len(name) or #name) * size * 0.56) + (size >= 13 and 42 or size >= 12 and 34 or slim and 9 or 16) + 8 end
 local all = S.pages and S.pages.all and not S.pageBad.all
 local last = _G.KcT("All", "Tất cả")
 local room = width - need(last)
@@ -6987,10 +7063,10 @@ open = bar
 end
 for _, one in ipairs(open) do if one[1] == shown then room -= need(one[2]) end end
 for order, one in ipairs(open) do
-if one[1] == shown then pill(one[2], order, true, function() end)
-elseif need(one[2]) <= room then room -= need(one[2]) pill(one[2], order, false, function() go(one[1]) end) end
+if one[1] == shown then pill(one[2], order, true, function() end, one[1])
+elseif need(one[2]) <= room then room -= need(one[2]) pill(one[2], order, false, function() go(one[1]) end, one[1]) end
 end
-pill(last, 99, shown == "all", function() if all then go("all") elseif first then openSec(first)() end end)
+pill(last, 99, shown == "all", function() if all then go("all") elseif first then openSec(first)() end end, "all")
 end
 S.popIn = function()
 if not S.stage or not S.moves() then return end
@@ -7164,10 +7240,8 @@ end
 local route = keep(new("Frame", { Name = "Route", BackgroundColor3 = HONEY, BackgroundTransparency = 0.45, AnchorPoint = Vector2.new(0.5, 0.5), Visible = false }, moving))
 round(route)
 local function makeBee(color, stripe)
-local b = new("Frame", { Name = "Me", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 24, 0, 18), Visible = false }, moving)
-round(keep(new("Frame", { Name = "Wing", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.12, Position = UDim2.new(0, 7, 0, 0), Size = UDim2.new(0, 9, 0, 10) }, b)))
-round(keep(new("Frame", { Name = "Body", BackgroundColor3 = color, Position = UDim2.new(0, 0, 0, 5), Size = UDim2.new(0, 24, 0, 13) }, b)))
-for _, x in ipairs({ 7, 14 }) do keep(new("Frame", { Name = "Stripe", BackgroundColor3 = stripe, Position = UDim2.new(0, x, 0, 5), Size = UDim2.new(0, 4, 0, 13) }, b)) end
+local b = new("Frame", { Name = "Me", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 34, 0, 34), Visible = false }, moving)
+S.pic(b, color == HONEY and "bee" or "alt")
 local scale = new("UIScale", { Scale = S.deckTight and 0.7 or 1 }, nil)
 scale.Parent = b
 table.insert(S.deckBees, scale)
@@ -7246,9 +7320,10 @@ if not tiles[f.n] then
 local tint = hex((scenes[f.n] or scenes["Pine Tree Forest"])[9])
 local b = keep(new("TextButton", { Name = "Field", AutoButtonColor = false, Text = "", BackgroundColor3 = tint, AnchorPoint = Vector2.new(0.5, 0.5) }, fields))
 round(b, 7)
+S.pic(b, S.fieldArt[f.n] or "sunflower", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.42, 0), Size = UDim2.new(0.96, 0, 0.96, 0) })
 local edge = new("UIStroke", { Color = PANEL, Transparency = 0.55, Thickness = 1.5, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
-local name = mid(text({ Name = "Name", Text = "", TextWrapped = true, TextColor3 = Color3.new(1, 1, 1), Size = UDim2.new(1, 0, 1, 0) }, "ExtraBold", b))
-new("UIStroke", { Color = PANEL, Transparency = 0.35, Thickness = 1.4 }, name)
+local name = mid(text({ Name = "Name", Text = "", TextWrapped = true, TextColor3 = Color3.new(1, 1, 1), TextYAlignment = Enum.TextYAlignment.Bottom, Size = UDim2.new(1, 0, 1, -1) }, "ExtraBold", b))
+new("UIStroke", { Color = PANEL, Transparency = 0, Thickness = 2 }, name)
 local boost = keep(new("Frame", { Name = "Boost", BackgroundColor3 = HONEY, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -3, 0, 2), Size = UDim2.new(0, 24, 0, 16), Visible = false }, b))
 round(boost, 6)
 local boostText = mid(text({ Name = "Text", Text = "", TextSize = 11, TextColor3 = COCOA, Size = UDim2.new(1, 0, 1, 0) }, "ExtraBold", boost))
@@ -7596,6 +7671,10 @@ s.look = look
 s.paint(bee and (BEE[bee.color] or BEE.White) or hex(d.open[i] and 0x2f4640 or 0x15262b), 0)
 s.rim(S.beePick == i and bee and Color3.new(1, 1, 1) or bee and bee.gifted and HONEY or DARK, (S.beePick == i or bee and bee.gifted) and bee and 0 or 1)
 s.level.Text = bee and tostring(bee.lvl) or d.open[i] and "+" or ""
+local face = bee and uiParts.kcBeeArt and uiParts.kcBeeArt(bee.kind)
+s.face.Visible, s.face.Image = face ~= nil and face ~= false, face and S.artUrl(face) or ""
+s.level.Size, s.level.Position = UDim2.new(1, 0, face and 0.3 or 0.4, 0), UDim2.new(0, 0, face and 0.17 or 0.2, 0)
+s.kind.TextTransparency = face and 1 or 0
 s.level.TextColor3 = bee and hex(0x1b2320) or SOFT
 s.kind.Text = bee and string.sub(bee.kind, 1, 6) or ""
 end
@@ -7636,7 +7715,7 @@ local level = mid(text({ Name = "Level", Text = "", Size = UDim2.new(1, 0, 0.4, 
 local kind = mid(text({ Name = "Kind", Text = "", TextColor3 = hex(0x33403b), Size = UDim2.new(1, 0, 0.2, 0), Position = UDim2.new(0, 0, 0.58, 0) }, "Bold", box))
 local hit = new("TextButton", { Name = "Hit", BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Size = UDim2.new(1, 0, 1, 0) }, box)
 hit.MouseButton1Click:Connect(function() S.beePick, bees.sure = i, nil S.pageDue = 0 S.pageTick() end)
-slots[i] = { box = box, rim = rim, paint = paint, level = level, kind = kind }
+slots[i] = { box = box, rim = rim, paint = paint, level = level, kind = kind, face = S.pic(box, nil, { Name = "Face", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.67, 0), Size = UDim2.new(0.6, 0, 0.44, 0), Visible = false }) }
 end
 bees.sum = panel(body, "Sum")
 bees.sumText = cut(text({ Name = "Text", Text = "" }, "ExtraBold", bees.sum))
@@ -7756,10 +7835,8 @@ j.line = keep(new("Frame", { Name = "Line", BackgroundColor3 = CHIP }, j.road))
 round(j.line)
 j.fill = keep(new("Frame", { Name = "Fill", BackgroundColor3 = EDGE, Size = UDim2.new(0, 0, 1, 0) }, j.line))
 round(j.fill)
-j.bee = new("Frame", { Name = "Bee", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 22, 0, 16) }, j.line)
-round(keep(new("Frame", { Name = "Wing", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.12, Position = UDim2.new(0, 6, 0, 0), Size = UDim2.new(0, 9, 0, 9) }, j.bee)))
-round(keep(new("Frame", { Name = "Body", BackgroundColor3 = HONEY, Position = UDim2.new(0, 0, 0, 4), Size = UDim2.new(0, 22, 0, 12) }, j.bee)))
-for _, x in ipairs({ 6, 13 }) do keep(new("Frame", { Name = "Stripe", BackgroundColor3 = COCOA, Position = UDim2.new(0, x, 0, 4), Size = UDim2.new(0, 3, 0, 12) }, j.bee)) end
+j.bee = new("Frame", { Name = "Bee", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.new(0, 32, 0, 32) }, j.line)
+S.pic(j.bee, "bee")
 for i = 1, 6 do
 local box = panel(body, "Item")
 local c = { box = box, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", box)), sub = cut(text({ Name = "Sub", Text = "" }, "Bold", box)), lines = {} }
@@ -8476,8 +8553,11 @@ if t.fits then v.fit = i end
 put(t.box, x, y, tw, th)
 put(t.mark, 0, 0, 5, th)
 t.name.TextSize, t.sub.TextSize = tall and 13 or 11, tall and 11 or 8
-put(t.name, 14, tall and 8 or 4, tw - 20, tall and 18 or 14)
-put(t.sub, 14, tall and 28 or 18, tw - 20, tall and 15 or 11)
+local k = tall and 34 or 22
+if not t.pic then t.pic = S.pic(t.box, nil) end
+put(t.pic, 10, (th - k) / 2, k, k)
+put(t.name, k + 17, tall and 8 or 4, tw - k - 22, tall and 18 or 14)
+put(t.sub, k + 17, tall and 28 or 18, tw - k - 22, tall and 15 or 11)
 end
 local ny = h - (tall and 28 or 19)
 put(v.prev, 0, ny, tall and 100 or 74, tall and 28 or 19)
@@ -8548,6 +8628,7 @@ t.box.Visible = one ~= nil
 if one then
 t.open, t.key = one.open, one.key
 t.name.Text = one.n
+t.pic.Image = S.artUrl(one.key and S.pageArt[one.key] or S.artOf(one.n) or "gear")
 t.sub.Text = v.editing and (one.pin and _G.KcT("On the bar, number ", "Trên hàng nút, số ") .. one.pin or _G.KcT("Tap to add", "Bấm để thêm")) or one.s
 t.mark.BackgroundColor3 = one.pin and HONEY or one.big and TEAL or hex(0x46564f)
 end
@@ -11165,7 +11246,8 @@ if p.make then return end
 put(p.body, pad, top, w, h)
 p.home = p.body.Position
 local ok, err = pcall(p.layout, w, h, S.tall and w >= 520)
-if not ok then S.pageFail(key, err) end
+if not ok then S.pageFail(key, err) return end
+pcall(S.dress, key, p.body, true)
 end
 for key, p in pairs(S.pages) do
 p.frame.Position, p.frame.Size = S.hiveFrame.Position, S.hiveFrame.Size
@@ -11187,6 +11269,7 @@ local began = os.clock()
 if S.pageBad[key] then return false, "da hong truoc do" end
 local ok, err = S.buildPage(key)
 if ok then ok, err = pcall(S.pages[key].draw, uiParts.kcDeck) end
+if ok then ok, err = pcall(S.dress, key, S.pages[key].body) end
 return ok, err, (os.clock() - began) * 1000
 end
 S.pageTick = function()
@@ -11197,7 +11280,8 @@ local made, why = S.buildPage(key)
 if not made then S.pageFail(key, why) return end
 S.pageDue = os.clock() + 1.5 * math.min(2, state and state.kcPace or 1)
 local ok, err = pcall(p.draw, at)
-if not ok then S.pageFail(key, err) end
+if not ok then S.pageFail(key, err) return end
+pcall(S.dress, key, p.body)
 end
 end)
 if not pagesOk then
@@ -11208,60 +11292,16 @@ end
 
 local signOk, signErr = pcall(function()
 
-local signs = {
-gear = { b = { { 0, 0, 29, 7, 2 }, { 0, 0, 29, 7, 2, 45 }, { 0, 0, 29, 7, 2, 90 }, { 0, 0, 29, 7, 2, 135 }, { 0, 0, 21, 21, 11 }, { 0, 0, 9, 9, 9, 0, true } }, m = { { 0, 5, 0, 0, 0, 0, 360, true } } },
-clock = { b = { { 0, 0, 29, 29, 15 }, { 0, -5, 3.4, 11, 1, 0, true }, { 3.5, 1, 9, 3.4, 1, 0, true } }, m = { { 2, 0.8, 4, 2, 0, 0, 60 }, { 3, 1.6, -1.5, 2.5, 0, 0, 50 } } },
-sword = { b = { { 3, -3, 6, 23, 2, 45 }, { -5, 5, 15, 4, 2, 45 }, { -9.5, 9.5, 4.5, 9, 2, 45 } }, m = { { 0, 0.45, 2, -1, 0, 0, 38 } } },
-skull = { b = { { 0, -3, 26, 20, 10 }, { 0, 10, 15, 8, 3 }, { -5.5, -2, 7, 8, 9, 0, true }, { 5.5, -2, 7, 8, 9, 0, true } }, m = { { 2, 0.35, 0, 3, 0, 0, 0 }, { 3, 1, 1.5, 0, 0, 0, 0 }, { 4, 1, 1.5, 0, 0, 0, 0 } } },
-crown = { b = { { 0, 7, 27, 13, 2 }, { -9.5, 0, 11, 11, 1, 45 }, { 0, -2, 13, 13, 1, 45 }, { 9.5, 0, 11, 11, 1, 45 }, { -12.5, -9, 5, 5, 9 }, { 0, -13, 5, 5, 9 }, { 12.5, -9, 5, 5, 9 }, { 0, 9, 21, 2.6, 1, 0, true } }, m = { { 5, 0.5, 0, -3, 0, 0, 0 }, { 6, 0.6, 0, -3, 0, 0, 0 }, { 7, 0.7, 0, -3, 0, 0, 0 }, { 0, 0.6, 0, 1.5, 0, 0, 8 } } },
-crab = { b = { { 0, 5, 22, 15, 8 }, { -12, 0, 3, 10, 1, -20 }, { 12, 0, 3, 10, 1, 20 }, { -12, -8, 10, 9, 5 }, { 12, -8, 10, 9, 5 }, { -4, 4, 4, 4, 9, 0, true }, { 4, 4, 4, 4, 9, 0, true } }, m = { { 4, 0.3, 1, -3, 0, 0, 24 }, { 5, 0.3, -1, -3, 0, 0, -24 }, { 0, 0.6, 2, 0, 0, 0, 0 } } },
-chick = { b = { { 0, 3, 25, 23, 11 }, { 0, -11, 5, 8, 2 }, { -5, 0, 4, 5, 9, 0, true }, { 5, 0, 4, 5, 9, 0, true }, { 0, 7, 8, 4, 2, 0, true } }, m = { { 0, 0.35, 0, -4, 0, 0, 0 }, { 5, 0.35, 0, 0, 0, 3, 0 } } },
-snail = { b = { { 4, -2, 21, 21, 11 }, { 4, -2, 9, 9, 9, 0, true }, { 0, 11, 30, 6, 3 }, { -12, 4, 6, 14, 3 }, { -14, -7, 2.4, 8, 1, -12 } }, m = { { 3, 1.1, -1, 0, 4, 0, 0 }, { 4, 1.1, -2, 0, 0, 0, 0 }, { 5, 1.1, -3, 0, 0, 0, -14 } } },
-stick = { b = { { 0, -1, 30, 4, 2, -24 }, { -7, 7, 2.4, 13, 1, 18 }, { 1, 5, 2.4, 14, 1, -8 }, { 8, 2, 2.4, 14, 1, -24 }, { 13, -11, 2.4, 8, 1, 30 } }, m = { { 2, 0.25, 0, 0, 0, 0, -36 }, { 3, 0.25, 0, 0, 0, 0, 30 }, { 4, 0.25, 0, 0, 0, 0, 40 } } },
-shop = { b = { { 0, -7, 16, 15, 7 }, { 0, -5, 9, 12, 4, 0, true }, { 0, 5, 26, 20, 4 }, { 0, 1, 12, 3, 1, 0, true } }, m = { { 0, 0.6, 0, -1, 0, 0, 13 }, { 4, 0.6, 0, 1, -4, 0, 0 } } },
-star = { b = { { 0, 0, 20, 20, 2 }, { 0, 0, 20, 20, 2, 45 } }, m = { { 0, 3.5, 0, 0, 0, 0, 360, true } } },
-moon = { b = { { -1, 1, 28, 28, 14 }, { 6, -5, 21, 21, 11, 0, true }, { 9, -7, 5, 5, 1, 45 } }, m = { { 2, 1.6, 2, -2, 0, 0, 0 }, { 3, 0.8, 0, 0, -3, -3, 90 } } },
-chat = { b = { { 0, -3, 30, 21, 6 }, { -7, 8, 9, 9, 1, 45 }, { -8, -3, 4.4, 4.4, 9, 0, true }, { 0, -3, 4.4, 4.4, 9, 0, true }, { 8, -3, 4.4, 4.4, 9, 0, true } }, m = { { 3, 0.4, 0, -4, 0, 0, 0 }, { 4, 0.5, 0, -4, 0, 0, 0 }, { 5, 0.6, 0, -4, 0, 0, 0 } } },
-screen = { b = { { 0, -3, 31, 22, 4 }, { 0, -3, 25, 16, 2, 0, true }, { 0, 10, 5, 6, 0 }, { 0, 14, 17, 3, 1 }, { -6, 0, 4, 7, 1 }, { 0, -1, 4, 9, 1 }, { 6, -2, 4, 11, 1 } }, m = { { 5, 0.6, 0, -2, 0, 4, 0 }, { 6, 0.8, 0, 2, 0, -4, 0 }, { 7, 0.7, 0, 3, 0, -6, 0 } } },
-phone = { b = { { 0, 0, 19, 31, 5 }, { 0, -2, 13, 20, 1, 0, true }, { 0, 4, 9, 6, 1 }, { 0, 11.5, 5, 2.4, 1, 0, true } }, m = { { 3, 0.9, 0, -5, 0, 9, 0 } } },
-chip = { b = { { 0, 0, 30, 3, 1 }, { 0, -7, 30, 3, 1 }, { 0, 7, 30, 3, 1 }, { 0, 0, 22, 24, 4 }, { 0, 0, 10, 10, 2, 0, true } }, m = { { 5, 0.6, 0, 0, 5, 5, 0 }, { 1, 0.5, 0, 0, -6, 0, 0 }, { 2, 0.6, 0, 0, -6, 0, 0 }, { 3, 0.7, 0, 0, -6, 0, 0 } } },
-route = { b = { { -11, 10, 9, 9, 9 }, { -5, 5, 6, 3, 1, -40 }, { 0, 0, 6, 3, 1, -40 }, { 5, -5, 6, 3, 1, -40 }, { 11, -10, 11, 11, 9 }, { 11, -10, 4, 4, 9, 0, true } }, m = { { 1, 1.1, 18, -16, 0, 0, 0 }, { 5, 0.55, 0, 0, 2, 2, 0 } } },
-heart = { b = { { -5.5, -4, 15, 15, 8 }, { 5.5, -4, 15, 15, 8 }, { 0, 2, 15, 15, 2, 45 } }, m = { { 0, 0.35, 0, 0, 6, 6, 0 } } },
-drop = { b = { { 0, 5, 22, 21, 11 }, { 0, -4, 14, 14, 2, 45 }, { -4, 7, 4, 7, 2, 20, true } }, m = { { 0, 0.7, 0, 2.5, -2, 3, 0 } } },
-jar = { b = { { 0, 3, 26, 25, 6 }, { 0, -13, 20, 5, 2 }, { 0, 0, 18, 13, 2, 0, true } }, m = { { 3, 1.1, 0, -4, 0, -8, 0 }, { 2, 0.55, 0, -1.5, 0, 0, 0 } } },
-medal = { b = { { -5, 9, 7, 13, 1, 16 }, { 5, 9, 7, 13, 1, -16 }, { 0, -4, 22, 22, 11 }, { 0, -4, 10, 10, 9, 0, true } }, m = { { 1, 0.7, -1, 0, 0, 0, 14 }, { 2, 0.7, 1, 0, 0, 0, -14 }, { 4, 0.7, 0, 0, -5, -5, 0 } } },
-cards = { b = { { -7.5, 0, 13, 22, 3 }, { 7.5, 0, 13, 22, 3 }, { -7.5, 0, 5, 5, 9, 0, true }, { 7.5, 0, 5, 5, 1, 45, true } }, m = { { 1, 0.6, 0, 0, -11, 0, 0 }, { 3, 0.6, 0, 0, -5, 0, 0 }, { 2, 0.9, 0, 0, -11, 0, 0 }, { 4, 0.9, 0, 0, -5, -4, 0 } } },
-gem = { b = { { 0, 1, 21, 21, 3, 45 }, { -4, -3, 3, 9, 1, 45, true }, { 11, -10, 4, 4, 1, 45 } }, m = { { 2, 0.9, 6, 6, 0, 0, 0 }, { 3, 0.45, 0, 0, 4, 4, 90 } } },
-blender = { b = { { 0, -4, 20, 21, 4 }, { 0, 11, 24, 8, 3 }, { 0, -15, 10, 4, 1 }, { 0, 1, 13, 3.4, 1, 0, true } }, m = { { 4, 0.5, 0, 0, 0, 0, 360, true }, { 0, 0.09, 0.7, 0, 0, 0, 0 } } },
-tree = { b = { { 0, 12, 5, 7, 1 }, { 0, 3, 17, 17, 1, 45 }, { 0, -5, 13, 13, 1, 45 }, { -3, 5, 4, 4, 9, 0, true }, { 4, 1, 4, 4, 9, 0, true }, { -1, -5, 4, 4, 9, 0, true } }, m = { { 4, 0.4, 0, 0, -3, -3, 0 }, { 5, 0.55, 0, 0, -3, -3, 0 }, { 6, 0.7, 0, 0, -3, -3, 0 }, { 0, 1, 0, 0, 0, 0, 7 } } },
-snow = { b = { { 0, 0, 30, 4, 2 }, { 0, 0, 30, 4, 2, 60 }, { 0, 0, 30, 4, 2, 120 }, { 0, 0, 13, 13, 7 }, { 0, 0, 5, 5, 9, 0, true } }, m = { { 0, 6, 0, 0, 0, 0, 360, true } } },
-beacon = { b = { { 0, 11, 20, 8, 2 }, { 0, 1, 14, 16, 7 }, { -12, -5, 7, 3, 1, 24 }, { 12, -5, 7, 3, 1, -24 }, { 0, -12, 3, 7, 1 } }, m = { { 3, 0.45, -2, -1, -3, 0, 0 }, { 4, 0.45, 2, -1, -3, 0, 0 }, { 5, 0.45, 0, -2, 0, -3, 0 } } },
-wrench = { b = { { 3, 3, 7, 24, 3, -45 }, { -7, -7, 16, 16, 8 }, { -11, -11, 7, 11, 1, -45, true } }, m = { { 0, 0.5, 0, 0, 0, 0, 34 } } },
-cookie = { b = { { 0, 0, 29, 29, 15 }, { -6, -3, 5, 5, 9, 0, true }, { 3, 6, 5, 5, 9, 0, true }, { -4, 8, 4, 4, 9, 0, true }, { 11, -10, 13, 13, 9, 0, true } }, m = { { 5, 0.6, -4, 3, 3, 3, 0 }, { 0, 0.6, 0, 0, 0, 0, -12 } } },
-bug = { b = { { 0, -3, 31, 2.8, 1 }, { 0, 4, 31, 2.8, 1 }, { 0, 10, 29, 2.8, 1 }, { 0, 3, 18, 23, 9 }, { 0, -11, 11, 8, 4 }, { 0, 4, 2.4, 18, 1, 0, true } }, m = { { 1, 0.16, 0, 0, 0, 0, 14 }, { 2, 0.16, 0, 0, 0, 0, -12 }, { 3, 0.16, 0, 0, 0, 0, 14 } } },
-find = { b = { { 8.5, 8.5, 6, 15, 3, -45 }, { -3, -3, 23, 23, 12 }, { -3, -3, 13, 13, 9, 0, true } }, m = { { 0, 0.9, 4, 3, 0, 0, 16 } } },
-camera = { b = { { 0, -9, 13, 8, 2 }, { 0, 3, 31, 21, 5 }, { 0, 3, 14, 14, 9, 0, true }, { 0, 3, 7, 7, 9 } }, m = { { 4, 0.6, 0, 0, 4, 4, 0 }, { 1, 0.6, 0, 1.5, 0, 0, 0 } } },
-paint = { b = { { 0, 0, 30, 28, 14 }, { -7, -4, 6, 6, 9, 0, true }, { 1, -8, 6, 6, 9, 0, true }, { 8, -2, 6, 6, 9, 0, true }, { -4, 6, 6, 6, 9, 0, true } }, m = { { 2, 0.4, 0, 0, -3, -3, 0 }, { 3, 0.55, 0, 0, -3, -3, 0 }, { 4, 0.7, 0, 0, -3, -3, 0 }, { 5, 0.85, 0, 0, -3, -3, 0 } } },
-photo = { b = { { 0, 0, 31, 26, 4 }, { 0, 0, 25, 20, 2, 0, true }, { -6, 3, 6, 6, 9 }, { 5, 5, 9, 9, 1, 45 }, { 0, 10, 25, 4, 0 } }, m = { { 3, 1.4, 5, -8, 0, 0, 0 } } },
-globe = { b = { { 0, 0, 29, 29, 15 }, { 0, 0, 29, 2.6, 0, 0, true }, { -6, 0, 2.6, 25, 0, 0, true }, { 3, 0, 2.6, 28, 0, 0, true } }, m = { { 3, 1.3, 7, 0, 0, 3, 0 }, { 4, 1.3, 7, 0, 0, -8, 0 } } },
-run = { b = { { -6, -4.6, 4.6, 16, 2, -45 }, { -6, 4.6, 4.6, 16, 2, 45 }, { 5, -4.6, 4.6, 16, 2, -45 }, { 5, 4.6, 4.6, 16, 2, 45 } }, m = { { 1, 0.45, 3, 0, 0, 0, 0 }, { 2, 0.45, 3, 0, 0, 0, 0 }, { 3, 0.45, 5, 0, 0, 0, 0 }, { 4, 0.45, 5, 0, 0, 0, 0 } } },
-folder = { b = { { 2, -7, 21, 12, 2 }, { 0, -4, 29, 2, 0, 0, true }, { -8, -7, 14, 7, 2 }, { 0, 5, 30, 18, 4 } }, m = { { 1, 0.8, 0, -5, 0, 0, 0 } } },
-follow = { b = { { 7, -1, 18, 18, 9 }, { 4, -2, 4, 5, 9, 0, true }, { 11, -2, 4, 5, 9, 0, true }, { -11, 6, 10, 10, 9 }, { 0, 14, 28, 2.6, 1 } }, m = { { 1, 0.4, 0, -3, 0, 0, 0 }, { 2, 0.4, 0, -3, 0, 0, 0 }, { 3, 0.4, 0, -3, 0, 0, 0 }, { 4, 0.4, 4, 0, 0, 0, 0 } } },
-cycle = { b = { { 0, -11, 9, 9, 9 }, { 11, 0, 8, 8, 9 }, { 0, 11, 7, 7, 9 }, { -11, 0, 5.5, 5.5, 9 }, { 0, 0, 7, 7, 2, 45 } }, m = { { 0, 2.8, 0, 0, 0, 0, 360, true } } },
-month = { b = { { 0, 3, 29, 25, 4 }, { -7, -11, 4.4, 8, 2 }, { 7, -11, 4.4, 8, 2 }, { 0, -3, 23, 2.4, 0, 0, true }, { -6, 6, 6, 6, 1, 0, true }, { 6, 6, 6, 6, 1, 0, true } }, m = { { 5, 0.5, 0, 0, -3, -3, 0 }, { 6, 0.8, 0, 0, -3, -3, 0 }, { 0, 0.8, 0, -2, 0, 0, 0 } } },
-hive = { b = { { 0, 0, 27, 15.6, 1 }, { 0, 0, 27, 15.6, 1, 60 }, { 0, 0, 27, 15.6, 1, 120 }, { 0, 0, 11, 11, 9, 0, true } }, m = { { 0, 1.1, 0, 0, 0, 0, 60 }, { 4, 0.55, 0, 0, -5, -5, 0 } } },
-buoy = { b = { { 0, 0, 30, 30, 15 }, { 0, 0, 30, 5, 0, 45, true }, { 0, 0, 30, 5, 0, -45, true }, { 0, 0, 13, 13, 9, 0, true } }, m = { { 0, 1.2, 0, 0, 0, 0, 90 } } },
-egg = { b = { { 0, 1, 22, 28, 11 }, { -4, -3, 5, 5, 9, 0, true }, { 4, 3, 5, 5, 9, 0, true }, { -3, 8, 4, 4, 9, 0, true } }, m = { { 0, 0.3, 1, 0, 0, 0, 20 } } },
-flask = { b = { { 0, 6, 25, 19, 7 }, { 0, -7, 9, 15, 1 }, { 0, -14, 14, 4, 1 }, { -4, 8, 5, 5, 9, 0, true }, { 4, 10, 4, 4, 9, 0, true } }, m = { { 4, 0.9, 2, -10, -2, -2, 0 }, { 5, 1.2, -2, -13, -1, -1, 0 } } },
-face = { b = { { 0, 0, 29, 29, 15 }, { -5.5, -3, 4.6, 7, 9, 0, true }, { 5.5, -3, 4.6, 7, 9, 0, true }, { 0, 7, 12, 3.4, 2, 0, true } }, m = { { 2, 0.7, 2, 0, 0, -3, 0 }, { 3, 0.7, 2, 0, 0, -3, 0 }, { 4, 0.7, 2, 0, -5, 1, 0 } } },
-bolt = { b = { { 3, -7, 8, 17, 1, 28 }, { 0, 0.5, 19, 6, 1, -14 }, { -3, 8, 6.5, 17, 1, 28 } }, m = { { 0, 0.18, 0, 1.5, 4, 4, 0 }, { 1, 0.36, 1, -1, 0, 0, 0 }, { 3, 0.36, -1, 1, 0, 0, 0 } } },
-vend = { b = { { 0, 0, 25, 30, 4 }, { 0, -6, 17, 9, 2, 0, true }, { 0, 9, 15, 7, 1, 0, true }, { 0, 7, 5, 5, 9 }, { -4, -6, 4, 4, 9 }, { 4, -6, 4, 4, 9 } }, m = { { 4, 0.5, 0, 3.5, 0, 0, 0 }, { 5, 0.5, 0, 1.5, 0, 0, 0 }, { 6, 0.65, 0, 1.5, 0, 0, 0 } } },
-sticker = { b = { { 0, 0, 28, 28, 7 }, { 0, 0, 12, 12, 1, 0, true }, { 0, 0, 12, 12, 1, 45, true } }, m = { { 2, 2.4, 0, 0, 0, 0, 360, true }, { 3, 2.4, 0, 0, 0, 0, 360, true } } },
-eye = { b = { { 0, 0, 31, 20, 10 }, { 0, 0, 13, 13, 9, 0, true }, { 0, 0, 7, 7, 9 } }, m = { { 2, 0.8, 4, 0, 0, 0, 0 }, { 3, 0.8, 5, 0, 0, 0, 0 } } },
-goal = { b = { { 0, 0, 30, 30, 15 }, { 0, 0, 20, 20, 10, 0, true }, { 0, 0, 10, 10, 9 } }, m = { { 3, 0.5, 0, 0, 5, 5, 0 } } },
-coin = { b = { { 0, 0, 29, 29, 15 }, { 0, 0, 5, 15, 1, 0, true } }, m = { { 0, 0.7, 0, 0, -27, 0, 0 } } },
-}
-for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
+local MOVE = { bob = { 0, 0.6, 0, -3, 0, 0, 0 }, sway = { 0, 0.5, 0, 0, 0, 0, 14 }, spin = { 0, 6, 0, 0, 0, 0, 360, true }, run = { 0, 0.45, 3, 0, 0, 0, 6 }, beat = { 0, 0.4, 0, 0, 5, 5, 0 } }
+local signs = {}
+for name, one in pairs({
+gear = { "gear", "spin" }, clock = { "clock", "sway" }, sword = { "sword", "sway" }, skull = { "spider", "bob" }, crown = { "crown", "bob" }, crab = { "crab", "run" }, chick = { "chick", "bob" }, snail = { "snail", "run" }, stick = { "stick", "sway" }, shop = { "chest", "bob" }, star = { "star", "beat" },
+moon = { "moon", "sway" }, chat = { "chat", "bob" }, screen = { "picture", "beat" }, phone = { "walkie", "sway" }, chip = { "drive", "beat" }, route = { "arrows", "beat" }, heart = { "heart", "beat" }, drop = { "comfort", "bob" }, jar = { "honey", "bob" }, medal = { "medal", "sway" }, cards = { "cards", "sway" },
+gem = { "gem", "beat" }, blender = { "box", "sway" }, tree = { "tree", "sway" }, snow = { "snow", "spin" }, beacon = { "torch", "sway" }, wrench = { "shovel", "sway" }, cookie = { "treat", "sway" }, bug = { "beetle", "run" }, find = { "find", "sway" }, camera = { "picture", "beat" }, paint = { "beans", "sway" }, photo = { "picture", "bob" },
+globe = { "globe", "sway" }, run = { "haste", "beat" }, folder = { "pack", "bob" }, follow = { "alt", "bob" }, cycle = { "cycle", "spin" }, month = { "gift", "bob" }, hive = { "comb", "beat" }, buoy = { "plus", "beat" }, egg = { "silver", "sway" }, flask = { "potion", "sway" }, face = { "smile", "sway" }, bolt = { "bolt", "beat" },
+vend = { "drops", "bob" }, sticker = { "sticker", "sway" }, eye = { "find", "sway" }, goal = { "star", "beat" }, coin = { "honey", "bob" }, farm = { "sunflower", "spin" }, quest = { "brown", "bob" }, planter = { "pot", "bob" }, toys = { "dice", "sway" }, up = { "jelly", "bob" }, sprout = { "sprout", "sway" }, puff = { "puff", "bob" },
+vicious = { "stinger", "sway" }, windy = { "wind", "run" }, ant = { "ant", "run" }, robot = { "robot", "bob" },
+}) do signs[name] = { b = {}, img = one[1], m = { MOVE[one[2]] } } end
 S.signs = signs
 local pick = {
 ["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Sleep mode"] = "clock", ["Search and pages"] = "find", ["Goal"] = "goal", ["Garden page"] = "sprout", ["Upgrade the hive"] = "hive", ["Badge cabinet"] = "medal", ["Token count"] = "gem", Bottleneck = "up", ["Stick Bug fights"] = "stick", ["Hop log"] = "robot", ["Way up to Stick Bug"] = "route", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
@@ -11292,7 +11332,7 @@ local raw = tostring(sec.raw or "")
 local name = pick[raw] or (string.find(raw, "^Planter %d") and "planter") or (string.find(raw, "^Cycle %d") and "cycle")
 return signs[name] or signs.gear
 end
-local BASE = 0.7
+local BASE = 0.84
 local function pose(sec, m, k)
 if m[1] == 0 then
 return sec.pic, { Position = UDim2.new(0.5 + m[3] / 32 * BASE * k, 0, 0.5 + m[4] / 32 * BASE * k, 0), Size = UDim2.new(BASE * (1 + m[5] / 32 * k), 0, BASE * (1 + m[6] / 32 * k), 0), Rotation = m[7] * k }
@@ -11309,6 +11349,7 @@ sec.sign, sec.bits = signFor(sec), {}
 sec.plate = keep(new("Frame", { Name = "KcSign", BackgroundColor3 = COCOA, AnchorPoint = Vector2.new(0.5, 0.5) }, sec.btn))
 round(sec.plate, 8)
 sec.pic = new("Frame", { Name = "Pic", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(BASE, 0, BASE, 0) }, sec.plate)
+sec.img = S.pic(sec.pic, S.artOf(sec.label and sec.raw or "") and S.signPick[tostring(sec.raw or "")] == nil and S.artOf(sec.raw) or sec.sign.img)
 for n, p in ipairs(sec.sign.b) do
 local o = keep(new("Frame", { Name = "Bit", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5 + p[1] / 32, 0, 0.5 + p[2] / 32, 0), Size = UDim2.new(p[3] / 32, 0, p[4] / 32, 0), Rotation = p[6] or 0 }, sec.pic))
 if p[5] > 0 then new("UICorner", { CornerRadius = UDim.new(math.min(0.5, p[5] / math.min(p[3], p[4])), 0) }, o) end
@@ -11339,6 +11380,7 @@ sec.look, sec.low = look, S.scene
 local plate = on and HONEY or sel and mix(low, INK, 0.2) or low
 local ink = on and COCOA or sel and INK or DIM
 sec.plate.BackgroundColor3 = plate
+sec.img.ImageColor3 = (on or sel) and Color3.new(1, 1, 1) or Color3.fromRGB(196, 200, 197)
 for n, p in ipairs(sec.sign.b) do sec.bits[n].BackgroundColor3 = p[7] and plate or ink end
 end
 
@@ -11464,8 +11506,9 @@ local function draw(t, icon)
 if t.icon == icon then return end
 t.icon = icon
 if t.pic then t.pic:Destroy() end
-t.pic = new("Frame", { Name = "Pic", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0.7, 0, 0.7, 0) }, t.plate)
+t.pic = new("Frame", { Name = "Pic", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0.84, 0, 0.84, 0) }, t.plate)
 t.bits, t.look = {}, nil
+S.pic(t.pic, (S.signs and (S.signs[icon] or S.signs.gear) or { img = "gear" }).img)
 for n, p in ipairs((S.signs and (S.signs[icon] or S.signs.gear) or { b = {} }).b) do
 local o = keep(new("Frame", { Name = "Bit", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5 + p[1] / 32, 0, 0.5 + p[2] / 32, 0), Size = UDim2.new(p[3] / 32, 0, p[4] / 32, 0), Rotation = p[6] or 0 }, t.pic))
 if p[5] > 0 then new("UICorner", { CornerRadius = UDim.new(math.min(0.5, p[5] / math.min(p[3], p[4])), 0) }, o) end
@@ -11686,10 +11729,8 @@ mates[i] = keep(new("Frame", { Name = "Mate", BackgroundColor3 = hex(0x8fd0ff), 
 round(mates[i])
 end
 local function bee(parent, k)
-local b = new("Frame", { Name = "Bee", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(24 * k, 18 * k) }, parent)
-round(keep(new("Frame", { Name = "Wing", BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 0.1, Position = UDim2.new(0.29, 0, 0, 0), Size = UDim2.new(0.38, 0, 0.55, 0) }, b)))
-round(keep(new("Frame", { Name = "Body", BackgroundColor3 = HONEY, Position = UDim2.new(0, 0, 0.28, 0), Size = UDim2.new(1, 0, 0.72, 0) }, b)))
-for _, x in ipairs({ 0.29, 0.58 }) do keep(new("Frame", { Name = "Stripe", BackgroundColor3 = COCOA, Position = UDim2.new(x, 0, 0.28, 0), Size = UDim2.new(0.17, 0, 0.72, 0) }, b)) end
+local b = new("Frame", { Name = "Bee", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(30 * k, 30 * k) }, parent)
+S.pic(b, "bee")
 return b
 end
 local me = bee(map, 0.7)
@@ -11801,10 +11842,7 @@ Name = "Row", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.from
 Position = UDim2.new(0, 8, 0, 8 + (i - 1) * 38), Size = UDim2.new(1, -18, 0, 36), ZIndex = 61,
 }, list)
 round(b, 10)
-local chip = keep(new("Frame", { Name = "Chip", BackgroundColor3 = hex(d and d[5] or 0x888888), Position = UDim2.new(0, 8, 0.5, -11), Size = UDim2.new(0, 22, 0, 22), ZIndex = 62 }, b))
-round(chip, 7)
-local low = keep(new("Frame", { Name = "Low", BackgroundColor3 = hex(d and d[6] or 0x555555), Position = UDim2.new(0, 0, 0.5, 0), Size = UDim2.new(1, 0, 0.5, 0), ZIndex = 63 }, chip))
-round(low, 7)
+S.pic(b, S.fieldArt[name] or "sunflower", { Name = "Chip", Position = UDim2.new(0, 6, 0.5, -14), Size = UDim2.new(0, 28, 0, 28), ZIndex = 62 })
 text({ Name = "Name", Text = ui.Tr(name), Position = UDim2.new(0, 42, 0, 0), Size = UDim2.new(1, -48, 1, 0), ZIndex = 62, TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", b)
 b.MouseEnter:Connect(function() b.BackgroundTransparency = 0 end)
 b.MouseLeave:Connect(function() b.BackgroundTransparency = name == chosen and 0 or CLEAR end)
@@ -11864,8 +11902,10 @@ local pad = btn:FindFirstChildOfClass("UIPadding")
 if pad then pad.PaddingRight = UDim.new(0, 0) end
 local icon = btn:FindFirstChild("TabIcon")
 if icon then
-icon.Size = UDim2.new(0, 15, 0, 15)
-icon.Position = UDim2.new(0, wide and 17 or 16, 0.5, -7.5)
+keep(icon)
+icon.Image, icon.ScaleType = S.artUrl(S.tabArt[tab.name] or "star"), Enum.ScaleType.Fit
+icon.Size = UDim2.new(0, 23, 0, 23)
+icon.Position = UDim2.new(0, wide and 13 or 12, 0.5, -11.5)
 icon.ZIndex = 2
 end
 local label = btn:FindFirstChild("KcName")
@@ -11896,7 +11936,7 @@ Webhook = { -12, 10, -20 }, ["Interface"] = { 0, 0, 180 }, Config = { 0, -12, 0 
 }
 local function hop(tab, icon)
 if not icon or not S.moves() then return end
-local at, h = UDim2.new(0, S.tabW > 100 and 17 or 16, 0.5, -7.5), hops[tab.name] or { 0, -7, 0 }
+local at, h = UDim2.new(0, S.tabW > 100 and 13 or 12, 0.5, -11.5), hops[tab.name] or { 0, -7, 0 }
 icon.Position, icon.Rotation = at + UDim2.new(0, h[1], 0, h[2]), h[3]
 TweenService:Create(icon, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = at, Rotation = 0 }):Play()
 end
@@ -11905,12 +11945,12 @@ for _, tab in ipairs(uiParts.kcTabs) do
 local on = tab.btn == activeTabButton
 local icon, label = tab.btn:FindFirstChild("TabIcon"), tab.btn:FindFirstChild("KcName")
 if label then label.TextColor3 = on and INK or DIM end
-if icon then icon.ImageColor3 = on and COCOA or DIM end
+if icon then icon.ImageColor3 = on and Color3.new(1, 1, 1) or Color3.fromRGB(188, 194, 190) end
 tab.btn.BackgroundTransparency = 1
 tab.secs.Parent = on and not S.finding and ImageLabel or nil
 if on then
 if comb.Parent ~= tab.btn then
-comb.Size = UDim2.new(0, 17, 0, 20)
+comb.Size = UDim2.new(0, 20, 0, 24)
 TweenService:Create(comb, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Size = UDim2.new(0, 26, 0, 30) }):Play()
 hop(tab, icon)
 S.slide(tab.sel)
@@ -15267,7 +15307,7 @@ cardStroke.Color = Color3.fromHSV(h, sat, 0.9)
 cardStroke.Transparency = 0.55
 cardStroke.Parent = cardFrame
 local cardPad = Instance.new("UIPadding")
-cardPad.PaddingLeft = UDim.new(0, 14)
+cardPad.PaddingLeft = UDim.new(0, uiParts.kcShell and uiParts.kcShell.pic and 50 or 14)
 cardPad.PaddingRight = UDim.new(0, 14)
 cardPad.PaddingTop = UDim.new(0, 10)
 cardPad.PaddingBottom = UDim.new(0, 11)
@@ -15311,10 +15351,16 @@ dot.Size = UDim2.new(0, 8, 0, 8)
 dot.ZIndex = 201
 dot:SetAttribute("AtlasPreserveBeeColors", true)
 dot.Parent = titleLabel
+local shell = uiParts.kcShell
+if shell and shell.pic then
+local id = shell.artOf(dispTitle) or shell.artOf(dispBody)
+shell.pic(titleLabel, id or badNews and "no" or good and "yes" or "bee", { Position = UDim2.new(0, -40, 0, 0), Size = UDim2.new(0, 30, 0, 30), ZIndex = 201 })
+dot.Visible, dot.Position, dot.ZIndex = id ~= nil, UDim2.new(0, -17, 0, 22), 202
+end
 local dotCorner = Instance.new("UICorner")
 dotCorner.CornerRadius = UDim.new(1, 0)
 dotCorner.Parent = dot
-cardPad.PaddingLeft = UDim.new(0, 28)
+cardPad.PaddingLeft = UDim.new(0, uiParts.kcShell and uiParts.kcShell.pic and 50 or 28)
 end
 TweenService:Create(cardFrame, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.new(0, 0, 0, 0) }):Play()
 task.delay(math.clamp(3 + #dispBody / 40, 4, 9), function()
@@ -100746,6 +100792,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "New look: real Bee Swarm pictures everywhere instead of drawn shapes", "Giao diện mới: hình thật của Bee Swarm ở mọi nơi thay cho hình tự vẽ" },
 { "Hop page: every server visited, what was there, why it waits, one place to turn it on", "Trang Hop: từng server đã qua, có gì, vì sao chờ, bật tắt 1 chỗ", "Hop log" },
 { "Stick Bug page: every fight second by second, points per field, loot, health and past fights", "Trang Stick Bug: từng trận từng giây, điểm mỗi bãi, đồ, máu và các trận trước", "Stick Bug fights" },
 { "Map: shows your fields again, far away side areas are left out", "Bản đồ: hiện lại các bãi, bỏ mấy khu phụ nằm quá xa", "Home" },
@@ -110536,6 +110583,66 @@ end local kcOk, kcErr = pcall(kitcetHopInit) if not kcOk then warn(_G.KcT("[KIT_
 
 
 
+do local function kitcetArtInit()
+
+local map, due = nil, 0
+local function flat(words) return string.lower((string.gsub(tostring(words), "[^%w]", ""))) end
+uiParts.kcItemArt = function(name)
+if not map and os.clock() >= due then
+due = os.clock() + 20
+local ok, all = pcall(secureCall, gameApi.EggTypes)
+if ok and type(all) == "table" then
+local made, many = {}, 0
+for key, info in pairs(all) do
+local id = type(info) == "table" and type(info.Icon) == "string" and string.match(info.Icon, "(%d%d%d%d%d%d+)")
+if id then
+made[flat(key)] = id
+if type(info.DisplayName) == "string" then made[flat(info.DisplayName)] = id end
+many += 1
+end
+end
+if many > 0 then map = made end
+end
+end
+return map and map[flat(name)] or nil
+end
+
+local faces = {}
+uiParts.kcBeeArt = function(kind)
+kind = string.gsub(string.gsub(tostring(kind), "^Gifted ", ""), " Bee$", "")
+local got = faces[kind]
+if got == nil then
+local ok, id = pcall(function()
+local model = ReplicatedStorage.BeeModels:FindFirstChild(kind)
+local face = model and model:FindFirstChild("FaceTexture")
+return face and string.match(face.Texture, "(%d%d%d%d%d%d+)")
+end)
+got = ok and id or false
+faces[kind] = got
+end
+return got or nil
+end
+local check = state.kcCheck
+if not check or type(check.Write) ~= "function" then return end
+local write = check.Write
+check.Write = function()
+local text = tostring(write() or check.last)
+local ok, line = pcall(function()
+local shell, all, good, wait = uiParts.kcShell, 0, 0, {}
+for o in pairs(shell and shell.arts or {}) do
+if o.Image ~= "" and o.Visible then
+all += 1
+if o.IsLoaded then good += 1 elseif #wait < 8 then table.insert(wait, string.match(o.Image, "%d+") or "?") end
+end
+end
+return "\nART hinh=" .. all .. " da tai=" .. good .. " tu game=" .. tostring(map ~= nil) .. (#wait > 0 and " chua=" .. table.concat(wait, ",") or "")
+end)
+if ok then text ..= line end
+check.last = text
+check.Save(text)
+return text
+end
+end local kcOk, kcErr = pcall(kitcetArtInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetArtInit: ", "[KIT_CET] lỗi khởi tạo kitcetArtInit: ") .. tostring(kcErr)) end end
 do local function kitcetRescueInit()
 
 local tab = controls.farming
