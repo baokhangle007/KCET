@@ -1,12 +1,12 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b259" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b260" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
 -- b197: bảng trận (Stick Bug, Robo Bear Challenge) có đang hiện trên màn hình không.
 -- Game cũ: hiện = Scale 0, ẩn = Scale 1. Game mới xếp bảng bằng Offset: Scale vẫn là 1 kể cả khi ĐANG HIỆN (Offset âm).
-_G.KitcetNoSpeed = true -- b197: tắt + ẩn Walk Speed; đổi thành false là có lại như cũ
+_G.KitcetNoSpeed = false -- b260: có lại Walk Speed theo ý người dùng (true = ẩn và tắt); bật lên thì hiện cảnh báo
 _G.KitcetShown = function(gui)
 	if not gui or not gui.Visible then return false end
 	local x = gui.Position.X
@@ -5511,6 +5511,26 @@ end))
 			words = tostring(words or "")
 			local name = string.match(words, "(%a+) Bee") or string.match(string.gsub(words, "^Gifted ", ""), "^(%a+),")
 			if name and S.beeFace(name) then return name, string.find(words, "Gifted", 1, true) ~= nil end
+		end
+		S.warnBox = function(title, body, stay, off, onOff) -- hộp cảnh báo giữa màn hình: 1 nút hiểu rồi, 1 nút tắt đi
+			local old = ScreenGui:FindFirstChild("KcWarn")
+			if old then old:Destroy() end
+			local box = keep(new("Frame", { Name = "KcWarn", BackgroundColor3 = Color3.fromRGB(16, 30, 27), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 336, 0, 196), ZIndex = 220 }, nil))
+			round(box, 18)
+			new("UIStroke", { Color = Color3.fromRGB(232, 96, 84), Thickness = 2 }, box)
+			S.pic(box, "warn", { Position = UDim2.new(0, 16, 0, 16), Size = UDim2.new(0, 44, 0, 44), ZIndex = 221 })
+			text({ Name = "Head", Text = title, TextSize = 17, TextColor3 = Color3.fromRGB(255, 160, 142), TextWrapped = true, Position = UDim2.new(0, 72, 0, 16), Size = UDim2.new(1, -88, 0, 44), ZIndex = 221 }, "ExtraBold", box)
+			text({ Name = "Body", Text = body, TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.new(0, 18, 0, 70), Size = UDim2.new(1, -36, 0, 66), ZIndex = 221 }, "Bold", box)
+			local function press(name, label, x, main, run)
+				local b = keep(new("TextButton", { Name = name, AutoButtonColor = false, Text = label, TextSize = 13, BackgroundColor3 = main and HONEY or Color3.fromRGB(213, 72, 63), TextColor3 = main and COCOA or Color3.new(1, 1, 1), Position = UDim2.new(0, x, 1, -50), Size = UDim2.new(0, 146, 0, 36), ZIndex = 221 }, box))
+				round(b, 11)
+				S.font(b, "ExtraBold")
+				b.MouseButton1Click:Connect(function() box:Destroy() if run then task.spawn(run) end end)
+			end
+			press("Stay", stay, 16, true)
+			press("Off", off, 174, false, onOff)
+			box.Parent = ScreenGui
+			return box
 		end
 		S.fieldArt = {
 			["Sunflower Field"] = A.sunflower, ["Dandelion Field"] = A.dandelion, ["Mushroom Field"] = A.mushroom, ["Clover Field"] = A.clover, ["Blue Flower Field"] = A.blueflower, ["Bamboo Field"] = A.bamboo, ["Spider Field"] = A.web, ["Strawberry Field"] = A.strawfield,
@@ -91434,6 +91454,15 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 
 				local walkSpeedSwitch = Movement.AddSwitch("Enable Walk Speed", function(enabled)
 					if _G.KitcetNoSpeed then enabled = false end
+					if enabled and state.kcSting then -- b260: vừa bật bằng tay (không phải lúc nạp cấu hình) thì cảnh báo
+						local shell = uiParts.kcShell
+						local head, body = _G.KcT("Speed can get you banned", "Bật Speed có thể bị ban"), _G.KcT("The game can see that you run faster than your gear allows. Accounts have been banned for this. Use it on an account you can lose.", "Game nhìn thấy bạn chạy nhanh hơn đồ đang mặc. Đã có acc bị ban vì cái này. Chỉ nên dùng trên acc bạn không tiếc.")
+						local ok = shell and shell.warnBox and pcall(shell.warnBox, head, body, _G.KcT("I understand", "Mình hiểu rồi"), _G.KcT("Turn it off", "Tắt đi"), function() if controls["Enable Walk Speed"] then controls["Enable Walk Speed"].Set(false) end end)
+						if not ok then ui.Notify(head, body) end
+					elseif not enabled then
+						local box = ScreenGui:FindFirstChild("KcWarn")
+						if box then box:Destroy() end
+					end
 					-- b134: chỉ nâng khi game đang chậm hơn mức đặt, không bao giờ quá 45; tắt thì trả lại tốc độ của game
 					local speed = state.kcSpeed or {}
 					state.kcSpeed = speed
@@ -91473,6 +91502,8 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 					end)
 				end, "vars", "walkspeedenabled")
 
+				controls["Enable Walk Speed"] = walkSpeedSwitch
+				if not _G.KitcetNoSpeed then Movement.AddLabel(_G.KcT("Warning: Speed can get your account banned. It is off unless you turn it on.", "Cảnh báo: bật Speed có thể bị ban. Bạn không bật thì nó luôn tắt.")) end
 				local dynamicSpeedSwitch = Movement.AddSwitch("Dynamic Walk Speed", function(n)
 					if walkSpeedSlider then
 						walkSpeedSlider.SetTitle(n and "Maximum Walk Speed" or "Walk Speed")
@@ -100084,6 +100115,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Walk Speed is back (Config > Movement), up to 45. It warns you that it can get you banned", "Có lại Walk Speed (Config > Movement), tối đa 45. Bật lên sẽ cảnh báo có thể bị ban" },
 						{ "Reset When Converting waits until the bag has stayed full for 15 seconds (Farming > Convert Settings)", "Reset khi đổi mật giờ chờ balo đầy liên tục 15 giây (Farming > Convert Settings)" },
 						{ "Vicious page: every Vicious and Windy Bee you met, won or missed and why, which level you can take", "Trang Vicious: từng con Vicious và Windy đã gặp, thắng hay bỏ lỡ vì sao, đánh nổi cấp mấy", "Vicious and Windy log" },
 						{ "Bees page: every cell shows the face and colours of that bee, all 46 kinds", "Trang Tổ ong: mỗi ô là mặt và màu của đúng con ong đó, đủ 46 loại" },
