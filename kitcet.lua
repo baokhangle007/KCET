@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b253"
+_G.KitcetBuild = "b254"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -96053,6 +96053,7 @@ check.pending = true
 task.spawn(function()
 repeat task.wait(0.5) until os.clock() - check.savedAt >= 1
 check.pending = nil
+if not state then return end
 if writefile then pcall(writefile, "kitcet_check_" .. localPlayer.Name .. ".txt", check.out) end
 end)
 end
@@ -100124,6 +100125,7 @@ self.Checks = CHECKS
 self.Text = function()
 local lines, bad = {}, 0
 for _, one in ipairs(CHECKS) do
+if not state then return "", 0 end
 local ok, good, text = pcall(one[2])
 if not ok then good, text = false, string.sub(tostring(good), 1, 110) end
 if good == false then bad += 1 end
@@ -100452,6 +100454,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Map: shows your fields again, far away side areas are left out", "Bản đồ: hiện lại các bãi, bỏ mấy khu phụ nằm quá xa", "Home" },
 { "Stick Bug: loot from it and its totems is picked up first during the fight", "Stick Bug: trong trận ưu tiên nhặt đồ của nó và của totem trước", "Way up to Stick Bug" },
 { "Stick Bug: Auto Spawn shoots up with the Red Cannon and starts the fight by itself", "Stick Bug: Auto Spawn bắn pháo đỏ lên rồi tự mở trận", "Way up to Stick Bug" },
 { "Tokens already collected are dropped at once, no more running back for them", "Token đã nhặt được bỏ ra ngay, không còn quay lại nhặt lần nữa", "Token count" },
@@ -101305,16 +101308,33 @@ table.insert(bars, 0)
 end
 end
 local deck = {}
+state.kcMainFields = function()
+local list, xs, zs = {}, {}, {}
+for _, zone in ipairs(workspace.FlowerZones:GetChildren()) do
+if zone:IsA("BasePart") and not string.find(zone.Name, "Brick", 1, true) and zone.Name ~= "Hub Field" then
+table.insert(list, zone)
+table.insert(xs, zone.Position.X)
+table.insert(zs, zone.Position.Z)
+end
+end
+if #list < 5 then return list end
+table.sort(xs)
+table.sort(zs)
+local x, z, out = xs[math.ceil(#xs / 2)], zs[math.ceil(#zs / 2)], {}
+for _, zone in ipairs(list) do if math.abs(zone.Position.X - x) < 1000 and math.abs(zone.Position.Z - z) < 1000 then table.insert(out, zone) end end
+return out, x, z
+end
 deck.World = function()
 local world = { nodes = {}, fields = {} }
 local seen = {}
+local main, midX, midZ = state.kcMainFields()
 for _, point in pairs(pathNodes or {}) do
-if typeof(point) == "Vector3" then
+if typeof(point) == "Vector3" and (not midX or math.abs(point.X - midX) < 1000 and math.abs(point.Z - midZ) < 1000) then
 local key = math.floor(point.X / 12) .. "," .. math.floor(point.Z / 12)
 if not seen[key] then seen[key] = true table.insert(world.nodes, { point.X, point.Y, point.Z }) end
 end
 end
-for _, zone in ipairs(workspace.FlowerZones:GetChildren()) do
+for _, zone in ipairs(main) do
 if zone:IsA("BasePart") then table.insert(world.fields, { n = zone.Name, x = zone.Position.X, y = zone.Position.Y, z = zone.Position.Z, w = zone.Size.X, d = zone.Size.Z }) end
 end
 local ok, spot = pcall(function() return localPlayer.SpawnPos.Value.Position end)
@@ -101954,7 +101974,7 @@ add(controls.farming, "Field board", 140, 1.5, function()
 local rank, best = {}, 0
 for i, one in ipairs(state.kcFieldRank and state.kcFieldRank() or {}) do rank[one.name] = { i = i, rate = one.rate } best = math.max(best, one.rate) end
 local list, names = {}, {}
-for _, zone in ipairs(workspace.FlowerZones:GetChildren()) do table.insert(names, zone.Name) end
+for _, zone in ipairs(state.kcMainFields()) do table.insert(names, zone.Name) end
 table.sort(names, function(a, b)
 local oa, ob = availableFields[a] and 1 or 0, availableFields[b] and 1 or 0
 if oa ~= ob then return oa > ob end
@@ -103030,7 +103050,7 @@ local function fieldTiles(first)
 local out = {}
 if first then table.insert(out, first) end
 local names = {}
-for _, zone in ipairs(workspace.FlowerZones:GetChildren()) do if zone:IsA("BasePart") and not table.find(names, zone.Name) then table.insert(names, zone.Name) end end
+for _, zone in ipairs(state.kcMainFields()) do if zone:IsA("BasePart") and not table.find(names, zone.Name) then table.insert(names, zone.Name) end end
 table.sort(names, function(a, b) local x, y = availableFields[a] and 0 or 1, availableFields[b] and 0 or 1 return x < y or x == y and a < b end)
 for _, name in ipairs(names) do table.insert(out, { v = name, n = ui.Tr(name), s = name == cfg.autofarm.field1 and T("your field now", "bãi đang farm") or availableFields[name] and "" or T("not open yet", "chưa mở được") }) end
 return out
