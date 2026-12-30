@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b251" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b252" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1604,6 +1604,7 @@ gameApi.Setup = function(api)
 	opt("PlanterTypes", function() return require(ReplicatedStorage.PlanterTypes).GetTypes end) -- b248
 	opt("AbilityDefs", function() return require(ReplicatedStorage.BeeAbilityDefs) end) -- b251
 	opt("Collectibles", function() return require(ReplicatedStorage.Collectibles) end)
+	opt("Accessories", function() return require(ReplicatedStorage.Accessories) end) -- b252
 	opt("NectarTypes", function() return require(ReplicatedStorage.NectarTypes).GetTypes end)
 	opt("StatReqs", function() return require(ReplicatedStorage.StatReqs).Check end)
 	opt("BeeMutations", function() return require(ReplicatedStorage.BeeStats.BeeMutations) end)
@@ -3013,6 +3014,11 @@ do
 		["Token count"] = "Đếm token",
 		["Open the token page"] = "Mở trang Token",
 		["Clear the token count"] = "Xoá số đếm token",
+		["Bottleneck"] = "Nút thắt",
+		["Open the bottleneck page"] = "Mở trang Nút thắt",
+		["Measure the lap again"] = "Đo lại vòng farm",
+		["Way up to Stick Bug"] = "Đường leo lên Stick Bug",
+		["Forget the way I showed"] = "Quên đường tôi đã chỉ",
 		["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 		["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 		["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -5991,7 +5997,7 @@ end))
 			end
 			local PAGES = {
 				{ "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "advice", _G.KcT("Advice", "Nên làm gì"), _G.KcT("What to do next, one press each", "Việc nên làm, bấm là xong") }, { "goal", _G.KcT("Goal", "Mục tiêu"), _G.KcT("Pick one thing, get there", "Chọn 1 thứ, làm tới khi có") }, { "report", _G.KcT("Report", "Báo cáo"), _G.KcT("While you were away", "Lúc bạn đi vắng") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "bag", _G.KcT("Bag", "Túi đồ"), _G.KcT("Items, what is short", "Đồ đang có, đang thiếu") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
-				{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "tokens", _G.KcT("Tokens", "Token"), _G.KcT("Caught, missed and why", "Nhặt được, hụt, vì sao") }, { "medals", _G.KcT("Badges", "Huy hiệu"), _G.KcT("Next tier, what it unlocks", "Sắp lên bậc, mở khoá gì") }, { "upgrade", _G.KcT("Upgrade", "Nâng tổ"), _G.KcT("Gifted, weak bees, Treats", "Gifted, ong yếu, chia Treat") }, { "garden", _G.KcT("Garden", "Vườn"), _G.KcT("Pots, nectar, what to plant", "Chậu, nectar, trồng gì") }, { "boost", "Boost", _G.KcT("Buffs now, boost one field", "Buff đang có, dồn boost 1 bãi") }, { "sleep", _G.KcT("Sleep", "Đi ngủ"), _G.KcT("Ready for the night", "Treo máy qua đêm") }, { "fights", _G.KcT("Fights", "Trận đánh"), _G.KcT("Won, lost and loot", "Thắng, thua, đồ rơi") }, { "time", _G.KcT("Time", "Thời gian"), _G.KcT("Where every minute goes", "Từng phút đi đâu") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
+				{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "flow", _G.KcT("Bottleneck", "Nút thắt"), _G.KcT("Which upgrade helps most", "Nâng cái gì lời nhất") }, { "tokens", _G.KcT("Tokens", "Token"), _G.KcT("Caught, missed and why", "Nhặt được, hụt, vì sao") }, { "medals", _G.KcT("Badges", "Huy hiệu"), _G.KcT("Next tier, what it unlocks", "Sắp lên bậc, mở khoá gì") }, { "upgrade", _G.KcT("Upgrade", "Nâng tổ"), _G.KcT("Gifted, weak bees, Treats", "Gifted, ong yếu, chia Treat") }, { "garden", _G.KcT("Garden", "Vườn"), _G.KcT("Pots, nectar, what to plant", "Chậu, nectar, trồng gì") }, { "boost", "Boost", _G.KcT("Buffs now, boost one field", "Buff đang có, dồn boost 1 bãi") }, { "sleep", _G.KcT("Sleep", "Đi ngủ"), _G.KcT("Ready for the night", "Treo máy qua đêm") }, { "fights", _G.KcT("Fights", "Trận đánh"), _G.KcT("Won, lost and loot", "Thắng, thua, đồ rơi") }, { "time", _G.KcT("Time", "Thời gian"), _G.KcT("Where every minute goes", "Từng phút đi đâu") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
 			}
 			local open = {}
 			for _, one in ipairs(PAGES) do
@@ -9768,6 +9774,141 @@ end))
 				v.use = button(v.plan, "Use", true, function() call("CatchUse") end)
 			end)
 
+			-- ---------- trang Nút thắt (b252): dải 1 vòng farm, nâng cái gì lời nhất, đồ kế tiếp đáng bao nhiêu ----------
+			lazy("flow", function()
+				local v = { steps = {}, segs = {}, rows = {}, gear = {} }
+				local PART = { farm = hex(0x8fe08a), full = hex(0xf0706a), walk = hex(0x7ea7ff), make = hex(0xffcb45) }
+				local function layout(w, h, tall)
+					local top, gap = tall and 58 or 40, tall and 8 or 5
+					put(v.top, 0, 0, w, top)
+					local cw = tall and 54 or 42
+					v.head.TextSize, v.sub.TextSize = tall and 17 or 12, tall and 12 or 9
+					put(v.head, 14, tall and 8 or 3, w - cw * 3 - 46, tall and 22 or 16)
+					put(v.sub, 14, tall and 32 or 21, w - cw * 3 - 46, tall and 18 or 13)
+					for i, b in ipairs(v.steps) do b.TextSize = tall and 12 or 9 put(b, w - 8 - (4 - i) * (cw + 5), tall and 14 or 8, cw, tall and 30 or 24) end
+					local y0, sh = top + gap, tall and 72 or 42
+					put(v.strip, 0, y0, w, sh)
+					put(v.band, 14, tall and 11 or 6, w - 28, tall and 24 or 13)
+					v.w, v.tall, v.ky = w - 28, tall, tall and 43 or 23
+					for _, r in ipairs(v.segs) do r.name.TextSize, r.time.TextSize = tall and 10 or 8, tall and 12 or 8 end
+					local y1 = y0 + sh + gap
+					local lw, room = math.floor(w * 0.54), h - y1
+					put(v.left, 0, y1, lw, room)
+					v.ltitle.TextSize = tall and 13 or 10
+					put(v.ltitle, 12, tall and 6 or 2, lw - 24, tall and 18 or 13)
+					local rh = tall and 50 or 27
+					for i, r in ipairs(v.rows) do
+						local y = (tall and 29 or 15) + (i - 1) * rh
+						r.fits = y + rh <= room + 3
+						local bw = tall and 62 or 44
+						r.name.TextSize, r.sub.TextSize, r.gain.TextSize, r.go.TextSize = tall and 13 or 9, tall and 10 or 8, tall and 14 or 9, tall and 11 or 8
+						put(r.name, 12, y, lw - bw - (tall and 92 or 66), tall and 17 or 12)
+						put(r.gain, lw - bw - (tall and 76 or 58), y, tall and 60 or 44, tall and 17 or 12)
+						put(r.sub, 12, y + (tall and 17 or 11), lw - bw - 34, tall and 14 or 9)
+						put(r.bar.back, 12, y + (tall and 35 or 21), lw - bw - 34, tall and 6 or 3)
+						put(r.go, lw - bw - 10, y + (tall and 6 or 3), bw, tall and 28 or 18)
+					end
+					local rx, rw = lw + gap, w - lw - gap
+					put(v.right, rx, y1, rw, room)
+					v.rtitle.TextSize = tall and 13 or 10
+					put(v.rtitle, 12, tall and 6 or 2, rw - 24, tall and 18 or 13)
+					local gh = tall and 38 or 25
+					for i, r in ipairs(v.gear) do
+						local y = (tall and 29 or 15) + (i - 1) * gh
+						r.fits = y + gh <= room + 2
+						local bw = tall and 46 or 34
+						r.name.TextSize, r.sub.TextSize, r.gain.TextSize, r.go.TextSize = tall and 12 or 9, tall and 10 or 8, tall and 12 or 9, tall and 11 or 8
+						put(r.name, 12, y, rw - bw - (tall and 78 or 60), tall and 16 or 12)
+						put(r.gain, rw - bw - (tall and 64 or 50), y, tall and 50 or 40, tall and 16 or 12)
+						put(r.sub, 12, y + (tall and 16 or 11), rw - bw - 28, tall and 14 or 10)
+						put(r.go, rw - bw - 8, y + (tall and 3 or 2), bw, tall and 26 or 18)
+					end
+				end
+				local function draw(at)
+					local d = at.Flow()
+					v.head.Text, v.sub.Text = d.head, d.note or d.sub
+					v.sub.TextColor3 = d.note and HONEY or SOFT
+					for i, b in ipairs(v.steps) do
+						b.Visible = d.ready == true
+						b.Text = "+" .. d.steps[i] .. "%"
+						b.BackgroundColor3, b.TextColor3 = d.step == d.steps[i] and HONEY or CHIP, d.step == d.steps[i] and COCOA or INK
+					end
+					local x, kx = 0, 14
+					local slot = v.w / math.max(1, #d.lap)
+					for i, r in ipairs(v.segs) do
+						local one = d.lap[i]
+						for _, o in ipairs({ r.seg, r.dot, r.name, r.time }) do o.Visible = one ~= nil end
+						if one then
+							r.seg.Position, r.seg.Size, r.seg.BackgroundColor3 = UDim2.new(x, 0, 0, 0), UDim2.new(one.p, 0, 1, 0), PART[one.k] or DIM
+							x += one.p
+							local s = v.tall and 8 or 6
+							r.dot.BackgroundColor3 = PART[one.k] or DIM
+							put(r.dot, kx, v.ky + (v.tall and 3 or 2), s, s)
+							r.time.Text, r.name.Text = one.t, one.n
+							if v.tall then put(r.time, kx + 14, v.ky - 2, slot - 18, 14) put(r.name, kx + 14, v.ky + 11, slot - 18, 13)
+							else put(r.time, kx + 10, v.ky - 1, 30, 11) put(r.name, kx + 38, v.ky - 1, slot - 42, 11) end
+							kx += slot
+						end
+					end
+					v.none.Visible = #d.lap == 0
+					v.none.Text = _G.KcT("One lap will be drawn here: field, walk, honey.", "Một vòng farm sẽ vẽ ở đây: ở bãi, đi bộ, đổi mật.")
+					v.none.TextSize = v.tall and 12 or 9
+					v.ltitle.Text = d.ready and _G.KcT("If you raise it by ", "Nếu nâng thêm ") .. d.step .. "%" or _G.KcT("What to upgrade first", "Nên nâng cái gì trước")
+					for i, r in ipairs(v.rows) do
+						local one = r.fits and d.rows[i] or nil
+						for _, o in ipairs({ r.name, r.sub, r.gain, r.bar.back, r.go }) do o.Visible = one ~= nil end
+						if one then
+							r.view = one.view
+							r.name.Text, r.sub.Text, r.gain.Text, r.go.Text = one.n, v.tall and one.m .. ". " .. one.s or one.m, one.g, one.b
+							r.bar.Set(one.p)
+							r.bar.fill.BackgroundColor3 = i == 1 and HONEY or hex(0x8aa09a)
+							r.gain.TextColor3 = i == 1 and HONEY or INK
+						end
+					end
+					v.rtitle.Text = #d.gear > 0 and _G.KcT("Next gear, estimated", "Đồ kế tiếp, ước tính") or _G.KcT("Next gear shows up here", "Đồ kế tiếp sẽ hiện ở đây")
+					for i, r in ipairs(v.gear) do
+						local one = r.fits and d.gear[i] or nil
+						for _, o in ipairs({ r.name, r.sub, r.gain, r.go }) do o.Visible = one ~= nil end
+						if one then
+							r.n = one.n
+							r.name.Text, r.sub.Text, r.gain.Text, r.go.Text = one.n, one.s, one.g, _G.KcT("Goal", "Đích")
+							r.gain.TextColor3 = one.good and hex(0x8fe08a) or DIM
+						end
+					end
+				end
+				local body = page("flow", layout, draw)
+				local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then at[name](...) end end
+				v.top = panel(body, "Top")
+				v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+				v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+				for i, step in ipairs({ 10, 20, 50 }) do v.steps[i] = button(v.top, "Step", false, function() call("FlowStep", step) end) end
+				v.strip = panel(body, "Lap")
+				v.band = keep(new("Frame", { Name = "Band", BackgroundColor3 = hex(0x24302c), ClipsDescendants = true }, v.strip))
+				round(v.band, 7)
+				v.none = mid(text({ Name = "None", Text = "", Size = UDim2.new(1, 0, 1, 0), TextColor3 = SOFT }, "Bold", v.strip))
+				for i = 1, 4 do
+					local dot = keep(new("Frame", { Name = "Key", BackgroundColor3 = DIM, Visible = false }, v.strip))
+					round(dot)
+					v.segs[i] = { seg = keep(new("Frame", { Name = "Seg", BackgroundColor3 = DIM, Visible = false }, v.band)), dot = dot, time = text({ Name = "Time", Text = "" }, "ExtraBold", v.strip), name = cut(text({ Name = "KeyName", Text = "", TextColor3 = SOFT }, "Bold", v.strip)) }
+				end
+				v.left = panel(body, "Rank")
+				v.ltitle = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.left))
+				for i = 1, 4 do
+					local r = { name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", v.left)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.left)), gain = text({ Name = "Gain", Text = "" }, "ExtraBold", v.left), bar = meter(v.left, HONEY) }
+					r.gain.TextXAlignment = Enum.TextXAlignment.Right
+					r.go = button(v.left, "Go", false, function() if r.view then call("FlowOpen", r.view) end end)
+					v.rows[i] = r
+				end
+				v.right = panel(body, "Gear")
+				v.rtitle = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.right))
+				for i = 1, 5 do
+					local r = { name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", v.right)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.right)), gain = text({ Name = "Gain", Text = "" }, "ExtraBold", v.right) }
+					r.gain.TextXAlignment = Enum.TextXAlignment.Right
+					r.go = button(v.right, "Go", false, function() if r.n then call("FlowGoal", r.n) end end)
+					v.gear[i] = r
+				end
+			end)
+
 			S.pageFail = function(key, err)
 				if S.pageBad[key] then return end
 				S.pageBad[key] = true
@@ -9812,7 +9953,7 @@ end))
 			S.pageTick = function()
 				local key = S.view()
 				local p, at = S.pages[key], uiParts.kcDeck or key == "all" and { Bees = true } or nil
-				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or key == "fights" and not at.Fights or key == "report" and not at.Report or key == "sleep" and not at.Sleep or key == "goal" and not at.Goal or key == "garden" and not at.Garden or key == "upgrade" and not at.Lift or key == "medals" and not at.Medal or key == "tokens" and not at.Catch or os.clock() < (S.pageDue or 0) then return end
+				if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or key == "fights" and not at.Fights or key == "report" and not at.Report or key == "sleep" and not at.Sleep or key == "goal" and not at.Goal or key == "garden" and not at.Garden or key == "upgrade" and not at.Lift or key == "medals" and not at.Medal or key == "tokens" and not at.Catch or key == "flow" and not at.Flow or os.clock() < (S.pageDue or 0) then return end
 				local made, why = S.buildPage(key)
 				if not made then S.pageFail(key, why) return end
 				S.pageDue = os.clock() + 1.5 * math.min(2, state and state.kcPace or 1)
@@ -9884,7 +10025,7 @@ end))
 		for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 		S.signs = signs
 		local pick = { -- tên mục -> hình
-			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Sleep mode"] = "clock", ["Search and pages"] = "find", ["Goal"] = "goal", ["Garden page"] = "sprout", ["Upgrade the hive"] = "hive", ["Badge cabinet"] = "medal", ["Token count"] = "gem", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+			["Hôm nay + mục tiêu"] = "goal", ["Chế độ"] = "gear", ["Đang bật"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Sleep mode"] = "clock", ["Search and pages"] = "find", ["Goal"] = "goal", ["Garden page"] = "sprout", ["Upgrade the hive"] = "hive", ["Badge cabinet"] = "medal", ["Token count"] = "gem", Bottleneck = "up", ["Way up to Stick Bug"] = "route", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 			["Anti Lag"] = "bolt", ["Giảm RAM (điện thoại)"] = "phone",
 			["Acc phụ tự farm + tự lên đồ"] = "follow", ["Danh sách đồ sẽ mua (lộ trình Atlas Premium)"] = "shop", ["Nhiệm vụ sẽ làm"] = "quest", ["Tự tạo danh sách đồ"] = "wrench", ["Dùng trứng Silver / Basic nâng ong"] = "egg",
 			["Màu giao diện (nâng cao)"] = "paint", ["Màu chủ đạo"] = "drop", ["Kiểu giao diện"] = "screen", ["Hình nền khung script"] = "photo", ["Hình tab Home"] = "camera",
@@ -10624,7 +10765,7 @@ end))
 		S.addSec = function(tab, card, header, parent, raw)
 			local sec = { tab = tab, card = card, on = {}, raw = raw }
 			-- b212: các mục hay cần nằm trên cùng, còn lại theo thứ tự cũ
-			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Report"] = 3, ["Sleep mode"] = 3, ["Search and pages"] = 3, ["Goal"] = 3, ["Garden page"] = 4, ["Upgrade the hive"] = 4, ["Badge cabinet"] = 4, ["Token count"] = 4, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+			local at = ({ ["Home"] = 1, ["Hôm nay + mục tiêu"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Report"] = 3, ["Sleep mode"] = 3, ["Search and pages"] = 3, ["Goal"] = 3, ["Garden page"] = 4, ["Upgrade the hive"] = 4, ["Badge cabinet"] = 4, ["Token count"] = 4, Bottleneck = 4, ["Way up to Stick Bug"] = 4, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 			sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 			sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 			round(sec.btn, 11)
@@ -17208,9 +17349,10 @@ do
 	end
 
 	-- ---------- quét: mỗi ô 3 stud, tìm mọi mặt đứng được theo chiều cao ----------
-	climb.Scan = function(target)
+	climb.Scan = function(target, fine)
+		local CELL = fine and 2 or CELL
 		local old = climb.map
-		if old and (old.target - target).Magnitude < 4 and os.clock() - old.at < 1800 then return old end
+		if old and (old.target - target).Magnitude < 4 and os.clock() - old.at < 1800 and (old.fine or not fine) then return old end
 		local x1, x2, z1, z2 = target.X - 45, target.X + 45, target.Z - 45, target.Z + 45
 		for _, zone in ipairs(workspace.FlowerZones:GetChildren()) do -- chuỗi nấm bắt đầu từ mép bãi hoa ngay dưới đích
 			if zone:IsA("BasePart") and math.abs(zone.Position.X - target.X) < zone.Size.X / 2 + 15 and math.abs(zone.Position.Z - target.Z) < zone.Size.Z / 2 + 15 then
@@ -17218,7 +17360,7 @@ do
 				z1, z2 = math.min(z1, zone.Position.Z - zone.Size.Z / 2 - 15), math.max(z2, zone.Position.Z + zone.Size.Z / 2 + 15)
 			end
 		end
-		local map = { target = target, at = os.clock(), cells = {}, list = {}, ground = {} }
+		local map = { target = target, at = os.clock(), cells = {}, list = {}, ground = {}, cell = CELL, fine = fine, box = { x1, x2, z1, z2 } }
 		local p = filter()
 		local near = {}
 		for _, point in pairs(pathNodes) do if point.X > x1 - 8 and point.X < x2 + 8 and point.Z > z1 - 8 and point.Z < z2 + 8 then table.insert(near, point) end end
@@ -17235,7 +17377,7 @@ do
 					local hit = workspace:Raycast(Vector3.new(x, y, z), Vector3.new(0, floor - 6 - y, 0), p)
 					if not hit then break end
 					local at = hit.Position
-					if hit.Normal.Y > 0.7 and at.Y < target.Y + 8 then
+					if hit.Normal.Y > (fine and 0.5 or 0.7) and at.Y < target.Y + 8 then
 						local clear = above == nil
 						if above then -- tia đi xuống có thể xuất phát từ trong lòng tán nấm: nhìn ngược lên phải thấy mặt dưới của nó, và đủ chỗ cho cả người
 							breathe(1)
@@ -17252,7 +17394,7 @@ do
 								if workspace:Raycast(at + off + Vector3.new(0, 1.6, 0), Vector3.new(0, -3.2, 0), p) then wide += 1 end
 							end
 						end
-						if clear and wide >= 3 then
+						if clear and wide >= (fine and 2 or 3) then
 							local node = { id = #map.list + 1, at = at, ground = ground, wide = wide }
 							table.insert(cell, node)
 							table.insert(map.list, node)
@@ -17265,6 +17407,7 @@ do
 				if #cell > 0 then map.cells[ix * 1000 + iz] = cell for _, node in ipairs(cell) do node.ix, node.iz = ix, iz end end
 			end
 		end
+		map.floor = floor
 		climb.map = map
 		return map
 	end
@@ -17291,14 +17434,17 @@ do
 		end
 		return node.room
 	end
-	climb.Plan = function(map, power, g, speed)
+	climb.EXTRA = { -0.9, 0.5, 1.5 }
+	climb.Plan = function(map, power, g, speed, tier)
 		local p = filter()
-		local high = power * power / (2 * g) - 0.9
+		local CELL = map.cell or CELL
+		local peak = power * power / (2 * g)
+		local high = peak + climb.EXTRA[tier or 1]
 		local up = Vector3.new(0, 1, 0)
 		local function canJump(a, b, d, dh)
 			if dh > high then return false end
-			local rise = math.max(dh, 0) + 0.8
-			local root = math.sqrt(math.max(power * power - 2 * g * rise, 0))
+			local rise = math.max(dh, 0) + (tier == 3 and -1.4 or tier == 2 and 0 or 0.8)
+			local root = math.sqrt(math.max(power * power - 2 * g * math.max(rise, 0), 0))
 			local total = (power + math.sqrt(math.max(power * power - 2 * g * dh, 0))) / g
 			-- cách 1: bay thẳng theo vòng cung
 			if d <= speed * total * 0.82 then
@@ -17315,9 +17461,10 @@ do
 				if ok then return "arc" end
 			end
 			-- cách 2: nhảy sát vách, lên quá mép rồi mới tiến vào
-			if dh > 0 and d <= speed * (2 * root / g) * 0.75 then
-				local over = Vector3.new(a.at.X, b.at.Y + 2.5, a.at.Z)
-				return sweep(a.at + up * 2.4, over, p, 1.25) and sweep(over, b.at + up * 2.5, p) and "over"
+			if dh > 0 and d - (tier == 3 and 1.2 or tier == 2 and 0.6 or 0) <= speed * (2 * root / g) * 0.75 then -- người rộng 2 stud, chạm mép là đứng được
+				local lift = math.min(b.at.Y + 2.5, a.at.Y + peak + 2.9) -- giữa người lên cao nhất tới đây
+				local over = Vector3.new(a.at.X, lift, a.at.Z)
+				return sweep(a.at + up * 2.4, over, p, tier and tier > 1 and 1 or 1.25) and sweep(over, Vector3.new(b.at.X, lift, b.at.Z), p) and "over"
 			end
 			return false
 		end
@@ -17330,7 +17477,7 @@ do
 		while true do
 			local b, best = nil, math.huge
 			for node in pairs(open) do if cost[node] < best then b, best = node, cost[node] end end
-			if not b then return nil, "jump" end
+			if not b then return nil, "jump", done end
 			open[b], done[b] = nil, true
 			if b.ground then
 				local steps, at = {}, b
@@ -17343,7 +17490,7 @@ do
 						if not done[a] and not climb.bad[a.id .. ">" .. b.id] then
 							local d, dh = flat(a.at, b.at), b.at.Y - a.at.Y
 							local walk = d <= CELL * 1.5 + 0.1 and math.abs(dh) <= 1.7
-							local hard = walk and 0 or (math.max(dh, 0) / high) ^ 3 * 26 + (d / (speed * 2 * power / g)) ^ 2 * 22 + (b.wide < 4 and 5 or 0) + 9
+							local hard = walk and 0 or (math.max(dh, 0) / math.max(high, 1)) ^ 3 * 26 + (d / (speed * 2 * power / g)) ^ 2 * 22 + (b.wide < 4 and 5 or 0) + 9
 							local total = best + d + hard
 							if dh > -16 and total < (cost[a] or math.huge) and roomy(a, p) then
 								local fine = walk and sweep(a.at + up * 2.7, b.at + up * 2.7, p)
@@ -17355,6 +17502,147 @@ do
 					end
 				end
 			end
+		end
+	end
+
+	-- b252: thử từ chắc tới sát giới hạn; vẫn không có thì quét kỹ hơn (ô 2 stud) rồi thử lại
+	climb.Search = function(target, map, power, g, speed)
+		local why, seen
+		for _, way in ipairs({ { false, 1 }, { false, 2 }, { true, 1 }, { true, 2 }, { true, 3 } }) do -- quét kỹ mà vẫn nhảy chắc thì hơn là nhảy sát giới hạn
+			local fine, tier = way[1], way[2]
+			if fine and not map.fine then
+				map = climb.Scan(target, true)
+				if not map then break end
+			end
+			local plan, bad, done = climb.Plan(map, power, g, speed, tier)
+			if plan then plan.tier, climb.tier = tier, tier .. (fine and "+" or "") return plan end
+			why, seen = bad, done
+			if why == "top" and fine then break end
+		end
+		return nil, why, seen, map
+	end
+	-- chỗ hụt: những điểm lên được tới đích (seen) và bậc gần nhất bên dưới mà nhảy không tới
+	climb.Gap = function(map, seen, power, g)
+		local peak, best = power * power / (2 * g), nil
+		for b in pairs(seen or {}) do
+			for _, a in ipairs(map.list) do
+				if not seen[a] then
+					local dh, d = b.at.Y - a.at.Y, flat(a.at, b.at)
+					if dh > 0 and dh < 40 and d < 14 then
+						local lack = math.max(0, dh - peak - 1.5) + math.max(0, d - 8) * 0.5
+						if not best or lack < best.lack or lack == best.lack and dh < best.dh then best = { a = a, b = b, dh = dh, d = d, lack = lack } end
+					end
+				end
+			end
+			breathe(#map.list / 12)
+		end
+		return best
+	end
+	-- ghi bản đồ các bậc đứng được ra tệp trong máy, để sửa bằng số thật
+	climb.Dump = function(target, map, seen, power, g, speed, note)
+		if climb.dumped or not writefile or not map then return end
+		climb.dumped = true
+		local human = getHumanoid()
+		local function r(n) return math.floor(n * 10 + 0.5) / 10 end
+		local lines = { "STICK BUG MAP " .. tostring(_G.KitcetBuild), "note=" .. tostring(note), string.format("power=%.2f gravity=%.2f speed=%.2f hip=%.2f rig=%s usejump=%s height=%s", power, g, speed, tonumber(human.HipHeight) or -1, tostring(human.RigType), tostring(human.UseJumpPower), tostring(human.JumpHeight)),
+			string.format("target=%.1f,%.1f,%.1f floor=%.1f cell=%d box=%.0f,%.0f,%.0f,%.0f nodes=%d", target.X, target.Y, target.Z, map.floor or 0, map.cell or 3, map.box[1], map.box[2], map.box[3], map.box[4], #map.list) }
+		table.insert(lines, "PATH")
+		for id, point in pairs(pathNodes) do if point.X > map.box[1] - 8 and point.X < map.box[2] + 8 and point.Z > map.box[3] - 8 and point.Z < map.box[4] + 8 then table.insert(lines, tostring(id) .. "," .. r(point.X) .. "," .. r(point.Y) .. "," .. r(point.Z)) end end
+		table.insert(lines, "NODES x,y,z,wide,room,up")
+		for _, node in ipairs(map.list) do
+			if not node.ground or seen and seen[node] then table.insert(lines, r(node.at.X) .. "," .. r(node.at.Y) .. "," .. r(node.at.Z) .. "," .. node.wide .. "," .. (node.room == nil and "?" or node.room and 1 or 0) .. "," .. (seen and seen[node] and 1 or 0)) end
+			breathe(0.2)
+		end
+		table.insert(lines, "PARTS name|class|size|pos|right|up|collide|mesh")
+		pcall(function()
+			local low = (map.floor or 0) + 1
+			local mid, size = CFrame.new((map.box[1] + map.box[2]) / 2, (low + target.Y + 14) / 2, (map.box[3] + map.box[4]) / 2), Vector3.new(map.box[2] - map.box[1], target.Y + 14 - low, map.box[4] - map.box[3])
+			local over = OverlapParams.new()
+			local skip = {}
+			for _, name in ipairs({ "Flowers", "Bees", "Particles", "Collectibles", "Monsters", "FlowerZones" }) do local folder = workspace:FindFirstChild(name) if folder then table.insert(skip, folder) end end
+			over.FilterDescendantsInstances = skip
+			local count = 0
+			for _, part in ipairs(workspace:GetPartBoundsInBox(mid, size, over)) do
+				local owner = part:FindFirstAncestorWhichIsA("Model")
+				local human2 = owner and owner:FindFirstChildOfClass("Humanoid")
+				local c, s = part.CFrame, part.Size
+				if not human2 and count < 1500 and math.max(s.X, s.Y, s.Z) >= 2.5 then
+					count += 1
+					table.insert(lines, part.Name .. "|" .. part.ClassName .. "|" .. r(s.X) .. "," .. r(s.Y) .. "," .. r(s.Z) .. "|" .. r(c.X) .. "," .. r(c.Y) .. "," .. r(c.Z) .. "|" .. string.format("%.3f,%.3f,%.3f|%.3f,%.3f,%.3f", c.RightVector.X, c.RightVector.Y, c.RightVector.Z, c.UpVector.X, c.UpVector.Y, c.UpVector.Z) .. "|" .. (part.CanCollide and 1 or 0) .. "|" .. tostring(part:IsA("MeshPart") and part.MeshId or part:IsA("Part") and part.Shape.Name or ""))
+				end
+				breathe(1)
+			end
+		end)
+		pcall(writefile, "kitcet_leo_" .. localPlayer.Name .. ".txt", table.concat(lines, "\n"))
+	end
+
+	-- ---------- học đường leo từ chính bạn: bạn leo tay 1 lần, script nhớ từng chặng ----------
+	local ROUTE = "kitcet_loileo.json"
+	local function feet(pos)
+		local hit = workspace:Raycast(pos, Vector3.new(0, -9, 0), filter())
+		return hit and hit.Position or pos - Vector3.new(0, 3, 0)
+	end
+	climb.Load = function()
+		if climb.route ~= nil then return climb.route or nil end
+		climb.route = false
+		pcall(function()
+			local data = readfile and isfile and isfile(ROUTE) and HttpService:JSONDecode(readfile(ROUTE))
+			if type(data) == "table" and type(data.steps) == "table" and #data.steps >= 3 then
+				local list = {}
+				for i, one in ipairs(data.steps) do list[i] = { at = Vector3.new(one[1], one[2], one[3]), jump = one[4] == 1 and "arc" or false } end
+				climb.route = { steps = list, power = tonumber(data.power) or 50 }
+			end
+		end)
+		return climb.route or nil
+	end
+	climb.Learn = function(trail, target)
+		local steps, out, high = {}, {}, 0
+		for i, one in ipairs(trail) do
+			steps[i] = { at = one.at, jump = one.jump and "arc" or false }
+			out[i] = { math.floor(one.at.X * 100) / 100, math.floor(one.at.Y * 100) / 100, math.floor(one.at.Z * 100) / 100, one.jump and 1 or 0 }
+			if i > 1 and one.jump then high = math.max(high, one.at.Y - trail[i - 1].at.Y) end
+		end
+		local power = climb.Power()
+		climb.route = { steps = steps, power = power }
+		pcall(function() writefile(ROUTE, HttpService:JSONEncode({ v = 1, power = power, high = high, target = { target.X, target.Y, target.Z }, steps = out })) end)
+		climb.rest, climb.can = 0, true
+		climb.report = _G.KcT("Learned the way from you", "Đã học đường của bạn")
+		state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil
+		pcall(ui.Notify, "Stick Bug", _G.KcT("Got it. The script remembers this way up and will climb it by itself.", "Nhớ rồi. Từ giờ script tự leo theo đường này."))
+		logger.log("Stick Bug: learned a way up with", #steps, "steps, highest jump", math.floor(high * 10) / 10)
+	end
+	climb.Watch = function(target, now) -- gọi khoảng 15 lần mỗi giây lúc bạn ở gần Stick Bug
+		local root, human = getRootPart(), getHumanoid()
+		if climb.going or state.fasttween or not root or not human or human.Health <= 0 then climb.trail = nil return end
+		local pos = root.Position
+		local spot = feet(pos)
+		local down = human.FloorMaterial ~= Enum.Material.Air
+		local trail = climb.trail
+		if down then
+			local low = false
+			if not climb.nodes then climb.nodes = {} for _, point in pairs(pathNodes) do if flat(point, target) < 130 then table.insert(climb.nodes, point) end end end
+			for _, point in ipairs(climb.nodes) do if math.abs(point.Y - spot.Y) < 5 and math.abs(point.X - pos.X) < 10 and math.abs(point.Z - pos.Z) < 10 then low = true break end end
+			if low then climb.trail = { { at = spot, jump = false }, last = spot } return end -- còn ở mặt đất: chỗ bắt đầu
+			if not trail then return end
+			if trail.air then
+				local took = now - trail.air
+				trail.air = nil
+				local from = trail[#trail].at
+				if took > 1.7 or spot.Y - from.Y > 19 or flat(spot, from) > 34 then climb.trail = nil return end -- dùng dù hay pháo thì không phải nhảy
+				if spot.Y < from.Y - 6 then -- rớt xuống bậc cũ: bỏ đoạn đã leo trên đó
+					while #trail > 1 and trail[#trail].at.Y > spot.Y + 3 do table.remove(trail) end
+				end
+				if flat(spot, trail[#trail].at) > 1 or math.abs(spot.Y - trail[#trail].at.Y) > 1 then table.insert(trail, { at = spot, jump = true }) end
+			elseif flat(spot, trail[#trail].at) > 4 then table.insert(trail, { at = spot, jump = false }) end
+			trail.last = spot
+			if #trail > 60 then climb.trail = nil return end
+			if #trail >= 3 and flat(pos, target) < 11 and math.abs(spot.Y - target.Y) < 8 then
+				climb.trail = nil
+				climb.Learn(trail, target)
+			end
+		elseif trail and not trail.air then
+			trail.air = now
+			if trail.last and flat(trail.last, trail[#trail].at) > 1.2 then table.insert(trail, { at = trail.last, jump = false }) end -- chỗ bật nhảy
 		end
 	end
 
@@ -17380,14 +17668,15 @@ do
 		task.wait(0.12) -- đứng vững rồi mới nhảy
 		local body = getRootPart().Position.Y - from.Y -- khoảng cách từ mặt đất tới giữa người
 		human.Jump = true
-		local began, air = os.clock(), false
+		local began, air, left = os.clock(), false, nil
+		local jumpPower, pull = climb.Power()
 		while stay() and os.clock() - began < 2.6 do
 			local pos = getRootPart().Position
-			local go = not over or pos.Y - body > to.Y + 0.15 or air and os.clock() - began > 0.9
+			local go = not over or pos.Y - body > to.Y + 0.15 or left ~= nil and os.clock() - left > jumpPower / pull * 0.78
 			human:MoveTo(go and Vector3.new(to.X, pos.Y, to.Z) or Vector3.new(from.X, pos.Y, from.Z))
 			RunService.Heartbeat:Wait()
 			human.Jump = os.clock() - began < 0.12 and onFloor() -- máy lag có khi bỏ qua lần đầu; rời đất rồi thì thôi, khỏi nhảy 2 lần
-			if not onFloor() then air = true elseif air and os.clock() - began > 0.25 then break end
+			if not onFloor() then air = true left = left or os.clock() elseif air and os.clock() - began > 0.25 then break end
 		end
 		human.Jump = false
 		pcall(climb.Walk, to, 1, 1)
@@ -17403,7 +17692,14 @@ do
 			local power, g = climb.Power()
 			local speed = math.max(16, tonumber(getHumanoid().WalkSpeed) or 16)
 			local map = climb.Scan(target)
-			local plan = map and climb.Plan(map, power, g, speed)
+			local route = climb.Load()
+			if route and power >= route.power - 6 then
+				climb.power, climb.can, climb.needs = power, true, nil
+				climb.report = _G.KcT("Uses the way you showed it", "Dùng đường bạn đã chỉ")
+				return
+			end
+			local plan, _, seen, used
+			if map then plan, _, seen, used = climb.Search(target, map, power, g, speed) end
 			climb.power, climb.can, climb.needs = power, plan ~= nil, nil
 			if plan then
 				climb.jumps = 0
@@ -17411,8 +17707,11 @@ do
 				climb.report = _G.KcT("Can climb up with ", "Leo lên được bằng ") .. climb.jumps .. _G.KcT(" jumps", " lần nhảy")
 			else
 				for _, one in ipairs(map and climb.Boots or {}) do if one[1] > power + 1 and climb.Plan(map, one[1], g, speed) then climb.needs = one[2] break end end
-				climb.report = climb.needs and _G.KcT("Needs ", "Cần ") .. climb.needs or _G.KcT("No way up by jumping was found.", "Không tìm được đường nhảy lên.")
+				local gap = map and not climb.needs and climb.Gap(used or map, seen, power, g)
+				climb.gap = gap and string.format("%.1f up, %.1f across, from %.0f,%.0f,%.0f", gap.dh, gap.d, gap.a.at.X, gap.a.at.Y, gap.a.at.Z) or nil
+				climb.report = climb.needs and _G.KcT("Needs ", "Cần ") .. climb.needs or _G.KcT("No way up yet. Climb it once yourself, the script remembers.", "Chưa có đường lên. Bạn leo tay 1 lần, script sẽ nhớ.")
 			end
+			if map then climb.Dump(target, used or map, seen, power, g, speed, plan and "found tier " .. tostring(climb.tier) or "none") end
 		end)
 		climb.busy = nil
 		climb.checkedAt = os.clock()
@@ -17425,13 +17724,37 @@ do
 		if os.clock() < climb.rest and math.abs(power - (climb.power or 0)) < 1 then climb.why = climb.lastWhy return false end
 		climb.power = power
 		local function give(why, minutes) climb.why, climb.lastWhy, climb.rest = why, why, os.clock() + minutes * 60 climb.can, climb.report = false, why return false end
+		climb.going = true
+		local learned = climb.Load()
+		if learned and power >= learned.power - 6 then -- đường bạn đã chỉ: đi đúng từng chặng
+			for try = 1, 4 do
+				if not stay() then climb.going = nil return false end
+				local first = learned.steps[1].at
+				local best, gap = nil, math.huge
+				for _, point in pairs(pathNodes) do local d = (point - first).Magnitude if d < gap then best, gap = point, d end end
+				if best and flat(getRootPart().Position, first) > 9 then travelTo(best, label, true) end
+				local ok = climb.Walk(first, 1, 6)
+				for i = 2, ok and #learned.steps or 0 do
+					local a, b = learned.steps[i - 1], learned.steps[i]
+					climb.step = i
+					if b.jump then ok = climb.Leap(a.at, b.at, (b.miss or 0) % 2 == 1) else ok = climb.Walk(b.at, 1.2, 3) end
+					if not ok then b.miss = (b.miss or 0) + 1 break end -- hụt thì lần sau đổi kiểu nhảy ở đúng chặng này
+				end
+				if ok and distanceTo(target) <= 13 then climb.going = nil climb.done = (climb.done or 0) + 1 climb.rest = 0 climb.can, climb.report = true, _G.KcT("Climbed up the way you showed it", "Đã leo lên theo đường bạn chỉ") return true end
+				if not stay() then climb.going = nil return false end
+				local wait = os.clock()
+				while not onFloor() and os.clock() - wait < 3 do RunService.Heartbeat:Wait() end
+			end
+		end
 		local map = climb.Scan(target)
-		if not map then return give(_G.KcT("The way up could not be read.", "Không đọc được đường lên."), 10) end
+		if not map then climb.going = nil return give(_G.KcT("The way up could not be read.", "Không đọc được đường lên."), 10) end
 		for try = 1, 5 do
-			if not stay() then return false end
+			if not stay() then climb.going = nil return false end
 			local speed = math.max(16, tonumber(getHumanoid().WalkSpeed) or 16)
-			local plan, why = climb.Plan(map, power, g, speed)
+			local plan, why, seen, used = climb.Search(target, climb.map or map, power, g, speed)
 			if not plan then
+				climb.going = nil
+				climb.Dump(target, used or map, seen, power, g, speed, "none")
 				climb.map = nil
 				if try > 1 then break end
 				if why == "top" then return give(_G.KcT("The top of the mushroom is not loaded yet.", "Chưa thấy mặt nấm trên cao, lát nữa thử lại."), 5) end
@@ -17441,7 +17764,7 @@ do
 						return give(_G.KcT("You cannot jump high enough yet. ", "Bạn nhảy chưa đủ cao. ") .. one[2] .. _G.KcT(" is enough to climb up.", " là đủ để leo lên."), 30)
 					end
 				end
-				return give(_G.KcT("No way up by jumping was found.", "Không tìm được đường nhảy lên."), 30)
+				return give(_G.KcT("No way up yet. Climb it once yourself, the script remembers.", "Chưa có đường lên. Bạn leo tay 1 lần, script sẽ nhớ."), 30)
 			end
 			climb.needs = nil
 			climb.plan = plan
@@ -17465,13 +17788,21 @@ do
 					end
 				end
 			end
-			if ok and distanceTo(target) <= 13 then climb.done = (climb.done or 0) + 1 climb.rest = 0 climb.can, climb.report = true, _G.KcT("Climbed up with ", "Đã leo lên bằng ") .. jumps .. _G.KcT(" jumps", " lần nhảy") return true end
-			if not stay() then return false end
+			if ok and distanceTo(target) <= 13 then climb.going = nil climb.done = (climb.done or 0) + 1 climb.rest = 0 climb.can, climb.report = true, _G.KcT("Climbed up with ", "Đã leo lên bằng ") .. jumps .. _G.KcT(" jumps", " lần nhảy") return true end
+			if not stay() then climb.going = nil return false end
 			local wait = os.clock()
 			while not onFloor() and os.clock() - wait < 3 do RunService.Heartbeat:Wait() end
 		end
+		climb.going = nil
 		climb.bad, climb.miss = {}, {}
 		return give(_G.KcT("Fell off while climbing, trying again later.", "Leo bị trượt, lát nữa thử lại."), 8)
+	end
+	local go = climb.Go
+	climb.Go = function(...)
+		local ok, done = pcall(go, ...)
+		climb.going = nil
+		if not ok then error(done, 0) end
+		return done
 	end
 	end
 	local kcHopDone = false
@@ -62121,6 +62452,12 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
                 logger.log("Token pickup:", math.floor(pick.Rate("b") * 100) .. "% missed with the careful way,", pick.mode == "b" and "keeping it" or "going back")
             end
         end
+        local function stillThere(token)
+            if not token.Parent then return false end
+            local ok, up = pcall(function() return token.CFrame.UpVector.Y end)
+            return not (ok and tonumber(up) and math.abs(up) < 0.8) -- nằm ngang ra là đang bay lên: đã nhặt được rồi
+        end
+        pick.There = stillThere
         pick.Done = function(token, kind)
             if token.Name == true or pick.seen[token] then return end
             pick.seen[token] = true
@@ -62128,7 +62465,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
                 if not tracked or state.kcPick ~= pick then return end
                 local s = pick[kind]
                 s.n += 1
-                if token.Parent then s.miss += 1 end
+                if stillThere(token) then s.miss += 1 end
                 pick.Judge()
             end)
         end
@@ -62178,7 +62515,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
                             local link = tracked.tokenlink[token]
                             state.kcMissed[token] = tries + 1
                             task.delay(0.6 + pingTime(), function()
-                                if tracked and token.Parent then
+                                if tracked and stillThere(token) then
                                     if link then tracked.tokenlink[token] = true else tracked.tokens[token] = true end
                                 end
                             end)
@@ -71087,7 +71424,7 @@ do
 			if state.kcClimber.needs then state.kcStickPower = state.kcClimber.Power() end
 			if why and not state.kcStickTold then
 				state.kcStickTold = true
-				pcall(ui.Notify, "Stick Bug", why .. _G.KcT("\nYou can also go up yourself: once the fight starts, the script joins in.", "\nBạn tự lên mở cũng được: có trận là script vào đánh."))
+				pcall(ui.Notify, "Stick Bug", why .. _G.KcT("\nClimb it once by jumping while the script runs. It remembers the way and climbs by itself next time.", "\nBạn leo nhảy lên 1 lần lúc script đang chạy. Script nhớ đường, lần sau tự leo."))
 			end
 			return miss(why and "Stick Bug: " .. why or _G.KcT("Could not walk up to Stick Bug. Talk to it yourself, the script then fights.", "Không đi bộ lên chỗ Stick Bug được. Bạn tự lên nói chuyện, script sẽ đánh."))
 		end
@@ -94801,7 +95138,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end)
 						add("CONVERT", function() return "lan=" .. tostring(state.conversions) .. " bot cho=" .. math.floor(state.kcConvertSaved or 0) .. "s" end)
 						add("PICK", function() local p = state.kcPick return p.mode .. (p.locked and " (chot)" or "") .. " a=" .. math.floor(p.a.n) .. "/" .. math.floor(p.a.miss) .. " b=" .. p.b.n .. "/" .. p.b.miss end)
-						add("STICK", function() local c = state.kcClimber return tostring(state.kcStickText) .. " | leo: " .. tostring(c.report or c.lastWhy) .. " suc nhay=" .. tostring(c.power) .. " nhay=" .. tostring(c.jumps) .. " da len=" .. tostring(c.done) .. " mat dung=" .. tostring(c.map and #c.map.list) end)
+						add("STICK", function() local c = state.kcClimber return tostring(state.kcStickText) .. " | leo: " .. tostring(c.report or c.lastWhy) .. " suc nhay=" .. tostring(c.power) .. " nhay=" .. tostring(c.jumps) .. " da len=" .. tostring(c.done) .. " mat dung=" .. tostring(c.map and #c.map.list) .. " nac=" .. tostring(c.tier) .. " hut=" .. tostring(c.gap) .. " hoc=" .. tostring(c.route and #c.route.steps) end)
 						add("RESCUE", function() return state.kcRescueText end)
 						add("ICONS", function()
 							local list = {}
@@ -99071,6 +99408,9 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Stick Bug: climb up once yourself, the script remembers the way and climbs by itself", "Stick Bug: bạn leo tay 1 lần, script nhớ đường rồi tự leo", "Way up to Stick Bug" },
+						{ "Tokens already collected are dropped at once, no more running back for them", "Token đã nhặt được bỏ ra ngay, không còn quay lại nhặt lần nữa", "Token count" },
+						{ "Bottleneck: one farming lap measured, which upgrade brings the most honey, what the next gear is worth", "Nút thắt: đo 1 vòng farm, nâng cái gì được nhiều mật nhất, đồ kế tiếp đáng bao nhiêu", "Bottleneck" },
 						{ "Tokens: how many of each type you catch, why the rest is missed, which to pick first", "Token: mỗi loại nhặt được bao nhiêu, vì sao hụt, nên nhặt loại nào trước", "Token count" },
 						{ "Badges: time to the next tier, what it unlocks, farm the right field for it", "Huy hiệu: bao lâu nữa lên bậc, mở khoá gì, farm đúng bãi giúp bạn", "Badge cabinet" },
 						{ "Upgrade: missing Gifted bonuses, bees to replace, best way to split Treats", "Nâng tổ: Gifted còn thiếu, ong nên thay, chia Treat cho lời nhất", "Upgrade the hive" },
@@ -100238,12 +100578,13 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 											first = first or #out.trail
 											table.insert(out.trail, #out.list == 0 and "next" or "later")
 											if #out.list < 6 then
-												local one = { n = pretty(item), lines = {} }
+												local one = { n = pretty(item), lines = {}, k = item }
 												local cost = gameApi.ItemPackages and secureCall(gameApi.ItemPackages.GetCost, { Type = item, Category = category, Amount = category == "Eggs" and 1 or nil }, data)
 												local lack, wait = nil, nil
 												for _, part in ipairs(type(cost) == "table" and (cost[1] and cost or { cost }) or {}) do
 													local need = tonumber(part.Amount) or 1
 													if part.Category == "Honey" then
+														one.honey = need -- b252: để tính bao lâu gỡ vốn
 														table.insert(one.lines, 1, { t = T("Honey", "Mật"), m = short(math.min(honey, need)) .. " / " .. short(need), p = honey / math.max(1, need) })
 														if honey < need then wait = need - honey end
 													else
@@ -100421,7 +100762,9 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					end
 					local function left(name)
 						local at = getTimer(name)
-						return tonumber(at) and at > os.time() and at - os.time() or nil
+						if tonumber(at) and at > os.time() then return at - os.time() end
+						if at == nil and state.kcToyLeft then return state.kcToyLeft(name) end -- b252: script chưa dùng máy này thì đọc giờ thật của game
+						return nil
 					end
 					local function add(tab, name, least, every, data, make)
 						if not tab then return end
@@ -102640,8 +102983,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
 					local function pretty(key) return (string.gsub(tostring(key), "(%l)(%u)", "%1 %2")) end
 					local function span(sec)
-						if sec < 60 then return T("under 1 min", "dưới 1 phút") end
-						if sec < 3600 then return math.ceil(sec / 60) .. T(" min", " phút") end
+						if sec < 3600 then return math.max(1, math.ceil(sec / 60)) .. T(" min", " phút") end
 						if sec < 172800 then return math.floor(sec / 3600) .. T(" h ", " giờ ") .. math.floor(sec / 60) % 60 .. T(" min", " phút") end
 						return math.floor(sec / 86400) .. T(" days", " ngày")
 					end
@@ -102670,7 +103012,8 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					end
 					local function seconds(task)
 						local rate = P.pace[task.key] and P.pace[task.key].rate or guess(task)
-						return rate and rate > 0 and task.left / rate * 3600 or nil
+						local sec = rate and rate > 0 and task.left / rate * 3600 or nil
+						return sec and sec < 2592000 and sec or nil -- b252: vừa vào game đo chưa chuẩn, ra cả trăm ngày thì coi như chưa đo
 					end
 					local function measure(task) -- mỗi lần đọc: việc nào nhích lên thì đo tốc độ của nó
 						local now, old = os.clock(), P.last[task.key]
@@ -102715,9 +103058,10 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						if here ~= P.here then P.here, P.last = here, {} end -- vừa vào bãi khác: đo lại từ đầu
 						if P.pickedAt and now - P.pickedAt >= 60 then
 							local rate = (picked - P.picked) / (now - P.pickedAt) * 3600
-							if rate > 0 then P.pollenRate = P.pollenRate and P.pollenRate * 0.7 + rate * 0.3 or rate end
-							P.picked, P.pickedAt = picked, now
-						elseif not P.pickedAt then P.picked, P.pickedAt = picked, now end
+							if rate > 0 and here and P.farmed then P.pollenRate = P.pollenRate and P.pollenRate * 0.7 + rate * 0.3 or rate end
+							P.picked, P.pickedAt, P.farmed = picked, now, here ~= nil -- cả phút ở bãi mới tính là tốc độ farm
+						elseif not here then P.farmed = false end
+						if not P.pickedAt then P.picked, P.pickedAt = picked, now end
 						for _, active in ipairs(data and data.Quests and data.Quests.Active or {}) do
 							local quest = secureCall(gameApi.Quests.Get, nil, active.Name)
 							local progress = type(quest) == "table" and not quest.Hidden and secureCall(gameApi.Quests.Progress, nil, quest.Name, data)
@@ -104874,6 +105218,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						for _, tip in ipairs(state.kcLift and state.kcLift.Tips() or {}) do add(tip) end -- b249
 						for _, tip in ipairs(state.kcMedal and state.kcMedal.Tips() or {}) do add(tip) end -- b250
 						for _, tip in ipairs(state.kcCatch and state.kcCatch.Tips() or {}) do add(tip) end -- b251
+						for _, tip in ipairs(state.kcFlow and state.kcFlow.Tips() or {}) do add(tip) end -- b252
 						local hour, sleep = tonumber(os.date("%H")) or 12, state.kcSleep
 						if sleep and not cfg.kcsleep.on and (hour >= 21 or hour < 3) then -- b245
 							local n = 0
@@ -105909,7 +106254,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					local plain = S.plain or function(s) return string.lower(tostring(s)) end
 					local function trim(s) return (string.gsub(string.gsub(string.gsub(s, "^%s+", ""), "%s+$", ""), "%s+", " ")) end
 					local WORDS = { -- gõ kiểu gì cũng ra đúng trang
-						tokens = "token nhat bo lo hut uu tien link", medals = "huy hieu badge bac ticket len hang sprinkler", upgrade = "nang to gifted ong yeu thay treat cho an", garden = "vuon planter chau nectar trong", goal = "muc tieu target want muon", map = "dao tu lai autopilot island", advice = "goi y suggest tips improve", report = "di vang dem qua away overnight honey", bees = "tu ong hive egg", journey = "do sap mua gear items buy", quests = "nhiem vu", beesmas = "noel giang sinh christmas",
+						flow = "nut that nang cap gi truoc balo doi mat vong", tokens = "token nhat bo lo hut uu tien link", medals = "huy hieu badge bac ticket len hang sprinkler", upgrade = "nang to gifted ong yeu thay treat cho an", garden = "vuon planter chau nectar trong", goal = "muc tieu target want muon", map = "dao tu lai autopilot island", advice = "goi y suggest tips improve", report = "di vang dem qua away overnight honey", bees = "tu ong hive egg", journey = "do sap mua gear items buy", quests = "nhiem vu", beesmas = "noel giang sinh christmas",
 						bag = "tui do kho items inventory", rules = "luat tu dong if when", health = "kham loi hong broken", history = "hoan tac undo", stats = "thong ke", boost = "buff glitter", sleep = "treo dem night afk ngu", fights = "boss quai thua thang death", time = "phi thoi gian errands",
 						soon = "dong ho timer cooldown sap toi", trial = "test thu", smooth = "lag fps muot", team = "acc phu alt account", lab = "thu nghiem compare", hive = "to ong",
 					}
@@ -107718,8 +108063,23 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					end
 
 					-- ---------- nghe tín hiệu của game; không có thì nhìn token trên bãi ----------
+					C.spot, C.ghosts = {}, 0
+					local function forget(pos)
+						for _, list in ipairs({ tracked.tokens, tracked.tokenlink }) do
+							for token in pairs(list) do
+								local ok, at = pcall(function() return token.Position end)
+								if ok and at and math.abs(at.X - pos.X) < 0.4 and math.abs(at.Z - pos.Z) < 0.4 then list[token] = nil C.ghosts += 1 end
+							end
+						end
+					end
 					C.Hear = function(what, data)
 						if type(data) ~= "table" or data.ID == nil then return end
+						if what == "Spawn" and typeof(data.Pos) == "Vector3" and not data.TreasureID then C.spot[data.ID] = { data.Pos, os.clock() }
+						elseif what == "Collect" or what == "Destroy" then
+							local one = C.spot[data.ID]
+							C.spot[data.ID] = nil
+							if one and tracked then forget(one[1]) end
+						end
 						if what == "Spawn" then
 							if data.TreasureID or data.Transparent or not tonumber(data.Dur) then return end -- kho báu cố định, token không phải của mình
 							if C.source ~= "event" then C.source = "event" for id, one in pairs(C.live) do if one.part then drop(id) end end end
@@ -107925,7 +108285,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							local text = tostring(write() or check.last)
 							task.wait()
 							local ok, said = pcall(C.Text)
-							text ..= "\nTOKENS source=" .. C.source .. " icons=" .. tostring(C.known) .. " " .. (string.gsub(tostring(said), "\n", "\n  "))
+							text ..= "\nTOKENS ghosts=" .. tostring(C.ghosts) .. " source=" .. C.source .. " icons=" .. tostring(C.known) .. " " .. (string.gsub(tostring(said), "\n", "\n  "))
 							check.last = text
 							check.Save(text)
 							return text
@@ -107941,6 +108301,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						while cfg and state and state.kcCatch == C do
 							local ok, err = pcall(C.Tick)
 							if not ok then bad += 1 if bad <= 3 then logger.warn("Tokens:", tostring(err)) end end
+							if os.clock() - (C.sweptAt or 0) > 20 then C.sweptAt = os.clock() for id, one in pairs(C.spot) do if os.clock() - one[2] > 45 then C.spot[id] = nil end end end
 							if C.dirty > 0 and os.clock() - saved > 90 then C.dirty, saved = 0, os.clock() pcall(saveConfig) end
 							task.wait(C.count > 0 and 0.2 or 0.5)
 						end
@@ -107949,6 +108310,369 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						connections:Cancel("kcCatchGone")
 					end)
 				end local kcOk, kcErr = pcall(kitcetCatchInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetCatchInit: " .. tostring(kcErr)) end end
+
+
+
+				do local function kitcetFlowInit()
+				-- ===== b252: Nút thắt: đo 1 vòng farm thật (ở bãi, đi bộ, đổi mật), tính thử nâng cái gì thì mật mỗi giờ tăng nhiều nhất, món đồ kế tiếp đáng bao nhiêu =====
+					local T = _G.KcT
+					local S, deck = uiParts.kcShell, uiParts.kcDeck
+					if type(cfg.kcflow) ~= "table" then cfg.kcflow = {} end
+					local opt = cfg.kcflow
+					if type(opt.sums) ~= "table" then opt.sums = {} end
+					if opt.step ~= 10 and opt.step ~= 50 then opt.step = 20 end
+					local F = { last = os.clock() }
+					state.kcFlow = F
+					local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+					local function span(sec)
+						sec = math.max(0, math.floor(sec + 0.5))
+						if sec >= 172800 then return math.floor(sec / 86400 + 0.5) .. T(" days", " ngày") end
+						if sec >= 3600 then return math.floor(sec / 3600) .. T(" h", " giờ") .. (sec < 36000 and math.floor(sec / 60) % 60 > 0 and " " .. math.floor(sec / 60) % 60 .. T(" min", " phút") or "") end
+						return math.floor(sec / 60) .. ":" .. string.format("%02d", sec % 60)
+					end
+					local function wait(sec) return sec >= 3600 and span(sec) or math.max(1, math.floor(sec / 60 + 0.5)) .. T(" min", " phút") end
+					local function fresh(cap) return { farm = 0, full = 0, got = 0, inst = 0, n = 0, walk = 0, make = 0, made = 0, mh = 0, other = 0, cap = cap } end
+					local IGNORE = { Sprinkler = true, Materials = true, ["Avoid Mobs"] = true }
+
+					-- ---------- đo: mỗi nửa giây xem đang ở đâu, phấn và mật đổi bao nhiêu ----------
+					F.Sum = function(field) return field and opt.sums[field] or nil end
+					F.Tick = function(now)
+						now = now or os.clock()
+						local dt = math.min(now - F.last, 3)
+						F.last = now
+						local core, root = localPlayer.CoreStats, getRootPart()
+						local pollen, cap, honey = core.Pollen.Value, math.max(1, core.Capacity.Value), core.Honey.Value
+						local dp, dh = pollen - (F.pollen or pollen), honey - (F.honey or honey)
+						F.pollen, F.honey, F.cap = pollen, honey, cap
+						local field = currentFieldName
+						if dt <= 0 or not root or not field or state.stop or not cfg.autofarm.enabled or cfg.rbc.enabled then F.trip, F.field = nil, nil return end
+						if F.field ~= field then F.trip, F.field = nil, field end -- đổi bãi: chuyến đang đi dở không tính
+						local sum = opt.sums[field]
+						if sum and math.abs(cap / math.max(1, sum.cap or cap) - 1) > 0.2 and (F.odd or 0) > 60 then -- balo đổi hẳn (đồ mới): đo lại, giữ số cũ để so
+							local old = F.Rate(sum)
+							if old then opt.was = { r = old, cap = sum.cap, field = field } end
+							sum, F.odd = nil, 0
+						elseif sum and math.abs(cap / math.max(1, sum.cap or cap) - 1) > 0.2 then F.odd = (F.odd or 0) + dt else F.odd = 0 end
+						if not sum then sum = fresh(cap) opt.sums[field] = sum end
+						local here = getFieldAt(root.Position)
+						if here and here.Name == field then
+							local trip = F.trip
+							if trip then
+								F.trip = nil
+								if trip.made > 0 then
+									sum.n += 1
+									sum.walk += trip.walk
+									sum.make += trip.make
+									sum.made += trip.made
+									sum.mh += trip.mh
+									sum.other += trip.other
+									if sum.n > 40 then for key, value in pairs(sum) do if key ~= "cap" then sum[key] = value / 2 end end end -- giữ số mới, quên dần số cũ
+									F.dirty = true
+								else sum.other += trip.walk + trip.make + trip.other end
+							end
+							sum.farm += dt
+							if pollen >= cap * 0.995 then sum.full += dt end
+							if dp > 0 then sum.got += dp end
+							if dh > 0 then sum.inst += dh end -- mật có ngay ở bãi: đổi tức thì, token mật
+						else
+							local trip = F.trip or { walk = 0, make = 0, made = 0, mh = 0, other = 0 }
+							F.trip = trip
+							local job = state.kcJob and state.kcJob.name
+							if dp < 0 and dh > 0 then
+								trip.make += dt trip.made -= dp trip.mh += dh F.madeAt = now
+							elseif dh > 0 and F.madeAt and now - F.madeAt < 3 then trip.make += dt trip.mh += dh -- mật từ bóng ở tổ
+							elseif job and not IGNORE[job] then trip.other += dt
+							else trip.walk += dt end
+							if trip.walk + trip.other + trip.make > 900 then F.trip = nil end -- lạc quá lâu thì bỏ, không tính
+						end
+					end
+
+					-- ---------- mô hình 1 vòng: ở bãi tới khi đầy, đi về, đổi mật, đi ra ----------
+					F.Lap = function(sum, by)
+						if not sum or sum.n < 1 or sum.made <= 0 then return nil end
+						by = by or {}
+						local bag, convert, pollen, walk = by.bag or 1, by.convert or 1, by.pollen or 1, by.walk or 1
+						local lap = {
+							farm = math.max(0, sum.farm - sum.full) / sum.n * bag / pollen,
+							full = sum.full / sum.n,
+							walk = sum.walk / sum.n / walk,
+							make = sum.make / sum.n * bag / convert,
+							honey = (sum.mh + sum.inst) / sum.n * bag,
+						}
+						lap.sec = lap.farm + lap.full + lap.walk + lap.make
+						lap.lost = sum.other / math.max(1, sum.farm + sum.walk + sum.make) -- việc khác chiếm thêm bao nhiêu phần thời gian
+						lap.rate = lap.sec > 0 and lap.honey / (lap.sec * (1 + lap.lost)) * 3600 or 0
+						return lap
+					end
+					F.Rate = function(sum, by) local lap = F.Lap(sum, by) return lap and lap.rate or nil end
+					F.Ready = function(sum) return sum ~= nil and sum.n >= 3 and sum.farm + sum.walk + sum.make >= 90 end
+					F.Gain = function(sum, by) local a, b = F.Rate(sum), F.Rate(sum, by) return a and a > 0 and (b / a - 1) * 100 or 0 end
+
+					-- ---------- đồ kế tiếp trên Hành trình: chỉ số thật của game, so với món đang mặc cùng chỗ ----------
+					local function worn(types)
+						local out = {}
+						local data = gameApi:Cache("EquippedAccessories")
+						for _, name in pairs(type(data) == "table" and data or {}) do local def = type(name) == "string" and types[name] if type(def) == "table" then out[tostring(def.Slot)] = def end end
+						return out
+					end
+					local COLOR = { Blue = "bluefields", Red = "redfields", White = "whitefields" }
+					local function stats(def, field) -- cộng các chỉ số có tác dụng ở bãi đang farm
+						local out = { bag = 0, bagAdd = 0, bagMul = 1, conv = 0, convMul = 1, pol = 0, polMul = 1, walk = 0, walkMul = 1, more = 0 }
+						for _, mod in ipairs(type(def) == "table" and type(def.Buff) == "table" and def.Buff or {}) do
+							local value, add = tonumber(mod.Value) or 0, mod.Op ~= "Mul"
+							local params = type(mod.Params) == "table" and mod.Params or nil
+							local fits = params == nil or next(params) == nil
+							if params and params.Zone then fits = params.Zone == field
+							elseif params and params.Color and not params.Tag then fits = COLOR[params.Color] ~= nil and state[COLOR[params.Color]] ~= nil and state[COLOR[params.Color]][field] ~= nil end
+							if not fits then out.more += 1
+							elseif mod.Type == "ContainerSpace" then out.bag += value
+							elseif mod.Type == "ContainerSpaceMultiplier" then if add then out.bagAdd += value else out.bagMul *= value end
+							elseif mod.Type == "BaseProductionRate" then if add then out.conv += value else out.convMul *= value end
+							elseif mod.Type == "ConversionAtHive" then if not add then out.convMul *= value end
+							elseif mod.Type == "PollenBonus" then if add then out.pol += value else out.polMul *= value end
+							elseif mod.Type == "PlayerMovespeed" then if add then out.walk += value else out.walkMul *= value end
+							elseif mod.Type ~= "DamageReduction" and mod.Type ~= "JumpPower" then out.more += 1 end
+						end
+						return out
+					end
+					F.Swap = function(name, field) -- đổi sang món này thì balo, tốc độ đổi... nhân mấy lần (ước tính)
+						local ok, types = pcall(secureCall, gameApi.Accessories and gameApi.Accessories.GetTypes)
+						if not ok or type(types) ~= "table" or type(types[name]) ~= "table" then return nil end
+						local on = worn(types)
+						local new, old = stats(types[name], field), stats(on[tostring(types[name].Slot)], field)
+						local all = { bag = 0, add = 1, mul = 1, conv = 1, pol = 1 }
+						local okB, mods = pcall(secureCall, gameApi.Badges and gameApi.Badges.GetModifiers, gameApi:Cache()) -- huy hiệu cũng cộng vào, tính luôn cho khỏi thổi phồng
+						local parts = { okB and type(mods) == "table" and { Buff = mods } or nil }
+						for _, def in pairs(on) do table.insert(parts, def) end
+						for _, def in ipairs(parts) do local one = stats(def, field) all.bag += one.bag all.add += one.bagAdd all.mul *= one.bagMul all.conv += one.conv all.pol += one.pol end
+						local base = math.max(all.bag, (F.cap or 1) / (all.add * all.mul)) -- phần balo cộng thẳng, tính từ số đang có
+						local human = getHumanoid()
+						local speed = math.max(16, human and human.WalkSpeed or 16)
+						return {
+							bag = math.max(0.05, (base - old.bag + new.bag) / base) * (all.add - old.bagAdd + new.bagAdd) / all.add * new.bagMul / old.bagMul,
+							convert = math.max(0.1, all.conv - old.conv + new.conv) / all.conv * new.convMul / old.convMul,
+							pollen = math.max(0.1, all.pol - old.pol + new.pol) / all.pol * new.polMul / old.polMul,
+							walk = math.max(8, speed - old.walk + new.walk) / speed * new.walkMul / old.walkMul,
+							more = new.more,
+						}
+					end
+					F.Gear = function(sum, field)
+						local out, now = {}, F.Rate(sum)
+						if not now or now <= 0 then return out end
+						local road = state.kcJourney and state.kcJourney()
+						for _, one in ipairs(road and road.list or {}) do
+							local by = one.k and F.Swap(one.k, field)
+							if by then
+								local gain = F.Gain(sum, by)
+								local why = {}
+								for _, part in ipairs({ { "bag", T("bag", "balo") }, { "convert", T("convert rate", "tốc độ đổi mật") }, { "pollen", T("pollen", "phấn") }, { "walk", T("speed", "tốc độ chạy") } }) do
+									local p = math.floor((by[part[1]] - 1) * 100 + 0.5)
+									if math.abs(p) >= 1 then table.insert(why, (p > 0 and "+" or "") .. p .. "% " .. part[2]) end
+								end
+								table.insert(out, { n = one.n, gain = gain, more = now * gain / 100, cost = one.honey, back = one.honey and gain > 0.2 and one.honey / (now * gain / 100) * 3600 or nil, why = why, extra = by.more > 0 })
+							end
+						end
+						return out
+					end
+
+					-- ---------- xếp hạng 4 thứ nâng được ----------
+					local PARTS = { "pollen", "convert", "bag", "walk" }
+					local function part(key)
+						if key == "pollen" then return T("More pollen", "Nhặt phấn nhanh hơn"), T("Boosts, Gifted bees, a better tool.", "Boost, ong Gifted, dụng cụ tốt hơn."), "boost", T("Boost", "Boost") end
+						if key == "convert" then return T("Faster honey making", "Đổi mật nhanh hơn"), T("Bags with Convert Rate, the Honey badge.", "Balo có Convert Rate, huy hiệu Honey."), "medals", T("Badges", "Huy hiệu") end
+						if key == "bag" then return T("Bigger bag", "Balo to hơn"), T("Next bag or mask, the Quest and Sunflower badges.", "Balo hoặc mặt nạ kế tiếp, huy hiệu Quest và Sunflower."), "journey", T("Gear", "Xem đồ") end
+						return T("Shorter walk", "Bớt đi bộ"), T("Faster boots, or a field closer to your hive.", "Giày nhanh hơn, hoặc bãi gần tổ hơn."), "map", T("Map", "Bản đồ")
+					end
+					F.Rank = function(sum, step)
+						local list = {}
+						for _, key in ipairs(PARTS) do table.insert(list, { k = key, gain = F.Gain(sum, { [key] = 1 + (step or opt.step) / 100 }) }) end
+						table.sort(list, function(a, b) return a.gain > b.gain end)
+						return list
+					end
+					deck.FlowStep = function(step) if step == 10 or step == 20 or step == 50 then opt.step = step saveConfig() end end
+					deck.FlowOpen = function(view) cfg.misc.kcview = view S.classic = false S.stageSync() end
+					deck.FlowReset = function() local field = currentFieldName or cfg.autofarm.field1 opt.sums[field], opt.was, F.trip = nil, nil, nil saveConfig() ui.Notify(T("Bottleneck", "Nút thắt"), T("Measuring again", "Đang đo lại")) end
+					deck.FlowGoal = function(name)
+						if not state.kcAim or not state.kcAim.Set then return end
+						local ok, said = state.kcAim.Set({ k = "gear", v = name })
+						ui.Notify(T("Bottleneck", "Nút thắt"), said or (ok and "OK" or "?"))
+					end
+					deck.Flow = function()
+						local field = currentFieldName or cfg.autofarm.field1
+						local sum = opt.sums[field]
+						local out = { step = opt.step, steps = { 10, 20, 50 }, lap = {}, rows = {}, gear = {}, field = ui.Tr(field) }
+						if not F.Ready(sum) then
+							local n = sum and math.floor(sum.n) or 0
+							out.head = T("Measuring in ", "Đang đo ở ") .. out.field
+							out.sub = not cfg.autofarm.enabled and T("Turn Autofarm on to start.", "Bật Autofarm để bắt đầu.") or cfg.convert.convertHoney ~= true and T("Convert Honey is off, so there is no trip to measure.", "Đang tắt Convert Honey nên không có chuyến nào để đo.") or math.min(3, n) .. T(" of 3 trips to the hive seen.", " trên 3 chuyến về tổ đã đo.")
+							return out
+						end
+						local lap = F.Lap(sum)
+						local rank = F.Rank(sum)
+						local top = part(rank[1].k)
+						out.ready = true
+						out.head = top .. T(" helps most", " là lời nhất")
+						out.sub = T("One lap takes ", "Một vòng hết ") .. span(lap.sec) .. T(" and brings ", ", được ") .. short(lap.honey) .. T(" honey, ", " mật, ") .. short(lap.rate) .. T(" an hour.", " mỗi giờ.")
+						if opt.was and opt.was.field == field and opt.was.r and opt.was.r > 0 then out.sub ..= T(" Before your new bag: ", " Trước khi đổi balo: ") .. short(opt.was.r) .. "." end
+						for _, one in ipairs({ { "farm", T("In the field", "Ở bãi") }, { "full", T("Bag full, waiting", "Balo đầy, chưa đi") }, { "walk", T("Walking", "Đi bộ") }, { "make", T("Making honey", "Đổi mật") } }) do
+							local sec = lap[one[1]]
+							if sec / lap.sec >= 0.01 then table.insert(out.lap, { k = one[1], n = one[2], t = span(sec), p = sec / lap.sec }) end
+						end
+						local best = math.max(0.1, rank[1].gain)
+						for i, one in ipairs(rank) do
+							local name, s, view, b = part(one.k)
+							out.rows[i] = { k = one.k, n = name, s = s, g = "+" .. string.format("%.1f", one.gain) .. "%", m = "+" .. short(lap.rate * one.gain / 100) .. T(" an hour", " mỗi giờ"), p = math.clamp(one.gain / best, 0, 1), view = view, b = b }
+						end
+						for i, one in ipairs(F.Gear(sum, field)) do
+							if i <= 5 then
+								out.gear[i] = { n = one.n, g = (one.gain >= 0 and "+" or "") .. string.format("%.1f", one.gain) .. "%", good = one.gain >= 1,
+									s = (one.back and T("Pays back in ", "Gỡ vốn sau ") .. wait(one.back) .. ". " or "") .. (#one.why > 0 and table.concat(one.why, ", ", 1, math.min(2, #one.why)) or T("No effect on this lap", "Không đổi gì ở vòng này")) .. (one.extra and #one.why == 0 and T(", other bonuses only", ", chỉ có chỉ số khác") or "") }
+							end
+						end
+						if lap.full / lap.sec > 0.08 then out.note = T("Your bag is full for ", "Balo đầy mà vẫn ở bãi ") .. span(lap.full) .. T(" each lap before it leaves. Lower the convert percent.", " mỗi vòng. Hạ phần trăm đi đổi mật xuống.")
+						elseif lap.lost > 0.15 then out.note = T("Quests, fights and errands add ", "Nhiệm vụ, đánh quái, việc vặt tốn thêm ") .. math.floor(lap.lost * 100 + 0.5) .. T("% on top. The Time page shows which.", "% thời gian. Trang Thời gian ghi rõ việc nào.") end
+						return out
+					end
+					F.Text = function()
+						local d = deck.Flow()
+						local lines = { d.head .. ". " .. d.sub }
+						if d.ready then
+							local lap, rows, gear = {}, {}, {}
+							for _, one in ipairs(d.lap) do table.insert(lap, one.n .. " " .. one.t) end
+							for _, one in ipairs(d.rows) do table.insert(rows, one.n .. " " .. one.g) end
+							for i, one in ipairs(d.gear) do if i <= 3 then table.insert(gear, one.n .. " " .. one.g) end end
+							table.insert(lines, table.concat(lap, ", "))
+							table.insert(lines, T("Raising each by ", "Nâng mỗi thứ ") .. d.step .. "%: " .. table.concat(rows, ", "))
+							if #gear > 0 then table.insert(lines, T("Next gear, estimated: ", "Đồ kế tiếp, ước tính: ") .. table.concat(gear, ", ")) end
+							if d.note then table.insert(lines, d.note) end
+						end
+						return table.concat(lines, "\n")
+					end
+					F.Tips = function()
+						local list, field = {}, currentFieldName or cfg.autofarm.field1
+						local sum = opt.sums[field]
+						if not F.Ready(sum) then return list end
+						local lap = F.Lap(sum)
+						if lap.full / lap.sec > 0.12 then table.insert(list, { id = "flow full", n = T("The bag sits full in the field", "Balo đầy mà vẫn đứng ở bãi"), s = span(lap.full) .. T(" is lost each lap. The Bottleneck page shows the whole lap.", " bị phí mỗi vòng. Trang Nút thắt ghi rõ cả vòng."), w = 59, b = T("Open", "Mở"), go = function() deck.FlowOpen("flow") return "open" end }) end
+						for _, one in ipairs(F.Gear(sum, field)) do
+							if one.back and one.back < 7200 and one.gain >= 5 then
+								table.insert(list, { id = "flow gear", n = one.n .. T(" pays for itself fast", " gỡ vốn rất nhanh"), s = "+" .. string.format("%.0f", one.gain) .. T("% honey an hour, back in ", "% mật mỗi giờ, gỡ vốn sau ") .. wait(one.back) .. ".", w = 63, b = T("Set as goal", "Đặt mục tiêu"), go = function() deck.FlowGoal(one.n) return true end, isOn = function() return cfg.kcgoal ~= nil and cfg.kcgoal.now ~= nil and cfg.kcgoal.now.v == one.n end })
+								break
+							end
+						end
+						return list
+					end
+
+					local folder = controls.home.AddFolder("Bottleneck")
+					folder.AddLabel(T("Measures one farming lap, then works out which upgrade brings the most honey. See Home > Bottleneck.", "Đo 1 vòng farm rồi tính nâng cái gì được nhiều mật nhất. Xem ở Home > Nút thắt."))
+					folder.AddButton("Open the bottleneck page", function() deck.FlowOpen("flow") end, 180)
+					folder.AddButton("Measure the lap again", function() deck.FlowReset() end, 160)
+
+					-- ---------- hỏi, web, phiếu khám ----------
+					local askbox, live, acts, check = state.kcAsk, state.kcLive, state.kcRemoteActions, state.kcCheck
+					if askbox and askbox.Tools then
+						local answer, has, clean = askbox.Answer, askbox.Tools.has, askbox.Tools.clean
+						askbox.Answer = function(raw)
+							local text = clean(raw)
+							if has(text, "nut that", "nang cai gi", "nang gi truoc", "mua gi truoc", "sao it mat", "it mat the", "bottleneck", "what to upgrade", "upgrade first", "why so little honey", "mot vong", "1 vong", "one lap") and not has(text, "khi", "when", "neu") then return F.Text() end
+							return answer(raw)
+						end
+					end
+					if live and live.Extra then
+						local extra = live.Extra
+						live.Extra = function(out)
+							extra(out)
+							if out.hp then out.flow = deck.Flow() end
+						end
+					end
+					if type(acts) == "table" then
+						acts.flow = function(cmd)
+							if live then live.sigAt = 0 end
+							if cmd.x == "step" then deck.FlowStep(tonumber(cmd.v)) return true, "OK" elseif cmd.x == "goal" and state.kcAim then return state.kcAim.Set({ k = "gear", v = tostring(cmd.v) }) end
+							return false, "?"
+						end
+					end
+					if check and check.Write then
+						local write = check.Write
+						check.Write = function()
+							local text = tostring(write() or check.last)
+							task.wait()
+							local ok, said = pcall(F.Text)
+							local sum = opt.sums[currentFieldName or cfg.autofarm.field1]
+							text ..= "\nLAP " .. (sum and string.format("n=%.0f farm=%.0f full=%.0f walk=%.0f make=%.0f other=%.0f ", sum.n, sum.farm, sum.full, sum.walk, sum.make, sum.other) or "") .. (string.gsub(tostring(said), "\n", "\n  "))
+							check.last = text
+							check.Save(text)
+							return text
+						end
+					end
+
+					threads:Cancel("kcFlow")
+					threads:Add("kcFlow", function()
+						task.wait(6)
+						F.last = os.clock()
+						local bad, saved = 0, os.clock()
+						while cfg and state and state.kcFlow == F do
+							local ok, err = pcall(F.Tick)
+							if not ok then bad += 1 if bad <= 3 then logger.warn("Bottleneck:", tostring(err)) end end
+							if F.dirty and os.clock() - saved > 120 then F.dirty, saved = nil, os.clock() pcall(saveConfig) end
+							task.wait(0.5)
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetFlowInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetFlowInit: " .. tostring(kcErr)) end end
+
+
+
+				do local function kitcetWayInit()
+				-- ===== b252: nhìn bạn leo lên Stick Bug 1 lần thì nhớ đường =====
+					local T = _G.KcT
+					local climb = state.kcClimber
+					local folder = controls.home.AddFolder("Way up to Stick Bug")
+					folder.AddLabel(T("Climb up to Stick Bug once by jumping, with the script running. It remembers every jump and climbs by itself from then on. No flying, no cannon.", "Bạn nhảy leo lên chỗ Stick Bug 1 lần lúc script đang chạy. Script nhớ từng bước nhảy rồi từ đó tự leo. Không bay, không pháo."))
+					folder.AddButton("Forget the way I showed", function()
+						climb.route, climb.trail, climb.can, climb.report = false, nil, nil, nil
+						pcall(function() if delfile and isfile and isfile("kitcet_loileo.json") then delfile("kitcet_loileo.json") end end)
+						ui.Notify("Stick Bug", T("Forgotten. Climb up again to show a new way.", "Đã quên. Leo lại để chỉ đường mới."))
+					end, 180)
+					-- giờ hồi thật của máy, game lưu trong ToyTimes: bạn tự dùng máy thì script cũng biết, khỏi đi tới nơi vô ích
+					state.kcToyLeft = function(name)
+						local toy = workspace.Toys:FindFirstChild(tostring(name))
+						local wait = toy and toy:FindFirstChild("Cooldown")
+						local times = gameApi:Cache("ToyTimes")
+						local used = type(times) == "table" and tonumber(times[name])
+						if not wait or not used or used <= 0 then return nil end
+						local left = (tonumber(wait.Value) or 0) - (workspace:GetServerTimeNow() - used)
+						return left > 1 and left < 1e6 and math.ceil(left) or nil
+					end
+					state.kcToySeed = function()
+						local n = 0
+						for _, one in ipairs(state.kcBoardInfo and state.kcBoardInfo.machine or {}) do
+							local left = getTimer(one[1]) == nil and state.kcToyLeft(one[1])
+							if left and left > 20 then setTimer(one[1], os.time() + left) n += 1 end
+						end
+						if n > 0 then logger.log("Machine times read from the game:", n) end
+						return n
+					end
+					threads:Cancel("kcWay")
+					threads:Add("kcWay", function()
+						task.wait(4)
+						pcall(climb.Load)
+						pcall(state.kcToySeed)
+						local bad = 0
+						while cfg and state and state.kcClimber == climb do
+							local nap = 1
+							local ok, err = pcall(function()
+								local npc = workspace.NPCs:FindFirstChild("Stick Bug")
+								local spot = npc and npc:FindFirstChild("Platform") and npc.Platform.Position
+								local root = getRootPart()
+								if not spot or not root or climb.route then return end
+								local pos = root.Position
+								if math.abs(pos.X - spot.X) < 110 and math.abs(pos.Z - spot.Z) < 110 then nap = 0.06 climb.Watch(spot, os.clock()) else climb.trail = nil end
+							end)
+							if not ok then bad += 1 if bad <= 3 then logger.warn("Way up:", tostring(err)) end nap = 1 end
+							task.wait(nap)
+						end
+					end)
+				end local kcOk, kcErr = pcall(kitcetWayInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetWayInit: " .. tostring(kcErr)) end end
 
 
 
