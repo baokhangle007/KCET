@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b261" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b262" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1783,6 +1783,30 @@ function configStore:Ground(c) -- KIT_CET b129: đưa mọi mục Tween trong co
 			end
 		end
 	end
+end
+-- b262: mỗi acc chỉ ghi vào đúng 1 file mang tên mình. Nạp config nào cũng là CHÉP vào file đó, không acc nào dùng chung file với acc khác
+function configStore:Own(name,requested,pointer)
+	local own=name..".json"
+	local function fine(file) return type(file)=="string" and file:match("%.json$")~=nil and not file:find("[/\\:]") end
+	local from=fine(requested) and requested or fine(pointer) and pointer~="Preset 1.json" and pointer or own
+	if from:lower()~=own:lower() then
+		local data=self:Read("atlas/"..from)
+		if data then
+			local ok,err=pcall(function()
+				local text=HttpService:JSONEncode(data)
+				if isfile("atlas/"..own) then writefile("atlas/"..name.." old.json",readfile("atlas/"..own)) end -- giữ lại bản trước khi nạp
+				writefile("atlas/"..own,text)
+				writefile("atlas/"..own..".bak",text)
+				assert(readfile("atlas/"..own)==text,"Không xác minh được tệp "..own)
+			end)
+			if ok then self.copied=from:gsub("%.json$","") else warn("[KIT_CET] "..tostring(err)) end
+		end
+	end
+	pcall(function()
+		if not isfile("atlas/"..own) and isfile("atlas/default.json") then writefile("atlas/"..own,readfile("atlas/default.json")) end -- acc mới: mọi chức năng tắt
+		if pointer~=own then writefile("atlas-"..name..".json",own) end
+	end)
+	return own
 end
 function configStore:Read(path)
 	for _,candidate in ipairs({path,path..".bak"}) do
@@ -87137,20 +87161,7 @@ do
 	local requested=_G.AtlasByBlubRequestedConfig
 	_G.AtlasByBlubRequestedConfig=nil
 	local ok,pointer=pcall(readfile,"atlas-"..localPlayer.Name..".json")
-	local filename=requested or (ok and pointer) or "Preset 1.json"
-	if type(filename)~="string" or filename:find("[/\\:]") or not filename:match("%.json$") then filename="Preset 1.json" end
-	-- KIT_CET: mỗi acc một config riêng (tên acc). Trước đây mọi acc dùng chung "Preset 1" nên chỉnh acc này acc kia đổi theo.
-	if not requested and filename=="Preset 1.json" then
-		local own=localPlayer.Name..".json"
-		pcall(function()
-			if not isfile("atlas/"..own) then
-				-- acc mới bắt đầu với mọi chức năng TẮT (cài đặt gốc của script)
-				local seed=isfile("atlas/default.json") and readfile("atlas/default.json")
-				if seed then writefile("atlas/"..own,seed) end
-			end
-		end)
-		filename=own
-	end
+	local filename=configStore:Own(localPlayer.Name,requested,ok and pointer or nil)
 	state.config=filename:gsub("%.json$","")
 	local loaded=configStore:Read("atlas/"..filename)
 	if loaded then mergeTable(cfg,loaded) end
@@ -91569,6 +91580,12 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 					end
 				end
 
+				Settings.AddLabel(_G.KcT("This account saves only to its own file: ", "Acc này chỉ lưu vào file riêng: ") .. tostring(state.config) .. _G.KcT(". Loading a config copies it in, other accounts do not change.", ". Nạp config là chép vào đây, acc khác không bị đổi theo."))
+				if configStore.copied then
+					local from = configStore.copied
+					configStore.copied = nil
+					task.delay(6, function() ui.Notify("Config", _G.KcT("Copied ", "Đã chép ") .. from .. _G.KcT(" into this account's own settings. The settings from before are kept as ", " vào cài đặt riêng của acc này. Bản trước đó được giữ lại tên ") .. tostring(state.config) .. " old") end)
+				end
 				Settings.AddTextBox("Autoload For Username", function(username)
 					if username ~= "" then
 						writefile("atlas-" .. username .. ".json", config2 .. ".json")
@@ -91589,12 +91606,13 @@ rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade
 						configDropdown.Remove(config2)
 						configDropdown.Add(config3)
 						writefile("atlas/" .. config3 .. ".json", readfile("atlas/" .. config2 .. ".json"))
-						delfile("atlas/" .. config2 .. ".json")
-
-						if state.config == config2 then
-							state.config = config3
-							writefile("atlas-" .. localPlayer.Name .. ".json", config3 .. ".json")
+						if state.config == config2 then -- file riêng của acc thì giữ nguyên tên, chỉ lưu thêm 1 bản mang tên mới
+							configDropdown.Add(config2)
+							configDropdown.SetValue(config2)
+							ui.Notify("Config", _G.KcT("Saved a copy as ", "Đã lưu thêm 1 bản tên ") .. config3 .. _G.KcT(". This account keeps its own file.", ". Acc này vẫn giữ file riêng."))
+							return
 						end
+						delfile("atlas/" .. config2 .. ".json")
 
 						config2 = config3
 						configDropdown.SetValue(config3)
@@ -100119,6 +100137,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Every account has its own settings file. Loading a config copies it, accounts never share one", "Mỗi acc một file cài đặt riêng. Nạp config là chép vào, không acc nào dùng chung" },
 						{ "Planter board: the real picture of each planter, it fills up as it grows", "Bảng planter: ảnh thật của từng loại chậu, đầy dần theo độ lớn" },
 						{ "Walk Speed is back (Config > Movement), up to 45. It warns you that it can get you banned", "Có lại Walk Speed (Config > Movement), tối đa 45. Bật lên sẽ cảnh báo có thể bị ban" },
 						{ "Reset When Converting waits until the bag has stayed full for 15 seconds (Farming > Convert Settings)", "Reset khi đổi mật giờ chờ balo đầy liên tục 15 giây (Farming > Convert Settings)" },
