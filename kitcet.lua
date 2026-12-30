@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b249"
+_G.KitcetBuild = "b250"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -3959,6 +3959,9 @@ local viDict = {
 ["Forget the measured growth times"] = "Xoá các giờ lớn đã đo",
 ["Upgrade the hive"] = "Nâng tổ",
 ["Open the upgrade page"] = "Mở trang Nâng tổ",
+["Badge cabinet"] = "Tủ huy hiệu",
+["Open the badge page"] = "Mở trang Huy hiệu",
+["Claim badges now"] = "Nhận huy hiệu ngay",
 ["Use items for quests"] = "Dùng đồ để làm nhiệm vụ",
 ["For quests like \"Use 5 Gumdrops\". Uses cheap items from your bag, only as many as the quest needs. Never uses eggs, Super Smoothies or Loaded Dice."] = "Cho nhiệm vụ kiểu \"Dùng 5 Gumdrops\". Dùng đồ rẻ trong túi, chỉ đúng số lượng cần. Không bao giờ dùng trứng, Super Smoothie, Loaded Dice.",
 ["Pollen quests while monsters respawn"] = "Lấy phấn làm nhiệm vụ trong lúc chờ quái hồi",
@@ -6937,7 +6940,7 @@ if key == "hive" then S.popIn() end
 end
 local PAGES = {
 { "map", _G.KcT("Map", "Bản đồ"), _G.KcT("The island and Autopilot", "Đảo và Tự lái") }, { "advice", _G.KcT("Advice", "Nên làm gì"), _G.KcT("What to do next, one press each", "Việc nên làm, bấm là xong") }, { "goal", _G.KcT("Goal", "Mục tiêu"), _G.KcT("Pick one thing, get there", "Chọn 1 thứ, làm tới khi có") }, { "report", _G.KcT("Report", "Báo cáo"), _G.KcT("While you were away", "Lúc bạn đi vắng") }, { "bees", _G.KcT("Bees", "Tổ ong"), _G.KcT("Every bee in your hive", "Từng con ong trong tổ") }, { "journey", _G.KcT("Journey", "Lên đồ"), _G.KcT("Next item, missing parts", "Món tiếp theo, còn thiếu gì") }, { "quests", _G.KcT("Quests", "Nhiệm vụ"), _G.KcT("What to do first", "Làm cái nào trước") }, { "bag", _G.KcT("Bag", "Túi đồ"), _G.KcT("Items, what is short", "Đồ đang có, đang thiếu") }, { "beesmas", "Beesmas", _G.KcT("Every event quest, what is left", "Mọi nhiệm vụ sự kiện, còn gì") }, { "rules", _G.KcT("Rules", "Luật"), _G.KcT("When this happens, do that", "Khi có chuyện này thì làm") }, { "health", _G.KcT("Health", "Khám"), _G.KcT("What really works right now", "Cái nào đang chạy thật") },
-{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "upgrade", _G.KcT("Upgrade", "Nâng tổ"), _G.KcT("Gifted, weak bees, Treats", "Gifted, ong yếu, chia Treat") }, { "garden", _G.KcT("Garden", "Vườn"), _G.KcT("Pots, nectar, what to plant", "Chậu, nectar, trồng gì") }, { "boost", "Boost", _G.KcT("Buffs now, boost one field", "Buff đang có, dồn boost 1 bãi") }, { "sleep", _G.KcT("Sleep", "Đi ngủ"), _G.KcT("Ready for the night", "Treo máy qua đêm") }, { "fights", _G.KcT("Fights", "Trận đánh"), _G.KcT("Won, lost and loot", "Thắng, thua, đồ rơi") }, { "time", _G.KcT("Time", "Thời gian"), _G.KcT("Where every minute goes", "Từng phút đi đâu") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
+{ "history", _G.KcT("History", "Lịch sử"), _G.KcT("Who changed what, undo", "Ai đổi gì, hoàn tác") }, { "stats", _G.KcT("Stats", "Thống kê"), _G.KcT("Honey, fields and time", "Mật, bãi, thời gian") }, { "medals", _G.KcT("Badges", "Huy hiệu"), _G.KcT("Next tier, what it unlocks", "Sắp lên bậc, mở khoá gì") }, { "upgrade", _G.KcT("Upgrade", "Nâng tổ"), _G.KcT("Gifted, weak bees, Treats", "Gifted, ong yếu, chia Treat") }, { "garden", _G.KcT("Garden", "Vườn"), _G.KcT("Pots, nectar, what to plant", "Chậu, nectar, trồng gì") }, { "boost", "Boost", _G.KcT("Buffs now, boost one field", "Buff đang có, dồn boost 1 bãi") }, { "sleep", _G.KcT("Sleep", "Đi ngủ"), _G.KcT("Ready for the night", "Treo máy qua đêm") }, { "fights", _G.KcT("Fights", "Trận đánh"), _G.KcT("Won, lost and loot", "Thắng, thua, đồ rơi") }, { "time", _G.KcT("Time", "Thời gian"), _G.KcT("Where every minute goes", "Từng phút đi đâu") }, { "soon", _G.KcT("Soon", "Sắp tới"), _G.KcT("Every timer on one line", "Mọi đồng hồ trên 1 dải") }, { "trial", _G.KcT("Test", "Chạy thử"), _G.KcT("Try every part once", "Thử hết 1 lượt") }, { "smooth", _G.KcT("Smooth", "Độ mượt"), _G.KcT("FPS and what costs how much", "FPS, cái gì nặng máy") }, { "team", _G.KcT("Team", "Nhóm"), _G.KcT("All accounts on this device", "Mọi acc trên máy này") }, { "lab", _G.KcT("Lab", "Thử"), _G.KcT("Finds what earns more", "Tìm cài đặt nhiều mật hơn") }, { "hive", _G.KcT("Switches", "Công tắc"), _G.KcT("The big switches", "Tổ ong công tắc lớn") },
 }
 local open = {}
 for _, one in ipairs(PAGES) do
@@ -10399,6 +10402,164 @@ v.treats[i] = { much = much, name = cut(text({ Name = "Name", Text = "", TextCol
 end
 end)
 
+
+lazy("medals", function()
+local v = { modes = {}, rows = {}, cells = {}, needs = {} }
+local METAL = { [0] = hex(0x3d4c46), hex(0xc0804f), hex(0xc9d2ce), hex(0xffcb45), hex(0x6fd6f0), hex(0xc58cff) }
+local GREEN = hex(0x8fe08a)
+local function layout(w, h, tall)
+local top, gap = tall and 58 or 40, tall and 8 or 5
+put(v.top, 0, 0, w, top)
+local rw, cw = tall and 128 or 86, tall and 118 or 80
+v.head.TextSize, v.sub.TextSize, v.run.TextSize, v.claim.TextSize = tall and 17 or 12, tall and 12 or 9, tall and 12 or 9, tall and 12 or 9
+put(v.head, 14, tall and 8 or 3, w - rw - cw - 44, tall and 22 or 16)
+put(v.sub, 14, tall and 32 or 21, w - rw - cw - 44, tall and 18 or 13)
+put(v.run, w - rw - 12, tall and 12 or 7, rw, tall and 34 or 26)
+put(v.claim, w - rw - cw - 20, tall and 12 or 7, cw, tall and 34 or 26)
+local y0, mh = top + gap, tall and 30 or 19
+local mw = (w - gap * 3) / 4
+for i, b in ipairs(v.modes) do b.TextSize = tall and 12 or 9 put(b, (i - 1) * (mw + gap), y0, mw, mh) end
+local y1 = y0 + mh + gap
+local lw, room = math.floor(w * 0.55), h - y1
+put(v.left, 0, y1, lw, room)
+local rh = tall and 50 or 31
+for i, r in ipairs(v.rows) do
+local y = (tall and 8 or 4) + (i - 1) * rh
+r.fits = y + rh <= room + 2
+local s, bw = tall and 28 or 20, tall and 56 or 38
+put(r.spot, 12, y + (tall and 6 or 4), s, s * 1.15)
+local x = s + (tall and 24 or 20)
+r.name.TextSize, r.sub.TextSize, r.eta.TextSize, r.go.TextSize, r.num.TextSize = tall and 12 or 9, tall and 10 or 8, tall and 11 or 8, tall and 11 or 8, tall and 12 or 9
+local ew = tall and 84 or 60
+put(r.name, x, y, lw - x - bw - ew - 20, tall and 17 or 12)
+put(r.eta, lw - bw - ew - 16, y, ew, tall and 17 or 12)
+put(r.sub, x, y + (tall and 17 or 11), lw - x - bw - 24, tall and 14 or 10)
+put(r.bar.back, x, y + (tall and 35 or 23), lw - x - bw - 24, tall and 5 or 4)
+put(r.go, lw - bw - 10, y + (tall and 7 or 4), bw, tall and 28 or 20)
+end
+local rx, side = lw + gap, w - lw - gap
+
+local cols = 9
+local cell = math.min((side - 20) / (cols + 0.5), tall and 34 or 21)
+local cabin = cell * 1.0 * 3 + (tall and 38 or 21)
+put(v.cab, rx, y1, side, cabin)
+v.ctitle.TextSize = tall and 13 or 9
+put(v.ctitle, 12, tall and 6 or 2, side - 24, tall and 18 or 12)
+local x0 = (side - cell * (cols + 0.5)) / 2
+for i, c in ipairs(v.cells) do
+local row, col = (i - 1) // cols, (i - 1) % cols
+put(c.hit, x0 + col * cell + (row % 2) * cell / 2, (tall and 28 or 15) + row * cell * 1.0, cell, cell * 1.12)
+c.hex.Size = UDim2.new(0.84, 0, 0.84, 0)
+c.num.TextSize = tall and 11 or 8
+end
+local y2 = y1 + cabin + gap
+put(v.open, rx, y2, side, math.max(0, h - y2))
+v.otitle.TextSize = tall and 13 or 9
+put(v.otitle, 12, tall and 6 or 2, side - 24, tall and 18 or 12)
+local nh = tall and 38 or 25
+for i, r in ipairs(v.needs) do
+local y = (tall and 28 or 15) + (i - 1) * nh
+r.fits = y + nh <= h - y2 + 2
+local bw = tall and 46 or 32
+r.name.TextSize, r.sub.TextSize, r.many.TextSize, r.go.TextSize = tall and 12 or 9, tall and 10 or 8, tall and 11 or 8, tall and 11 or 8
+put(r.name, 12, y, side - bw - (tall and 76 or 58), tall and 17 or 12)
+put(r.many, side - bw - (tall and 58 or 44), y, tall and 46 or 34, tall and 17 or 12)
+put(r.sub, 12, y + (tall and 17 or 11), side - bw - 28, tall and 14 or 10)
+put(r.go, side - bw - 8, y + (tall and 3 or 1), bw, tall and 26 or 18)
+end
+end
+local function draw(at)
+local d = at.Medal()
+v.head.Text, v.sub.Text = d.head, d.sub
+v.run.Visible, v.claim.Visible = d.run ~= nil, d.claim ~= nil
+v.run.Text, v.claim.Text = d.run or "", d.claim or ""
+v.run.BackgroundColor3, v.run.TextColor3 = d.on and hex(0xd8453f) or d.claim and CHIP or HONEY, d.on and Color3.new(1, 1, 1) or d.claim and INK or COCOA
+for i, b in ipairs(v.modes) do
+local one = d.modes and d.modes[i]
+b.Visible = one ~= nil
+if one then v.keys[i] = one.k b.Text = one.n b.BackgroundColor3, b.TextColor3 = d.mode == one.k and HONEY or CHIP, d.mode == one.k and COCOA or INK end
+end
+for i, r in ipairs(v.rows) do
+local one = r.fits and d.rows[i] or nil
+for _, o in ipairs({ r.spot, r.name, r.sub, r.eta, r.bar.back }) do o.Visible = one ~= nil end
+r.go.Visible = one ~= nil and one.b ~= nil
+if one then
+r.k = one.k
+r.name.Text, r.sub.Text, r.eta.Text, r.num.Text = one.n, one.s, one.eta, tostring(one.t)
+r.paint(METAL[one.t] or DIM)
+r.num.TextColor3 = one.t == 0 and SOFT or DARK
+r.eta.TextColor3 = one.ready and GREEN or one.auto and SOFT or HONEY
+r.bar.Set(one.p)
+r.bar.fill.BackgroundColor3 = one.ready and GREEN or METAL[math.min(5, one.t + 1)]
+r.go.Text = one.b or ""
+r.go.BackgroundColor3, r.go.TextColor3 = (one.ready or one.here) and HONEY or CHIP, (one.ready or one.here) and COCOA or INK
+end
+end
+v.ctitle.Text = d.ready == 1 and _G.KcT("1 badge ready to claim", "1 huy hiệu nhận được") or d.ready > 1 and d.ready .. _G.KcT(" badges ready to claim", " huy hiệu nhận được") or _G.KcT("Tap a badge to see it", "Bấm 1 huy hiệu để xem")
+for i, c in ipairs(v.cells) do
+local one = d.cells[i]
+c.hit.Visible = one ~= nil
+if one then
+c.k = one.k
+c.paint(METAL[one.t] or DIM, one.shut and 0.6 or 0)
+c.num.Text = one.ready and "!" or tostring(one.t)
+c.num.TextColor3 = one.t == 0 and SOFT or DARK
+local rim = one.ready and GREEN or one.k == d.eye and Color3.new(1, 1, 1) or one.here and HONEY or nil
+c.rim(rim or DARK, rim and 0 or 1)
+end
+end
+v.otitle.Text = #d.needs > 0 and _G.KcT("Waiting for badges", "Đang chờ huy hiệu") or _G.KcT("Nothing is waiting for badges", "Không có gì chờ huy hiệu")
+for i, r in ipairs(v.needs) do
+local one = r.fits and d.needs[i] or nil
+r.name.Visible, r.sub.Visible, r.many.Visible, r.go.Visible = one ~= nil, one ~= nil, one ~= nil, one ~= nil and one.b == true
+if one then
+r.id = one.id
+r.name.Text, r.sub.Text, r.many.Text = one.n, one.s, one.have .. " / " .. one.need
+r.name.TextColor3 = one.quest and HONEY or INK
+r.go.Text = one.on and _G.KcT("Stop", "Ngừng") or _G.KcT("Go", "Làm")
+r.go.BackgroundColor3, r.go.TextColor3 = one.on and HONEY or CHIP, one.on and COCOA or INK
+end
+end
+end
+local body = page("medals", layout, draw)
+local function call(name, ...) local at = uiParts.kcDeck if at and at[name] then at[name](...) end end
+v.top = panel(body, "Top")
+v.head = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.top))
+v.sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.top))
+v.claim = button(v.top, "Claim", true, function() call("MedalClaim") end)
+v.run = button(v.top, "Run", true, function() call("MedalRun") end)
+v.keys = {}
+for i = 1, 4 do v.modes[i] = button(body, "Mode", false, function() if v.keys[i] then call("MedalMode", v.keys[i]) end end) end
+v.left = panel(body, "List")
+for i = 1, 8 do
+local spot = new("Frame", { Name = "Medal", BackgroundTransparency = 1 }, v.left)
+local _, paint = hexagon(spot, 3)
+local r = { spot = spot, paint = paint, name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", v.left)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.left)), eta = text({ Name = "Eta", Text = "", TextColor3 = HONEY }, "ExtraBold", v.left), bar = meter(v.left, HONEY) }
+r.eta.TextXAlignment = Enum.TextXAlignment.Right
+r.num = mid(text({ Name = "Num", Text = "", Size = UDim2.new(1, 0, 1, 0) }, "ExtraBold", spot))
+r.go = button(v.left, "Go", false, function() if r.k then call("MedalFarm", r.k) end end)
+v.rows[i] = r
+end
+v.cab = panel(body, "Cabinet")
+v.ctitle = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.cab))
+for i = 1, 26 do
+local hit = new("TextButton", { Name = "Cell", BackgroundTransparency = 1, Text = "", AutoButtonColor = false }, v.cab)
+local _, rim = hexagon(hit, 3)
+local o, paint = hexagon(hit, 3)
+local c = { hit = hit, hex = o, rim = rim, paint = paint, num = mid(text({ Name = "Num", Text = "", Size = UDim2.new(1, 0, 1, 0) }, "ExtraBold", hit)) }
+hit.MouseButton1Click:Connect(function() if c.k then call("MedalPick", c.k) S.pageDue = 0 pcall(S.pageTick) end end)
+v.cells[i] = c
+end
+v.open = panel(body, "Needs")
+v.otitle = cut(text({ Name = "Head", Text = "" }, "ExtraBold", v.open))
+for i = 1, 8 do
+local r = { name = cut(text({ Name = "Name", Text = "" }, "ExtraBold", v.open)), sub = cut(text({ Name = "Sub", Text = "", TextColor3 = SOFT }, "Bold", v.open)), many = text({ Name = "Many", Text = "", TextColor3 = HONEY }, "ExtraBold", v.open) }
+r.many.TextXAlignment = Enum.TextXAlignment.Right
+r.go = button(v.open, "Go", false, function() if r.id then call("MedalGo", r.id) end end)
+v.needs[i] = r
+end
+end)
+
 S.pageFail = function(key, err)
 if S.pageBad[key] then return end
 S.pageBad[key] = true
@@ -10443,7 +10604,7 @@ end
 S.pageTick = function()
 local key = S.view()
 local p, at = S.pages[key], uiParts.kcDeck or key == "all" and { Bees = true } or nil
-if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or key == "fights" and not at.Fights or key == "report" and not at.Report or key == "sleep" and not at.Sleep or key == "goal" and not at.Goal or key == "garden" and not at.Garden or key == "upgrade" and not at.Lift or os.clock() < (S.pageDue or 0) then return end
+if not p or not p.frame.Visible or not ImageLabel.Visible or S.mini or not at or not at.Bees or key == "lab" and not at.Lab or key == "rules" and not at.Rules or key == "health" and not at.Health or key == "history" and not at.History or key == "team" and not at.Team or key == "quests" and not at.Quests or key == "beesmas" and not at.Beesmas or key == "bag" and not at.Bag or key == "smooth" and not at.Smooth or key == "trial" and not at.Trial or key == "soon" and not at.Soon or key == "time" and not at.Time or key == "boost" and not at.Boost or key == "advice" and not at.Advice or key == "fights" and not at.Fights or key == "report" and not at.Report or key == "sleep" and not at.Sleep or key == "goal" and not at.Goal or key == "garden" and not at.Garden or key == "upgrade" and not at.Lift or key == "medals" and not at.Medal or os.clock() < (S.pageDue or 0) then return end
 local made, why = S.buildPage(key)
 if not made then S.pageFail(key, why) return end
 S.pageDue = os.clock() + 1.5 * math.min(2, state and state.kcPace or 1)
@@ -10515,7 +10676,7 @@ coin = { b = { { 0, 0, 29, 29, 15 }, { 0, 0, 5, 15, 1, 0, true } }, m = { { 0, 0
 for name, bits in pairs(S.art or {}) do signs[name] = { b = bits, m = (S.artMoves or {})[name] or {} } end
 S.signs = signs
 local pick = {
-["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Sleep mode"] = "clock", ["Search and pages"] = "find", ["Goal"] = "goal", ["Garden page"] = "sprout", ["Upgrade the hive"] = "hive", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
+["Today + goal"] = "goal", ["Modes"] = "gear", ["Turned on"] = "eye", ["What needs attention"] = "find", ["What's new"] = "star", ["Suggestions"] = "star", ["Autopilot"] = "route", ["Ask Atlas"] = "chat", ["Rules"] = "gear", ["Health check"] = "find", ["Smoothness"] = "bolt", ["Test everything"] = "flask", ["Coming up"] = "clock", ["Where the time goes"] = "route", ["Boost one field"] = "bolt", ["What to do next"] = "star", ["Fights"] = "skull", ["Report"] = "clock", ["Sleep mode"] = "clock", ["Search and pages"] = "find", ["Goal"] = "goal", ["Garden page"] = "sprout", ["Upgrade the hive"] = "hive", ["Badge cabinet"] = "medal", ["Settings history"] = "month", ["Trophies"] = "goal", ["Colour sets"] = "paint", ["Lab"] = "flask", ["Boss board"] = "crown", ["Stick Bug board"] = "stick", ["Machine board"] = "vend", ["Quest board"] = "quest", ["Quest plan"] = "route", ["Field board"] = "farm", ["Garden"] = "planter", ["Event board"] = "snow", ["My accounts"] = "follow", ["Loot this session"] = "gem", ["Activity log"] = "month", ["Quest progress"] = "month",
 ["Anti Lag"] = "bolt", ["Less RAM (phone)"] = "phone",
 ["Alt auto farm + gear up"] = "follow", ["Items to buy (Atlas Premium route)"] = "shop", ["Quests to do"] = "quest", ["Make your own item list"] = "wrench", ["Use Silver / Basic Eggs on the hive"] = "egg",
 ["Menu colors (advanced)"] = "paint", ["Main color"] = "drop", ["Menu style"] = "screen", ["Menu background image"] = "photo", ["Home tab image"] = "camera",
@@ -11255,7 +11416,7 @@ end
 S.addSec = function(tab, card, header, parent, raw)
 local sec = { tab = tab, card = card, on = {}, raw = raw }
 
-local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Report"] = 3, ["Sleep mode"] = 3, ["Search and pages"] = 3, ["Goal"] = 3, ["Garden page"] = 4, ["Upgrade the hive"] = 4, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
+local at = ({ ["Home"] = 1, ["Today + goal"] = 2, ["Autopilot"] = 3, ["Set up this account"] = 4, ["Suggestions"] = 5, ["My accounts"] = 6, ["What needs attention"] = 7, ["What's new"] = 8, ["Boss board"] = 1, ["Stick Bug board"] = 2, ["Machine board"] = 1, ["Quest board"] = 1, ["Quest plan"] = 2, ["Field board"] = 1, ["Garden"] = 1, ["Event board"] = 1, ["Trophies"] = 6, ["Ask Atlas"] = 3, ["Rules"] = 4, ["Health check"] = 5, ["Smoothness"] = 7, ["Test everything"] = 3, ["Coming up"] = 4, ["Where the time goes"] = 4, ["Boost one field"] = 4, ["What to do next"] = 3, ["Fights"] = 5, ["Report"] = 3, ["Sleep mode"] = 3, ["Search and pages"] = 3, ["Goal"] = 3, ["Garden page"] = 4, ["Upgrade the hive"] = 4, ["Badge cabinet"] = 4, ["Settings history"] = 6, ["Colour sets"] = 1 })[raw] or #tab.list + 11
 sec.hold = new("Frame", { Name = "KcHold", BackgroundTransparency = 1, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = at, Visible = false }, parent)
 sec.btn = new("TextButton", { Name = "KcSec", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(48, 48, 48), BackgroundTransparency = CLEAR, LayoutOrder = at }, tab.secs)
 round(sec.btn, 11)
@@ -85654,11 +85815,12 @@ end
 end
 
 local ingredientField = state.kcRules and state.kcRules.field or state.kcGoalField or state.kcCraftField or cfg.toys.prog and state.routeBuilder and state.routeBuilder.farmField
-setField(ingredientField and availableFields[ingredientField] and ingredientField or autofarm.field1)
+local badgeField = state.kcBadgeField and availableFields[state.kcBadgeField] and state.kcBadgeField
+setField(ingredientField and availableFields[ingredientField] and ingredientField or badgeField or autofarm.field1)
 local options = { blooms = autofarm.farmblooms }
 
 if not cfg.misc.follow or cfg.misc.follow == "None" then
-if cfg.misc.farmmultiplefields then
+if cfg.misc.farmmultiplefields and not badgeField then
 local v136 = nil
 
 if not state.field1start then
@@ -85703,7 +85865,7 @@ end
 end
 end
 
-if autofarm.farmbadges then
+if autofarm.farmbadges and not badgeField then
 local badge = state.badge
 
 if badge then
@@ -95296,10 +95458,11 @@ do local function kitcetCheckInit()
 local check = { log = {}, fx = {}, icons = {}, objects = {}, at = os.clock() }
 state.kcCheck = check
 check.Save = function(text)
-check.out = text
+check.out, check.savedAt = text, os.clock()
 if check.pending then return end
 check.pending = true
-task.delay(1, function()
+task.spawn(function()
+repeat task.wait(0.5) until os.clock() - check.savedAt >= 1
 check.pending = nil
 if writefile then pcall(writefile, "kitcet_check_" .. localPlayer.Name .. ".txt", check.out) end
 end)
@@ -97878,6 +98041,7 @@ local function bestTick(dt, at, gain)
 local tr = live.trial
 if not opt.autobest then live.trial = nil bestStatus = "Off" return end
 if state.kcCraftField then bestStatus = "Paused while farming materials" return end
+if state.kcBadgeField then bestStatus = _G.KcT("On hold, badge farming has picked the field", "Tạm nghỉ, đang farm bãi cho huy hiệu") return end
 if state.kcGoalField then bestStatus = _G.KcT("On hold, your goal has picked the field", "Tạm nghỉ, mục tiêu của bạn đang chọn bãi") return end
 if state.kcRules and state.kcRules.field then bestStatus = _G.KcT("On hold, a rule has picked the field", "Tạm nghỉ, một luật đang chọn bãi") return end
 if state.stop or not cfg.autofarm.enabled then bestStatus = "Waiting for Autofarm" return end
@@ -99699,6 +99863,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Badges: time to the next tier, what it unlocks, farm the right field for it", "Huy hiệu: bao lâu nữa lên bậc, mở khoá gì, farm đúng bãi giúp bạn", "Badge cabinet" },
 { "Upgrade: missing Gifted bonuses, bees to replace, best way to split Treats", "Nâng tổ: Gifted còn thiếu, ong nên thay, chia Treat cho lời nhất", "Upgrade the hive" },
 { "Garden: real planter numbers, measured growth, what to plant next", "Vườn: số thật của game, tự đo giờ lớn, nên trồng gì tiếp", "Garden page" },
 { "Goal: pick one thing, the script works through the steps", "Mục tiêu: chọn 1 thứ, script làm từng bước tới khi có", "Goal" },
@@ -100429,7 +100594,7 @@ local text = table.concat(fresh, ", ", 1, math.min(#fresh, 4)) .. (#fresh > 4 an
 note("Autopilot turned on " .. text, "Tự lái bật " .. text)
 end
 
-if not opt.pin and not state.kcGoalField and not (state.kcRules and state.kcRules.field) and state.kcHiveFields and not cfg.rbc.enabled and not (cfg.misc and cfg.misc.kcrobo) then
+if not opt.pin and not state.kcGoalField and not state.kcBadgeField and not (state.kcRules and state.kcRules.field) and state.kcHiveFields and not cfg.rbc.enabled and not (cfg.misc and cfg.misc.kcrobo) then
 local better = state.kcFieldWeak and state.kcFieldWeak()
 local list = state.kcHiveFields()
 local ranked = state.kcFieldRank and #state.kcFieldRank() or 0
@@ -103361,7 +103526,7 @@ total += 1
 one.p += done
 if done < 1 then
 local have, need = tonumber(part[2]) or 0, tonumber(part[3]) or tonumber(task.Amount) or 1
-local item = { key = quest.Name .. "|" .. tostring(task.Description), text = task.Description ~= "" and tostring(task.Description) or T("new task", "việc mới"), kind = task.Type, zone = type(task.Zone) == "string" and task.Zone or nil, color = type(task.Color) == "string" and task.Color or nil, have = have, left = math.max(0, need - have), p = done, quest = one, item = type(task.Item) == "string" and task.Item or type(task.Pack) == "table" and task.Pack.Category == "Eggs" and type(task.Pack.Type) == "string" and task.Pack.Type or task.Type == "Feed Treats" and "Treat" or nil }
+local item = { key = quest.Name .. "|" .. tostring(task.Description), text = task.Description ~= "" and tostring(task.Description) or T("new task", "việc mới"), kind = task.Type, badge = task.Type == "Earn Badges" and { need = tonumber(task.Amount) or need, set = type(task.Set) == "string" and task.Set or nil, tier = tonumber(task.Tier) } or nil, zone = type(task.Zone) == "string" and task.Zone or nil, color = type(task.Color) == "string" and task.Color or nil, have = have, left = math.max(0, need - have), p = done, quest = one, item = type(task.Item) == "string" and task.Item or type(task.Pack) == "table" and task.Pack.Category == "Eggs" and type(task.Pack.Type) == "string" and task.Pack.Type or task.Type == "Feed Treats" and "Treat" or nil }
 one.open += 1
 measure(item)
 item.sec = seconds(item)
@@ -105498,6 +105663,7 @@ end
 for _, tip in ipairs(state.kcFight and state.kcFight.Tips() or {}) do add(tip) end
 for _, tip in ipairs(state.kcYard and state.kcYard.Tips() or {}) do add(tip) end
 for _, tip in ipairs(state.kcLift and state.kcLift.Tips() or {}) do add(tip) end
+for _, tip in ipairs(state.kcMedal and state.kcMedal.Tips() or {}) do add(tip) end
 local hour, sleep = tonumber(os.date("%H")) or 12, state.kcSleep
 if sleep and not cfg.kcsleep.on and (hour >= 21 or hour < 3) then
 local n = 0
@@ -106533,7 +106699,7 @@ state.kcFinder = F
 local plain = S.plain or function(s) return string.lower(tostring(s)) end
 local function trim(s) return (string.gsub(string.gsub(string.gsub(s, "^%s+", ""), "%s+$", ""), "%s+", " ")) end
 local WORDS = {
-upgrade = "nang to gifted ong yeu thay treat cho an", garden = "vuon planter chau nectar trong", goal = "muc tieu target want muon", map = "dao tu lai autopilot island", advice = "goi y suggest tips improve", report = "di vang dem qua away overnight honey", bees = "tu ong hive egg", journey = "do sap mua gear items buy", quests = "nhiem vu", beesmas = "noel giang sinh christmas",
+medals = "huy hieu badge bac ticket len hang sprinkler", upgrade = "nang to gifted ong yeu thay treat cho an", garden = "vuon planter chau nectar trong", goal = "muc tieu target want muon", map = "dao tu lai autopilot island", advice = "goi y suggest tips improve", report = "di vang dem qua away overnight honey", bees = "tu ong hive egg", journey = "do sap mua gear items buy", quests = "nhiem vu", beesmas = "noel giang sinh christmas",
 bag = "tui do kho items inventory", rules = "luat tu dong if when", health = "kham loi hong broken", history = "hoan tac undo", stats = "thong ke", boost = "buff glitter", sleep = "treo dem night afk ngu", fights = "boss quai thua thang death", time = "phi thoi gian errands",
 soon = "dong ho timer cooldown sap toi", trial = "test thu", smooth = "lag fps muot", team = "acc phu alt account", lab = "thu nghiem compare", hive = "to ong",
 }
@@ -107653,6 +107819,524 @@ task.wait(60)
 end
 end)
 end local kcOk, kcErr = pcall(kitcetLiftInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetLiftInit: ", "[KIT_CET] lỗi khởi tạo kitcetLiftInit: ") .. tostring(kcErr)) end end
+
+
+
+do local function kitcetMedalInit()
+
+local T = _G.KcT
+local S, deck = uiParts.kcShell, uiParts.kcDeck
+if type(cfg.kcmedal) ~= "table" then cfg.kcmedal = {} end
+local opt = cfg.kcmedal
+if type(opt.rate) ~= "table" then opt.rate = {} end
+if type(opt.log) ~= "table" then opt.log = {} end
+if opt.mode ~= "ticket" and opt.mode ~= "hive" and opt.mode ~= "open" and opt.mode ~= "one" then opt.mode = "fast" end
+local B = { marks = {}, at = -99, fails = 0 }
+state.kcMedal = B
+B.Now = function() return os.time() end
+local RANK = { [0] = "Junior", "Cadet", "Hotshot", "Ace", "Master", "Grandmaster" }
+local PAY = { 5, 10, 15, 25, 40 }
+local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+local function span(sec)
+if sec < 60 then return T("under a minute", "chưa tới 1 phút") end
+if sec >= 172800 then return math.floor(sec / 86400 + 0.5) .. T(" days", " ngày") end
+local min = math.floor(sec / 60 + 0.5)
+return min >= 60 and min // 60 .. T(" h", " giờ") .. (min % 60 > 0 and min < 600 and " " .. min % 60 .. T(" min", " phút") or "") or min .. T(" min", " phút")
+end
+local function ask(name, ...)
+local fn = gameApi.Badges and gameApi.Badges[name]
+if type(fn) ~= "function" then return nil end
+local ok, got = pcall(secureCall, fn, ...)
+return ok and got or nil
+end
+
+
+B.Read = function(force)
+if not force and B.data and os.clock() - B.at < 3 then return B.data end
+B.at = os.clock()
+local out = { list = {}, by = {}, tiers = 0, all = 0, ready = 0, pay = 0, rest = 0 }
+local sets = {}
+local ordered = ask("GetOrderedSets")
+if type(ordered) == "table" and #ordered > 0 then
+for _, set in ipairs(ordered) do if type(set) == "table" and type(set.Name) == "string" then table.insert(sets, { set.Name, set }) end end
+else
+for name, set in pairs(ask("GetSets") or {}) do table.insert(sets, { tostring(name), type(set) == "table" and set or {} }) end
+table.sort(sets, function(a, b) return a[1] < b[1] end)
+end
+local data = gameApi:Cache()
+local prize = gameApi.Badges and type(gameApi.Badges.TierTickets) == "table" and gameApi.Badges.TierTickets or PAY
+for _, pair in ipairs(sets) do
+local name, set = pair[1], pair[2]
+local info = ask("GetSetData", name, data)
+if type(info) == "table" then
+local tier, max = tonumber(info.LastTier) or 0, tonumber(set.Count) or 5
+local task = type(set.Task) == "table" and set.Task or {}
+local label = type(set.BonusLabels) == "table" and set.BonusLabels or {}
+local one = { k = name, tier = tier, max = max, done = info.NextTier == nil or tier >= max, have = tonumber(info.CurrentAmount) or 0, goal = tonumber(info.GoalAmount) or 0, p = math.clamp(tonumber(info.PercentProgress) or 0, 0, 1),
+kind = task.Type, field = type(task.Zone) == "string" and task.Zone or nil, bonus = type(set.BonusName) == "string" and set.BonusName or nil, now = label[tier], nxt = label[tier + 1], pay = tonumber(prize[tier + 1]) or 0, task = task }
+if one.done then one.p = 1 end
+one.ready = not one.done and one.p >= 1
+one.left = math.max(0, one.goal - one.have)
+one.open = one.field ~= nil and availableFields[one.field] == true
+table.insert(out.list, one)
+out.by[name] = one
+out.tiers += tier
+out.all += max
+if one.ready then out.ready += 1 out.pay += one.pay end
+for i = tier + 1, max do out.rest += tonumber(prize[i]) or 0 end
+end
+end
+B.data = out
+return out
+end
+local function goalOf(one, tier)
+if tier == one.tier + 1 and one.goal > 0 then return one.goal end
+local task = ask("GetTask", one.k, tier)
+return type(task) == "table" and tonumber(task.Amount) or type(one.task.Amounts) == "table" and tonumber(one.task.Amounts[tier]) or nil
+end
+
+
+local function middle(data)
+local list = {}
+for name, rate in pairs(opt.rate) do local one = data.by[name] if one and one.field and tonumber(rate) and rate > 0 then table.insert(list, rate) end end
+if #list == 0 then return nil end
+table.sort(list)
+return list[math.floor((#list + 1) / 2)]
+end
+B.Time = function(one, amount, data)
+if amount <= 0 then return 0, true end
+if one.kind == "Playtime" then return amount, true end
+local rate = tonumber(opt.rate[one.k])
+if rate and rate > 0 then return amount / rate * 3600, true end
+if one.kind == "Make Honey" and state.kcHoneyRate then
+local ok, honey = pcall(state.kcHoneyRate)
+if ok and tonumber(honey) and honey > 0 then return amount / honey * 3600, true end
+end
+local guess = one.field and middle(data or B.Read())
+return guess and amount / guess * 3600 or nil, false
+end
+local function weight(one, amount, data)
+local sec = B.Time(one, amount, data)
+return sec or amount / 1e7 * 3600 + (one.field and 0 or 1e9)
+end
+
+
+local OPENS = {
+{ n = "Basic Sprinkler", need = 10, tier = 1 }, { n = "Silver Soakers", need = 10, tier = 2 }, { n = "Golden Gushers", need = 10, tier = 3 }, { n = "Diamond Drenchers", need = 10, tier = 4 }, { n = "The Supreme Saturator", need = 10, tier = 5 },
+{ n = "Red Extract", need = 3, set = "Mushroom" }, { n = "Blue Extract", need = 3, set = "Blue Flower" }, { n = "Glue", need = 3, set = "Goo" }, { n = "Enzymes", need = 3, set = "Battle" }, { n = "Oil", need = 3, set = "Ability" },
+{ n = "Gumdrops, Moon Charm, Glitter", need = 3, set = "Pineapple" }, { n = "Star Jelly", need = 5, set = "Clover" },
+}
+B.Path = function(req, data)
+local out = { id = req.id or req.n, n = req.n, need = req.need, have = 0, list = {}, quest = req.quest, set = req.set, tier = req.tier }
+local function push(one, to)
+local goal = goalOf(one, to)
+if not goal then return false end
+local amount = math.max(0, goal - one.have)
+table.insert(out.list, { k = one.k, to = to, field = one.open and one.field or nil, shut = one.field ~= nil and not one.open, left = amount, w = weight(one, amount, data), sec = B.Time(one, amount, data), one = one })
+return true
+end
+if req.set then
+local one = data.by[req.set]
+if not one then return nil end
+local want = req.tier or req.need
+out.have, out.need = math.min(one.tier, want), want
+if one.tier < want then push(one, want) end
+elseif req.tier then
+local rest = {}
+for _, one in ipairs(data.list) do
+if one.tier >= req.tier then out.have += 1 elseif req.tier <= one.max and (one.open or not one.field) then
+local goal = goalOf(one, req.tier)
+if goal then table.insert(rest, { one = one, w = weight(one, math.max(0, goal - one.have), data) }) end
+end
+end
+table.sort(rest, function(a, b) return a.w < b.w or a.w == b.w and a.one.k < b.one.k end)
+for i = 1, math.min(#rest, req.need - out.have) do push(rest[i].one, req.tier) end
+else
+out.have = data.tiers
+local to = {}
+for _ = 1, math.min(130, req.need - out.have) do
+local best, low
+for _, one in ipairs(data.list) do
+local goal = not one.done and (one.open or not one.field) and (to[one] or one.tier) < one.max and goalOf(one, (to[one] or one.tier) + 1)
+if goal then
+local w = weight(one, math.max(0, goal - one.have), data) - (to[one] and weight(one, math.max(0, goalOf(one, to[one]) - one.have), data) or 0)
+if not low or w < low then best, low = one, w end
+end
+end
+if not best then break end
+to[best] = (to[best] or best.tier) + 1
+end
+for _, one in ipairs(data.list) do if to[one] then push(one, to[one]) end end
+end
+out.done = out.have >= out.need
+table.sort(out.list, function(a, b) return a.w < b.w end)
+local walk, wait, blind, short1 = 0, 0, 0, #out.list == 0 and not out.done
+for _, step in ipairs(out.list) do
+if step.shut then short1 = true end
+if step.sec == nil then blind += 1 elseif step.field then walk += step.sec else wait = math.max(wait, step.sec) end
+end
+out.stuck, out.blind, out.sec, out.w = short1, blind, math.max(walk, wait), 0
+for _, step in ipairs(out.list) do out.w = step.field and out.w + step.w or math.max(out.w, step.w) end
+return out
+end
+B.Needs = function(data)
+local list, top = {}, 0
+for _, quest in ipairs(state.kcPlan and state.kcPlan.quests or {}) do
+for _, task in ipairs(quest.tasks or {}) do
+local want = task.badge
+if type(want) == "table" and (task.p or 0) < 1 then
+local path = B.Path({ id = "quest " .. tostring(quest.name) .. tostring(want.set or "") .. tostring(want.tier or ""), n = tostring(quest.title or quest.name), need = want.need, tier = want.tier, set = want.set, quest = true }, data)
+if path and not path.done then table.insert(list, path) end
+end
+end
+end
+for _, req in ipairs(OPENS) do
+local path = B.Path(req, data)
+if path and not path.done and (req.set or top < 2) then
+if not req.set then top += 1 end
+table.insert(list, path)
+end
+end
+table.sort(list, function(a, b)
+if a.quest ~= b.quest then return a.quest == true end
+if a.stuck ~= b.stuck then return b.stuck end
+return a.w < b.w or a.w == b.w and a.n < b.n
+end)
+return list
+end
+
+
+local VALUE = { Sunflower = { 40 }, Dandelion = { 45 }, Clover = { 30 }, Cactus = { 45 }, Pumpkin = { 40 }, Stump = { 20 }, ["Mountain Top"] = { 35 }, Spider = { 22, White = 55 }, Pineapple = { 20, White = 45 }, Coconut = { 35, White = 60 },
+Bamboo = { 12, Blue = 60 }, ["Blue Flower"] = { 12, Blue = 50 }, ["Pine Tree"] = { 12, Blue = 45 }, Strawberry = { 12, Red = 60 }, Mushroom = { 12, Red = 50 }, Rose = { 12, Red = 45 }, Pepper = { 8, Red = 45 } }
+local function color() local lift = state.kcLift local ok, data = pcall(function() return lift and lift.Read() end) return ok and data and data.color or "Mixed" end
+B.Score = function(one, data, mode, hive)
+local w = math.max(1, weight(one, one.left, data))
+if mode == "ticket" then return one.pay / w end
+if mode == "hive" then local v = VALUE[one.k] or { 15 } return (v[hive] or v[1]) / math.sqrt(w / 3600 + 0.25) end
+return 1 / w
+end
+B.Target = function(data)
+local needs = B.Needs(data)
+for _, need in ipairs(needs) do if need.id == opt.target then return need, needs end end
+if opt.target == nil then for _, need in ipairs(needs) do if not need.stuck then for _, step in ipairs(need.list) do if step.field then return need, needs end end end end end
+return nil, needs
+end
+B.Pick = function(data)
+if opt.mode == "one" then
+local one = data.by[opt.one]
+return one and one.open and not one.done and not one.ready and one or nil
+end
+if opt.mode == "open" then
+local need = B.Target(data)
+for _, step in ipairs(need and need.list or {}) do if step.field and not step.one.ready then return step.one, need end end
+return nil, need
+end
+local hive, best, top = opt.mode == "hive" and color() or nil, nil, -1
+for _, one in ipairs(data.list) do
+if one.open and not one.done and not one.ready then
+local score = B.Score(one, data, opt.mode, hive)
+if score > top then best, top = one, score end
+end
+end
+return best
+end
+
+
+B.Claim = function()
+if B.claiming then return false, T("Already claiming", "Đang nhận rồi") end
+local list, pay = {}, 0
+for _, one in ipairs(B.Read(true).list) do if one.ready then table.insert(list, one.k) pay += one.pay end end
+if #list == 0 then return false, T("No badge is ready yet", "Chưa có huy hiệu nào nhận được") end
+B.claiming = true
+task.spawn(function()
+for _, name in ipairs(list) do
+pcall(function() gameApi:Event("BadgeEvent", "Collect", name) end)
+task.wait(0.5)
+end
+B.claiming = nil
+B.at = -99
+end)
+return true, T("Claiming ", "Đang nhận ") .. #list .. T(#list == 1 and " badge, " or " badges, ", " huy hiệu, ") .. pay .. " Ticket" .. T(pay == 1 and "" or "s", "")
+end
+
+
+local function release() state.kcBadgeField, B.now, B.wait = nil, nil, nil end
+B.Stop = function() opt.on = false release() saveConfig() return true, T("Back to your own field", "Quay về bãi của bạn") end
+local function start()
+opt.on = true
+release()
+B.fails = 0
+saveConfig()
+B.Follow(B.Read(true))
+if B.now then return true, T("Farming ", "Farm ") .. ui.Tr(B.now.field) .. T(" for the ", " để lên huy hiệu ") .. B.now.k .. T(" badge", "") .. (cfg.autofarm.enabled and "" or T(". Turn Autofarm on to start.", ". Bật Autofarm để chạy.")) end
+opt.on = false
+saveConfig()
+return false, opt.mode == "open" and T("Nothing left to unlock by farming a field", "Không còn gì mở được bằng cách farm bãi") or T("No open field has a badge left to farm", "Các bãi đang mở không còn huy hiệu để farm")
+end
+B.Run = function() if opt.on then return B.Stop() end return start() end
+B.Mode = function(mode)
+if mode ~= "fast" and mode ~= "ticket" and mode ~= "hive" and mode ~= "open" then return false, "?" end
+opt.mode, opt.target = mode, nil
+if opt.on then return start() end
+saveConfig()
+return true, T("Order changed", "Đã đổi cách xếp")
+end
+B.Farm = function(name)
+local one = B.Read(true).by[name]
+if not one then return false, "?" end
+if opt.on and B.now and B.now.k == name then return B.Stop() end
+if one.ready then return B.Claim() end
+if one.done then return false, T("That badge is already at the top", "Huy hiệu này đã ở bậc cao nhất") end
+if not one.field then return false, T("That one rises by itself while you farm", "Cái này tự lên trong lúc farm") end
+if not one.open then return false, T("That field is not open yet", "Chưa mở được bãi này") end
+opt.mode, opt.one = "one", name
+return start()
+end
+B.Go = function(id)
+if opt.on and opt.mode == "open" and opt.target == id then return B.Stop() end
+opt.mode, opt.target = "open", id
+return start()
+end
+B.Follow = function(data)
+if not opt.on then release() return end
+local keep = B.now and data.by[B.now.k]
+if keep and keep.tier == B.now.tier and keep.open and not keep.ready and not keep.done then
+B.now = keep
+else
+local one, need = B.Pick(data)
+if one then
+if not B.now or B.now.k ~= one.k then logger.log("Badge:", one.k, "in", one.field) if state.kcLog then state.kcLog.Add("Farming the " .. one.k .. " badge", "Farm huy hiệu " .. one.k) end end
+B.now, B.need, B.wait, B.fails = one, need, nil, 0
+else
+B.now = nil
+if data.ready > 0 or B.claiming then B.wait = true B.fails = 0
+else
+B.fails += 1
+if B.fails >= 3 then
+B.Stop()
+ui.Notify(T("Badges", "Huy hiệu"), T("Finished, back to your own field", "Xong rồi, quay về bãi của bạn"))
+if state.kcLog then state.kcLog.Add("Badge farming finished", "Farm huy hiệu xong") end
+end
+end
+end
+end
+state.kcBadgeField = opt.on and cfg.autofarm.enabled and not cfg.rbc.enabled and B.now and B.now.field or nil
+end
+
+
+B.Step = function(now)
+now = now or os.clock()
+local data = B.Read(true)
+if #data.list == 0 then return end
+local dt = B.last and now - B.last or 0
+B.last = now
+local farming = cfg.autofarm.enabled and not state.stop
+for _, one in ipairs(data.list) do
+local mark = B.marks[one.k]
+local function learn()
+local rate, old = mark.got / mark.sec * 3600, tonumber(opt.rate[one.k])
+opt.rate[one.k] = math.floor((old and old * 0.5 + rate * 0.5 or rate) * 100) / 100
+mark.sec, mark.got = 0, 0
+saveConfig()
+end
+if not mark then mark = { tier = one.tier, have = one.have, sec = 0, got = 0 } B.marks[one.k] = mark
+elseif one.tier > mark.tier then
+for tier = mark.tier + 1, one.tier do table.insert(opt.log, 1, { at = B.Now(), k = one.k, t = tier, pay = PAY[tier] or 0 }) end
+while #opt.log > 40 do table.remove(opt.log) end
+ui.Notify(T("Badges", "Huy hiệu"), one.k .. ": " .. RANK[one.tier] .. (one.now and ", " .. tostring(one.bonus) .. " " .. one.now or ""))
+if state.kcLog then state.kcLog.Add(one.k .. " badge is now " .. RANK[one.tier], "Huy hiệu " .. one.k .. " lên " .. RANK[one.tier]) end
+if one.field and mark.sec >= 40 and mark.got > 0 then learn() end
+mark.tier, mark.have = one.tier, one.have
+saveConfig()
+elseif dt > 0 and dt < 90 and farming and not one.done then
+if one.field == nil or one.field == currentFieldName then
+mark.sec += dt
+mark.got += math.max(0, one.have - mark.have)
+if mark.sec >= (one.field and 180 or 600) and mark.got > 0 then learn() elseif mark.sec > 7200 then mark.sec, mark.got = 0, 0 end
+end
+end
+mark.have = one.have
+end
+if opt.on and data.ready > 0 and not state.stop then B.Claim() end
+if opt.on and opt.mode == "open" and opt.target then
+local met = true
+for _, need in ipairs(B.Needs(data)) do if need.id == opt.target then met = false end end
+if met and data.ready == 0 then
+local name = B.need and B.need.n or opt.target
+B.Stop()
+opt.target = nil
+ui.Notify(T("Badges", "Huy hiệu"), T("You now have the badges for ", "Đã đủ huy hiệu cho ") .. name)
+if state.kcLog then state.kcLog.Add("Enough badges for " .. name, "Đã đủ huy hiệu cho " .. name) end
+return
+end
+end
+B.Follow(data)
+end
+
+
+local function rewardOf(one)
+if one.done then return (one.bonus and one.bonus .. " " .. tostring(one.now or "") or "") end
+return (one.bonus and one.bonus .. " " .. (one.now and one.now .. T(" to ", " lên ") or "") .. tostring(one.nxt or "") .. ", " or "") .. one.pay .. " Ticket" .. T(one.pay == 1 and "" or "s", "")
+end
+local function etaOf(one, data)
+if one.ready then return T("Ready", "Nhận được") end
+if one.done then return T("Complete", "Trọn bộ") end
+if one.field and not one.open then return T("Field not open", "Chưa mở bãi") end
+local sec, sure = B.Time(one, one.left, data)
+if not sec then return short(one.left) .. T(" to go", " nữa") end
+return (sure and "" or "~") .. span(sec)
+end
+deck.MedalClaim = function() local _, said = B.Claim() ui.Notify(T("Badges", "Huy hiệu"), said) end
+deck.MedalRun = function() local _, said = B.Run() ui.Notify(T("Badges", "Huy hiệu"), said) end
+deck.MedalMode = function(mode) local _, said = B.Mode(mode) if opt.on then ui.Notify(T("Badges", "Huy hiệu"), said) end end
+deck.MedalFarm = function(name) local _, said = B.Farm(name) ui.Notify(T("Badges", "Huy hiệu"), said) end
+deck.MedalGo = function(id) local _, said = B.Go(id) ui.Notify(T("Badges", "Huy hiệu"), said) end
+deck.MedalPick = function(name) B.eye = B.eye ~= name and name or nil end
+deck.Medal = function()
+local data = B.Read()
+local out = { cells = {}, rows = {}, needs = {}, on = opt.on == true, mode = opt.mode, ready = data.ready, eye = B.eye }
+if #data.list == 0 then
+out.head, out.sub = T("Badges are not loaded yet", "Chưa đọc được huy hiệu"), T("Wait a moment, or join the game again.", "Đợi một chút, hoặc vào lại game.")
+return out
+end
+for i, one in ipairs(data.list) do out.cells[i] = { k = one.k, t = one.tier, p = one.p, ready = one.ready, done = one.done, here = B.now ~= nil and B.now.k == one.k, shut = one.field ~= nil and not one.open } end
+out.head = data.tiers .. T(" of ", " trên ") .. data.all .. T(" badge tiers", " bậc huy hiệu")
+local week, pay = 0, 0
+for _, one in ipairs(opt.log) do if B.Now() - (tonumber(one.at) or 0) < 7 * 86400 then week += 1 pay += tonumber(one.pay) or 0 end end
+if B.now then
+out.sub = T("Farming ", "Đang farm ") .. ui.Tr(B.now.field) .. T(" for ", " để lên ") .. B.now.k .. " " .. RANK[B.now.tier + 1] .. ": " .. etaOf(B.now, data) .. "."
+if state.kcGoalField then out.sub ..= T(" Your goal goes first.", " Mục tiêu của bạn được làm trước.") end
+elseif opt.on and B.wait then out.sub = T("Claiming, then on to the next one.", "Đang nhận thưởng, xong sẽ qua cái kế tiếp.")
+else out.sub = short(data.rest) .. T(" Tickets still to earn.", " Ticket còn lấy được.") .. (week > 0 and T(" Last 7 days: +", " 7 ngày qua: +") .. week .. T(week == 1 and " tier, +" or " tiers, +", " bậc, +") .. pay .. " Ticket" .. T(pay == 1 and "" or "s", "") .. "." or "") end
+out.claim = data.ready > 0 and T("Claim ", "Nhận ") .. data.ready .. " (+" .. data.pay .. ")" or nil
+out.run = opt.on and T("Stop", "Ngừng") or T("Farm badges", "Farm huy hiệu")
+out.modes = { { k = "fast", n = T("Fastest", "Nhanh nhất") }, { k = "ticket", n = T("Most Tickets", "Nhiều Ticket") }, { k = "hive", n = T("Best for my hive", "Hợp tổ của mình") }, { k = "open", n = T("Unlock something", "Để mở khoá") } }
+local mode, hive, list, front = opt.mode, color(), {}, {}
+if mode == "open" or mode == "one" then
+local need = mode == "open" and B.Target(data)
+for i, step in ipairs(need and need.list or {}) do front[step.k] = 1e6 - i end
+if mode == "one" and opt.one then front[opt.one] = 1e6 end
+end
+for _, one in ipairs(data.list) do
+if not one.done or B.eye == one.k then
+local score = B.Score(one, data, mode, hive)
+table.insert(list, { one = one, w = B.eye == one.k and 1e9 or one.ready and 1e8 or front[one.k] or one.field and not one.open and -1 or score })
+end
+end
+table.sort(list, function(a, b) return a.w > b.w or a.w == b.w and a.one.k < b.one.k end)
+for i, item in ipairs(list) do
+if i <= 8 then
+local one = item.one
+local here = B.now ~= nil and B.now.k == one.k
+out.rows[i] = { k = one.k, t = one.tier, n = one.k .. " " .. RANK[one.tier], s = rewardOf(one), p = one.p, eta = etaOf(one, data), ready = one.ready, here = here, auto = one.field == nil,
+b = one.ready and T("Claim", "Nhận") or one.done and nil or here and T("Stop", "Ngừng") or one.open and T("Farm", "Farm") or nil }
+end
+end
+for i, need in ipairs(B.Needs(data)) do
+if i <= 8 then
+local names = {}
+for j, step in ipairs(need.list) do if j <= 3 then table.insert(names, step.k) end end
+local fieldy = false
+for _, step in ipairs(need.list) do if step.field then fieldy = true end end
+out.needs[i] = { id = need.id, n = need.n, have = need.have, need = need.need, p = need.have / math.max(1, need.need), quest = need.quest, on = opt.on and opt.mode == "open" and B.need ~= nil and B.need.id == need.id,
+s = (need.tier and not need.set and need.need .. " " .. RANK[need.tier] .. T(need.need == 1 and " badge" or " badges", " huy hiệu") or need.set and need.set .. " " .. RANK[math.min(5, need.need)] or need.need .. T(" badge tiers", " bậc huy hiệu"))
+.. (need.stuck and T(", a field is not open yet", ", còn bãi chưa mở") or (need.sec > 0 and need.blind == 0 and ", " .. span(need.sec) or "") .. (#names > 0 and not need.set and T(". Next: ", ". Tiếp: ") .. table.concat(names, ", ") or "")),
+b = fieldy and not need.stuck }
+end
+end
+return out
+end
+B.Text = function()
+local d = deck.Medal()
+local lines = { d.head .. ". " .. d.sub }
+if d.claim then table.insert(lines, d.claim .. " Ticket") end
+local near, opens = {}, {}
+for _, one in ipairs(d.rows) do if #near < 3 and not one.ready then table.insert(near, one.n .. " " .. math.floor(one.p * 100) .. "%, " .. one.eta .. " (" .. one.s .. ")") end end
+for i, one in ipairs(d.needs) do if i <= 3 then table.insert(opens, one.n .. " " .. one.have .. "/" .. one.need) end end
+if #near > 0 then table.insert(lines, T("Next up: ", "Sắp lên: ") .. table.concat(near, "; ")) end
+if #opens > 0 then table.insert(lines, T("Waiting for badges: ", "Đang chờ huy hiệu: ") .. table.concat(opens, ", ")) end
+return table.concat(lines, "\n")
+end
+B.Tips = function()
+local list, data = {}, B.Read()
+if opt.on or #data.list == 0 then return list end
+for _, need in ipairs(B.Needs(data)) do
+if need.quest and not need.stuck and #list == 0 then
+local field = false
+for _, step in ipairs(need.list) do if step.field then field = true end end
+if field then table.insert(list, { id = "medal quest", n = need.n .. T(" waits for badges", " đang chờ huy hiệu"), s = need.have .. T(" of ", " trên ") .. need.need .. T(". The script can farm the right fields for it.", ". Script farm đúng bãi giúp được."), w = 58, b = T("Farm them", "Farm luôn"), go = function() B.Go(need.id) return true end, isOn = function() return opt.on == true end }) end
+end
+end
+local best, left
+for _, one in ipairs(data.list) do
+if one.open and not one.done and not one.ready and one.field ~= currentFieldName then
+local sec, sure = B.Time(one, one.left, data)
+if sec and sure and sec < 1200 and (not left or sec < left) then best, left = one, sec end
+end
+end
+if best then table.insert(list, { id = "medal near", n = T("The ", "Huy hiệu ") .. best.k .. T(" badge is close", " sắp lên bậc"), s = span(left) .. T(" more in ", " nữa ở ") .. ui.Tr(best.field) .. ": " .. rewardOf(best) .. ".", w = 53, b = T("Farm it", "Farm luôn"), go = function() B.Farm(best.k) return true end, isOn = function() return opt.on == true end }) end
+return list
+end
+
+local folder = controls.home.AddFolder("Badge cabinet")
+folder.AddLabel(T("All 26 badges: how long until the next tier, what it gives and what it unlocks. See Home > Badges.", "Đủ 26 huy hiệu: bao lâu nữa lên bậc, được gì, mở khoá được gì. Xem ở Home > Huy hiệu."))
+folder.AddButton("Open the badge page", function() cfg.misc.kcview = "medals" S.classic = false S.stageSync() end, 160)
+folder.AddButton("Claim badges now", function() deck.MedalClaim() end, 150)
+
+
+local askbox, live, acts, check = state.kcAsk, state.kcLive, state.kcRemoteActions, state.kcCheck
+if askbox and askbox.Tools then
+local answer, has, clean = askbox.Answer, askbox.Tools.has, askbox.Tools.clean
+askbox.Answer = function(raw)
+local text = clean(raw)
+if not has(text, "khi", "when", "neu") and has(text, "huy hieu", "badge", "sprinkler nao", "grandmaster", "hotshot") then
+if has(text, "nhan huy hieu", "claim") then local _, said = B.Claim() return said end
+if has(text, "farm huy hieu", "cay huy hieu", "farm badge") and not has(text, "nao", "which", "?") then if opt.on then return T("Already on. ", "Đang chạy rồi. ") .. deck.Medal().sub end local _, said = B.Run() return said end
+if has(text, "ngung", "thoi", "tat", "stop") and opt.on then local _, said = B.Stop() return said end
+return B.Text()
+end
+return answer(raw)
+end
+end
+if live and live.Extra then
+local extra = live.Extra
+live.Extra = function(out)
+extra(out)
+if out.hp then out.medal = deck.Medal() end
+end
+end
+if type(acts) == "table" then
+acts.medal = function(cmd)
+if live then live.sigAt = 0 end
+if cmd.x == "claim" then return B.Claim() elseif cmd.x == "run" then return B.Run() elseif cmd.x == "mode" then return B.Mode(tostring(cmd.v)) elseif cmd.x == "farm" then return B.Farm(tostring(cmd.v)) elseif cmd.x == "go" then return B.Go(tostring(cmd.v)) end
+return false, "?"
+end
+end
+if check and check.Write then
+local write = check.Write
+check.Write = function()
+local text = tostring(write() or check.last)
+task.wait()
+local ok, said = pcall(B.Text)
+text ..= "\nBADGES on=" .. tostring(opt.on) .. " mode=" .. opt.mode .. " field=" .. tostring(state.kcBadgeField) .. " " .. (string.gsub(tostring(said), "\n", "\n  "))
+check.last = text
+check.Save(text)
+return text
+end
+end
+
+threads:Cancel("kcMedal")
+threads:Add("kcMedal", function()
+task.wait(12)
+local bad = 0
+while cfg and state and state.kcMedal == B do
+local ok, err = pcall(B.Step)
+if not ok then bad += 1 if bad <= 3 then logger.warn("Badges:", tostring(err)) end end
+task.wait(10)
+end
+state.kcBadgeField = nil
+end)
+end local kcOk, kcErr = pcall(kitcetMedalInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetMedalInit: ", "[KIT_CET] lỗi khởi tạo kitcetMedalInit: ") .. tostring(kcErr)) end end
 
 
 
