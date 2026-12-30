@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b268" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b269" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1117,11 +1117,29 @@ local state = {
 }
 
 local function getRootPart()
-	return localPlayer.Character:WaitForChild("HumanoidRootPart")
+	-- b269: hỏi lại nhân vật mới mỗi lần; trước đây chờ trên nhân vật đã mất nên đứng yên mãi
+	local since = nil
+	while true do
+		local char = localPlayer.Character
+		local part = char and char:FindFirstChild("HumanoidRootPart")
+		if part then return part end
+		since = since or os.clock()
+		if os.clock() - since > 20 then error("return", 0) end
+		task.wait(0.05)
+	end
 end
 
 local function getHumanoid()
-	return localPlayer.Character:WaitForChild("Humanoid")
+	-- b269: hỏi lại nhân vật mới mỗi lần; trước đây chờ trên nhân vật đã mất nên đứng yên mãi
+	local since = nil
+	while true do
+		local char = localPlayer.Character
+		local part = char and char:FindFirstChild("Humanoid")
+		if part then return part end
+		since = since or os.clock()
+		if os.clock() - since > 20 then error("return", 0) end
+		task.wait(0.05)
+	end
 end
 
 local threadCount = 0
@@ -2137,7 +2155,7 @@ end
 local kcKeepAlive = {
 	overlap = true, face = true, Stats = true, autodig = true, puffoverride = true, ["Boss Stats"] = true, PlanterStats = true,
 	webhook = true, dashboard = true, walkspeed = true, antistuck = true, kcEggIdle = true, kcAltStatus = true, kcRemote = true,
-	kitcet_errsave = true, kcErrDc = true, kitcet_update = true, kcPlus = true, kcRescue = true, kcOnList = true, kcRoboWatch = true,
+	kitcet_errsave = true, kcErrDc = true, kitcet_update = true, kcPlus = true, kcRescue = true, kcUnfreeze = true, kcOnList = true, kcRoboWatch = true,
 	kitcet_vicscout = true, kitcet_sproutscout = true, Autofarm = true, ["Progression Idle"] = true,
 }
 threads.KcKeep = function(threadId, callback)
@@ -2248,8 +2266,29 @@ threads.Add = function(manager, threadId, callback)
 	end
 end
 
+-- b269: chờ hồi sinh có giới hạn; lỡ mất lúc nhân vật hiện ra thì vẫn đi tiếp (trước đây đứng chờ tới lần chết sau)
+state.kcRespawn = function()
+	local old, from = localPlayer.Character, os.clock()
+	while os.clock() - from < 15 do
+		task.wait(0.1)
+		if not state then error("return", 0) end
+		local char = localPlayer.Character
+		if char and char ~= old then return true end
+		if os.clock() - from > 3 then
+			local ok, hum = pcall(getHumanoid)
+			if ok and hum.Health > 0 then return true end
+		end
+	end
+	return false
+end
+
 threads.Get = function(manager, threadId)
-	return manager.list[threadId]
+	local thread = manager.list[threadId]
+	if thread and (threadId == "Autofarm" or threadId == "Progression Idle") and coroutine.status(thread) == "dead" then
+		manager.list[threadId] = nil -- b269: vòng đã chết thì coi như chưa chạy, để chỗ khác bật lại được
+		return nil
+	end
+	return thread
 end
 
 threads.Cancel = function(manager, threadId)
@@ -16393,7 +16432,7 @@ input.open = function(owner, menu, menuName, apiName, apiArg)
 	if not menu.Visible then
 		logger.warn("Failed to open", menuName)
 		state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-		localPlayer.CharacterAdded:Wait()
+		state.kcRespawn()
 		task.wait(1)
 		error("return", 0)
 	end
@@ -17474,7 +17513,7 @@ do
 			end
 		else
 			state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-			localPlayer.CharacterAdded:Wait()
+			state.kcRespawn()
 			task.wait(1)
 			error("return", 0)
 		end
@@ -17728,7 +17767,7 @@ do
 				logger.log("Respawning at the hive, faster than walking", stepLabel and "(" .. stepLabel .. ")" or nil)
 				state.kcResetAt = os.clock()
 				state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-				localPlayer.CharacterAdded:Wait()
+				state.kcRespawn()
 				task.wait(1)
 				path = findPath(getRootPart().Position, to, cannon)
 			end
@@ -17859,6 +17898,9 @@ do
 						elseif not kcDet then
 							kcDet = true
 							logger.log("Kẹt trên đường, thử đường vòng (Pathfinding)", stepLabel and "(" .. stepLabel .. ")" or nil)
+							state.kcStuckAt = state.kcStuckAt or {}
+							table.insert(state.kcStuckAt, string.format("%s %d,%d,%d > %d,%d,%d", tostring(stepLabel), rootPos.X, rootPos.Y, rootPos.Z, waypoint.Position.X, waypoint.Position.Y, waypoint.Position.Z))
+							if #state.kcStuckAt > 12 then table.remove(state.kcStuckAt, 1) end
 							if state.kcDetour and state.kcDetour(waypoint.Position, 12) then
 								kcTry = 0
 							end
@@ -54186,7 +54228,7 @@ do
 
 		if buffs.AntChallenge and not (function() local f = getFieldAt(getRootPart().Position) return f and f.Name == "Ant Field" end)() then -- KIT_CET: đang trong Ant Field thì để script đánh, không reset
 			state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-			localPlayer.CharacterAdded:Wait()
+			state.kcRespawn()
 			task.wait(1)
 		end
 
@@ -66672,7 +66714,7 @@ end
 
 			if not skipRespawn and label == "Gummy Mask" then
 				state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-				localPlayer.CharacterAdded:Wait()
+				state.kcRespawn()
 				task.wait(1)
 			end
 		end
@@ -66723,7 +66765,7 @@ end
 
 			if not skipRespawn and label == "Gummyballer" then
 				state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-				localPlayer.CharacterAdded:Wait()
+				state.kcRespawn()
 				task.wait(1)
 			end
 		end
@@ -69535,7 +69577,7 @@ end
 
 				if name == "Glue Dispenser" then
 					state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-					localPlayer.CharacterAdded:Wait()
+					state.kcRespawn()
 					task.wait(1)
 				end
 
@@ -69977,7 +70019,7 @@ end
 
 					if name == "Glue Dispenser" then
 						state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-						localPlayer.CharacterAdded:Wait()
+						state.kcRespawn()
 						task.wait(1)
 					end
 
@@ -70508,7 +70550,7 @@ end
 					if balloonPercent <= cfg.convert.convertHiveBalloonAt then
 						if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 							state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-							localPlayer.CharacterAdded:Wait()
+							state.kcRespawn()
 							task.wait(1)
 							return true
 						end
@@ -70555,7 +70597,7 @@ end
 
 							if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 								state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-								localPlayer.CharacterAdded:Wait()
+								state.kcRespawn()
 								task.wait(1)
 								return true
 							end
@@ -70601,7 +70643,7 @@ end
 
 									if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 										state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-										localPlayer.CharacterAdded:Wait()
+										state.kcRespawn()
 										task.wait(1)
 										return true
 									end
@@ -70643,7 +70685,7 @@ end
 
 							if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 								state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-								localPlayer.CharacterAdded:Wait()
+								state.kcRespawn()
 								task.wait(1)
 								return true
 							end
@@ -70690,7 +70732,7 @@ end
 							return true
 						end
 						state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-						localPlayer.CharacterAdded:Wait()
+						state.kcRespawn()
 						task.wait(1)
 						return true -- b175: reset về tổ xong là đổi mật luôn (trước đây báo "không cần đổi" nên chạy ngược ra bãi)
 					end
@@ -70754,7 +70796,7 @@ end
 								if (buffs.Balloon and buffs.Balloon.Percent.Size.Y.Scale * 60 or 0) <= cfg.convert.convertHiveBalloonAt then
 									if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 										state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-										localPlayer.CharacterAdded:Wait()
+										state.kcRespawn()
 										task.wait(1)
 										return true
 									end
@@ -70799,7 +70841,7 @@ end
 
 										if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 											state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-											localPlayer.CharacterAdded:Wait()
+											state.kcRespawn()
 											task.wait(1)
 											return true
 										end
@@ -70842,7 +70884,7 @@ end
 
 											if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 												state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-												localPlayer.CharacterAdded:Wait()
+												state.kcRespawn()
 												task.wait(1)
 												return true
 											end
@@ -70884,7 +70926,7 @@ end
 
 									if not (not cfg.convert.resetWhenConverting or not state.kcResetFar()) then
 										state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-										localPlayer.CharacterAdded:Wait()
+										state.kcRespawn()
 										task.wait(1)
 										return true
 									end
@@ -70928,7 +70970,7 @@ end
 										return true
 									end
 									state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-									localPlayer.CharacterAdded:Wait()
+									state.kcRespawn()
 									task.wait(1)
 									return true -- b175: reset về tổ xong là đổi mật luôn (trước đây báo "không cần đổi" nên chạy ngược ra bãi)
 								end
@@ -71053,7 +71095,7 @@ end
 								state.kcHiveReset = (state.kcHiveReset or 0) + 1
 								logger.warn("Hive does not convert, respawning at the hive")
 								state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-								localPlayer.CharacterAdded:Wait()
+								state.kcRespawn()
 								task.wait(1)
 							elseif miss % 4 == 0 then
 								walkTo(localPlayer.SpawnPos.Value.Position + Vector3.new(0, 0, 22), true, 4)
@@ -74204,7 +74246,7 @@ do
 					if not v131 then
 						if cfg.vars.movement == "Walk" then
 							state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-							localPlayer.CharacterAdded:Wait()
+							state.kcRespawn()
 							task.wait(1)
 						end
 
@@ -74396,7 +74438,7 @@ do
 
 					if not (cfg.vars.movement ~= "Walk" or not (os.clock() - now >= 150)) then
 						state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-						localPlayer.CharacterAdded:Wait()
+						state.kcRespawn()
 						task.wait(1)
 					end
 
@@ -74434,7 +74476,7 @@ do
 
 					if cfg.vars.movement == "Walk" then
 						state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-						localPlayer.CharacterAdded:Wait()
+						state.kcRespawn()
 						task.wait(1)
 					end
 				end
@@ -79358,7 +79400,7 @@ do
 									if name == "GummyBearShop" then
 										task.wait(0.5)
 										state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-										localPlayer.CharacterAdded:Wait()
+										state.kcRespawn()
 										task.wait(1)
 									end
 								end
@@ -79831,7 +79873,7 @@ do
 
 				if distanceTo(locations.GummyBearShop) < 500 then
 					state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-					localPlayer.CharacterAdded:Wait()
+					state.kcRespawn()
 					task.wait(1)
 				end
 			end
@@ -80677,7 +80719,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 							if hasSpareDrive then
 								task.wait(0.5)
 								state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-								localPlayer.CharacterAdded:Wait()
+								state.kcRespawn()
 								task.wait(1)
 
 							end
@@ -80946,7 +80988,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 
 									if distanceTo(locations.GummyBearShop) < 500 then
 										state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-										localPlayer.CharacterAdded:Wait()
+										state.kcRespawn()
 										task.wait(1)
 									end
 								end
@@ -82875,7 +82917,7 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 									if name == "GummyBearShop" then
 										task.wait(0.5)
 										state.kcSelfDie = os.clock(); getHumanoid().Health = 0
-										localPlayer.CharacterAdded:Wait()
+										state.kcRespawn()
 										task.wait(1)
 									end
 								end
@@ -86930,8 +86972,9 @@ end
 	autofarmLoop = function()
 		while RunService.Heartbeat:Wait() do
 			if not state.stop and not state.fasttween and not state.hiveProgression.busy and not state.amuletProgression.busy then
+				state.kcBeat = os.clock()
 				if getHumanoid().Health == 0 then
-					localPlayer.CharacterAdded:Wait()
+					state.kcRespawn()
 					task.wait(1)
 					state.stopface = nil
 				else
@@ -87071,6 +87114,120 @@ connections:Add("antiafk", localPlayer.Idled:Connect(function()
 	task.wait(1)
 	VirtualUser:Button2Up(Vector2.new(0, 0), workspace.CurrentCamera.CFrame)
 end))
+
+-- ===== b269: canh đứng yên. Autofarm đang bật mà nhân vật đứng im, không làm được gì thì tự làm lại vòng farm (giống tắt bật lại bằng tay) =====
+do
+	local F = { n = 0, total = 0, still = 0, none = 0, fight = 0, alive = {} }
+	state.kcFreeze = F
+	F.Skip = function()
+		if state.kcCopying then return "copying" end
+		if threads.kcExclusive() or state.hiveProgression and state.hiveProgression.hiddenRouteStarting then return "own job" end
+		if cfg.vicscout and cfg.vicscout.role == "Scout" or cfg.sproutscout and cfg.sproutscout.role == "Scout" then return "scout" end
+		if state.sproutHop and state.sproutHop:IsActive() or state.viciousHop and state.viciousHop:IsActive() then return "hop" end
+		if buffs.AntChallenge then return "ant" end
+		local ok, inside = pcall(function() return gameGui.RBChallenge.Visible and _G.KitcetShown(gameGui.RBChallenge) end)
+		if ok and inside then return "rbc" end
+		return nil
+	end
+	F.Fighting = function()
+		local ok, yes = pcall(function()
+			for mob in pairs(tracked.mobs) do
+				local target = mob:FindFirstChild("Target")
+				if mob.Parent and target and target.Value and target.Value.Name == localPlayer.Name then return true end
+			end
+			return false
+		end)
+		return ok and yes
+	end
+	F.Clear = function() F.still, F.fight, F.game, F.at = 0, 0, 0, nil end
+	-- vòng farm đang đợi ở dòng nào (để lần sau sửa đúng chỗ)
+	F.Where = function()
+		local thread = threads:Get("Autofarm")
+		if not thread then return "no loop" end
+		local ok, text = pcall(function() return coroutine.status(thread) .. " " .. debug.traceback(thread) end)
+		return ok and string.sub(string.gsub(tostring(text), "%s+", " "), 1, 400) or "?"
+	end
+	F.Restart = function(why, respawn)
+		F.total += 1
+		local prog, amu = state.hiveProgression, state.amuletProgression
+		F.last = os.date("%H:%M:%S") .. " " .. why .. " | " .. tostring(F.spot) .. " | busy=" .. tostring(prog and prog.busy) .. "/" .. tostring(amu and amu.busy) .. " fast=" .. tostring(state.fasttween) .. " beat=" .. math.floor(os.clock() - (state.kcBeat or os.clock())) .. "s | " .. F.Where()
+		logger.warn("Stood still, farming starts again:", F.last)
+		if amu and amu.busy then pcall(function() amu:AbortActive() end) end
+		if prog and prog.busy then pcall(function() prog:AbortActive("Restarted after standing still") end) end
+		threads:Cancel("Autofarm")
+		state.fasttween, state.stopfasttween, state.stopface, state.tunnelFighting = nil, nil, nil, nil
+		connections:Cancel("movetofinished")
+		state.kcBeat = os.clock()
+		pcall(function()
+			local root = getRootPart()
+			for _, item in ipairs(root:GetChildren()) do if item.Name == "KcTween" then item:Destroy() end end
+			stopMovement()
+		end)
+		if respawn then
+			pcall(function() state.kcSelfDie = os.clock() getHumanoid().Health = 0 end)
+			state.kcRespawn()
+			task.wait(1)
+		end
+		if cfg and state and cfg.autofarm.enabled and not state.stop and not threads:Get("Autofarm") then threads:Add("Autofarm", autofarmLoop) end
+	end
+	F.Tick = function(dt)
+		-- chức năng chạy riêng bị lỗi giữa chừng thì trước đây Stop bật mãi: nhả ra
+		for _, name in ipairs({ "Auto Moon Amulet", "Auto Star Amulet", "Auto Mutations", "Auto Royal Jelly", "Auto Gifted Basic" }) do
+			local thread = threads.list[name]
+			if thread and coroutine.status(thread) ~= "dead" then
+				F.alive[name] = state.stop and thread or nil
+			elseif thread and F.alive[name] == thread and state.stop and controls[name] then
+				F.alive[name] = nil
+				logger.warn(name .. " ended with an error, farming goes on")
+				pcall(controls[name].Set, false)
+			else
+				F.alive[name] = nil
+			end
+		end
+		if state.stop or not cfg.autofarm.enabled or not configStore.ready or F.Skip() then F.none = 0 F.Clear() return end
+		if not threads:Get("Autofarm") then
+			F.none += dt
+			if F.none >= 20 then F.none = 0 F.Clear() F.Restart("the loop was gone") end
+			return
+		end
+		F.none = 0
+		local got, root, hum = pcall(function() return getRootPart(), getHumanoid() end)
+		if not got or hum.Health <= 0 then F.Clear() return end
+		local now, pos = os.clock(), root.Position
+		if F.n > 0 and now - F.when > 180 and F.place and (pos - F.place).Magnitude > 25 then F.n = 0 end
+		if not F.at or (pos - F.at).Magnitude > 4 then F.Clear() F.at = pos return end
+		local home = distanceTo(localPlayer.SpawnPos.Value.Position, true) < 20
+		local honey, pollen = localPlayer.CoreStats.Honey.Value, localPlayer.CoreStats.Pollen.Value
+		local worked = home and (honey > (F.honey or honey) or pollen < (F.pollen or pollen))
+		F.honey, F.pollen = honey, pollen
+		if worked then F.still = 0 return end -- đang đổi mật
+		if F.fight < 900 and F.Fighting() then F.fight += dt return end
+		if F.game < 240 and gameGui.MinigameLayer.Visible then F.game += dt return end
+		F.still += dt
+		local field = getFieldAt(pos)
+		local hung = now - (state.kcBeat or now) >= 40
+		local limit = hung and (field and 40 or 60) or 90
+		if home and state.hiveProgression.busy then limit = 180 end -- đang cho ong ăn / quay ong
+		if not hung and cfg.misc.kcrobo then return end -- Alt Robo đang chờ acc main
+		limit *= math.max(1, F.n - 1)
+		if F.still < math.min(limit, 600) then return end
+		F.n += 1
+		F.when, F.place = now, pos
+		F.spot = (home and "Hive" or field and field.Name or "on the way") .. string.format(" %d,%d,%d", pos.X, pos.Y, pos.Z)
+		local secs = math.floor(F.still)
+		F.Clear()
+		F.Restart((hung and "waiting " or "idle ") .. secs .. "s", F.n % 3 == 2)
+	end
+	threads:Add("kcUnfreeze", function()
+		local at = os.clock()
+		while task.wait(1) do
+			if not cfg or not state then return end
+			local now = os.clock()
+			F.Tick(math.min(now - at, 5))
+			at = os.clock()
+		end
+	end)
+end
 
 threads:Add("antistuck", function()
 	local position2 = nil
@@ -87360,6 +87517,7 @@ end
 	end)
 
 	controls["Stop Everything"] = Home.AddSwitch("Stop Everything", function(stop)
+		state.kcStopLog = os.date("%H:%M:%S") .. (stop and " on" or " off")
 		if not stop then
 			for _, amuletName in ipairs({ "Moon Amulet", "Star Amulet", "Mutations", "Royal Jelly", "Gifted Basic" }) do
 				if not threads:Get("Auto " .. amuletName) then
@@ -96154,6 +96312,9 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						add("WORK", function() return state.kcRoute.Line() end)
 						add("PICK", function() local p = state.kcPick return p.mode .. (p.locked and " (chot)" or "") .. " a=" .. math.floor(p.a.n) .. "/" .. math.floor(p.a.miss) .. " b=" .. p.b.n .. "/" .. p.b.miss end)
 						add("STICK", function() local c = state.kcClimber return tostring(state.kcStickText) .. " | leo: " .. tostring(c.report or c.lastWhy) .. " suc nhay=" .. tostring(c.power) .. " nhay=" .. tostring(c.jumps) .. " da len=" .. tostring(c.done) .. " mat dung=" .. tostring(c.map and #c.map.list) .. " nac=" .. tostring(c.tier) .. " hut=" .. tostring(c.gap) .. " hoc=" .. tostring(c.route and #c.route.steps) .. " do=" .. state.kcStickGot.got .. "/" .. state.kcStickGot.n .. " phao=" .. tostring(state.kcHopWhy) end)
+						add("FREEZE", function() local f = state.kcFreeze return "lan=" .. f.total .. " dang=" .. math.floor(f.still) .. "s cuoi: " .. tostring(f.last) end)
+						add("STUCK", function() return table.concat(state.kcStuckAt or {}, " | ") end)
+						add("STOPLOG", function() return tostring(state.kcStopLog) end)
 						add("RESCUE", function() return state.kcRescueText end)
 						add("ICONS", function()
 							local list = {}
@@ -100646,6 +100807,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Fixed standing still until you switch Autofarm off and on. If it ever happens again it starts farming by itself", "Sửa lỗi đứng yên phải tắt bật lại Autofarm. Nếu còn bị thì tự farm lại" },
 						{ "Token pickup plans its way: it knows which token is about to vanish, which is worth more and what it can still reach after it", "Nhặt token có tính đường: biết cái nào sắp mất, cái nào đáng hơn và nhặt tiếp được cái nào" },
 						{ "Fixed the false message that the best boots could not be put on", "Sửa lỗi báo nhầm là không mang được đôi giày tốt nhất" },
 						{ "Masks, guards, boots, belts, bags and tools now show the real 3D model from the game instead of a shared icon", "Mask, guard, giày, đai, balo và dụng cụ hiện đúng mô hình 3D thật của game, không còn dùng chung 1 hình" },
@@ -111485,7 +111647,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						while cfg and state and cfg.vicscout.role == "Scout" do
 							if state.stop then task.wait(1) continue end -- KIT_CET: Stop chỉ tạm dừng, tắt Stop là chạy tiếp
 							local ok, err = pcall(function()
-								local char = localPlayer.Character or localPlayer.CharacterAdded:Wait()
+								local char = localPlayer.Character or state.kcRespawn()
 								char:WaitForChild("HumanoidRootPart", 20)
 								status("đang dò server…")
 								local model, level, gifted, field
@@ -111914,7 +112076,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						while cfg and state and ss.role == "Scout" do
 							if state.stop then task.wait(1) continue end -- KIT_CET: Stop chỉ tạm dừng, tắt Stop là chạy tiếp
 							local ok, err = pcall(function()
-								local char = localPlayer.Character or localPlayer.CharacterAdded:Wait()
+								local char = localPlayer.Character or state.kcRespawn()
 								char:WaitForChild("HumanoidRootPart", 20)
 								status("đang dò server…")
 								local sprout, kind, field
@@ -112669,7 +112831,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							while RunService.Heartbeat:Wait() do
 								if not state.stop and not state.fasttween and not cfg.autofarm.enabled then
 									if getHumanoid().Health == 0 then
-										localPlayer.CharacterAdded:Wait()
+										state.kcRespawn()
 										task.wait(1)
 									end
 
