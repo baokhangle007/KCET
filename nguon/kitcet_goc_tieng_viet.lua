@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b269" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b270" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -87121,6 +87121,7 @@ do
 	state.kcFreeze = F
 	F.Skip = function()
 		if state.kcCopying then return "copying" end
+		if state.kcAloneAt and os.clock() - state.kcAloneAt < 300 then return "by hand" end -- b270: đang gắn wax / cho ăn / dùng trứng, farm tạm ngừng là đúng
 		if threads.kcExclusive() or state.hiveProgression and state.hiveProgression.hiddenRouteStarting then return "own job" end
 		if cfg.vicscout and cfg.vicscout.role == "Scout" or cfg.sproutscout and cfg.sproutscout.role == "Scout" then return "scout" end
 		if state.sproutHop and state.sproutHop:IsActive() or state.viciousHop and state.viciousHop:IsActive() then return "hop" end
@@ -100382,7 +100383,10 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						pcall(stopMovement)
 						state.fasttween, state.stopfasttween, state.stopface = nil, nil, nil
 					end
+					local mine = os.clock()
+					state.kcAloneAt = mine
 					local out = table.pack(pcall(work))
+					if state.kcAloneAt == mine then state.kcAloneAt = nil end
 					if farming and cfg.autofarm.enabled and not threads:Get("Autofarm") then threads:Add("Autofarm", autofarmLoop) end
 					if not out[1] then error(out[2], 0) end
 					return table.unpack(out, 2, out.n)
@@ -100807,6 +100811,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "The stand-still guard no longer cuts into waxing, feeding or hatching", "Bộ canh đứng yên không còn chen vào lúc gắn wax, cho ong ăn hay dùng trứng" },
 						{ "Fixed standing still until you switch Autofarm off and on. If it ever happens again it starts farming by itself", "Sửa lỗi đứng yên phải tắt bật lại Autofarm. Nếu còn bị thì tự farm lại" },
 						{ "Token pickup plans its way: it knows which token is about to vanish, which is worth more and what it can still reach after it", "Nhặt token có tính đường: biết cái nào sắp mất, cái nào đáng hơn và nhặt tiếp được cái nào" },
 						{ "Fixed the false message that the best boots could not be put on", "Sửa lỗi báo nhầm là không mang được đôi giày tốt nhất" },

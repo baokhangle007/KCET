@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b269"
+_G.KitcetBuild = "b270"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -88073,6 +88073,7 @@ local F = { n = 0, total = 0, still = 0, none = 0, fight = 0, alive = {} }
 state.kcFreeze = F
 F.Skip = function()
 if state.kcCopying then return "copying" end
+if state.kcAloneAt and os.clock() - state.kcAloneAt < 300 then return "by hand" end
 if threads.kcExclusive() or state.hiveProgression and state.hiveProgression.hiddenRouteStarting then return "own job" end
 if cfg.vicscout and cfg.vicscout.role == "Scout" or cfg.sproutscout and cfg.sproutscout.role == "Scout" then return "scout" end
 if state.sproutHop and state.sproutHop:IsActive() or state.viciousHop and state.viciousHop:IsActive() then return "hop" end
@@ -101334,7 +101335,10 @@ threads:Cancel("Autofarm")
 pcall(stopMovement)
 state.fasttween, state.stopfasttween, state.stopface = nil, nil, nil
 end
+local mine = os.clock()
+state.kcAloneAt = mine
 local out = table.pack(pcall(work))
+if state.kcAloneAt == mine then state.kcAloneAt = nil end
 if farming and cfg.autofarm.enabled and not threads:Get("Autofarm") then threads:Add("Autofarm", autofarmLoop) end
 if not out[1] then error(out[2], 0) end
 return table.unpack(out, 2, out.n)
@@ -101759,6 +101763,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "The stand-still guard no longer cuts into waxing, feeding or hatching", "Bộ canh đứng yên không còn chen vào lúc gắn wax, cho ong ăn hay dùng trứng" },
 { "Fixed standing still until you switch Autofarm off and on. If it ever happens again it starts farming by itself", "Sửa lỗi đứng yên phải tắt bật lại Autofarm. Nếu còn bị thì tự farm lại" },
 { "Token pickup plans its way: it knows which token is about to vanish, which is worth more and what it can still reach after it", "Nhặt token có tính đường: biết cái nào sắp mất, cái nào đáng hơn và nhặt tiếp được cái nào" },
 { "Fixed the false message that the best boots could not be put on", "Sửa lỗi báo nhầm là không mang được đôi giày tốt nhất" },
