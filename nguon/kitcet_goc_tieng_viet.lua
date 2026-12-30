@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b267" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b268" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -57074,7 +57074,148 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			["rbxassetid://1442863423"] = "Blue Boost",
 		}
 
+		-- giày là 2 mảnh rời nên tìm theo tên trên người không thấy: hỏi thêm sổ đồ đang mang của game
+		state.kcWorn = function(name)
+			local ch = localPlayer.Character
+			if ch and ch:FindFirstChild(name) then return true end
+			local ok, on = pcall(function() return gameApi:Cache("EquippedAccessories") end)
+			for _, one in pairs(ok and type(on) == "table" and on or {}) do if one == name then return true end end
+			return false
+		end
+		-- ===== b268: chọn token theo đường đi. Biết token nào sắp hết giờ (game báo sẵn), cái nào đáng giá, đi tiếp được cái nào =====
+		do
+			local R = { list = {}, n = 0, memo = setmetatable({}, { __mode = "k" }), kept = 0, turned = 0 }
+			state.kcRoute = R
+			R.Clear = function() R.n = 0 end
+			R.work, R.sec = {}, 0
+			R.Work = function(kind) -- trong bãi, nhân vật tốn bao nhiêu giây cho mỗi loại việc
+				local now = os.clock()
+				if R.kind and R.since then
+					local took = math.min(now - R.since, 8)
+					R.work[R.kind] = (R.work[R.kind] or 0) + took
+					R.sec += took
+				end
+				R.kind, R.since = kind or "None", now
+			end
+			R.Line = function()
+				local all, out = {}, {}
+				for kind, sec in pairs(R.work) do table.insert(all, { kind, sec }) end
+				table.sort(all, function(a, b) return a[2] > b[2] or a[2] == b[2] and a[1] < b[1] end)
+				for i = 1, math.min(8, #all) do table.insert(out, all[i][1] .. "=" .. math.floor(all[i][2] / math.max(R.sec, 1) * 100 + 0.5) .. "%") end
+				return table.concat(out, " ") .. " | giu " .. R.kept .. " doi " .. R.turned
+			end
+			R.Add = function(token, left)
+				R.n += 1
+				local one = R.list[R.n]
+				if not one then one = {} R.list[R.n] = one end
+				one.k, one.left = token, left
+			end
+			local function about(token, now) -- { lúc rơi, sống mấy giây, đáng bao nhiêu }
+				local info = R.memo[token]
+				if info and (info.sure or now - info.look < 0.5) then return info end
+				local catch, at = state.kcCatch, token.Position
+				if not info then info = { at = now, dur = 8, v = 0.65 } R.memo[token] = info end
+				info.look = now
+				if catch and catch.live and catch.Worth then
+					for _, one in pairs(catch.live) do
+						if math.abs(one.pos.X - at.X) < 0.4 and math.abs(one.pos.Z - at.Z) < 0.4 then
+							info.at, info.dur, info.sure = one.at, one.dur, true
+							info.v = (catch.Worth(one.name, catch.hive or "Mixed") / 100) ^ 0.4 -- token rẻ mà gần vẫn nên nhặt
+							break
+						end
+					end
+					if not info.sure and not info.named then
+						info.named = true
+						local ok, icon = pcall(function() return token.Name == true and token.Icon or token.FrontDecal.Texture end)
+						if ok and icon then info.v = (catch.Worth((catch.Name(icon)), catch.hive or "Mixed") / 100) ^ 0.4 end
+					end
+				end
+				return info
+			end
+			local WIDE, DEEP, FADE, ASIDE = 8, 4, 3, 0.6 -- đã đo trên 24 kịch bản giả lập
+			local px, pz, pv, pt, used = {}, {}, {}, {}, {}
+			-- tổng giá trị nhặt được từ (x, z) sau khi đã đi mất `spent` giây, còn được chọn thêm `deep` token
+			local function follow(x, z, spent, deep, count, speed)
+				local best = 0
+				for i = 1, count do
+					if not used[i] then
+						local dx, dz = px[i] - x, pz[i] - z
+						local reach = spent + math.max(0.03, (math.sqrt(dx * dx + dz * dz) - 3) / speed)
+						if reach < pt[i] then
+							local worth = pv[i] * math.exp(-reach / FADE)
+							if deep > 1 then
+								used[i] = true
+								worth += follow(px[i], pz[i], reach, deep - 1, count, speed)
+								used[i] = false
+							end
+							if worth > best then best = worth end
+						end
+					end
+				end
+				return best
+			end
+			R.Pick = function(old, opts)
+				if R.n < 2 or opts.loot or opts.rbc or cfg.autofarm.kcroute == false then R.last = old return old end
+				local root, human = getRootPart(), getHumanoid()
+				if not root or not human then return old end
+				local now, at = os.clock(), root.Position
+				local speed = math.max(8, tonumber(human.WalkSpeed) or 16) * 0.92
+				local good = {}
+				for i = 1, R.n do
+					local one = R.list[i]
+					local spot = one.k.Position
+					local info = about(one.k, now)
+					local dx, dz = spot.X - at.X, spot.Z - at.Z
+					local reach = math.max(0.03, (math.sqrt(dx * dx + dz * dz) - 3) / speed)
+					local stay = info.at + info.dur - now - 0.1
+					if not info.sure then stay = math.max(stay, 1.5) end -- không rõ hạn thì cứ coi như còn
+					if reach < stay then
+						local v = info.v
+						if one.left then v *= 1.5 - 0.5 * math.clamp(one.left, 0, 1) end -- buff sắp hết thì cần hơn
+						good[#good + 1] = { k = one.k, x = spot.X, z = spot.Z, v = v, stay = stay, reach = reach, rank = v / (reach + 0.5) }
+					end
+				end
+				if #good == 0 then R.last = old return old end
+				table.sort(good, function(a, b) return a.rank > b.rank end)
+				local count, held = math.min(#good, WIDE), nil
+				for i = count + 1, #good do if good[i].k == R.last then good[count] = good[i] break end end
+				for i = 1, count do
+					local one = good[i]
+					px[i], pz[i], pv[i], pt[i], used[i] = one.x, one.z, one.v, one.stay, false
+					if one.k == R.last then held = i end
+				end
+				local best, top, keep = nil, -1, nil
+				for i = 1, count do
+					local one = good[i]
+					used[i] = true
+					local score = one.v * math.exp(-one.reach / FADE) + follow(one.x, one.z, one.reach, DEEP - 1, count, speed)
+					used[i] = false
+					if i == held then keep = score end
+					if score > top then best, top = one, score end
+				end
+				if keep and best.k ~= R.last then
+					if top < keep * 1.1 then best = good[held] R.kept += 1 else R.turned += 1 end -- hơn hẳn mới đổi hướng, để nhân vật không giật qua giật lại
+				end
+				-- có token nằm gần như trên đường tới đó thì ghé nhặt luôn
+				local ex, ez = best.x - at.X, best.z - at.Z
+				local straight, aside, cost = math.sqrt(ex * ex + ez * ez), nil, ASIDE
+				for i = 1, #good do
+					local one = good[i]
+					if one ~= best then
+						local ax, az, bx, bz = one.x - at.X, one.z - at.Z, best.x - one.x, best.z - one.z
+						local close = math.sqrt(ax * ax + az * az)
+						local more = (close + math.sqrt(bx * bx + bz * bz) - straight) / speed
+						if close < straight and more < cost and best.reach + more < best.stay - 0.1 then aside, cost = one, more end
+					end
+				end
+				if aside then best = aside end
+				R.last = best.k
+				return best.k
+			end
+		end
+
 		pickTarget = function(opts)
+			state.kcRoute.Clear()
 			local fallbackToken = nil
 			local bestToken = nil
 			local bestTarget = nil
@@ -57156,7 +57297,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									end
 								end
 
-								if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position))) then
+								local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+								if fits then state.kcRoute.Add(k, buffTimeLeft) end
+								if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 									fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
 								end
 							end
@@ -57464,7 +57607,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 
 					if fallbackToken then
-						return "Token", fallbackToken.v
+						return "Token", state.kcRoute.Pick(fallbackToken.v, opts)
 					end
 
 					if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
@@ -57543,7 +57686,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 										end
 									end
 
-									if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position))) then
+									local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+									if fits then state.kcRoute.Add(k, buffTimeLeft) end
+									if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 										fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
 									end
 								end
@@ -57851,7 +57996,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						end
 
 						if fallbackToken then
-							return "Token", fallbackToken.v
+							return "Token", state.kcRoute.Pick(fallbackToken.v, opts)
 						end
 
 						if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
@@ -57953,7 +58098,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									end
 								end
 
-								if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position))) then
+								local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+								if fits then state.kcRoute.Add(k, buffTimeLeft) end
+								if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 									fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
 								end
 							end
@@ -58261,7 +58408,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 
 					if fallbackToken then
-						return "Token", fallbackToken.v
+						return "Token", state.kcRoute.Pick(fallbackToken.v, opts)
 					end
 
 					if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
@@ -58625,7 +58772,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									end
 								end
 
-								if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position))) then
+								local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+								if fits then state.kcRoute.Add(k, buffTimeLeft) end
+								if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 									fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
 								end
 							end
@@ -58933,7 +59082,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 
 					if fallbackToken then
-						return "Token", fallbackToken.v
+						return "Token", state.kcRoute.Pick(fallbackToken.v, opts)
 					end
 
 					if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
@@ -59020,7 +59169,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 									end
 								end
 
-								if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position))) then
+								local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+								if fits then state.kcRoute.Add(k, buffTimeLeft) end
+								if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 									fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
 								end
 							end
@@ -59328,7 +59479,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 					end
 
 					if fallbackToken then
-						return "Token", fallbackToken.v
+						return "Token", state.kcRoute.Pick(fallbackToken.v, opts)
 					end
 
 					if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
@@ -59403,7 +59554,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								end
 							end
 
-							if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position))) then
+							local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+							if fits then state.kcRoute.Add(k, buffTimeLeft) end
+							if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 								fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
 							end
 						end
@@ -59711,7 +59864,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				end
 
 				if fallbackToken then
-					return "Token", fallbackToken.v
+					return "Token", state.kcRoute.Pick(fallbackToken.v, opts)
 				end
 
 				if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
@@ -60064,7 +60217,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 											end
 										end
 
-										if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position))) then
+										local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+										if fits then state.kcRoute.Add(k, buffTimeLeft) end
+										if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 											fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
 										end
 									end
@@ -60372,7 +60527,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							end
 
 							if fallbackToken then
-								return "Token", fallbackToken.v
+								return "Token", state.kcRoute.Pick(fallbackToken.v, opts)
 							end
 
 							if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
@@ -60459,7 +60614,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 											end
 										end
 
-										if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position))) then
+										local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+										if fits then state.kcRoute.Add(k, buffTimeLeft) end
+										if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 											fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
 										end
 									end
@@ -60767,7 +60924,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							end
 
 							if fallbackToken then
-								return "Token", fallbackToken.v
+								return "Token", state.kcRoute.Pick(fallbackToken.v, opts)
 							end
 
 							if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
@@ -60842,7 +60999,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 										end
 									end
 
-									if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position))) then
+									local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+									if fits then state.kcRoute.Add(k, buffTimeLeft) end
+									if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 										fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
 									end
 								end
@@ -61150,7 +61309,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 						end
 
 						if fallbackToken then
-							return "Token", fallbackToken.v
+							return "Token", state.kcRoute.Pick(fallbackToken.v, opts)
 						end
 
 						if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
@@ -61511,7 +61670,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								end
 							end
 
-							if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position))) then
+							local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+							if fits then state.kcRoute.Add(k, buffTimeLeft) end
+							if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 								fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
 							end
 						end
@@ -61819,7 +61980,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				end
 
 				if fallbackToken then
-					return "Token", fallbackToken.v
+					return "Token", state.kcRoute.Pick(fallbackToken.v, opts)
 				end
 
 				if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
@@ -61906,7 +62067,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 								end
 							end
 
-							if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position))) then
+							local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+							if fits then state.kcRoute.Add(k, buffTimeLeft) end
+							if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 								fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
 							end
 						end
@@ -62214,7 +62377,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 				end
 
 				if fallbackToken then
-					return "Token", fallbackToken.v
+					return "Token", state.kcRoute.Pick(fallbackToken.v, opts)
 				end
 
 				if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
@@ -62289,7 +62452,9 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 							end
 						end
 
-						if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position))) then
+						local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+						if fits then state.kcRoute.Add(k, buffTimeLeft) end
+						if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 							fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
 						end
 					end
@@ -62589,7 +62754,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 			end
 
 			if fallbackToken then
-				return "Token", fallbackToken.v
+				return "Token", state.kcRoute.Pick(fallbackToken.v, opts)
 			end
 
 			if not opts.loot and (autofarm.farmleaves or state.kcNeed and state.kcNeed.leaves) then
@@ -63307,8 +63472,8 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
                 if targetKind then
                     state.rbcCombat:SetIntent(targetKind, targetObject and targetObject.Position, options)
                 end
-                if targetKind ~= "Token" then break end
-                if collectToken(targetObject) then return true end
+                if targetKind ~= "Token" then state.kcRoute.Work(targetKind) break end
+                if collectToken(targetObject) then state.kcRoute.Work("Token") return true end
                 targetKind, targetObject = nil, nil
             end
             tokenWalk = nil
@@ -82241,8 +82406,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 					return best
 				end
 				local function isWorn(name)
-					local ch = localPlayer.Character
-					return ch ~= nil and ch:FindFirstChild(name) ~= nil
+					return state.kcWorn(name)
 				end
 				local function equipAcc(name, kind)
 					if name and not isWorn(name) then
@@ -82482,7 +82646,7 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 								end
 								isOwnedAlready = (ownedIndex ~= nil and ownedIndex >= itemIndex)
 							if itemGroup == "backpacks" and isOwnedAlready and ownedIndex and ownedIndex > itemIndex and not progression._bagDiagLogged then progression._bagDiagLogged = true local _bags = {} for _, _k in ipairs(keys) do for _, _o in pairs(playerData[_k] or {}) do if table.find(itemList, _o) then table.insert(_bags, _o) end end end logger.log("Progression: backpack owned check", nextItem, "ownedIndex", ownedIndex, "bags:", table.concat(_bags, ", ")) end
-							if isOwnedAlready and ownedIndex then local _eqIdx = 0 local _eqKnown = false local _ch = localPlayer.Character if itemGroup == "tools" then local _eqName = gameApi:Cache("EquippedCollector") _eqKnown = true if _eqName then local _i = table.find(itemList, _eqName) if _i and (_i < itemIndex or not lane or not progression.gearLanes[_eqName] or progression.gearLanes[_eqName] == lane) then _eqIdx = _i end end elseif itemGroup == "sprinklers" then local _eqName = gameApi:Cache("EquippedSprinkler") _eqKnown = true if _eqName then _eqIdx = table.find(itemList, _eqName) or 0 end elseif _ch then _eqKnown = true for _i, _bn in ipairs(itemList) do if _ch:FindFirstChild(_bn) and (_i < itemIndex or not lane or not progression.gearLanes[_bn] or progression.gearLanes[_bn] == lane) then _eqIdx = _i end end end progression._equipRetry = progression._equipRetry or {} local _ownedName = itemList[ownedIndex] local _key = itemGroup .. ":" .. _ownedName if _eqIdx >= ownedIndex then progression._equipRetry[_key] = nil elseif _eqKnown and _eqIdx < itemIndex then local _rt = progression._equipRetry[_key] if not _rt then _rt = { n = 0, at = 0 } progression._equipRetry[_key] = _rt end if _rt.n > 3 and ownedIndex == itemIndex then _rt.n = 4 elseif _rt.n > 3 then isOwnedAlready = false logger.log("Progression: equipped gear is below", nextItem, "and equip of", _ownedName, "failed repeatedly - treating as not owned") elseif os.clock() - _rt.at > 10 then _rt.at = os.clock() _rt.n = _rt.n + 1 pcall(function() gameApi:Event("ItemPackageEvent", "Equip", { Type = _ownedName, Category = itemCategory }) if itemGroup == "backpacks" then gameApi:Event("ItemPackageEvent", "Equip", { Type = _ownedName, Category = itemCategory == "Accessory" and "Backpack" or "Accessory" }) end end) logger.log("Progression: owned but not equipped", _ownedName, "- equipping and rechecking next scan, attempt", _rt.n) end end end
+							if isOwnedAlready and ownedIndex then local _eqIdx = 0 local _eqKnown = false local _ch = localPlayer.Character if itemGroup == "tools" then local _eqName = gameApi:Cache("EquippedCollector") _eqKnown = true if _eqName then local _i = table.find(itemList, _eqName) if _i and (_i < itemIndex or not lane or not progression.gearLanes[_eqName] or progression.gearLanes[_eqName] == lane) then _eqIdx = _i end end elseif itemGroup == "sprinklers" then local _eqName = gameApi:Cache("EquippedSprinkler") _eqKnown = true if _eqName then _eqIdx = table.find(itemList, _eqName) or 0 end elseif _ch then _eqKnown = true for _i, _bn in ipairs(itemList) do if (_ch:FindFirstChild(_bn) or state.kcWorn and state.kcWorn(_bn)) and (_i < itemIndex or not lane or not progression.gearLanes[_bn] or progression.gearLanes[_bn] == lane) then _eqIdx = _i end end end progression._equipRetry = progression._equipRetry or {} local _ownedName = itemList[ownedIndex] local _key = itemGroup .. ":" .. _ownedName if _eqIdx >= ownedIndex then progression._equipRetry[_key] = nil elseif _eqKnown and _eqIdx < itemIndex then local _rt = progression._equipRetry[_key] if not _rt then _rt = { n = 0, at = 0 } progression._equipRetry[_key] = _rt end if _rt.n > 3 and ownedIndex == itemIndex then _rt.n = 4 elseif _rt.n > 3 then isOwnedAlready = false logger.log("Progression: equipped gear is below", nextItem, "and equip of", _ownedName, "failed repeatedly - treating as not owned") elseif os.clock() - _rt.at > 10 then _rt.at = os.clock() _rt.n = _rt.n + 1 pcall(function() gameApi:Event("ItemPackageEvent", "Equip", { Type = _ownedName, Category = itemCategory }) if itemGroup == "backpacks" then gameApi:Event("ItemPackageEvent", "Equip", { Type = _ownedName, Category = itemCategory == "Accessory" and "Backpack" or "Accessory" }) end end) logger.log("Progression: owned but not equipped", _ownedName, "- equipping and rechecking next scan, attempt", _rt.n) end end end
 							if isOwnedAlready and ownedIndex and ownedIndex > itemIndex then
 								progression._skipLogged = progression._skipLogged or {}
 								if not progression._skipLogged[nextItem] then
@@ -87726,6 +87890,7 @@ do
 				-- KIT_CET: giống Atlas 1.2 - chỉ ăn smiley khi đang có đủ buff đã chọn
 				if cfg.autofarm.smileyboosts == nil then cfg.autofarm.smileyboosts = false end
 				farmFolder.AddSwitch("Require Boosts For Smiley", nil, "autofarm", "smileyreqboosts", { Tooltip = "Chỉ ăn smiley (duped smiley) khi đang có ĐỦ các buff chọn ở \"Configure Boosts\".\nChưa đủ thì farm bình thường, đủ buff mới quay lại ăn." })
+				if cfg.autofarm.kcroute == nil then cfg.autofarm.kcroute = true end
 				if cfg.autofarm.kcsmileygate == nil then cfg.autofarm.kcsmileygate = true end
 				if cfg.autofarm.kcsmileymin == nil then cfg.autofarm.kcsmileymin = 3 end
 				farmFolder.AddSwitch("Chỉ ăn smiley khi có đủ duped khác", function(on) if on then pcall(watchDupedTokens, true) end end, "autofarm", "kcsmileygate", { Tooltip = "Bật: KHÔNG nhặt duped token thường (trừ duped Bear), chỉ ăn smiley khi trong field đang có từ N duped token khác trở lên (N chỉnh ở thanh dưới).\nTắt: như cũ." })
@@ -87733,6 +87898,7 @@ do
 				if cfg.autofarm.kcbearlast == nil then cfg.autofarm.kcbearlast = true end
 				if cfg.autofarm.kcbearwindow == nil then cfg.autofarm.kcbearwindow = 5 end
 				if cfg.autofarm.kcbearlife == nil then cfg.autofarm.kcbearlife = 30 end
+				farmFolder.AddSwitch(_G.KcT("Plan the way to tokens", "Tính đường nhặt token"), nil, "autofarm", "kcroute", { Tooltip = _G.KcT("On: picks the order that gets the most out of the tokens on the field before they vanish.\nOff: always the nearest one, like the original Atlas.", "Bật: nhặt theo thứ tự lấy được nhiều nhất trước khi token biến mất.\nTắt: luôn nhặt cái gần nhất như Atlas gốc.") })
 				farmFolder.AddSwitch("Duped Bear: chỉ nhặt lúc sắp hết", nil, "autofarm", "kcbearlast", { Tooltip = "Bật: chỉ nhặt duped Bear khi nó sắp biến mất VÀ lúc đó không có smiley nào.\nTắt: nhặt như cũ (sau 10 giây)." })
 				farmFolder.AddSlider("Duped Bear: nhặt khi còn ≤ (giây)", nil, 2, 15, "autofarm", "kcbearwindow", { Left = true })
 				farmFolder.AddSlider("Duped token tồn tại (giây, ước tính)", nil, 10, 60, "autofarm", "kcbearlife", { Left = true, Tooltip = "Chỉ dùng khi game không cho biết giờ hết của token. Nếu Bear bị nhặt quá sớm/quá muộn thì chỉnh số này." })
@@ -95985,6 +96151,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							return table.concat(list, ", ")
 						end)
 						add("CONVERT", function() return "lan=" .. tostring(state.conversions) .. " bot cho=" .. math.floor(state.kcConvertSaved or 0) .. "s" end)
+						add("WORK", function() return state.kcRoute.Line() end)
 						add("PICK", function() local p = state.kcPick return p.mode .. (p.locked and " (chot)" or "") .. " a=" .. math.floor(p.a.n) .. "/" .. math.floor(p.a.miss) .. " b=" .. p.b.n .. "/" .. p.b.miss end)
 						add("STICK", function() local c = state.kcClimber return tostring(state.kcStickText) .. " | leo: " .. tostring(c.report or c.lastWhy) .. " suc nhay=" .. tostring(c.power) .. " nhay=" .. tostring(c.jumps) .. " da len=" .. tostring(c.done) .. " mat dung=" .. tostring(c.map and #c.map.list) .. " nac=" .. tostring(c.tier) .. " hut=" .. tostring(c.gap) .. " hoc=" .. tostring(c.route and #c.route.steps) .. " do=" .. state.kcStickGot.got .. "/" .. state.kcStickGot.n .. " phao=" .. tostring(state.kcHopWhy) end)
 						add("RESCUE", function() return state.kcRescueText end)
@@ -100479,6 +100646,8 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Token pickup plans its way: it knows which token is about to vanish, which is worth more and what it can still reach after it", "Nhặt token có tính đường: biết cái nào sắp mất, cái nào đáng hơn và nhặt tiếp được cái nào" },
+						{ "Fixed the false message that the best boots could not be put on", "Sửa lỗi báo nhầm là không mang được đôi giày tốt nhất" },
 						{ "Masks, guards, boots, belts, bags and tools now show the real 3D model from the game instead of a shared icon", "Mask, guard, giày, đai, balo và dụng cụ hiện đúng mô hình 3D thật của game, không còn dùng chung 1 hình" },
 						{ "Web page, Hive: the hive is the same way up as in the game", "Trang web, mục Tổ ong: tổ ong đúng chiều như trong game" },
 						{ "Web page, Hive: press a beequip to see exactly which bees can wear it, by the game's own rules", "Trang web, mục Tổ ong: bấm beequip là thấy đúng những ong đeo được nó, theo luật của game" },
