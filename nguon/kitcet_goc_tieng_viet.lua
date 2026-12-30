@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b263" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b264" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -97138,6 +97138,162 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						task.spawn(sendState)
 						return true, "Đã xoá beequip trong " .. category
 					end
+					-- ===== b264: wax, đeo, tháo, cất beequip từ web. Lệnh và điều kiện lấy đúng theo cửa sổ beequip của game =====
+					do
+						local T = _G.KcT
+						local WAX = {
+							SoftWax = { n = "Soft Wax", p = 100 }, HardWax = { n = "Hard Wax", p = 60 }, CausticWax = { n = "Caustic Wax", p = 25, kill = true },
+							SwirledWax = { n = "Swirled Wax", p = 100 }, DebugWax = { n = "Debug Wax", p = 100 }, Turpentine = { n = "Turpentine", p = 100, wipe = true },
+						}
+						local MAX = 5
+						local busy, last = false, 0
+						local function enc(ids) local ok, text = pcall(function() return HttpService:JSONEncode(ids) end) return ok and text or nil end
+						local function find(u) -- beequip nằm đâu: trên ong, trong Case, Storage hay Inbox
+							if type(u) ~= "string" or u == "" then return nil end
+							local data = gameApi:Cache() or {}
+							for _, where in ipairs({ "Case", "Storage", "Inbox", "Permanents" }) do
+								for _, slot in ipairs((data.Beequips or {})[where] or {}) do
+									local item, bee = slot, nil
+									if where == "Case" then
+										local ok, a, b = pcall(secureCall, slot.FetchBeequip, slot, data)
+										item, bee = ok and a or nil, ok and b or nil
+									end
+									if item and item.IDs and enc(item.IDs) == u then
+										local x, y = where == "Case" and tonumber(slot.BX) or nil, where == "Case" and tonumber(slot.BY) or nil
+										return { item = item, ids = where == "Case" and slot.IDs or item.IDs, where = where, bee = bee, x = x, y = y, on = x ~= nil and y ~= nil and bee ~= nil }
+									end
+								end
+							end
+						end
+						local function name(at) local ok, def = pcall(secureCall, at.item.GetTypeDef, at.item) return ok and def and tostring(def.DisplayName or at.item.T) or tostring(at.item.T or "Beequip"), ok and def or nil end
+						local function used(at) return type(at.item.W) == "table" and #at.item.W or 0 end
+						local function stock(item) return tonumber((gameApi:Cache("Eggs") or {})[item]) or 0 end
+						local function home() -- game chỉ cho làm khi đứng gần tổ
+							local spot = localPlayer.SpawnPos.Value.Position
+							for _ = 1, 2 do
+								if distanceTo(spot, true) <= 12 then return true end
+								pcall(goTo, spot, "Beequip")
+							end
+							return distanceTo(spot, true) <= 30
+						end
+						local function job(work) -- mỗi lúc 1 việc, farm tạm nhường
+							if busy then return false, T("Another beequip job is still running", "Đang làm dở 1 việc beequip khác") end
+							if state.stop then return false, T("Stop Everything is on. Press Resume first.", "Đang bật Stop Everything. Bấm Chạy lại trước.") end
+							if cfg.rbc and cfg.rbc.enabled then
+								local ok, run = pcall(function() local robo = gameApi:Cache("RoboChallenges") return type(robo) == "table" and robo.ActiveChallenge ~= nil end)
+								if ok and run then return false, T("Robo Bear Challenge is running, try again after it", "Đang chơi Robo Bear Challenge, xong rồi thử lại") end
+							end
+							busy = true
+							local out = table.pack(pcall(state.kcAlone or function(f) return f() end, function()
+								if not home() then return false, T("Could not get back to the hive, nothing was done", "Chưa về được tổ nên chưa làm gì") end
+								return work()
+							end))
+							busy = false
+							pcall(function() gameApi:CacheUpdate() end)
+							task.spawn(sendState)
+							if not out[1] then return false, T("Error: ", "Lỗi: ") .. tostring(out[2]) end
+							return out[2] == true, out[3]
+						end
+						local function after(u, test) -- chờ game cập nhật rồi mới báo kết quả
+							local at
+							for _ = 1, 6 do
+								task.wait(0.6)
+								pcall(function() gameApi:CacheUpdate() end)
+								at = find(u)
+								if test(at) then return true, at end
+							end
+							return false, at
+						end
+
+						actions.wax = function(cmd)
+							local kind = WAX[tostring(cmd.wax)]
+							if cmd.confirm ~= true or not kind then return false, T("Not confirmed", "Thiếu xác nhận") end
+							if kind.kill and cmd.danger ~= true then return false, T("Caustic Wax destroys the beequip 3 times out of 4. Confirm twice to use it.", "Caustic Wax 4 lần thì 3 lần mất luôn beequip. Phải xác nhận 2 lần.") end
+							local function ready()
+								local at = find(cmd.bq)
+								if not at then return nil, T("Beequip not found, refresh the page", "Không tìm thấy beequip, bấm Tải lại") end
+								if not at.on then return nil, T("Put it on a bee first. The game only waxes a beequip that a bee wears.", "Đeo lên ong trước. Game chỉ cho bôi wax khi ong đang đeo.") end
+								if stock(cmd.wax) < 1 then return nil, T("No ", "Hết ") .. kind.n end
+								if kind.wipe and used(at) == 0 then return nil, T("There is no wax on it to remove", "Beequip này chưa có wax nào để xoá") end
+								if not kind.wipe and used(at) >= MAX then return nil, T("It already has 5 waxes", "Beequip này đã đủ 5 wax") end
+								local _, def = name(at)
+								if kind.kill and def and def.Permanent then return nil, T("Caustic Wax cannot be used on this beequip", "Không dùng Caustic Wax cho beequip này được") end
+								return at
+							end
+							local at, why = ready()
+							if not at then return false, why end
+							local label = name(at)
+							return job(function()
+								pcall(function() gameApi:CacheUpdate() end)
+								local now, no = ready() -- về tới tổ rồi xem lại lần nữa, có gì đổi thì thôi
+								if not now then return false, no end
+								if now.x ~= at.x or now.y ~= at.y then return false, T("It moved to another bee, nothing was used", "Beequip vừa đổi sang ong khác, chưa dùng gì") end
+								local had, count = used(now), stock(cmd.wax)
+								if os.clock() - last < 0.7 then task.wait(0.7) end
+								last = os.clock()
+								local left, ok, honeycomb, found, uses = gameApi:Event("ConstructHiveCellFromEgg", now.x, now.y, cmd.wax, 1, false, nil)
+								if ok then
+									gameApi:CacheSet({ "Eggs", cmd.wax }, left)
+									if type(honeycomb) == "table" then gameApi:CacheSet("Honeycomb", honeycomb) end
+									if found then gameApi:CacheSet("DiscoveredBees", found) end
+									if uses then gameApi:CacheSet({ "Totals", "EggUses" }, uses) end
+								end
+								local changed, new = after(cmd.bq, function(one) return stock(cmd.wax) < count and (one == nil or used(one) ~= had) end)
+								if not changed and stock(cmd.wax) >= count then return false, T("The game refused it, no wax was used", "Game không nhận, chưa mất wax nào") end
+								if state.kcLog then state.kcLog.Add(kind.n .. " used on " .. label, kind.n .. ": " .. label) end
+								if not new then return kind.kill ~= true, kind.kill and T("Caustic Wax failed and destroyed ", "Caustic Wax hỏng và làm mất ") .. label or T("Wax used, refresh to see the result", "Đã dùng wax, bấm Tải lại để xem") end
+								if kind.wipe then return true, T("All waxes removed from ", "Đã xoá hết wax trên ") .. label end
+								local row = new.item.W and new.item.W[#new.item.W]
+								local tail = " (" .. used(new) .. "/5)"
+								if row and row[2] then return true, kind.n .. T(" worked on ", " thành công trên ") .. label .. tail end
+								return true, kind.n .. T(" did not help ", " không có tác dụng với ") .. label .. tail
+							end)
+						end
+						actions.equip = function(cmd)
+							local x, y = tonumber(cmd.x), tonumber(cmd.y)
+							local at = find(cmd.bq)
+							if not at or not x or not y then return false, T("Beequip not found, refresh the page", "Không tìm thấy beequip, bấm Tải lại") end
+							if at.where ~= "Case" then return false, T("Move it to the Case first", "Lấy ra Case trước") end
+							if at.on then return false, T("A bee already wears it, take it off first", "Đang có ong đeo, tháo ra trước") end
+							local comb = gameApi:Cache("Honeycomb") or {}
+							local bee = comb["x" .. x] and comb["x" .. x]["y" .. y]
+							if type(bee) ~= "table" or not bee.Type then return false, T("There is no bee in that slot", "Ô đó chưa có ong") end
+							if type(bee.Equips) == "table" and #bee.Equips > 0 then return false, T("That bee already wears a beequip", "Ong đó đang đeo beequip rồi") end
+							local label, def = name(at)
+							if def and def.CheckReqs then
+								local ok, fits = pcall(secureCall, def.CheckReqs, def, bee)
+								if ok and fits == false then return false, tostring(bee.Type) .. T(" Bee cannot wear ", " Bee không đeo được ") .. label end
+							end
+							return job(function()
+								gameApi:Event("BeequipEvent", "Equip", { BeequipIDs = at.item.IDs, X = x, Y = y })
+								local done = after(cmd.bq, function(one) return one ~= nil and one.on and one.x == x and one.y == y end)
+								return done, done and label .. T(" is now on ", " đã đeo lên ") .. tostring(bee.Type) .. " Bee" or T("The game refused it", "Game không nhận")
+							end)
+						end
+						local function move(cmd, event, need, test, said)
+							local at = find(cmd.bq)
+							if not at then return false, T("Beequip not found, refresh the page", "Không tìm thấy beequip, bấm Tải lại") end
+							local no = need(at)
+							if no then return false, no end
+							local label = name(at)
+							return job(function()
+								gameApi:Event("BeequipEvent", type(event) == "function" and event(at) or event, { BeequipIDs = at.ids })
+								local done = after(cmd.bq, test)
+								return done, done and label .. said or T("The game refused it. The place may be full.", "Game không nhận. Có thể chỗ đó đã đầy.")
+							end)
+						end
+						actions.unequip = function(cmd)
+							return move(cmd, "Unequip", function(at) return not at.on and T("No bee wears it", "Không có ong nào đeo nó") or nil end, function(one) return one ~= nil and not one.on end, T(" was taken off", " đã tháo ra"))
+						end
+						actions.storage = function(cmd)
+							return move(cmd, "Store", function(at) return at.on and T("Take it off the bee first", "Tháo khỏi ong trước") or at.where ~= "Case" and T("It is not in the Case", "Nó không nằm trong Case") or nil end, function(one) return one ~= nil and one.where ~= "Case" end, T(" is in Storage", " đã cất vào Storage"))
+						end
+						actions.case = function(cmd)
+							local from
+							return move(cmd, function(at) return at.where == "Inbox" and "Keep" or "MoveToCase" end, function(at) from = at.where return at.where == "Case" and T("It is in the Case already", "Nó ở trong Case rồi") or nil end, function(one) return one ~= nil and one.where ~= "Inbox" and (one.where == "Case" or from == "Inbox") end, T(" moved", " đã chuyển"))
+						end
+						state.kcBqTools = { Find = find, Wax = WAX }
+					end
 					-- Đổi ong ở 1 ô: roll Royal Jelly tới đúng loại ong (+gifted), xong thì roll mutation bằng Bitterberry nếu có chọn
 					local MUTAS = { AbilityRate = 0.01, AttackAdd = 1, AttackMul = 0.05, ConvRateAdd = 20, ConvRateMul = 0.1, CriticalChance = 0.01, Energy = 0.1, GatherAdd = 2, GatherMul = 0.1, InstantConversion = 0.08, Movespeed = 2 }
 					actions.rollbee = function(cmd)
@@ -97817,7 +97973,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 					folder.AddButton("Copy link điều khiển", function()
 						-- b263: trang trên mạng đã mở (GitHub Pages) nên lúc nào cũng đưa link đầy đủ, bấm vào là nối luôn
 						local link = PANEL_URL .. "#" .. rc.key
-						if setclipboard and pcall(setclipboard, link) then ui.Notify("Điều khiển web", _G.KcT("Link copied. Open it on any phone or computer.\nDo not share it, it controls this account.", "Đã copy link. Mở trên điện thoại hay máy nào cũng được.\nĐừng gửi cho ai, có link là điều khiển được acc."))
+						if setclipboard and pcall(setclipboard, link) then ui.Notify("Điều khiển web", _G.KcT("Copied. This link is the KEY to this account.\nOpen it on your own phone or computer only.\nSent it to someone? Press Change the secret code.", "Đã copy. Link này là CHÌA KHOÁ của acc.\nChỉ mở trên máy của bạn.\nLỡ gửi cho ai thì bấm Đổi mã bí mật."))
 						else ui.Notify("Điều khiển web", link) end
 					end)
 					folder.AddButton("Đổi mã bí mật (link cũ hết dùng)", function()
@@ -100136,6 +100292,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Web page, Hive: wax beequips, put them on a bee, take them off, move them. Caustic Wax asks twice, it can destroy the beequip", "Trang web, mục Tổ ong: bôi wax, đeo, tháo, cất beequip. Caustic Wax hỏi 2 lần vì có thể mất luôn beequip" },
 						{ "Web page: real bee faces in the hive, game pictures everywhere, a Vicious card. The copied link opens straight away", "Trang web: mặt ong thật trong tổ, hình của game ở mọi nơi, thẻ Vicious. Link copy ra là mở được ngay" },
 						{ "Every account has its own settings file. Loading a config copies it, accounts never share one", "Mỗi acc một file cài đặt riêng. Nạp config là chép vào, không acc nào dùng chung" },
 						{ "Planter board: the real picture of each planter, it fills up as it grows", "Bảng planter: ảnh thật của từng loại chậu, đầy dần theo độ lớn" },

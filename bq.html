@@ -192,6 +192,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .lgoal{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lgoal button{border:0;border-radius:10px;padding:9px;background:#0b1614;color:#f6f1e4;font-weight:700}.lgoal button.on{background:#f3e3bd;color:#3a2606}
 .lrows{background:#0b1614;border-radius:14px;padding:10px 14px}.lrows div{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:4px 0;font-size:14px}.lrows b{color:#ffcb45;font-variant-numeric:tabular-nums}.lrows .hot b{color:#8fe08a}
 @media (max-width:430px){.hive{zoom:.84}.hivebox{padding:12px 2px}}
+body.locked>*:not(.top):not(#join):not(#toast):not(.modal){display:none!important}body.locked #join{flex-direction:column;align-items:stretch;max-width:460px!important;margin-top:8vh!important;gap:12px}#join h2{margin:0;font-size:24px}#join ol{margin:0;padding-left:20px;color:var(--muted);line-height:1.7}body:not(.locked) #join .only{display:none}
 .lbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-width:0}.lbox.wide{grid-column:1/-1}.lbox[hidden]{display:none}
 .hprow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.hprow:first-child{border-top:0}.hprow i{width:10px;height:10px;border-radius:50%;background:#c9cfc6;flex:none}.hprow i.ok{background:#8fe08a}.hprow i.slow{background:#ffcb45}.hprow i.bad{background:#f0705f}
 .hprow div{flex:1;min-width:0}.hprow b{display:block;font-size:14px}.hprow span{display:block;font-size:13px;color:var(--muted);overflow-wrap:anywhere}.hprow .bad{color:#ffb0a4}
@@ -227,11 +228,12 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
   <span class="pill demo" id="conn">Preview · sample data</span>
   <span class="spacer"></span>
   <span class="sub" id="acc">Account: (not connected)</span>
+  <button class="btn" id="bye" style="display:none" onclick="signOut()">Sign out</button>
   <button class="btn" id="refresh" style="display:none" onclick="toast('Reloading from the game...');sendCmd({a:'mget'},true);sendCmd({a:'get'},true)">Refresh</button>
 </div>
 <div class="toast" id="toast"><span id="toastText"></span><button onclick="hideToast()">✕</button></div>
 
-<div class="fctl" id="join" style="display:none;margin:12px auto;padding:0 21px;max-width:1240px"><input class="search" id="jKey" style="margin:0;flex:1 1 260px" placeholder="Paste the control code from the script (Webhook tab)" aria-label="Control code"><button class="btn primary" id="jGo">Connect</button><span id="jList" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>
+<div class="fctl" id="join" style="display:none;margin:12px auto;padding:0 21px;max-width:1240px"><h2 class="only">Connect your account</h2><ol class="only"><li>In the game open Webhook, Web control and turn it on.</li><li>Press Copy the control link.</li><li>Paste it here and press Connect.</li></ol><input class="search" id="jKey" style="margin:0;flex:0 0 auto;min-width:260px" autocomplete="off" placeholder="Paste the control code from the script (Webhook tab)" aria-label="Control code"><button class="btn primary" id="jGo">Connect</button><span id="jList" style="display:flex;gap:6px;flex-wrap:wrap"></span><div class="sub only">The code stays in this browser and is never shown in the address bar. Anyone who has it can control the account, so do not send it to anyone.</div><a class="sub only" href="?preview=1">See an example with made-up numbers</a></div>
 <div class="nav" id="nav"><button data-view="live">Live</button><button data-view="menu">In-game menu</button><button data-view="farm">Farm board</button><button data-view="hive">Hive</button></div>
 
 <div class="lwrap" id="vLive">
@@ -495,10 +497,10 @@ function renderDetail(){
       [0,1,2,3,4].map(i=>{const x=b.wax[i];if(!x)return`<div class="slot">${i+1}</div>`;const w=WAX.find(w=>w.id===x.w)||{name:x.w,icon:WAXICON(x.w)};return`<div class="slot used" title="${w.name}">${w.icon}<span class="res ${x.ok?"ok":"bad"}">${x.ok?"✓":"✕"}</span></div>`}).join("")}</div></div>
   </div>
   <div>
-    ${off("wax")?"":`<div class="sect">APPLY WAX (${b.wax.length}/5)${s?" → "+posText(b.slot):""}</div>
-    <div class="waxbtns">${WAX.map(w=>`<button class="wax ${waxSel===w.id?"on":""}" ${(w.count<1||(full&&!/turp/i.test(w.id)))?"disabled":""} title="${w.note}" onclick="waxSel='${w.id}';renderDetail()">${w.icon} ${w.name} <b>${w.count}</b></button>`).join("")}</div>`}
+    ${off("wax")?"":`<div class="sect">APPLY WAX (${b.wax.length}/5)${s?" → "+posText(b.slot):""}</div>${s?"":`<div class="sub" style="color:var(--orange);margin:0 0 10px">Put it on a bee first: the game only waxes a beequip that a bee wears.</div>`}${waxSel?`<div class="sub" style="margin:0 0 10px;${/caustic/i.test(waxSel)?"color:var(--red);font-weight:700":""}">${WAXNOTE(waxSel)}</div>`:""}
+    <div class="waxbtns">${WAX.map(w=>`<button class="wax ${waxSel===w.id?"on":""}" ${(w.count<1||(full&&!/turp/i.test(w.id)))?"disabled":""} title="${w.note}" aria-pressed="${waxSel===w.id}" onclick="waxSel='${w.id}';renderDetail()">${w.icon} ${w.name} <b>${w.count}</b></button>`).join("")}</div>`}
     <div class="actions">
-      ${off("wax")?"":`<button class="btn primary" ${(waxSel&&can("wax"))?"":"disabled"} onclick="applyWax()">${!can("wax")?"Apply wax (not supported yet)":waxSel?"Apply "+WAX.find(w=>w.id===waxSel).name+" Wax":"Pick a wax"}</button>`}
+      ${off("wax")?"":`<button class="btn primary" ${(waxSel&&s&&can("wax"))?"":"disabled"} onclick="applyWax()">${!can("wax")?"Wax (needs b264)":waxSel?"Apply "+WAX.find(w=>w.id===waxSel).name+" Wax":"Pick a wax"}</button>`}
       ${s&&!off("unequip")?`<button class="btn"${na("unequip")} onclick="unequip()">Take off the bee${nat("unequip")}</button>`:""}
       ${off("storage")?"":b.where!=="storage"?`<button class="btn"${na("storage")} onclick="toStorage()">Move to Storage${nat("storage")}</button>`:`<button class="btn"${na("case")} onclick="toCase()">Move to Case${nat("case")}</button>`}
       <button class="btn danger"${na("discard")} onclick="delBq()">Delete Beequip${nat("discard")}</button>
@@ -518,7 +520,13 @@ function renderCards(){
 function renderAll(){renderHive();renderWaxInv();renderDetail();renderCards()}
 
 // ---------- KẾT NỐI THẬT: link dạng .../bq.html#<mã bí mật> (mã lấy từ Atlas Premium: Webhook → Điều khiển từ web → Copy link) ----------
-const KEY = (location.hash||"").slice(1).replace(/[^a-z0-9]/gi,"");
+const PREVIEW = new URLSearchParams(location.search).has("preview");
+const KEY = (()=>{const re=/^[a-z0-9]{20,64}$/i,h=(location.hash||"").slice(1).replace(/[^a-z0-9]/gi,"");let k=re.test(h)?h:"";
+  try{if(k){sessionStorage.setItem("kc_key",k);localStorage.setItem("kc_key",k)}else if(!PREVIEW)k=sessionStorage.getItem("kc_key")||localStorage.getItem("kc_key")||""}catch(e){}
+  if(h)try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}
+  return re.test(k)?k:""})();
+addEventListener("hashchange",()=>{if(location.hash.length>20)location.reload()});
+function signOut(){confirmBox("Sign out on this browser?","The saved code is removed here. The account keeps running. To cut off everyone who has the old link, press Change the secret code in the game.",()=>{try{sessionStorage.removeItem("kc_key");localStorage.removeItem("kc_key");localStorage.removeItem(ACCKEY)}catch(e){}location.replace(location.pathname)})}
 const LIVE = KEY.length >= 20;
 // 2 máy chủ trung chuyển: trang gửi lệnh lên cả 2 và nghe cả 2, script trong game dùng cái nào cũng gặp
 const HOSTS = ["https://ntfy.adminforge.de","https://ntfy.hostux.net"];
@@ -536,12 +544,13 @@ async function readState(k,since){
 let parts = {}, lastSnapT = 0, pending = {}, CAP = null;
 const can = a => !LIVE || !CAP || CAP.includes(a);
 // KIT_CET: tạm ẩn gắn wax / gắn-tháo beequip / Storage (chưa hỗ trợ)
-const off = a => ["wax","equip","unequip","storage","case"].includes(a);
-const na = a => can(a) ? "" : " disabled title=\"Not supported yet\"";
-const nat = a => can(a) ? "" : " (not supported yet)";
+const off = a => false;
+const na = a => can(a) ? "" : " disabled title=\"Run the script again to get version b264 or newer\"";
+const nat = a => can(a) ? "" : " (needs b264)";
 const WAXICON = n => bsH(ART.N[/hard/i.test(n)?"hard":/caustic/i.test(n)?"caustic":/swirl/i.test(n)?"swirled":/debug/i.test(n)?"debug":/turp/i.test(n)?"turpentine":"soft"]);
 WAX.forEach(w=>w.icon=WAXICON(w.name));
-const WAXNOTE = n => /soft/i.test(n)?"Safe, small gain":/hard/i.test(n)?"Bigger gain, can go down":/caustic/i.test(n)?"Very strong, can lose stats":/swirl/i.test(n)?"Random stat change":/debug/i.test(n)?"Uses no wax slot":/turp/i.test(n)?"REMOVES all wax":"";
+const WAXNOTE = n => /soft/i.test(n)?"Always works, adds 1 upgrade":/hard/i.test(n)?"Works 60% of the time, adds 2 upgrades":/caustic/i.test(n)?"Works 25% of the time, adds 4 upgrades. If it fails the beequip is DESTROYED":/swirl/i.test(n)?"Always works, rolls the stats again":/debug/i.test(n)?"Always works, adds 4 upgrades":/turp/i.test(n)?"Removes every wax on it":"";
+WAX.forEach(w=>w.note=WAXNOTE(w.name));
 const BQICON = n => {n=(n||"").toLowerCase();const m=[["bottle cap","🧢"],["bandage","🩹"],["thimble","🧵"],["kazoo","🎺"],["bandana","🧣"],["top hat","🎩"],["beesmas","🎄"],["elf","🧝"],["reindeer","🦌"],["snowglobe","🔮"],["paper angel","👼"],["poinsettia","🌺"],["toy drum","🥁"],["smiley sticker","😊"],["single mitten","🧤"],["warm scarf","🧣"],["pinecone","🌲"],["peppermint","🍭"],["lei","🌸"],["camo","🌿"],["demon talisman","👹"],["charm bracelet","📿"],["autumn sunhat","👒"],["fuzzy bobble","🧶"],["pink shades","🕶️"],["sweatband","🎽"],["whistle","🎵"],["pine","🌲"],["poinsettia","🌺"],["paperclip","📎"],["hat","🎩"],["light","💡"],["horn","📯"],["ring","💍"],["tiara","👑"],["candy","🍬"],["bead","📿"],["camo","🌿"],["kazoo","🎺"],["pink","🎀"],["sweatband","🧢"],["thimble","🧵"],["whistle","🎵"],["charm","🍀"],["bottle","🍼"],["sock","🧦"],["feather","🪶"],["cap","🧢"],["lei","🌸"],["band","🎗️"],["bracelet","📿"],["earring","💎"],["glasses","👓"],["mask","🎭"]];for(const [k,v] of m)if(n.includes(k))return v;return "✨"};
 function beeColor(t){if(BEES[t])return BEES[t][1];let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))%360;return `hsl(${h},55%,72%)`}
 function beeShort(t){return BEES[t]?t:String(t||"?").slice(0,2)}
@@ -603,7 +612,7 @@ function renderFarm(){
 // ---------- Nhiều acc: danh sách mã lưu trong trình duyệt này ----------
 const ACCKEY="kitcet_accs";
 let ACCS=[]; try{ACCS=JSON.parse(localStorage.getItem(ACCKEY)||"[]").filter(a=>a&&/^[a-z0-9]{20,64}$/i.test(a.k))}catch(e){ACCS=[]}
-if(!LIVE){$("#join").style.display="";const go=v=>{const m=String(v).trim().match(/(?:#|^)([a-z0-9]{20,64})$/i);if(!m){toast("That is not a control code. In the game: Webhook tab, Copy the control link.",true);return}location.hash=m[1];location.reload()};$("#jGo").onclick=()=>go($("#jKey").value);$("#jKey").onkeydown=e=>{if(e.key==="Enter")go(e.target.value)};$("#jList").replaceChildren(...ACCS.map(a=>{const b=document.createElement("button");b.className="btn";b.textContent="Open "+a.n;b.onclick=()=>go(a.k);return b}))}
+if(!LIVE){$("#join").style.display="flex";const go=v=>{const m=String(v).trim().match(/(?:#|^)([a-z0-9]{20,64})$/i);if(!m){toast("That is not a control code. In the game: Webhook tab, Copy the control link.",true);return}location.hash=m[1];location.reload()};$("#jGo").onclick=()=>go($("#jKey").value);$("#jKey").onkeydown=e=>{if(e.key==="Enter")go(e.target.value)};$("#jList").replaceChildren(...(()=>{try{return JSON.parse(localStorage.getItem(ACCKEY)||"[]").filter(a=>a&&a.k)}catch(e){return []}})().map(a=>{const b=document.createElement("button");b.className="btn";b.textContent="Open "+a.n;b.onclick=()=>go(a.k);return b}))}
 const ASTATE={};
 if(!LIVE){ACCS=[{k:"demo1",n:"AccChinh"},{k:"demo2",n:"AccPhu"}];ASTATE.demo1={acc:"AccChinh",farm:true,stop:false,honey:1.25e9,rate:3.4e8,at:"Pine Tree Forest"};ASTATE.demo2={acc:"AccPhu",farm:true,stop:true,honey:4.1e7,rate:0,at:null}}
 function saveAccs(){if(LIVE)try{localStorage.setItem(ACCKEY,JSON.stringify(ACCS))}catch(e){}}
@@ -754,12 +763,12 @@ async function sendCmd(cmd,quiet){
   cmd.id = Math.random().toString(36).slice(2,10); pending[cmd.id]={i:cmd.i};
   try { await putCmd(KEY,cmd); if(!quiet) toast("Command sent, waiting for the game (usually under 15 seconds)..."); }
   catch(e){ delete pending[cmd.id]; toast("Could not send the command: "+e.message,true); return false }
-  setTimeout(()=>{ if(pending[cmd.id]){ delete pending[cmd.id]; if(cmd.a==="mset"||cmd.a==="mopen"){waiting.delete(cmd.i);renderMenu()} if(!quiet) toast(NOREPLY,true) } },40000);
+  setTimeout(()=>{ if(pending[cmd.id]){ delete pending[cmd.id]; if(cmd.a==="mset"||cmd.a==="mopen"){waiting.delete(cmd.i);renderMenu()} if(!quiet) toast(NOREPLY,true) } },["wax","equip","unequip","storage","case"].includes(cmd.a)?100000:40000);
   return cmd.id;
 }
 const NOREPLY="The game has not answered. Check that the script is running (b111 or newer) and 'Turn on web control' is on in the Webhook tab.";
 async function startLive(){
-  setConn("Connecting...",false); $("#refresh").style.display="";
+  setConn("Connecting...",false); $("#refresh").style.display="";$("#bye").style.display="";
   hive=Array(50).fill(null); bqs=[]; WAX.length=0; renderAll();
   for(const h of HOSTS){
     const es=new EventSource(h+"/kc_"+KEY+"_s/sse");
@@ -892,21 +901,21 @@ function clickSlot(i){
   if(picked){const b=bq(picked);
     if(h.bq){toast("This slot already has a beequip, take it off first.",true);return}
     if(h.lvl<b.lvl){toast(`Needs a Lvl ${b.lvl}+ bee (this one is Lvl ${h.lvl}).`,true);return}
-    if(LIVE){if(!can("equip")){toast("Equipping beequips is not supported yet.",true);picked=null;renderAll();return}sendCmd({a:"equip",bq:b.u,x:h.col,y:h.row});picked=null;renderAll();return}
+    if(LIVE){if(!can("equip")){toast("Run the script again to get version b264 or newer.",true);picked=null;renderAll();return}sendCmd({a:"equip",bq:b.u,x:h.col,y:h.row});picked=null;renderAll();return}
     h.bq=b.id;b.slot=i;picked=null;toast(`${b.name} is on ${beeName(h.type)} ${posText(i)}.`);renderAll();return}
   shownBee=i;shown=null;waxSel=null;renderAll();
 }
 function applyWax(){
-  const b=bq(shown),w=WAX.find(x=>x.id===waxSel);
-  confirmBox(`Apply ${w.name} Wax to ${b.name}?`,`${w.note}. This cannot be undone.`,()=>{
-    if(LIVE){sendCmd({a:"wax",bq:b.u,wax:w.id,confirm:true});waxSel=null;renderDetail();return}
-    w.count--;
-    if(/turp/i.test(w.id)){b.wax=[];toast(`All wax removed from ${b.name}.`)}
-    else if(/debug/i.test(w.id)){toast(`Debug Wax: ${b.name} stats changed, no slot used.`)}
-    else{const ok=Math.random()<({soft:.9,hard:.7,caustic:.4,swirled:1})[w.id];b.wax.push({w:w.id,ok});
-      if(ok){b.stars=Math.min(5,+(b.stars+0.05).toFixed(2))}
-      toast(ok?`${w.name} Wax worked on ${b.name}.`:`${w.name} Wax failed on ${b.name}.`,!ok)}
-    waxSel=null;renderAll()});
+  const b=bq(shown),w=WAX.find(x=>x.id===waxSel);if(!b||!w)return;const kill=/caustic/i.test(w.id),wipe=/turp/i.test(w.id);
+  const go=()=>{
+    if(LIVE){sendCmd({a:"wax",bq:b.u,wax:w.id,confirm:true,danger:kill||undefined});waxSel=null;renderDetail();return}
+    w.count--;waxSel=null;
+    if(wipe){b.wax=[];toast(`All waxes removed from ${b.name}.`)}
+    else{const ok=Math.random()<(/hard/i.test(w.id)?.6:kill?.25:1);
+      if(!ok&&kill){const s=slotOf(b);if(s)s.bq=null;bqs=bqs.filter(x=>x!==b);shown=null;toast(`Caustic Wax failed and destroyed ${b.name}.`,true)}
+      else{b.wax.push({w:w.id,ok});toast(ok?`${w.name} Wax worked on ${b.name}.`:`${w.name} Wax did not help ${b.name}.`,!ok)}}
+    renderAll()};
+  confirmBox(wipe?`Remove every wax from ${b.name}?`:`Use ${w.name} Wax on ${b.name}?`,`${w.note}. The wax is used up and this cannot be undone.`,()=>{if(kill)setTimeout(()=>confirmBox(`Really risk ${b.name}?`,"3 times out of 4 Caustic Wax fails and this beequip is gone for good.",go),60);else go()});
 }
 function unequip(){const b=bq(shown);if(LIVE){sendCmd({a:"unequip",bq:b.u});return}const s=slotOf(b);if(s)s.bq=null;b.slot=null;toast(`${b.name} taken off.`);renderAll()}
 function toStorage(){const b=bq(shown);if(LIVE){sendCmd({a:"storage",bq:b.u});return}const s=slotOf(b);if(s)s.bq=null;b.slot=null;b.where="storage";toast(`${b.name} moved to Storage.`);renderAll()}
@@ -1186,6 +1195,7 @@ drawLand();renderTeam();renderLive();
 if(LIVE){renderMenu();startLive();accPull(false)} else {setMenu(demoMenu);renderAll()}
 document.documentElement.style.setProperty("--bsr",ART.R*100+"%");
 new MutationObserver(decoSoon).observe(document.body,{childList:true,subtree:true});decoSoon();
+if(!LIVE&&!PREVIEW){document.body.classList.add("locked");const c=$("#conn");c.textContent="Not connected";$("#acc").textContent=""}
 </script>
 </body>
 </html>
