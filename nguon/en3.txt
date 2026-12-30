@@ -72,3 +72,4 @@ Bản mới bị lỗi, đang mở bản dự phòng	The new version failed, ope
 [KIT_CET] lỗi khởi tạo kitcetFinderInit: 	[KIT_CET] failed to start kitcetFinderInit: 
 [KIT_CET] lỗi khởi tạo kitcetGoalInit: 	[KIT_CET] failed to start kitcetGoalInit: 
 [KIT_CET] lỗi khởi tạo kitcetYardInit: 	[KIT_CET] failed to start kitcetYardInit: 
+[KIT_CET] lỗi khởi tạo kitcetLiftInit: 	[KIT_CET] failed to start kitcetLiftInit: 
