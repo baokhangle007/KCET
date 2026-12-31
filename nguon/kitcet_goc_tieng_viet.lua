@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b288" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b289" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -6323,7 +6323,7 @@ end))
 			for _, sec in ipairs(tab.list) do if sec.btn.Visible then table.insert(names, sec.label.Text) end end
 			if not S.pillH or not S.tabW then return end
 			local width = math.max(0, ImageLabel.Size.X.Offset - S.tabW - (ImageLabel.Size.X.Offset >= 700 and 44 or 20))
-			local sig = table.concat(names, "|") .. S.pillH .. S.view() .. width .. tostring(S.deckBad) .. _G.KcT("en", "vi") .. table.concat(cfg and cfg.misc and type(cfg.misc.kcpins) == "table" and cfg.misc.kcpins or {}, ",")
+			local sig = table.concat(names, "|") .. S.pillH .. S.view() .. width .. tostring(S.deckBad) .. tostring(state and state.kcOver ~= nil) .. _G.KcT("en", "vi") .. table.concat(cfg and cfg.misc and type(cfg.misc.kcpins) == "table" and cfg.misc.kcpins or {}, ",")
 			if sig == S.dockSig then return end
 			S.dockSig = sig
 			for _, o in ipairs(dock:GetChildren()) do if o:IsA("GuiObject") then o:Destroy() end end
@@ -6378,6 +6378,7 @@ end))
 			local every = open
 			S.allList = function()
 				local list = {}
+				if state and state.kcOver then table.insert(list, { n = "Boost Screen", s = _G.KcT("Big timers and panels over the game", "Đếm giờ to và các bảng nổi trên màn hình"), big = true, art = "bolt", open = function() state.kcOver.Open() end }) end -- b289
 				for _, one in ipairs(every) do table.insert(list, { n = one[2], s = one[3], big = true, key = one[1], pin = table.find(cfg and cfg.misc and type(cfg.misc.kcpins) == "table" and cfg.misc.kcpins or {}, one[1]), open = function() go(one[1]) end }) end
 				for k, sec in ipairs(tab.list) do if sec.btn.Visible then table.insert(list, { n = k == 1 and _G.KcT("Quick settings", "Cài đặt nhanh") or sec.label.Text, s = _G.KcT("Settings", "Mục cài đặt"), open = openSec(sec) }) end end
 				return list
@@ -6394,10 +6395,14 @@ end))
 				open = bar
 			end
 			for _, one in ipairs(open) do if one[1] == shown then room -= need(one[2]) end end -- trang đang xem luôn có nút
+			-- b289: nút mở Boost Screen luôn nằm cạnh nút "Tất cả"; khung hẹp quá thì chỉ còn trong trang Tất cả
+			local screen = state and state.kcOver and need("Boost Screen") <= room
+			if screen then room -= need("Boost Screen") end
 			for order, one in ipairs(open) do
 				if one[1] == shown then pill(one[2], order, true, function() end, one[1])
 				elseif need(one[2]) <= room then room -= need(one[2]) pill(one[2], order, false, function() go(one[1]) end, one[1]) end
 			end
+			if screen then pill("Boost Screen", 98, false, function() if state and state.kcOver then state.kcOver.Open() end end, "boost") end
 			pill(last, 99, shown == "all", function() if all then go("all") elseif first then openSec(first)() end end, "all")
 		end
 		S.popIn = function() -- các ô nở ra lần lượt, hũ mật rơi xuống sau
@@ -7973,7 +7978,7 @@ end))
 						if one then
 							t.open, t.key = one.open, one.key
 							t.name.Text = one.n
-							if one.key or not S.gear(t.pic, one.n) then S.gear(t.pic, "") t.pic.Image = S.artUrl(one.key and S.pageArt[one.key] or S.artOf(one.n) or "gear") end
+							if one.key or one.art or not S.gear(t.pic, one.n) then S.gear(t.pic, "") t.pic.Image = S.artUrl(one.art or one.key and S.pageArt[one.key] or S.artOf(one.n) or "gear") end
 							t.sub.Text = v.editing and (one.pin and _G.KcT("On the bar, number ", "Trên hàng nút, số ") .. one.pin or _G.KcT("Tap to add", "Bấm để thêm")) or one.s
 							t.mark.BackgroundColor3 = one.pin and HONEY or one.big and TEAL or hex(0x46564f)
 						end
@@ -101578,6 +101583,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Boost Screen now has its own button at the bottom of Home, one press to open", "Boost Screen có nút riêng ở hàng nút dưới của Home, bấm một lần là mở" },
 						{ "Boost Screen has a new look: honeycomb window with on and off cards, tiles in the game colours, live charts, speech bubble, profiles and a honey calculator. Home tab, Open Boost Screen", "Boost Screen có giao diện mới: cửa sổ tổ ong với các thẻ bật tắt, ô buff đúng màu game, biểu đồ chạy, bong bóng lời nói, lưu bộ cài đặt và máy tính mật. Tab Home, bấm Open Boost Screen" },
 						{ "New: Boost Screen (Home tab). Big buff timers, voice alerts, honey a second with a chart, item and wax counters, bigger honey bars and a Smiley alert. Move every panel where you like", "Mới: Boost Screen (tab Home). Đếm giờ buff to, giọng đọc nhắc, mật mỗi giây kèm biểu đồ, đếm đồ và wax, thanh mật to hơn, nhắc Smiley. Kéo bảng nào tới đâu cũng được" },
 						{ "Fixed the \"Pay 50 Tickets?\" box freezing so that neither the script nor you could press Yes or No. A frozen box is now closed and asked again", "Sửa lỗi bảng \"Pay 50 Tickets?\" bị treo, script và bạn đều không bấm được Yes / No. Bảng treo giờ được gỡ ra rồi hỏi lại" },
@@ -108452,6 +108458,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					end))
 					ScreenGui.Destroying:Connect(function() if gui then pcall(function() gui:Destroy() end) end end)
 					O.Wake()
+					if S.fillDock then pcall(S.fillDock) end
 				end local kcOk, kcErr = pcall(kitcetOverInit) if not kcOk then warn("[KIT_CET] Boost Screen did not start: " .. tostring(kcErr)) end end
 
 				do local function kitcetGuideInit()
