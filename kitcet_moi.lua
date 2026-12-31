@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b301"
+_G.KitcetBuild = "b302"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -72305,16 +72305,45 @@ end
 do
 local started, last, lastAt = os.clock(), nil, os.clock()
 local inRound = cfg.rbc.enabled and state.kcRbcOn and state.kcRbcOn()
-local quiet, limit = inRound and 4.5 or 2, inRound and 14 or 7
+
+
+local quiet, limit, wants, first = state.kcHiveQuiet or 2, 8, false, 0
+if inRound then
+first, wants = state.kcRbcHoneyMark()
+quiet, limit = wants and 10 or 9, wants and 30 or 12
+end
+local again, idleAt = false, nil
 while os.clock() - started < limit and os.clock() - lastAt < quiet and not state.stop do
 task.wait(0.1)
+if inRound and not state.kcRbcOn() then break end
+if not idleAt then pcall(function() if localPlayer.Honeycomb.Value.Phase.Value == "Idle" then idleAt = os.clock() - started end end) end
+if inRound and localPlayer.CoreStats.Pollen.Value > 0 and os.clock() - started > 1 then again = true break end
 local mark = localPlayer.CoreStats.Honey.Value
 if inRound then
 local more, open = state.kcRbcHoneyMark()
-if not open then break end
+if wants and not open or state.kcRbcLeaveHive(true) then break end
 mark += more
 end
 if mark ~= last then last, lastAt = mark, os.clock() end
+end
+if inRound then
+local mark, open = state.kcRbcHoneyMark()
+open = open or not wants and again
+if state.kcRbcNote then pcall(state.kcRbcNote, string.format("O TO: cho them %.1fs, viec %d > %d%s, to nghi luc %s%s", os.clock() - started, first, mark, open and "" or " XONG", idleAt and string.format("%.1fs", idleAt) or "?", again and ", phan bi tra lai" or "")) end
+state.kcRbcAgain = again and open and (state.kcRbcAgain or 0) + 1 or 0
+if again and open and state.kcRbcAgain <= 4 and not state.stop then return convertHoney() end
+state.kcRbcAgain = 0
+end
+if not inRound and localPlayer.CoreStats.Pollen.Value <= 0 then
+
+task.delay(1.2, function()
+pcall(function()
+local back = localPlayer.CoreStats.Pollen.Value / math.max(localPlayer.CoreStats.Capacity.Value, 1)
+if state.stop or back < 0.02 or getFieldAt(getRootPart().Position) then return end
+state.kcHiveBack = (state.kcHiveBack or 0) + 1
+state.kcHiveQuiet = math.min((state.kcHiveQuiet or 2) + 1, 5)
+end)
+end)
 end
 state.kcConvertedAt = os.clock()
 state.kcConvertSaved = (state.kcConvertSaved or 0) + math.max(0, 5 - (os.clock() - started))
@@ -81982,9 +82011,9 @@ end
 return false
 end
 
-state.kcRbcLeaveHive = function()
+state.kcRbcLeaveHive = function(waiting)
 if not cfg.rbc.enabled or not state.kcRbcOn() then return false end
-if localPlayer.CoreStats.Pollen.Value <= 0 then return true end
+if not waiting and localPlayer.CoreStats.Pollen.Value <= 0 then return true end
 local tasks = state.kcRbcRead(rbc.challenge.MainFrame).tasks
 for _, job in ipairs(tasks) do
 if not job.done and (job.kind == "gather" or job.kind == "honey" or job.kind == "convert") then return false end
@@ -93551,6 +93580,7 @@ local FILE, trace = "kitcet_rbc_" .. localPlayer.Name .. ".txt", {}
 live.Note = function(text)
 if #trace < 2500 then table.insert(trace, string.format("%6.1f %s", os.clock() - live.runAt, text)) end
 end
+state.kcRbcNote = function(text) if live.inRun then live.Note(text) end end
 live.Save = function()
 live.savedAt = os.clock()
 pcall(function() writefile(FILE, "Atlas Premium " .. tostring(_G.KitcetBuild) .. " | " .. os.date("%d/%m %H:%M") .. " | " .. tostring(cfg.rbc.preset) .. "\n" .. table.concat(trace, "\n")) end)
@@ -98669,7 +98699,7 @@ for i, pot in pairs(tracked.planters) do table.insert(list, tostring(pot.name) .
 for name, miss in pairs(state.kcPlantMiss or {}) do table.insert(list, name .. " bi tu choi x" .. miss.n .. " o " .. tostring(miss.field)) end
 return table.concat(list, ", ")
 end)
-add("CONVERT", function() return "lan=" .. tostring(state.conversions) .. " bot cho=" .. math.floor(state.kcConvertSaved or 0) .. "s" end)
+add("CONVERT", function() return "lan=" .. tostring(state.conversions) .. " bot cho=" .. math.floor(state.kcConvertSaved or 0) .. "s di som=" .. (state.kcHiveBack or 0) .. " doi=" .. (state.kcHiveQuiet or 2) .. "s" end)
 add("WORK", function() return state.kcRoute.Line() end)
 add("PICK", function() local p = state.kcPick return p.mode .. (p.locked and " (chot)" or "") .. " a=" .. math.floor(p.a.n) .. "/" .. math.floor(p.a.miss) .. " b=" .. p.b.n .. "/" .. p.b.miss end)
 add("STICK", function() local c = state.kcClimber return tostring(state.kcStickText) .. " | leo: " .. tostring(c.report or c.lastWhy) .. " suc nhay=" .. tostring(c.power) .. " nhay=" .. tostring(c.jumps) .. " da len=" .. tostring(c.done) .. " mat dung=" .. tostring(c.map and #c.map.list) .. " nac=" .. tostring(c.tier) .. " hut=" .. tostring(c.gap) .. " hoc=" .. tostring(c.route and #c.route.steps) .. " do=" .. state.kcStickGot.got .. "/" .. state.kcStickGot.n .. " phao=" .. tostring(state.kcHopWhy) end)
@@ -103176,6 +103206,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Robo Bear Challenge: stays at the hive until a Convert quest is really done. Leaving early gave all the pollen back and the quest stayed at 0%", "Robo Bear Challenge: đứng ở tổ tới khi việc Convert xong hẳn. Trước đây đi sớm là game trả hết phấn lại, việc vẫn 0%" },
 { "Waits until the bees finish making honey before leaving the hive. Robo Bear Challenge: no useless trips home, no more 10 minute pause, asks to turn off Stop Everything", "Đợi ong làm xong mật mới rời tổ. Robo Bear Challenge: không về tổ vô ích, hết cảnh nghỉ 10 phút, hỏi bạn có tắt Dừng tất cả không" },
 { "Robo Bear Challenge picks the quest it can finish fastest, using the speed measured in your last rounds, and rerolls when neither fits in 5 minutes", "Robo Bear Challenge chọn nhiệm vụ xong nhanh nhất theo tốc độ đo được, và đổi nhiệm vụ khi cả hai đều không kịp 5 phút" },
 { "Robo Bear Challenge: plays for your real hive color, goes to the right field for Goo, makes honey before time runs out, says when Stop Everything blocks it", "Robo Bear Challenge: chơi đúng màu tổ, tới đúng bãi khi cần Goo, đổi mật kịp giờ, báo rõ khi bị Dừng tất cả chặn" },
