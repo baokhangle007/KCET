@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b273"
+_G.KitcetBuild = "b275"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -18874,6 +18874,7 @@ return
 end
 end
 else
+if state.break1 then break end
 if not (distanceTo(position2) < 0.1) then
 stuckTime = 0
 else
@@ -72940,77 +72941,177 @@ end
 error("return", 0)
 end
 
-local function destroyTotems()
 
-local order, here = {}, getFieldAt(getRootPart().Position)
-for k in pairs(tracked.totems) do
-local part = k:FindFirstChild("Part")
-local field = part and getFieldAt(part.Position)
-if field then table.insert(order, { k = k, d = field == here and 0 or distanceTo(part.Position, true) }) end
+state.kcTravel = function(from, to, key)
+local now, memo = os.clock(), state.kcTravelMemo or {}
+state.kcTravelMemo = memo
+local old = key and memo[key]
+local speed = math.max(16, getHumanoid().WalkSpeed)
+if old and now - old.at < 300 then return old.d / speed end
+local ok, path = pcall(findPath, from, to, false)
+local d = 0
+if ok and type(path) == "table" and #path > 0 then
+local at = from
+for _, point in ipairs(path) do
+d += math.sqrt((point.Position.X - at.X) ^ 2 + (point.Position.Z - at.Z) ^ 2)
+at = point.Position
 end
-table.sort(order, function(a, b) return a.d < b.d end)
-for _, one in ipairs(order) do
-local k = one.k
-local Part = k:FindFirstChild("Part")
-
-if Part then
-local field = getFieldAt(Part.Position)
-
-if field and (not _G.KitcetNoFly or availableFields[field.Name]) then
-setField(field.Name)
-local now = os.clock()
-if state.kcStickMark then state.kcStickMark(k, Part.Position, 26) end
-if state.kcStickStatus then state.kcStickStatus(_G.KcT("Breaking a totem in ", "Phá totem ở ") .. field.Name) end
-
-while not (not Part.Parent or not Part.Parent.Parent or not (os.clock() - now < 180)) do
-if _G.KitcetNoFly and state.kcStickActive and not state.kcStickActive() then break end
-if not RunService.Heartbeat:Wait() then
-break
-end
-
-if state.kcStickMark then state.kcStickMark(k, Part.Position, 26) end
-if cfg.stickbug.loot and state.kcStickLoot and next(state.kcStickLoot) then state.kcStickGrab(field.Name, 4) end
-if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
-goToField()
-
-if cfg.combat.avoidmobs and not (state.kcStickActive and state.kcStickActive()) then
-getAggroMobs()
-end
-
-if not (not cfg.autofarm.autosprinkler or farmState.field == field.Name) then
-farmState:Handle()
-end
-
-if cfg.face.shiftlock then
-input:handleShiftLock(true)
-end
-
-if field.Name ~= "Mountain Top Field" or not tracked.mondo then
-farmStep({ skipoverlap = true, avoid = state.kcStickAvoid and state.kcStickAvoid(field.Name) or nil })
 else
-if state.kcKillMondo then state.kcKillMondo(true) else farmStep({ skipoverlap = true }) end
+d = math.sqrt((from.X - to.X) ^ 2 + (from.Z - to.Z) ^ 2) * 1.5
 end
-elseif shouldConvert() then
-convertHoney()
-end
+if key then memo[key] = { d = d, at = now } end
+return d / speed
 end
 
-if cfg.stickbug.loot then
-local got = false
-if state.kcStickGrab then task.wait(0.4) got = state.kcStickGrab(field.Name, 12) end
-local extra = (got or state.kcStickActive and state.kcStickActive()) and 1.5 or 6
-local now2 = os.clock()
+state.kcStickGo = function()
+local trip = {}
+state.kcStickTrip = trip
+local want, began, owner = currentField, os.clock(), coroutine.running()
+task.spawn(function()
+while state and state.kcStickTrip == trip and os.clock() - began < 60 and not state.stop and coroutine.status(owner) ~= "dead" do
+local ok, root = pcall(getRootPart)
+if ok and want and getFieldAt(root.Position) == want then
+local at, size = root.Position, vector
+local edge = math.min(size.X / 2 - math.abs(at.X - position.X), size.Z / 2 - math.abs(at.Z - position.Z))
+if edge > 8 or edge > 2 and state.kcNymph.Danger(state.kcNymph.Scan()) then state.break1 = true end
+end
+RunService.Heartbeat:Wait()
+end
+end)
+local ok, err = pcall(goToField)
+state.kcStickTrip, state.break1 = nil, nil
+if not ok then error(err, 0) end
+end
+do
+local M = { skip = {}, done = 0, skipped = 0, walk = 0, work = 0 }
+state.kcTotem = M
 
-while os.clock() - now2 < extra do
-if not RunService.Heartbeat:Wait() then
-break
+M.Learn = function(dt, gain, alive)
+if type(cfg.stickbug.kcfx) ~= "table" then cfg.stickbug.kcfx = { at = 0, as = 0, bt = 0, bs = 0 } end
+local fx, t, s = cfg.stickbug.kcfx, alive and "at" or "bt", alive and "as" or "bs"
+fx[t], fx[s] = (tonumber(fx[t]) or 0) + dt, (tonumber(fx[s]) or 0) + gain
+if fx[t] > 600 then fx[t], fx[s] = fx[t] / 2, fx[s] / 2 end
 end
-goToField()
-farmStep({ loot = true, loot2 = true })
+M.Effect = function()
+local fx = cfg.stickbug.kcfx
+if type(fx) ~= "table" or (tonumber(fx.at) or 0) < 25 or (tonumber(fx.bt) or 0) < 25 or (tonumber(fx.bs) or 0) <= 0 then return nil end
+return math.clamp((fx.as / fx.at) / (fx.bs / fx.bt), 0, 2)
+end
+M.Limit = function()
+if M.limit then return M.limit end
+local effect = M.Effect()
+return not effect and 25 or effect > 0.85 and 8 or effect > 0.7 and 20 or 40
+end
+M.Text = function()
+local effect = M.Effect()
+return "pha=" .. M.done .. " bo qua=" .. M.skipped .. " di=" .. math.floor(M.walk) .. "s pha mat=" .. math.floor(M.work) .. "s | diem khi con totem=" .. (effect and math.floor(effect * 100) .. "%" or "chua du so lieu") .. " | di vong toi da " .. M.Limit() .. "s"
+end
+M.Left = function()
+local text = state.kcStickFight and state.kcStickFight.time
+local info = state.kcStickInfo and state.kcStickInfo()
+text = info and info.time or text
+local m, s = string.match(tostring(text), "(%d+):(%d+)")
+if m then return tonumber(m) * 60 + tonumber(s) end
+return tonumber(string.match(tostring(text), "^(%d+)")) or 600
+end
+
+M.Pick = function(bossField)
+local root, now = getRootPart().Position, os.clock()
+local here, left, best, low = getFieldAt(root), nil, nil, math.huge
+for totem in pairs(tracked.totems) do
+local part = totem:FindFirstChild("Part")
+local field = part and getFieldAt(part.Position)
+if field and availableFields[field.Name] and (M.skip[totem] or 0) < now then
+local cost = 0
+if field ~= here then
+left = left or M.Left()
+local zone = bossField and workspace.FlowerZones:FindFirstChild(bossField)
+local go = state.kcTravel(root, field.Position, here and here.Name .. ">" .. field.Name)
+cost = go
+if zone then
+
+if field ~= zone then cost += state.kcTravel(field.Position, zone.Position, field.Name .. ">" .. zone.Name) end
+if here ~= zone then cost = math.max(0, cost - state.kcTravel(root, zone.Position, here and here.Name .. ">" .. zone.Name)) end
+end
+local human = getHumanoid()
+local hurt = human.Health / math.max(human.MaxHealth or 100, 1) < 0.5 and 8 or 0
+if cost > M.Limit() + hurt or left < go + 20 then
+if not M.skip[totem] then M.skipped += 1 end
+M.skip[totem] = now + 5
+continue
+end
+end
+if cost < low then best, low = totem, cost end
+end
+end
+return best, low
+end
+M.Break = function(k)
+local Part = k:FindFirstChild("Part")
+local field = Part and getFieldAt(Part.Position)
+if not field then return false end
+setField(field.Name)
+local now, arrived = os.clock(), nil
+local inFight = state.kcStickActive()
+state.kcStickMark(k, Part.Position, 26)
+state.kcStickStatus(_G.KcT("Breaking a totem in ", "Phá totem ở ") .. field.Name)
+while Part.Parent and Part.Parent.Parent and os.clock() - now < 180 do
+if _G.KitcetNoFly and not state.kcStickActive() then break end
+RunService.Heartbeat:Wait()
+if M.alone and cfg.autofarm.enabled then return true end
+state.kcStickRun = os.clock()
+if getHumanoid().Health <= 0 then return true end
+state.kcStickMark(k, Part.Position, 26)
+if getFieldAt(getRootPart().Position) == currentField then
+if not arrived then arrived = os.clock() M.walk += arrived - now end
+if inFight and os.clock() - arrived > 45 then M.skip[k] = os.clock() + 120 break end
+else
+state.kcStickGo()
+continue
+end
+if cfg.stickbug.loot and next(state.kcStickLoot) then state.kcStickGrab(field.Name, 4) end
+local wantHoney = (cfg.convert.convertHoney or cfg.convert.convertHiveBalloon) and shouldConvert(true)
+if wantHoney and (not inFight or os.clock() - arrived > 20) then
+if shouldConvert() then convertHoney() end
+else
+if cfg.combat.avoidmobs and not inFight then getAggroMobs() end
+if cfg.autofarm.autosprinkler and farmState.field ~= field.Name then farmState:Handle() end
+if cfg.face.shiftlock then input:handleShiftLock(true) end
+if field.Name == "Mountain Top Field" and tracked.mondo and state.kcKillMondo then
+state.kcKillMondo(true)
+else
+farmStep({ skipoverlap = true, avoid = state.kcStickAvoid(field.Name) })
 end
 end
 end
+if arrived then M.work += os.clock() - arrived end
+if not (Part.Parent and Part.Parent.Parent) then M.done += 1 end
+if cfg.stickbug.loot and getFieldAt(getRootPart().Position) == currentField then
+task.wait(0.4)
+local got = state.kcStickGrab(field.Name, 12)
+local ends = os.clock() + ((got or state.kcStickActive()) and 1 or 6)
+while os.clock() < ends and getHumanoid().Health > 0 do
+RunService.Heartbeat:Wait()
+farmStep({ loot = true, loot2 = true, avoid = state.kcStickAvoid(field.Name) })
 end
+end
+return true
+end
+M.Work = function(bossField)
+local totem = M.Pick(bossField)
+if not totem then return false end
+local part = totem:FindFirstChild("Part")
+local field = part and getFieldAt(part.Position)
+M.on = field and field.Name
+local ok, done = pcall(M.Break, totem)
+M.on = nil
+if not ok then error(done, 0) end
+return done
+end
+end
+local function destroyTotems()
+for _ = 1, 6 do
+if not next(tracked.totems) or not state.kcTotem.Work(nil) then return end
 end
 end
 
@@ -73177,7 +73278,7 @@ local pos = part.Position
 local d = math.sqrt((pos.X - root.X) ^ 2 + (pos.Z - root.Z) ^ 2)
 if d < 70 then
 local one = N.seen[mob]
-if not one then one = { x = pos.X, z = pos.Z, t = now, sp = 18 } N.seen[mob] = one end
+if not one then one = { x = pos.X, z = pos.Z, t = now, sp = 7 + (state.kcStickFight and state.kcStickFight.lvl or 8) } N.seen[mob] = one end
 if now - one.t >= 0.2 then
 local speed = math.sqrt((pos.X - one.x) ^ 2 + (pos.Z - one.z) ^ 2) / (now - one.t)
 if speed < 60 and now - one.t < 1 then one.sp = math.max(speed, one.sp * 0.97, 12) N.top = math.max(N.top, speed) end
@@ -73185,10 +73286,24 @@ one.x, one.z, one.t = pos.X, pos.Z, now
 end
 close = math.min(close, d)
 table.insert(N.list, { X = pos.X, Z = pos.Z, sp = one.sp, d = d })
+if state.kcStickSpots then state.kcStickSpots[mob] = { pos, 7, now, true } end
 end
 end
 end
 if close < 5 then N.touch += dt end
+local hp = getHumanoid().Health
+if N.hp and hp < N.hp - 2 and state.kcStickTrace then
+
+local ring = math.huge
+for disk in pairs(state.kcStickDisks or {}) do
+if disk.Parent and disk.Size.X >= 10 then ring = math.min(ring, math.sqrt((disk.Position.X - root.X) ^ 2 + (disk.Position.Z - root.Z) ^ 2) - disk.Size.X / 2) end
+end
+for part, radius in pairs(tracked.avoid) do if part.Parent and radius <= 100 then ring = math.min(ring, math.sqrt((part.Position.X - root.X) ^ 2 + (part.Position.Z - root.Z) ^ 2) - radius) end end
+local boss = state.kcStickBoss()
+local at = boss and boss.HumanoidRootPart.Position
+state.kcStickTrace(string.format("HIT -%d hp=%d boss=%s nymph=%s ring=%s", N.hp - hp, hp, at and math.floor(math.sqrt((at.X - root.X) ^ 2 + (at.Z - root.Z) ^ 2)) or "-", close < 1000 and math.floor(close) or "-", ring < 1000 and math.floor(ring) or "-"))
+end
+N.hp = hp
 return N.list
 end
 
@@ -73287,7 +73402,7 @@ if ability or not state.kcStickSeen or now - state.kcStickSeen > 15 or typeof(da
 for key, spot in pairs(state.kcStickSpots) do
 if now - spot[3] > 12 then state.kcStickSpots[key] = nil
 elseif near(spot[1], data.Pos) <= spot[2] then
-state.kcStickLoot[data.ID] = { pos = data.Pos, die = now + (tonumber(data.Dur) or 15) }
+state.kcStickLoot[data.ID] = { pos = data.Pos, die = now + (tonumber(data.Dur) or 15), small = spot[4] }
 state.kcStickGot.n += 1
 return
 end
@@ -73300,6 +73415,7 @@ for id, one in pairs(state.kcStickLoot) do
 if os.clock() > one.die or one.tried and one.tried > 1.2 then state.kcStickLoot[id] = nil
 else
 local d, safe = near(root, one.pos), true
+if one.small and d > 25 then safe = false end
 local zone = getFieldAt(one.pos)
 if not zone or zone.Name ~= field or one.die - os.clock() < d / math.max(16, getHumanoid().WalkSpeed) then safe = false end
 if safe and nymphs and #state.kcNymph.list > 0 and state.kcNymph.Sim(root, one.pos, state.kcNymph.list, math.max(16, getHumanoid().WalkSpeed)) < 6 then safe = false end
@@ -73366,15 +73482,14 @@ state.kcStickStatus(seenField and (_G.KcT("Stick Bug is in ", "Stick Bug ở ") 
 return
 end
 
-if cfg.stickbug.totem and next(tracked.totems) then
-destroyTotems()
-end
+state.kcTotem.alone = alone == true
+if cfg.stickbug.totem and next(tracked.totems) and state.kcTotem.Work(label) then continue end
 
 setField(label)
 reportStatus(3)
 if getFieldAt(getRootPart().Position) ~= currentField then
 state.kcStickStatus(_G.KcT("Walking to ", "Đi bộ tới ") .. label)
-goToField()
+state.kcStickGo()
 end
 
 local boss, nymphs = kcStickMobs(label)
@@ -73397,7 +73512,10 @@ if boss and not (bar and (bar.Position - boss.Position).Magnitude < 15) or not b
 local humanoid = getHumanoid()
 local health = humanoid.Health / math.max(humanoid.MaxHealth, 1)
 if health <= 0 then return end
-if health < 0.45 then low = true elseif health > 0.75 then low = false end
+
+local hit = (20 + 2 * (state.kcStickFight and state.kcStickFight.lvl or 1)) / math.max(humanoid.MaxHealth, 1)
+local weak = math.clamp(hit * (state.kcNymph.fear or 1.6), 0.4, state.kcNymph.fearTop or 0.65)
+if health < weak then low = true elseif health > math.min(weak + 0.25, 0.9) then low = false end
 local hazards = {}
 for disk, seenAt in pairs(state.kcStickDisks) do
 if not disk.Parent or os.clock() - seenAt > 12 then
@@ -73416,7 +73534,7 @@ end
 
 local root = getRootPart().Position
 local half = Vector3.new(math.max(vector.X / 2 - 4, 4), 0, math.max(vector.Z / 2 - 4, 4))
-local spot = state.kcStickSpot(root, boss and boss.Position, nymphs, hazards, position, half, low and 42 or 28)
+local spot = state.kcStickSpot(root, boss and boss.Position, nymphs, hazards, position, half, low and (state.kcNymph.wantLow or 42) or state.kcNymph.want or 28)
 local list = state.kcNymph.Scan()
 local danger = state.kcNymph.Danger(list)
 local loot = cfg.stickbug.loot and not low and state.kcStickNext(label, nymphs, hazards, boss and boss.Position)
@@ -73440,7 +73558,10 @@ end
 task.wait(0.12)
 else
 state.kcStickStatus(bar and (_G.KcT("Stick Bug is hiding, farming flowers in ", "Stick Bug trốn, farm hoa ở ") .. label) or (_G.KcT("Waiting for Stick Bug in ", "Chờ Stick Bug ở ") .. label))
-if (cfg.convert.convertHoney or cfg.convert.convertHiveBalloon) and bar and shouldConvert() then
+
+if not bar then state.kcStickHid = nil elseif not state.kcStickHid or state.kcStickHid.bar ~= bar then state.kcStickHid = { bar = bar, at = os.clock() } end
+if (cfg.convert.convertHoney or cfg.convert.convertHiveBalloon) and bar and os.clock() - state.kcStickHid.at > 25 and shouldConvert() then
+state.kcStickHid = nil
 convertHoney()
 else
 if cfg.autofarm.autosprinkler and farmState.field ~= label then farmState:Handle() end
@@ -73716,6 +73837,19 @@ end
 end)
 end
 
+state.kcStickBusy = function()
+return cfg.misc.kcrobo and "Alt Robo" or state.viciousHop and state.viciousHop:IsActive() and "Vicious Hop" or state.sproutHop and state.sproutHop:IsActive() and "Sprout Hop"
+or state.roboRepair and state.roboRepair:IsActive() and not state.roboRepair.forceStickBug and "Robo Bear Repair" or gameGui.RBChallenge.Visible and _G.KitcetShown(gameGui.RBChallenge) and "Robo Bear Challenge"
+or nil
+end
+
+state.kcStickFirst = function()
+if not (_G.KitcetNoFly or cfg.vars.movement ~= "Tween") or not cfg.stickbug.enabled or not state.kcStickActive() then return false end
+if state.kcStickBusy() or not state.kcStickField() then return false end
+state.kcGuard("Stick Bug", stickBugChallenge)
+local guard = state.kcGuards["Stick Bug"]
+return not (guard and guard.untilAt and os.clock() < guard.untilAt)
+end
 stickBugChallenge = function()
 if _G.KitcetNoFly or cfg.vars.movement ~= "Tween" then
 if not state.stop and not state.kcStickActive() then state.kcStickOpen() end
@@ -88095,6 +88229,7 @@ if cfg.misc.kcrobo and state.kcRoboStep then
 state.kcRoboStep()
 return
 end
+if state.kcStickFirst and state.kcStickFirst() then return end
 if state.bluePlaybook then pcall(function() state.bluePlaybook:Evaluate(false) end) end
 if not (state.roboRepair and state.roboRepair:IsActive()) and not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) and (state.hiveProgression.treasureQueued or not state.amuletProgression:Step()) then state.hiveProgression:Step() end
 if not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) and not (state.roboRepair and state.roboRepair:IsActive() and not state.roboRepair.puffNeeded) and puffChase.findOverride() then
@@ -88111,6 +88246,7 @@ closePopups()
 local viciousFighting = state.viciousHop and state.viciousHop:IsActive() and state.viciousHop.fighting
 if viciousFighting or (not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive())) then
 state.kcGuard("Bosses", v127)
+if cfg.stickbug.enabled and state.kcStickActive() and not state.kcStickBusy() and state.kcStickField() then return end
 v134()
 end
 end)
@@ -97423,6 +97559,7 @@ add("FREEZE", function() local f = state.kcFreeze return "lan=" .. f.total .. " 
 add("STUCK", function() return table.concat(state.kcStuckAt or {}, " | ") end)
 add("STOPLOG", function() return tostring(state.kcStopLog) end)
 add("NYMPH", function() local n = state.kcNymph return "ne=" .. n.n .. " bi cham=" .. math.floor(n.touch * 10) / 10 .. "s nhanh nhat=" .. math.floor(n.top * 10) / 10 .. " dang gan=" .. #n.list end)
+add("TOTEM", function() return state.kcTotem.Text() end)
 add("STICKERR", function() return "x" .. tostring(state.kcStickErrs or 0) .. " " .. tostring(state.kcStickErr) end)
 add("RESCUE", function() return state.kcRescueText end)
 add("ICONS", function()
@@ -101919,6 +102056,8 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Stick Bug: goes straight back to the fight after dying, never leaves the fight to make honey, breaks a totem only when it is on the way", "Stick Bug: gục xong quay lại đánh ngay, không bỏ trận về đổi mật, chỉ phá totem khi tiện đường" },
+{ "Stick Bug: measures by itself whether totems lower your score, and writes down every second of the fight", "Stick Bug: tự đo totem có làm giảm điểm không, và ghi lại từng giây của trận" },
 { "Stick Bug: dodges Stick Nymphs all the time, also while picking up loot and breaking totems", "Stick Bug: né Stick Nymph suốt trận, cả lúc nhặt đồ và phá totem" },
 { "Fixed the glider falling fast instead of gliding while Stop Everything is on", "Sửa lỗi mở dù mà rơi nhanh, không lượn, lúc đang bật Stop Everything" },
 { "Stick Bug: fixed the totem error, a clear status, no long stops for small monsters, nearest totem first", "Stick Bug: sửa lỗi lúc phá totem, trạng thái hết nhấp nháy, không dừng lâu vì quái nhỏ, phá totem gần trước" },
@@ -111259,7 +111398,7 @@ local opt = cfg.kcsb
 if type(opt.fights) ~= "table" then opt.fights = {} end
 local B = { last = os.clock() }
 state.kcSb = B
-local PH = { "fight", "hide", "loot", "walk", "low", "dead" }
+local PH = { "fight", "hide", "loot", "totem", "walk", "low", "dead" }
 local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
 local function clock(sec) sec = math.max(0, math.floor((tonumber(sec) or 0) + 0.5)) return math.floor(sec / 60) .. ":" .. string.format("%02d", sec % 60) end
 local function bag() local out = {} for key, n in pairs(gameApi:Cache("Eggs") or {}) do if type(n) == "number" then out[tostring(key)] = n end end return out end
@@ -111270,6 +111409,7 @@ B.Phase = function(field)
 local human, root = getHumanoid(), getRootPart()
 if not human or not root or human.Health <= 0 then return "dead" end
 local here = getFieldAt(root.Position)
+if state.kcTotem.on and here and here.Name == state.kcTotem.on then return "totem" end
 if not here or here.Name ~= field then return "walk" end
 if state.kcStickNext and next(state.kcStickLoot or {}) and state.kcStickNext(field, nil, nil, nil) then return "loot" end
 if human.Health / math.max(1, human.MaxHealth) < 0.35 then return "low" end
@@ -111309,7 +111449,83 @@ if part <= 0 and not B.down then one.d += 1 end
 B.down = part <= 0
 local phase = (state.stop or not cfg.stickbug.enabled) and "walk" or B.Phase(field)
 one.phase = phase
+
+local alive = 0
+for totem in pairs(tracked.totems) do if totem.Parent then alive += 1 end end
+local gain = (info.score or 0) - (one.last or info.score or 0)
+one.last = info.score or one.last
+if (phase == "fight" or phase == "loot" or phase == "low") and one.was == phase and gain >= 0 then state.kcTotem.Learn(dt, gain, alive > 0) end
+one.was = phase
+if B.Trace then local okT, errT = pcall(B.Trace, one, info, phase, alive, part) if not okT then B.traceErr = tostring(errT) end end
 one.ph[phase] = (one.ph[phase] or 0) + dt
+end
+
+local TRACE = "kitcet_tran_" .. localPlayer.Name .. ".txt"
+local lines, wrote = {}, 0
+state.kcStickTrace = function(text)
+if not B.now or #lines > 1500 then return end
+table.insert(lines, string.format("%5.1f    %s", os.clock() - B.now.began, text))
+end
+B.TraceSave = function()
+wrote = os.clock()
+if #lines > 0 then pcall(function() writefile(TRACE, "Atlas Premium " .. tostring(_G.KitcetBuild) .. " | " .. os.date("%d/%m %H:%M") .. "\ngiay cap diem bai | toi mau boss nymph totem | viec\n" .. table.concat(lines, "\n")) end) end
+end
+B.Trace = function(one, info, phase, alive, health)
+if one.traced == nil then
+one.traced = true
+pcall(function() if isfile(TRACE) then writefile("kitcet_tran_" .. localPlayer.Name .. "_cu.txt", readfile(TRACE)) end end)
+lines = {}
+end
+local root = getRootPart().Position
+local here, boss = getFieldAt(root), state.kcStickBoss()
+local at = boss and boss.HumanoidRootPart.Position
+local list, close = state.kcNymph.Scan(), nil
+for _, n in ipairs(list) do close = math.min(close or 999, n.d) end
+
+one.names = one.names or { n = 0 }
+if one.names.n < 70 and os.clock() - (one.nameAt or -9) > 1.9 then
+one.nameAt = os.clock()
+for _, folder in ipairs({ "Particles", "Monsters", "Gadgets", "Happenings", "FEMonsters", "FlyingEntities" }) do
+local place = workspace:FindFirstChild(folder)
+for i, item in ipairs(place and place:GetChildren() or {}) do
+if i > 400 or one.names.n >= 70 then break end
+local name = folder .. "." .. string.gsub(item.Name, "%d+", "#")
+local seen = item:IsA("BasePart") and string.format("%s %d,%d,%d", item.BrickColor.Name, item.Size.X, item.Size.Y, item.Size.Z) or item.ClassName
+if not one.names[name .. seen] then
+one.names[name .. seen] = true
+one.names.n += 1
+local spot = item:IsA("BasePart") and item.Position or item:IsA("Model") and item:GetPivot().Position
+state.kcStickTrace("VAT " .. name .. " " .. seen .. (spot and " cach " .. math.floor((spot - getRootPart().Position).Magnitude) or ""))
+end
+end
+end
+end
+
+for _, kind in ipairs({ "totems", "stickbugtext" }) do
+local thing = next(tracked[kind])
+if thing then
+local parts = {}
+pcall(function()
+for i, item in ipairs(thing:GetDescendants()) do
+if i > 24 then break end
+local more = item:IsA("TextLabel") and item.Text or item:IsA("GuiObject") and string.format("%.2f", item.Size.X.Scale) or item:IsA("ValueBase") and tostring(item.Value) or ""
+table.insert(parts, item.Name .. ":" .. item.ClassName .. (more ~= "" and "=" .. more or ""))
+end
+end)
+local text = table.concat(parts, " ")
+one.saw = one.saw or {}
+if #parts > 0 and (one.saw[kind] or 0) < 25 and one["old" .. kind] ~= text then
+one.saw[kind], one["old" .. kind] = (one.saw[kind] or 0) + 1, text
+state.kcStickTrace("DO " .. kind .. " " .. string.sub(text, 1, 500))
+end
+end
+end
+if #lines < 1500 and os.clock() - (one.lineAt or -9) >= 0.95 then
+one.lineAt = os.clock()
+table.insert(lines, string.format("%5.1f %2d %9d %s | %s %d%% boss=%s nymph=%d/%s totem=%d | %s | %s", os.clock() - one.began, info.lvl or 0, info.score or 0, tostring(info.field), here and here.Name or "-", math.floor(health * 100),
+at and math.floor(math.sqrt((at.X - root.X) ^ 2 + (at.Z - root.Z) ^ 2)) or (next(tracked.stickbugtext) and "tron" or "-"), #list, close and math.floor(close) or "-", alive, phase, tostring(state.kcStickText)))
+end
+if os.clock() - wrote > 45 then B.TraceSave() end
 end
 B.Items = function(one)
 local list = {}
@@ -111320,6 +111536,7 @@ return list
 end
 B.Close = function()
 local one = B.now
+if one then B.TraceSave() end
 B.now, B.down = nil, nil
 if not one then return end
 local sec = one.seen - one.began
@@ -111342,7 +111559,7 @@ local left = type(free) == "number" and 129600 - (workspace:GetServerTimeNow() -
 return math.max(0, left)
 end
 B.Entry = entry
-local NAME = { fight = { "Fighting", "Đánh" }, hide = { "It hides", "Nó trốn" }, loot = { "Picking up loot", "Nhặt đồ" }, walk = { "Walking", "Đi bộ" }, low = { "Low health", "Máu thấp" }, dead = { "Down", "Gục" } }
+local NAME = { fight = { "Fighting", "Đánh" }, hide = { "It hides", "Nó trốn" }, loot = { "Picking up loot", "Nhặt đồ" }, totem = { "Breaking totems", "Phá totem" }, walk = { "Walking", "Đi bộ" }, low = { "Low health", "Máu thấp" }, dead = { "Down", "Gục" } }
 local function phases(ph)
 local sum, out = 0, {}
 for _, key in ipairs(PH) do sum += tonumber(ph[key]) or 0 end
