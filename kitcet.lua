@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b272"
+_G.KitcetBuild = "b273"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -67253,6 +67253,7 @@ end
 if state.rbcCombat:DodgeToxin(options) then return end
 if state.rbcCombat:FocusRoundMech(options) then return end
 if state.hiveProgression then state.hiveProgression:Materials() end
+if state.kcNymph and state.kcNymph.Step(options) then nextMoveTime = nil return end
 if state.rbcCombat:Retreat(options) then return end
 if state.kcBoost then pcall(state.kcBoost.Step) end
 if state.kcBeacon and state.kcBeacon.Step(options) then return end
@@ -73159,6 +73160,118 @@ return boss, nymphs
 end
 
 
+
+do
+local N = { seen = setmetatable({}, { __mode = "k" }), list = {}, n = 0, touch = 0, top = 0, reach = { 0, 12, 22 }, ticks = 8, pull = 0.5, early = 8, lead = 0.35, edge = 5 }
+state.kcNymph = N
+N.Scan = function()
+local now, root = os.clock(), getRootPart().Position
+if N.at and now - N.at < 0.08 then return N.list end
+local dt = N.at and math.min(now - N.at, 0.5) or 0
+N.at, N.list = now, {}
+local close = math.huge
+for mob in pairs(tracked.stickbug) do
+local part = mob.Parent and not state.kcStickIsBoss(mob) and mob:FindFirstChild("HumanoidRootPart")
+if part and part.Position.Y < 300 then
+local pos = part.Position
+local d = math.sqrt((pos.X - root.X) ^ 2 + (pos.Z - root.Z) ^ 2)
+if d < 70 then
+local one = N.seen[mob]
+if not one then one = { x = pos.X, z = pos.Z, t = now, sp = 18 } N.seen[mob] = one end
+if now - one.t >= 0.2 then
+local speed = math.sqrt((pos.X - one.x) ^ 2 + (pos.Z - one.z) ^ 2) / (now - one.t)
+if speed < 60 and now - one.t < 1 then one.sp = math.max(speed, one.sp * 0.97, 12) N.top = math.max(N.top, speed) end
+one.x, one.z, one.t = pos.X, pos.Z, now
+end
+close = math.min(close, d)
+table.insert(N.list, { X = pos.X, Z = pos.Z, sp = one.sp, d = d })
+end
+end
+end
+if close < 5 then N.touch += dt end
+return N.list
+end
+
+N.Sim = function(root, goal, list, speed)
+local x, z, low, last = root.X, root.Z, math.huge, math.huge
+local px, pz = {}, {}
+for i, one in ipairs(list) do px[i], pz[i] = one.X, one.Z end
+for tick = 1, N.ticks do
+local dx, dz = goal.X - x, goal.Z - z
+local d, step = math.sqrt(dx * dx + dz * dz), speed * 0.125
+if d <= step then x, z = goal.X, goal.Z else x, z = x + dx / d * step, z + dz / d * step end
+last = math.huge
+for i, one in ipairs(list) do
+local ax, az = x - px[i], z - pz[i]
+local gap, run = math.sqrt(ax * ax + az * az), one.sp * 0.125
+if gap > run then px[i], pz[i] = px[i] + ax / gap * run, pz[i] + az / gap * run gap -= run else px[i], pz[i], gap = x, z, 0 end
+last = math.min(last, gap)
+end
+if tick > 1 then low = math.min(low, last) end
+end
+return low, last
+end
+N.Danger = function(list)
+for _, one in ipairs(list) do if one.d < N.early + one.sp * N.lead then return true end end
+return false
+end
+N.Best = function(root, list, goal, hazards, boss, want)
+local speed = math.max(16, getHumanoid().WalkSpeed)
+local hx, hz = math.max(vector.X / 2 - 4, 4), math.max(vector.Z / 2 - 4, 4)
+local best, low = root, math.huge
+for _, reach in ipairs(N.reach) do
+for i = 1, reach == 0 and 1 or 20 do
+local a = i / 20 * math.pi * 2
+local at = Vector3.new(math.clamp(root.X + math.cos(a) * reach, position.X - hx, position.X + hx), root.Y, math.clamp(root.Z + math.sin(a) * reach, position.Z - hz, position.Z + hz))
+local near, last = N.Sim(root, at, list, speed)
+local cost = math.sqrt((at.X - goal.X) ^ 2 + (at.Z - goal.Z) ^ 2) * N.pull
+if near < 11 then cost += (11 - near) ^ 2 * 8 end
+if last < 18 then cost += (18 - last) ^ 2 end
+
+local edge = math.min(hx - math.abs(at.X - position.X), hz - math.abs(at.Z - position.Z))
+if edge < 8 then cost += (8 - edge) * N.edge end
+for _, h in ipairs(hazards or {}) do
+local d = math.sqrt((at.X - h[1].X) ^ 2 + (at.Z - h[1].Z) ^ 2)
+if d < h[2] + 3 then cost += 400 + (h[2] + 3 - d) * 20 end
+end
+if boss then
+local d = math.sqrt((at.X - boss.X) ^ 2 + (at.Z - boss.Z) ^ 2)
+if d < want then cost += (want - d) ^ 2 * 1.5 elseif d > want + 12 then cost += (d - want - 12) * 3 end
+end
+if cost < low then best, low = at, cost end
+end
+end
+return best
+end
+N.Go = function(goal, hazards, boss, want)
+local now = os.clock()
+if not N.moveAt or now - N.moveAt > 0.12 then
+if not N.moveAt or now - N.moveAt > 1 then N.n += 1 end
+N.moveAt = now
+local root = getRootPart().Position
+local spot = N.Best(root, N.list, goal, hazards, boss, want)
+if (spot - root).Magnitude > 1 then getHumanoid():MoveTo(spot) end
+end
+end
+N.Hazards = function()
+local out = {}
+for part, radius in pairs(tracked.avoid) do if part.Parent and radius <= 100 then table.insert(out, { part.Position, radius }) end end
+return out
+end
+
+N.Step = function(options)
+if next(tracked.stickbug) == nil or not state.kcStickActive() then return false end
+local list = N.Scan()
+if not N.Danger(list) then return false end
+local boss = state.kcStickBoss()
+boss = boss and boss.HumanoidRootPart.Position
+if boss and (boss - getRootPart().Position).Magnitude > 60 then boss = nil end
+N.Go(options and options.origin or position, N.Hazards(), boss, 20)
+return true
+end
+end
+
+
 state.kcStickLoot, state.kcStickSpots, state.kcStickGot = {}, {}, { n = 0, got = 0 }
 local function near(a, b) return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2) end
 state.kcStickMark = function(key, pos, range) state.kcStickSpots[key] = { pos, range, os.clock() } end
@@ -73189,7 +73302,7 @@ else
 local d, safe = near(root, one.pos), true
 local zone = getFieldAt(one.pos)
 if not zone or zone.Name ~= field or one.die - os.clock() < d / math.max(16, getHumanoid().WalkSpeed) then safe = false end
-for _, p in ipairs(nymphs or {}) do if near(p, one.pos) < 9 then safe = false end end
+if safe and nymphs and #state.kcNymph.list > 0 and state.kcNymph.Sim(root, one.pos, state.kcNymph.list, math.max(16, getHumanoid().WalkSpeed)) < 6 then safe = false end
 for _, h in ipairs(hazards or {}) do if near(h[1], one.pos) < h[2] + 2 then safe = false end end
 if boss and near(boss, one.pos) < 12 then safe = false end
 if safe and d < low then best, low = one, d end
@@ -73209,15 +73322,11 @@ end
 state.kcStickGrab = function(field, limit)
 local ends, any = os.clock() + limit, false
 while os.clock() < ends and state.kcStickActive() and getHumanoid().Health > 0 do
-local _, nymphs = nil, {}
-for mob in pairs(tracked.stickbug) do
-local part = mob.Parent and mob:FindFirstChild("HumanoidRootPart")
-if part and not state.kcStickIsBoss(mob) then table.insert(nymphs, part.Position) end
-end
-local one, d = state.kcStickNext(field, nymphs, nil, nil)
-if not one then break end
+local list = state.kcNymph.Scan()
+local one, d = state.kcStickNext(field, list, state.kcNymph.Hazards(), nil)
+if not one and not (next(state.kcStickLoot) and state.kcNymph.Danger(list)) then break end
 any = true
-getHumanoid():MoveTo(one.pos)
+if one then getHumanoid():MoveTo(one.pos) else state.kcNymph.Go(position, state.kcNymph.Hazards()) d = 99 end
 local dt = RunService.Heartbeat:Wait()
 if d < 3 then one.tried = (one.tried or 0) + (tonumber(dt) or 0.03) end
 end
@@ -73308,11 +73417,16 @@ end
 local root = getRootPart().Position
 local half = Vector3.new(math.max(vector.X / 2 - 4, 4), 0, math.max(vector.Z / 2 - 4, 4))
 local spot = state.kcStickSpot(root, boss and boss.Position, nymphs, hazards, position, half, low and 42 or 28)
+local list = state.kcNymph.Scan()
+local danger = state.kcNymph.Danger(list)
 local loot = cfg.stickbug.loot and not low and state.kcStickNext(label, nymphs, hazards, boss and boss.Position)
 if loot then
 state.kcStickStatus(_G.KcT("Picking up Stick Bug loot in ", "Nhặt đồ của Stick Bug ở ") .. label)
 humanoid:MoveTo(loot.pos)
 if near(loot.pos, root) < 3 then loot.tried = (loot.tried or 0) + 0.12 end
+elseif danger then
+state.kcStickStatus(_G.KcT("Dodging Stick Nymphs in ", "Né Stick Nymph ở ") .. label)
+state.kcNymph.Go(boss and boss.Position or position, hazards, boss and boss.Position, low and 42 or 28)
 else
 state.kcStickStatus((low and _G.KcT("Low health, keeping away in ", "Máu thấp, đứng xa ở ") or _G.KcT("Fighting in ", "Đang đánh ở ")) .. label)
 if (spot - root).Magnitude > 2 then humanoid:MoveTo(spot) end
@@ -97308,6 +97422,7 @@ add("STICK", function() local c = state.kcClimber return tostring(state.kcStickT
 add("FREEZE", function() local f = state.kcFreeze return "lan=" .. f.total .. " dang=" .. math.floor(f.still) .. "s cuoi: " .. tostring(f.last) end)
 add("STUCK", function() return table.concat(state.kcStuckAt or {}, " | ") end)
 add("STOPLOG", function() return tostring(state.kcStopLog) end)
+add("NYMPH", function() local n = state.kcNymph return "ne=" .. n.n .. " bi cham=" .. math.floor(n.touch * 10) / 10 .. "s nhanh nhat=" .. math.floor(n.top * 10) / 10 .. " dang gan=" .. #n.list end)
 add("STICKERR", function() return "x" .. tostring(state.kcStickErrs or 0) .. " " .. tostring(state.kcStickErr) end)
 add("RESCUE", function() return state.kcRescueText end)
 add("ICONS", function()
@@ -101804,6 +101919,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Stick Bug: dodges Stick Nymphs all the time, also while picking up loot and breaking totems", "Stick Bug: né Stick Nymph suốt trận, cả lúc nhặt đồ và phá totem" },
 { "Fixed the glider falling fast instead of gliding while Stop Everything is on", "Sửa lỗi mở dù mà rơi nhanh, không lượn, lúc đang bật Stop Everything" },
 { "Stick Bug: fixed the totem error, a clear status, no long stops for small monsters, nearest totem first", "Stick Bug: sửa lỗi lúc phá totem, trạng thái hết nhấp nháy, không dừng lâu vì quái nhỏ, phá totem gần trước" },
 { "The stand-still guard no longer cuts into waxing, feeding or hatching", "Bộ canh đứng yên không còn chen vào lúc gắn wax, cho ong ăn hay dùng trứng" },
