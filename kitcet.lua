@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b282"
+_G.KitcetBuild = "b283"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -58183,7 +58183,33 @@ end
 end
 return best
 end
+
+local petalDone, petalTry = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+R.Mixing = function(opts)
+local af = cfg.autofarm
+return (af.farmpetals or af.farmblooms) and af.kcroute ~= false and state.kcMix ~= false and not opts.petals and not opts.rbc and not opts.loot and currentField ~= nil and next(tracked.petals) ~= nil
+end
+R.Petals = function(opts)
+local root, now = getRootPart().Position, os.clock()
+for petal in pairs(tracked.petals) do
+local flat = type(petal) == "table"
+local spot = (flat or petal.Parent) and petal.Position
+local ends = flat and petal.ExpiresAt
+if spot and (petalTry[petal] or 0) < 3 and not (petalDone[petal] and now - petalDone[petal] < 1.5) and (not ends or ends > now)
+and state.kcPetalWanted(state.kcPetalColor(petal)) and getFieldAt(spot) == currentField and (not opts.avoid or not isPathClear(spot, opts.avoid)) then
+if (spot.X - root.X) ^ 2 + (spot.Z - root.Z) ^ 2 < 14 then
+petalDone[petal], petalTry[petal] = now, (petalTry[petal] or 0) + 1
+else
+local info = R.memo[petal]
+if not info then info = { at = now, dur = ends and ends - now or 8, sure = true } R.memo[petal] = info end
+info.v = (state.kcPetalWorth or 0.65) * (state.kcPetalRank(petal) > 0 and 1.5 or 1)
+R.Add(petal)
+end
+end
+end
+end
 R.Pick = function(old, opts)
+if R.Mixing(opts) then R.Petals(opts) end
 if R.n < 2 or opts.loot or opts.rbc or cfg.autofarm.kcroute == false then R.last = old return old end
 local root, human = getRootPart(), getHumanoid()
 if not root or not human then return old end
@@ -59641,7 +59667,7 @@ end
 end
 end
 
-if not (not autofarm.farmblooms and not autofarm.farmpetals and not opts.petals) then
+if not state.kcMixNow and not (not autofarm.farmblooms and not autofarm.farmpetals and not opts.petals) then
 for k in pairs(tracked.petals) do
 if not touchedMarks[k] then
 if (not opts.ignorefield or getFieldAt(k.Position)) and (k.Name ~= true or k.ZoneName ~= currentFieldName) then
@@ -61086,7 +61112,7 @@ end
 end
 end
 
-if not (not autofarm.farmblooms and not autofarm.farmpetals and not opts.petals) then
+if not state.kcMixNow and not (not autofarm.farmblooms and not autofarm.farmpetals and not opts.petals) then
 for k in pairs(tracked.petals) do
 if not touchedMarks[k] then
 if (not opts.ignorefield or getFieldAt(k.Position)) and (k.Name ~= true or k.ZoneName ~= currentFieldName) then
@@ -62544,7 +62570,7 @@ end
 end
 end
 
-if not (not autofarm.farmblooms and not autofarm.farmpetals and not opts.petals) then
+if not state.kcMixNow and not (not autofarm.farmblooms and not autofarm.farmpetals and not opts.petals) then
 for k in pairs(tracked.petals) do
 if not touchedMarks[k] then
 if (not opts.ignorefield or getFieldAt(k.Position)) and (k.Name ~= true or k.ZoneName ~= currentFieldName) then
@@ -64410,6 +64436,11 @@ end
 local tokenWalk
 local function collectToken(token)
 local combat = state.rbcCombat
+if token and tracked.petals[token] then
+combat.petalSweep, tokenWalk = nil, nil
+getHumanoid():MoveTo(Vector3.new(token.Position.X, getRootPart().Position.Y, token.Position.Z))
+return true
+end
 if tracked.tokenlink[token] and not combat:LinkAllowed(token) then return false end
 local point = token and (token.Name == true or token.Parent) and token.Position
 local humanoid = getHumanoid()
@@ -64486,7 +64517,9 @@ end
 collectTarget = function(options)
 state.rbcCombat.activeOptions = options
 if state.rbcCombat:Retreat(options) then return true end
-if state.rbcCombat and state.rbcCombat:CollectPetal(options) then return true end
+local mixing = state.kcRoute.Mixing(options)
+state.kcMixNow = mixing or nil
+if not mixing and state.rbcCombat and state.rbcCombat:CollectPetal(options) then return true end
 if buffs.Bear and state.smiley then
 local smiley = state.smiley:Find(options)
 if smiley and state.smiley:Step(options,smiley) then return true end
@@ -64502,10 +64535,11 @@ if targetKind then
 state.rbcCombat:SetIntent(targetKind, targetObject and targetObject.Position, options)
 end
 if targetKind ~= "Token" then state.kcRoute.Work(targetKind) break end
-if collectToken(targetObject) then state.kcRoute.Work("Token") return true end
+if collectToken(targetObject) then state.kcRoute.Work(tracked.petals[targetObject] and "Petal" or "Token") state.kcMixNow = nil return true end
 targetKind, targetObject = nil, nil
 end
-tokenWalk = nil
+tokenWalk, state.kcMixNow = nil, nil
+if mixing and state.rbcCombat:CollectPetal(options) then state.kcRoute.Work("Petal") return true end
 
 if targetKind == "Shower" then
 return collectObject(targetObject, "showers", 5, true, nil, cfg.detected.fastshowertween)
@@ -65011,7 +65045,7 @@ else
 
 local delta = self:Flat(seedPoint - root)
 if delta.Magnitude < 0.5 then return false end
-local goal = Vector3.new(seedPoint.X, root.Y, seedPoint.Z) + delta.Unit * 5
+local goal = Vector3.new(seedPoint.X, root.Y, seedPoint.Z) + delta.Unit * (state.kcPetalPast or 1.5)
 local mobs = options.rbc and self:Mobs(currentField, root) or {}
 if not self:Safe(goal, root, currentField, mobs, nil, options) then return false end
 self.motionUntil = now + 0.15
@@ -67284,7 +67318,7 @@ if state.kcBoost then pcall(state.kcBoost.Step) end
 if state.kcBeacon and state.kcBeacon.Step(options) then return end
 if state.kcSnow and state.kcSnow.Step(options) then return end
 if state.kcLob and state.kcLob.Step(options) then return end
-if state.rbcCombat:CollectPetal(options) then return end
+if not state.kcRoute.Mixing(options) and state.rbcCombat:CollectPetal(options) then return end
 if state.rbcCombat:RecoverMovement(options) then return end
 options.smileyprep = state.smiley:Find(options)
 if options.smileyprep and state.smiley:Step(options, options.smileyprep) then return end
@@ -102248,6 +102282,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Petals and tokens now share one route: it no longer circles after petals and runs past the tokens next to it", "Cánh hoa và token tính chung một đường: hết chạy vòng theo cánh hoa rồi lố qua token bên cạnh" },
 { "Stick Bug loot: runs straight from token to token instead of stopping and overshooting", "Đồ của Stick Bug: chạy thẳng từ món này sang món kia, không khựng lại rồi chạy lố" },
 { "Stick Bug: finds out by itself how to uncover it fastest when it hides in the flowers", "Stick Bug: tự dò cách tìm nó nhanh nhất lúc nó trốn trong hoa" },
 { "New switch, off by default: Red Cannon back to the Stick Bug fight after dying", "Công tắc mới, mặc định tắt: gục thì bắn Red Cannon về lại trận Stick Bug" },
