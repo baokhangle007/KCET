@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b289"
+_G.KitcetBuild = "b290"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -102535,6 +102535,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Boost Screen: new tiles for field boosts and boost items, a list of your boosts with the best one, tiles in a row and see-through settings, F8 opens it, and a round button for phones", "Boost Screen: thêm ô cho boost bãi và đồ boost, sổ ghi các lần boost và lần tốt nhất, chỉnh số ô một hàng và độ trong suốt, F8 để mở, nút tròn cho điện thoại" },
 { "Boost Screen now has its own button at the bottom of Home, one press to open", "Boost Screen có nút riêng ở hàng nút dưới của Home, bấm một lần là mở" },
 { "Boost Screen has a new look: honeycomb window with on and off cards, tiles in the game colours, live charts, speech bubble, profiles and a honey calculator. Home tab, Open Boost Screen", "Boost Screen có giao diện mới: cửa sổ tổ ong với các thẻ bật tắt, ô buff đúng màu game, biểu đồ chạy, bong bóng lời nói, lưu bộ cài đặt và máy tính mật. Tab Home, bấm Open Boost Screen" },
 { "New: Boost Screen (Home tab). Big buff timers, voice alerts, honey a second with a chart, item and wax counters, bigger honey bars and a Smiley alert. Move every panel where you like", "Mới: Boost Screen (tab Home). Đếm giờ buff to, giọng đọc nhắc, mật mỗi giây kèm biểu đồ, đếm đồ và wax, thanh mật to hơn, nhắc Smiley. Kéo bảng nào tới đâu cũng được" },
@@ -108333,7 +108334,7 @@ local T = _G.KcT
 local S = uiParts.kcShell
 if type(cfg.kcover) ~= "table" then cfg.kcover = {} end
 do
-local base = { tiles = false, voice = false, boost = false, macro = false, wax = false, zoom = false, smiley = false, warn = 2, vol = 80, hive = "Auto", keys = true, bubble = true, target = 1e12 }
+local base = { tiles = false, voice = false, boost = false, macro = false, wax = false, zoom = false, smiley = false, warn = 2, vol = 80, hive = "Auto", keys = true, bubble = true, target = 1e12, long = true, auto = true, cols = 5, glass = 0, badge = UserInputService.TouchEnabled == true and UserInputService.KeyboardEnabled ~= true }
 for k, v in pairs(base) do if type(cfg.kcover[k]) ~= type(v) then cfg.kcover[k] = v end end
 for _, k in ipairs({ "tileskip", "sizes", "profiles" }) do if type(cfg.kcover[k]) ~= "table" then cfg.kcover[k] = {} end end
 
@@ -108341,6 +108342,8 @@ if type(cfg.kcover.voiceskip) ~= "table" then cfg.kcover.voiceskip = {} for _, k
 end
 local O = { panels = {}, said = {}, gain = {}, defs = {}, arrange = false, demo = false }
 state.kcOver = O
+
+local LONG = { ["Blue Extract"] = { "Blue Extract", "extract" }, ["Red Extract"] = { "Red Extract", "extract" }, Glue = { "Glue", "glue" }, Oil = { "Oil", "oil" }, Enzymes = { "Enzymes", "enzymes" }, ["Tropical Drink"] = { "Tropical", "tropical" }, ["Purple Potion"] = { "Purple Potion", "potion" }, ["Jelly Bean Sharing Bonus"] = { "Jelly Beans" }, ["Wealth Clock"] = { "Wealth Clock" }, ["Balloon Blessing"] = { "Balloon Bless" }, ["Puffshroom Blessing"] = { "Puff Blessing" }, ["Cloud Boost"] = { "Cloud" }, ["Conversion Boost"] = { "Conversion" }, ["Pollen Boost"] = { "Pollen Boost" }, ["Tide Blessing"] = { "Tide Bless" }, ["Festive Blessing"] = { "Festive" }, ["Robo Party Blessing"] = { "Robo Party" }, ["Beesmas Cheer"] = { "Beesmas" }, ["Bug Blessing"] = { "Bug Blessing" }, ["Super Smoothie"] = { "Smoothie", "smoothie" } }
 local function rgb(n) return Color3.fromRGB(math.floor(n / 65536), math.floor(n / 256) % 256, n % 256) end
 local WHITE, BLACK, GOLD, DARK = Color3.new(1, 1, 1), Color3.new(0, 0, 0), rgb(0xffb72f), rgb(0x101013)
 local HOT, HOTEDGE, HEAD, CARD, ONBG, ONEDGE, PILL = rgb(0x94400d), rgb(0xff8c19), rgb(0xbe7900), rgb(0x22262c), rgb(0x16522f), rgb(0x45cf80), rgb(0x35cf7a)
@@ -108351,7 +108354,7 @@ local ALL = {
 { "Haste", "Haste", "haste" }, { "Melody", "Melody", "melody" }, { "Focus", "Focus", "focus" }, { "Red Boost", "Red Boost", "redboost" }, { "Blue Boost", "Blue Boost", "blueboost" }, { "White Boost", "White Boost", "whiteboost" }, { "Flame Heat", "Flame Heat", "flameheat" }, { "Bubble Bloat", "Bubble Bloat", "bloat" }, { "Guiding Star Aura", "Guiding Star", "guiding" },
 { "Dark Heat", "Dark Heat", "darkheat" }, { "Flame Fuel", "Flame Fuel", "flamefuel" }, { "Rage", "Rage", "rage" }, { "Balloon Aura", "Balloon Aura", "balloon" }, { "Tide Power", "Tide Power", "tide" }, { "Bomb Combo", "Bomb Combo", "bombcombo" }, { "Gummyball Combo", "Gummyball", "gummystar" }, { "Pollen Mark", "Pollen Mark", "pollenmark" }, { "Honey Mark", "Honey Mark", "honeymark" }, { "Festive Mark", "Festive Mark", "festivemark" },
 { "Polar Bear Morph", "Polar Bear", "bear" }, { "Mother Bear Morph", "Mother Bear", "bear" }, { "Science Bear Morph", "Science Bear", "bear" }, { "Black Bear Morph", "Black Bear", "bear" }, { "Brown Bear Morph", "Brown Bear", "bear" }, { "Panda Bear Morph", "Panda Bear", "bear" }, { "Gummy Bear Morph", "Gummy Bear", "bear" },
-{ "Field Corruption", "Corruption" }, { "X-Flame", "X-Flame", nil, nil, "passive" }, { "Scorching Star", "Scorch count", nil, nil, "passive" }, { "Pop Star", "Pop count", nil, nil, "passive" }, { "Gummy Star", "Gummy count", nil, nil, "passive" }, { "Coconut Combo", "Coco Combo", "coconut" }, { "Super Smoothie", "Smoothie", "smoothie", 60 },
+{ "Field Corruption", "Corruption" }, { "X-Flame", "X-Flame", nil, nil, "passive" }, { "Scorching Star", "Scorch count", nil, nil, "passive" }, { "Pop Star", "Pop count", nil, nil, "passive" }, { "Gummy Star", "Gummy count", nil, nil, "passive" }, { "Coconut Combo", "Coco Combo", "coconut" }, { "Super Smoothie", "Smoothie", nil, 60 },
 }
 local BY, ICONID = {}, { ["1629649299"] = "Focus", ["253828517"] = "Melody", ["4528208186"] = "Flame Fuel" }
 for i, one in ipairs(ALL) do one.i = i BY[one[1]] = one end
@@ -108362,7 +108365,7 @@ Red = set({ "Precision", "Precise Mark", "Inspire", "Scorching Star Aura", "Baby
 Blue = set({ "Precision", "Precise Mark", "Inspire", "Pop Star Aura", "Baby Love", "Haste", "Melody", "Focus", "Blue Boost", "Bubble Bloat", "Balloon Aura", "Tide Power", "Bomb Combo", "Pollen Mark", "Honey Mark" }, { "Field Corruption", "Pop Star" }),
 White = set({ "Precision", "Precise Mark", "Inspire", "Gummy Star Aura", "Baby Love", "Haste", "Melody", "Focus", "White Boost", "Gummyball Combo", "Guiding Star Aura", "Rage", "Bomb Combo", "Pollen Mark", "Honey Mark" }, { "Field Corruption", "Gummy Star" }),
 }
-local EXTRA = { "Coconut Combo", "Super Smoothie", "Gummy Bear Morph", "Festive Mark" }
+local EXTRA = { "Coconut Combo", "Gummy Bear Morph", "Festive Mark" }
 O.Hive = function()
 if HIVE[cfg.kcover.hive] then return cfg.kcover.hive end
 local c = state.kcBoost and state.kcBoost.color
@@ -108424,9 +108427,16 @@ end
 end)
 return O.defs[name] or nil
 end
+O.LongOf = function(tag, def)
+local one = LONG[tag]
+if one then return one[1], one[2] end
+local field = string.match(tag, "^(.-) Boost$")
+if field and (def.FieldBoost or workspace.FlowerZones:FindFirstChild(field)) then return (string.gsub(string.gsub(string.gsub(field, " Field$", ""), " Patch$", ""), " Forest$", "")), "fieldboost", field end
+if string.find(tag, " Mini%-Boost$") then return (string.gsub(tag, " Mini%-Boost$", " wind")) end
+end
 O.Read = function()
 local out, now, grids = {}, workspace:GetServerTimeNow(), O.Tags()
-local other = {}
+local other, long = {}, {}
 if grids then
 for _, g in ipairs(grids) do
 for tag, tile in pairs(g.TilesByTag) do
@@ -108434,6 +108444,15 @@ if type(tile) == "table" then
 local def = type(tile.BuffDef) == "table" and tile.BuffDef or nil
 local id = def and string.match(tostring(def.Icon), "%d+$")
 if BY[tag] then other[tag] = tile elseif id and ICONID[id] and not other[ICONID[id]] then other[ICONID[id]] = tile end
+if def and not BY[tag] or tag == "Super Smoothie" then
+local words, voice, field = O.LongOf(tostring(tag), def or {})
+local from, dur = tonumber(tile.TimerStart), tonumber(tile.TimerDur)
+local rest = words and from and dur and dur - (now - from)
+if rest and rest > -0.3 then
+table.insert(long, { tag = tag, words = words, voice = voice, field = field, left = math.max(rest, 0), full = dur, combo = tonumber(tile.Combo) or 1 })
+if not O.defs[tag] then local d = def or {} O.defs[tag] = { icon = d.Icon, back = d.Color, tint = d.IconColor or WHITE } end
+end
+end
 end
 end
 end
@@ -108450,10 +108469,15 @@ local from, dur, combo = tonumber(tile.TimerStart), tonumber(tile.TimerDur), ton
 local rest = from and dur and dur - (now - from) or nil
 if not rest or rest > -0.3 then
 out[name] = { left = rest and math.max(rest, 0), full = dur, combo = combo }
+
+local ok, words = pcall(function() return tile.Obj.BG.Text.Text end)
+if ok and type(words) == "string" and string.find(words, "^x%d*%.%d+$") then out[name].show = (string.gsub(string.gsub(words, "0+$", ""), "%.$", "")) end
 if def.percent and def.max then out[name].text = math.max(1, math.floor(math.clamp(combo / def.max, 0, 1) * 100)) .. "%" end
 end
 end
 end
+table.sort(long, function(a, b) if (a.field ~= nil) ~= (b.field ~= nil) then return a.field ~= nil end return a.left < b.left end)
+O.long = long
 return out
 end
 
@@ -108470,6 +108494,8 @@ out["Precise Mark"], out["Dark Heat"], out["Pollen Mark"], out["Honey Mark"] = {
 out["Balloon Aura"], out["Tide Power"], out["Gummyball Combo"] = { combo = 6 }, { combo = 120 + math.floor(t) % 300 }, { combo = 14 }
 out["Field Corruption"] = { combo = 1, text = "11%" }
 for _, c in ipairs({ { "X-Flame", 25, 1.2 }, { "Scorching Star", 30, 2 }, { "Pop Star", 30, 2 }, { "Gummy Star", 30, 2 } }) do local n = math.floor(t / c[3]) % (c[2] + 1) out[c[1]] = { text = n .. "/" .. c[2], part = n / c[2] } end
+local function item(tag, words, full, shift, combo, field) return { tag = tag, words = words, full = full, left = full - (t + shift) % full, combo = combo or 1, field = field } end
+O.fakeLong = { item("Pine Tree Forest Boost", "Pine Tree", 900, 130, 4, "Pine Tree Forest"), item("Blue Extract", "Blue Extract", 600, 240), item("Oil", "Oil", 600, 250), item("Enzymes", "Enzymes", 600, 260), item("Super Smoothie", "Smoothie", 1200, 300) }
 return out
 end
 O.FakeRun = function()
@@ -108490,8 +108516,41 @@ O.Reset = function()
 local honey = tonumber(localPlayer.CoreStats.Honey.Value) or 0
 O.run = { at = os.clock(), honey = honey, last = honey, bag = tonumber(localPlayer.CoreStats.Pollen.Value) or 0, got = 0, made = 0, h = {}, p = {}, back = {}, hp = 0, pp = 0, hs = 0, ps = 0, ha = 0, pa = 0 }
 end
+
+local BOOK = "kitcet_boosts_" .. localPlayer.Name .. ".json"
+O.Book = function()
+if O.book then return O.book end
+O.book = {}
+pcall(function() if isfile and isfile(BOOK) then local got = getService("HttpService"):JSONDecode(readfile(BOOK)) if type(got) == "table" then O.book = got end end end)
+return O.book
+end
+O.Finish = function()
+local r, at = O.run, O.boosting
+O.boosting = nil
+if not r or not at then return end
+local took = os.clock() - r.at
+if took < 60 or r.got <= 0 then return end
+local list = O.Book()
+table.insert(list, 1, { d = os.date("%d/%m %H:%M"), f = at, s = math.floor(took), h = math.floor(r.got), p = math.floor(r.hp) })
+
+local best = 1
+for i, one in ipairs(list) do if (one.h or 0) / math.max(one.s or 1, 1) > (list[best].h or 0) / math.max(list[best].s or 1, 1) then best = i end end
+while #list > 20 do table.remove(list, best == #list and #list - 1 or #list) if best > #list then best = #list end end
+pcall(function() writefile(BOOK, getService("HttpService"):JSONEncode(list)) end)
+logger.log("Boost Screen:", T("Boost over: +", "Hết boost: +") .. short(r.got) .. T(" honey in ", " mật trong ") .. clock(took) .. ", " .. at)
+end
+O.Boosted = function()
+for _, b in ipairs(O.long or {}) do if b.field and b.field == currentFieldName and b.left > 0 then return b.field end end
+end
 O.Second = function()
 if not O.run then O.Reset() end
+if cfg.kcover.auto and cfg.kcover.boost then
+local field = O.Boosted()
+if field then
+if O.boosting ~= field then O.Finish() O.Reset() O.boosting = field end
+O.lastBoost = os.clock()
+elseif O.boosting and os.clock() - (O.lastBoost or 0) > 5 then O.Finish() end
+end
 local r, now = O.run, os.clock()
 local honey, bag = tonumber(localPlayer.CoreStats.Honey.Value) or 0, tonumber(localPlayer.CoreStats.Pollen.Value) or 0
 r.got += math.max(honey - r.last, 0)
@@ -108541,7 +108600,7 @@ end
 
 
 local DIR = "atlaspremium_voice"
-local VOICES = { "precision", "precisemark", "scorching", "popstar", "gummystar", "guiding", "coconut", "inspire", "babylove", "smoothie", "haste", "focus", "melody", "redboost", "blueboost", "whiteboost", "bombcombo", "flameheat", "darkheat", "bloat", "honeymark", "pollenmark", "balloon", "tide", "bear", "smiley", "bagfull", "flamefuel", "rage", "festivemark" }
+local VOICES = { "precision", "precisemark", "scorching", "popstar", "gummystar", "guiding", "coconut", "inspire", "babylove", "smoothie", "haste", "focus", "melody", "redboost", "blueboost", "whiteboost", "bombcombo", "flameheat", "darkheat", "bloat", "honeymark", "pollenmark", "balloon", "tide", "bear", "smiley", "bagfull", "fieldboost", "extract", "glue", "oil", "enzymes", "tropical", "potion", "flamefuel", "rage", "festivemark" }
 O.File = function(key)
 local path = DIR .. "/" .. key .. ".wav"
 if not (getcustomasset and isfile and writefile) then return nil end
@@ -108594,6 +108653,11 @@ if b and b.left and one[3] and not cfg.kcover.voiceskip[pick] and (b.full or 0) 
 if b.left > warn + 0.4 then O.said[name] = false
 elseif O.said[name] == false then O.said[name] = true O.Speak(one[3], name) end
 elseif not b then O.said[name] = nil end
+end
+for _, b in ipairs(O.arrange and {} or O.demo and O.fakeLong or O.long or {}) do
+if b.voice and b.full >= 120 and not cfg.kcover.voiceskip[b.field and "Field boost" or "Boost items"] then
+if b.left > 31 then O.said[b.tag] = false elseif O.said[b.tag] == false then O.said[b.tag] = true O.Speak(b.voice) end
+end
 end
 end
 O.Smiley = function()
@@ -108681,14 +108745,15 @@ local function click(o, run) o.MouseButton1Click:Connect(function() task.spawn(f
 
 
 local gui
-local BASE = { tiles = 1, boost = 1.3, macro = 1.15, wax = 1.15, zoomh = 1.2, zoomp = 1.2, smiley = 1.1 }
-local TITLE = { tiles = "Tiles", boost = "Boost", macro = "Macro", wax = "Wax", zoomh = "Honey bar", zoomp = "Pollen bar", smiley = "Smiley" }
-local ORDER = { "tiles", "boost", "wax", "macro", "zoomh", "zoomp", "smiley" }
+local BASE = { tiles = 1, long = 0.86, boost = 1.3, macro = 1.15, wax = 1.15, zoomh = 1.2, zoomp = 1.2, smiley = 1.1 }
+local TITLE = { tiles = "Tiles", long = "Field and items", boost = "Boost", macro = "Macro", wax = "Wax", zoomh = "Honey bar", zoomp = "Pollen bar", smiley = "Smiley" }
+local ORDER = { "tiles", "long", "boost", "wax", "macro", "zoomh", "zoomp", "smiley" }
 local function view() local v = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize return v and v.X > 100 and v.X or 1280, v and v.Y > 100 and v.Y or 720 end
 local function sizeOf(key) return math.clamp(tonumber(cfg.kcover.sizes[key]) or 100, 40, 300) end
 local function scaleOf(key) return math.clamp(view() / 1920, 0.5, 1.3) * BASE[key] * sizeOf(key) / 100 end
 local function switchOf(key) return (key == "zoomh" or key == "zoomp") and "zoom" or key end
 local function shown(key)
+if key == "long" then return cfg.kcover.long and (cfg.kcover.tiles or O.arrange and O.none) end
 if cfg.kcover[switchOf(key)] == true and not (key == "zoomh" and cfg.kcover.nohoney) and not (key == "zoomp" and cfg.kcover.nopollen) then return true end
 return O.arrange and O.none
 end
@@ -108718,9 +108783,9 @@ gui = new("ScreenGui", { Name = "KitcetOver", ResetOnSpawn = false, DisplayOrder
 O.gui = gui
 
 local p = panel("tiles", 5 * 80, 5 * 112, 0.015, 0.2, true)
-p.cells = {}
-for i = 1, 28 do
-local c = box(p.frame, 0, 0, 75, 107, DARK, 9, 0, "Tile")
+
+local function cellOf(host, i)
+local c = box(host, 0, 0, 75, 107, DARK, 9, 0, "Tile")
 c.Visible = false
 local cell = { f = c, edge = edge(c, GOLD, 2) }
 cell.back = box(c, 12, 7, 51, 51, WHITE, 6, 0, "Back")
@@ -108731,8 +108796,21 @@ cell.track = box(c, 8, 63, 59, 2, rgb(0x3b3b40), 1, 0, "Track")
 cell.fill = box(cell.track, 0, 0, 59, 2, GOLD, 1, 0, "Fill")
 cell.time = write(c, "", 0, 68, 75, 23, 22, "c", "fat", nil, "Time")
 cell.name = write(c, "", 1, 91, 73, 12, 11, "c", "fat", nil, "Name")
-p.cells[i] = cell
+return cell
 end
+p.cells = {}
+for i = 1, 28 do p.cells[i] = cellOf(p.frame) end
+local lp = panel("long", 5 * 80, 107, 0.24, 0.2, true)
+lp.cells = {}
+for i = 1, 10 do lp.cells[i] = cellOf(lp.frame) end
+
+O.badge = round(new("TextButton", { Name = "Badge", BackgroundColor3 = DARK, Position = UDim2.fromOffset(tonumber(cfg.kcover.badgex) or 12, tonumber(cfg.kcover.badgey) or 120), Size = UDim2.fromOffset(46, 46), ZIndex = 15, Visible = false }, gui), 23)
+edge(O.badge, GOLD, 2)
+new("ImageLabel", { Name = "Bee", BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Image = S.artUrl("bee"), Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(32, 32) }, O.badge)
+O.badge.InputBegan:Connect(function(i)
+if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then O.drag = { p = { key = "badge", frame = O.badge, win = true }, i = i, from = i.Position, x = O.badge.Position.X.Offset, y = O.badge.Position.Y.Offset } end
+end)
+click(O.badge, function() if O.slid then O.slid = nil return end O.Open() end)
 p.bubble = box(p.frame, 0, 0, 128, 34, WHITE, 8, 0, "Bubble")
 p.bubble.Visible = false
 local tail = box(p.bubble, 58, 27, 12, 12, WHITE, nil, 0, "Tail")
@@ -108805,6 +108883,7 @@ local d = O.drag
 if not d or not (d.p.win or O.arrange) or not d.p.frame.Parent then return end
 if i.UserInputType == Enum.UserInputType.MouseMovement or i == d.i then
 local m = i.Position - d.from
+if d.p.key == "badge" then if not O.slid and math.abs(m.X) + math.abs(m.Y) < 10 then return end O.slid = true end
 d.p.frame.Position = UDim2.fromOffset(math.floor(d.x + m.X), math.floor(d.y + m.Y))
 end
 end))
@@ -108838,23 +108917,14 @@ for _, name in ipairs(HIVE[O.Hive()]) do if not skip[name] then table.insert(lis
 for _, name in ipairs(EXTRA) do if live[name] and not skip[name] and not O.demo then table.insert(list, name) end end
 return list
 end
-local function putTiles(p, live)
-local list = O.Slots(live)
-local at = nil
-for k, c in ipairs(p.cells) do
-local name = list[k]
-c.f.Visible = name ~= nil
-if name then
-local one, b = BY[name], live[name]
-local x, y = (k - 1) % 5 * 80, math.floor((k - 1) / 5) * 112
-if c.k ~= k then c.k = k c.f.Position = UDim2.fromOffset(x, y) end
-if O.bubble and O.bubble.name == name then at = { x, y } end
+
+local function putCell(c, name, one, b)
 local dim = b == nil
 if c.name.Text ~= one[2] or c.dim ~= dim or not c.ready then c.name.Text, c.dim, c.ready = one[2], dim, O.Def(name) ~= nil paintIcon(c.back, c.pic, name, dim) end
 local words, combo, part = "--", "", 0
 if b then
 part = b.part or b.left and b.full and b.full > 0 and math.clamp(b.left / b.full, 0, 1) or 1
-if b.text then words = b.text elseif b.left then words = left(b.left) combo = (b.combo or 1) > 1 and "x" .. b.combo or "" else words = "x" .. (b.combo or 1) end
+if b.text then words = b.text elseif b.left then words = left(b.left) combo = b.show or (b.combo or 1) > 1 and "x" .. b.combo or "" else words = b.show or "x" .. (b.combo or 1) end
 end
 local warn = one[4] or 5
 local hot = b and b.left and b.left <= warn and (b.full or 99) > warn
@@ -108864,14 +108934,52 @@ c.fill.Size = UDim2.fromOffset(math.floor(59 * part + 0.5), 2)
 c.fill.BackgroundColor3 = hot and rgb(0xff9a3c) or GOLD
 local fade = dim and 0.6 or 0
 for _, o in ipairs({ c.time, c.name }) do if o.TextTransparency ~= fade then o.TextTransparency = fade local s = o:FindFirstChildOfClass("UIStroke") if s then s.Transparency = fade end end end
-c.f.BackgroundColor3, c.f.BackgroundTransparency = hot and HOT or DARK, dim and 0.35 or 0
-c.edge.Color, c.edge.Transparency = hot and HOTEDGE or GOLD, dim and 1 or 0
+local glass = math.clamp((tonumber(cfg.kcover.glass) or 0) / 100, 0, 0.9)
+c.f.BackgroundColor3, c.f.BackgroundTransparency = hot and HOT or DARK, dim and math.max(0.35, glass) or hot and 0 or glass
+
+c.edge.Color, c.edge.Transparency = hot and HOTEDGE or GOLD, dim and 1 or hot and 0.35 - 0.35 * math.sin(os.clock() * 9) or 0
 c.track.BackgroundTransparency, c.fill.BackgroundTransparency = dim and 0.5 or 0, dim and 0.6 or 0
 end
-end
-local wide, high = 5 * 80 - 5, math.max(math.ceil(#list / 5), 1) * 112 - 5
+local function columns() return math.clamp(math.floor(tonumber(cfg.kcover.cols) or 5), 1, 14) end
+local function fitPanel(p, n)
+local cols = columns()
+local wide, high = math.max(math.min(math.max(n, 1), cols), 1) * 80 - 5, math.max(math.ceil(n / cols), 1) * 112 - 5
 p.frame.Size = UDim2.fromOffset(wide, high)
 p.move.Size, p.ring.Parent.Size = UDim2.fromOffset(wide, 20), UDim2.fromOffset(wide + 8, high + 8)
+end
+local function placeCell(c, k)
+local cols = columns()
+local x, y = (k - 1) % cols * 80, math.floor((k - 1) / cols) * 112
+if c.k ~= k or c.cols ~= cols then c.k, c.cols = k, cols c.f.Position = UDim2.fromOffset(x, y) end
+return x, y
+end
+local function putLong(p, list)
+for k, c in ipairs(p.cells) do
+local b = list[k]
+c.f.Visible = b ~= nil
+if b then
+placeCell(c, k)
+if c.tag ~= b.tag then c.tag, c.ready = b.tag, nil end
+putCell(c, b.tag, { b.tag, b.words, nil, b.full >= 120 and 30 or 5 }, b)
+end
+end
+fitPanel(p, math.min(#list, #p.cells))
+p.frame.Visible = #list > 0 and p.frame.Visible
+end
+local function putTiles(p, live)
+local list = O.Slots(live)
+local at = nil
+for k, c in ipairs(p.cells) do
+local name = list[k]
+c.f.Visible = name ~= nil
+if name then
+local one, b = BY[name], live[name]
+local x, y = placeCell(c, k)
+if O.bubble and O.bubble.name == name then at = { x, y } end
+putCell(c, name, one, b)
+end
+end
+fitPanel(p, #list)
 local b = O.bubble
 p.bubble.Visible = b ~= nil and at ~= nil and os.clock() < b.till and cfg.kcover.bubble ~= false
 if p.bubble.Visible then
@@ -108909,11 +109017,15 @@ for key, p in pairs(O.panels) do
 p.scale.Scale = scaleOf(key)
 p.frame.Active = O.arrange
 p.move.Visible, p.ring.Transparency = O.arrange, O.arrange and 0 or 1
+if p.f0 == nil then p.f0 = p.frame.BackgroundTransparency end
+if p.f0 < 1 then p.frame.BackgroundTransparency = math.clamp((tonumber(cfg.kcover.glass) or 0) / 100, 0, 0.9) end
 if key ~= "smiley" then p.frame.Visible = shown(key) end
 end
 local P = O.panels
 O.done.Visible = O.arrange
 if P.tiles.frame.Visible then putTiles(P.tiles, live) end
+if P.long.frame.Visible then putLong(P.long, fake and O.fakeLong or O.long or {}) end
+O.badge.Visible = cfg.kcover.badge == true and O.win == nil
 local r = fake and O.FakeRun() or O.run
 if P.boost.frame.Visible and r then
 local p, took = P.boost, os.clock() - r.at
@@ -109003,7 +109115,7 @@ local function rowOf(f, i, words, sub)
 local r = box(f, 8, 44 + (i - 1) * 44, 540, 40, CARD, 7, 0, "Row")
 edge(r, rgb(0x33373f), 1)
 write(r, words, 12, sub and 3 or 0, 330, sub and 20 or 40, 14.5, "l", "fat")
-if sub then write(r, sub, 12, 21, 360, 15, 11, "l", "thin", rgb(0xa9adb5)) end
+if sub then write(r, sub, 12, 21, 440, 15, 11, "l", "thin", rgb(0xa9adb5)) end
 return r
 end
 local function toggleRow(f, i, words, sub, get, put)
@@ -109022,11 +109134,13 @@ write(b, side[1], 0, 0, 32, 28, 18, "c", "fat")
 click(b, function() put(math.clamp(get() + side[3], lo, hi)) t.Text = tostring(get()) .. tail pcall(saveConfig) end)
 end
 end
-local function chips(f, y, list, skip, label)
+local function chips(f, y, list, skip, label, per, high)
+per, high = per or 4, high or 30
+local wide = 544 / per
 for k, name in ipairs(list) do
-local b = round(new("TextButton", { Name = "Chip", Position = UDim2.fromOffset(8 + (k - 1) % 4 * 136, y + math.floor((k - 1) / 4) * 34), Size = UDim2.fromOffset(132, 30) }, f), 7)
+local b = round(new("TextButton", { Name = "Chip", Position = UDim2.fromOffset(8 + (k - 1) % per * wide, y + math.floor((k - 1) / per) * (high + 4)), Size = UDim2.fromOffset(wide - 4, high) }, f), 7)
 local e = edge(b, ONEDGE, 1.3)
-local t = write(b, label(name), 6, 0, 120, 30, 12.5, "c", "fat")
+local t = write(b, label(name), 3, 0, wide - 10, high, per > 4 and 11.5 or 12.5, "c", "fat")
 local function paint() local on = not skip[name] b.BackgroundColor3, e.Color, t.TextColor3 = on and ONBG or CARD, on and ONEDGE or rgb(0x33373f), on and WHITE or rgb(0xa9adb5) end
 paint()
 click(b, function() skip[name] = not skip[name] or nil paint() pcall(saveConfig) end)
@@ -109044,7 +109158,7 @@ end
 local function voiceNames()
 local list = {}
 for _, one in ipairs(ALL) do if one[3] and one[3] ~= "bear" then table.insert(list, one[1]) end end
-table.insert(list, "Bear Morph") table.insert(list, "Bag full")
+table.insert(list, "Bear Morph") table.insert(list, "Bag full") table.insert(list, "Field boost") table.insert(list, "Boost items")
 return list
 end
 local function brief(name) return BY[name] and BY[name][2] or name end
@@ -109104,9 +109218,12 @@ local r = rowOf(f, 2, "Hive colour", "Picks which buffs are shown")
 local btn = round(new("TextButton", { Name = "Hive", BackgroundColor3 = rgb(0x3d4148), Position = UDim2.fromOffset(420, 6), Size = UDim2.fromOffset(106, 28) }, r), 7)
 local t = write(btn, cfg.kcover.hive, 0, 0, 106, 28, 14, "c", "fat", GOLD)
 click(btn, function() O.NextHive() O.Page("tiles") end)
-write(f, "Buffs to show", 14, 134, 300, 22, 14, "l", "fat", GOLD)
+toggleRow(f, 3, "Field boosts and items", "More tiles: field boosts, extracts, Oil, Glue", function() return cfg.kcover.long end, function(v) cfg.kcover.long = v pcall(saveConfig) end)
+stepRow(f, 4, "Tiles in a row", nil, columns, function(v) cfg.kcover.cols = v end, 1, 1, 14, "")
+stepRow(f, 5, "See-through", nil, function() return cfg.kcover.glass end, function(v) cfg.kcover.glass = v end, 10, 0, 80, "%")
+write(f, "Buffs to show", 14, 264, 300, 18, 13, "l", "fat", GOLD)
 local list = {} for _, n in ipairs(HIVE[O.Hive()]) do table.insert(list, n) end for _, n in ipairs(EXTRA) do table.insert(list, n) end
-chips(f, 160, list, cfg.kcover.tileskip, brief)
+chips(f, 283, list, cfg.kcover.tileskip, brief, 5, 24)
 end,
 zoom = function(b)
 local f = head(b, "Zoom", 0, 505)
@@ -109123,7 +109240,22 @@ end,
 boost = function(b)
 local f = head(b, "Boost", 0, 505)
 toggleRow(f, 1, "Boost window", "Honey and pollen per second, average, peak and charts", function() return isOn("boost") end, function(v) O.Set("boost", v) end)
-gold(f, "Start over", 8, 96, 100, reset)
+toggleRow(f, 2, "Start with the field boost", "Counts from zero, then writes the result down", function() return cfg.kcover.auto end, function(v) cfg.kcover.auto = v pcall(saveConfig) end)
+gold(f, "Start over", 8, 138, 100, reset)
+write(f, "Your boosts", 14, 182, 300, 22, 14, "l", "fat", GOLD)
+local list, best = O.Book(), 1
+for i, one in ipairs(list) do if (one.h or 0) / math.max(one.s or 1, 1) > (list[best].h or 0) / math.max(list[best].s or 1, 1) then best = i end end
+if #list == 0 then write(f, T("None yet. The next boost on your field is written here.", "Chưa có lần nào. Lần boost bãi tới sẽ được ghi vào đây."), 14, 208, 520, 22, 13, "l", "thin", rgb(0xa9adb5)) end
+for i = 1, math.min(#list, 9) do
+local one = list[i]
+local r = box(f, 8, 208 + (i - 1) * 32, 540, 29, i == best and ONBG or CARD, 6, 0, "Run")
+edge(r, i == best and ONEDGE or rgb(0x33373f), 1)
+write(r, tostring(one.d), 10, 0, 90, 29, 12, "l", "thin", rgb(0xc9ccd2))
+write(r, tostring(one.f), 100, 0, 150, 29, 13, "l", "fat")
+write(r, clock(one.s or 0), 236, 0, 60, 29, 13, "r", "fat")
+write(r, "+" .. short(one.h), 300, 0, 90, 29, 13.5, "r", "fat", GOLD)
+write(r, short((one.h or 0) / math.max(one.s or 1, 1)) .. "/s" .. (i == best and "  best" or ""), 396, 0, 134, 29, 13, "r", "fat")
+end
 end,
 wax = function(b)
 local f = head(b, "Wax", 0, 505)
@@ -109231,8 +109363,10 @@ misc = function(b)
 local f = head(b, "Miscellaneous", 0, 505)
 toggleRow(f, 1, "F7 key", "Turns the tiles on and off", function() return cfg.kcover.keys end, function(v) cfg.kcover.keys = v pcall(saveConfig) end)
 toggleRow(f, 2, "Speech bubble", "Shows what the voice says above the tile", function() return cfg.kcover.bubble end, function(v) cfg.kcover.bubble = v pcall(saveConfig) end)
-gold(f, "Put every panel back", 8, 140, 160, function() for _, k in ipairs(ORDER) do cfg.kcover[k .. "x"], cfg.kcover[k .. "y"] = nil, nil end pcall(saveConfig) O.Place() end)
-gold(f, "Turn everything off", 176, 140, 150, function() for _, k in ipairs(KEYS) do if isOn(k[1]) then O.Set(k[1], false) end end end)
+toggleRow(f, 3, "F8 key", "Opens and closes this window", function() return cfg.kcover.winkey ~= false end, function(v) cfg.kcover.winkey = v pcall(saveConfig) end)
+toggleRow(f, 4, "Round button", "A small bee that opens this window, for phones", function() return cfg.kcover.badge end, function(v) cfg.kcover.badge = v pcall(saveConfig) end)
+gold(f, "Put every panel back", 8, 230, 160, function() for _, k in ipairs(ORDER) do cfg.kcover[k .. "x"], cfg.kcover[k .. "y"] = nil, nil end pcall(saveConfig) O.Place() end)
+gold(f, "Turn everything off", 176, 230, 150, function() for _, k in ipairs(KEYS) do if isOn(k[1]) then O.Set(k[1], false) end end end)
 end,
 }
 O.Place = function() for key, p in pairs(O.panels) do p.frame.Position = UDim2.fromOffset(tonumber(cfg.kcover[key .. "x"]) or p.x, tonumber(cfg.kcover[key .. "y"]) or p.y) end end
@@ -109348,14 +109482,14 @@ end
 
 O.Any = function()
 local c = cfg.kcover
-return O.win ~= nil or O.arrange or O.demo or c.tiles or c.voice or c.boost or c.macro or c.wax or c.zoom or c.smiley
+return O.win ~= nil or O.arrange or O.demo or c.badge or c.tiles or c.voice or c.boost or c.macro or c.wax or c.zoom or c.smiley
 end
 O.Step = function()
 local now = os.clock()
 O.Build()
 if now - (O.secAt or -9) >= 1 then O.secAt = now O.Second() end
 if now - (O.itemAt or -9) >= 3 and (cfg.kcover.macro or cfg.kcover.wax) then O.itemAt = now O.Items() end
-local real = (cfg.kcover.tiles or cfg.kcover.voice or O.win) and O.Read() or {}
+local real = (cfg.kcover.tiles or cfg.kcover.voice or cfg.kcover.boost or O.win) and O.Read() or {}
 O.live = real
 local live = (O.demo or O.arrange) and O.Fake() or real
 if cfg.kcover.voice then O.Warn(live) end
@@ -109396,7 +109530,7 @@ for _, b in pairs(O.live or {}) do n += 1 if b.left then timed += 1 end end
 for _ in pairs(O.ids) do voices += 1 end
 local miss = {}
 for _, name in ipairs(HIVE[O.Hive()]) do if O.defs[name] == false then table.insert(miss, name) end end
-return "bat=" .. (#on > 0 and table.concat(on, ",") or "khong") .. " to=" .. O.Hive() .. " buff=" .. n .. " co gio=" .. timed .. " bang game=" .. tostring(O.grids and #O.grids) .. " thieu hinh=" .. (#miss > 0 and table.concat(miss, ",") or "khong") .. " giong=" .. voices .. "/" .. #VOICES .. " " .. tostring(O.voiceBad) .. " vua doc=" .. tostring(O.lastSaid) .. " loi=" .. tostring(O.err)
+return "dai=" .. #(O.long or {}) .. " boost=" .. tostring(O.boosting) .. " so=" .. #(O.book or {}) .. " bat=" .. (#on > 0 and table.concat(on, ",") or "khong") .. " to=" .. O.Hive() .. " buff=" .. n .. " co gio=" .. timed .. " bang game=" .. tostring(O.grids and #O.grids) .. " thieu hinh=" .. (#miss > 0 and table.concat(miss, ",") or "khong") .. " giong=" .. voices .. "/" .. #VOICES .. " " .. tostring(O.voiceBad) .. " vua doc=" .. tostring(O.lastSaid) .. " loi=" .. tostring(O.err)
 end
 
 
@@ -109405,8 +109539,9 @@ folder.AddLabel(T("Big buff timers, honey per second, item and wax counters, a v
 folder.AddButton("Open Boost Screen", O.Open, 180)
 connections:Cancel("kcOverKey")
 connections:Add("kcOverKey", UserInputService.InputBegan:Connect(function(i, typing)
-if typing or not state or state.kcOver ~= O or not cfg.kcover.keys then return end
-if i.KeyCode == Enum.KeyCode.F7 then O.Set("tiles", not isOn("tiles")) end
+if typing or not state or state.kcOver ~= O then return end
+if i.KeyCode == Enum.KeyCode.F8 and cfg.kcover.winkey ~= false then pcall(O.Open) end
+if i.KeyCode == Enum.KeyCode.F7 and cfg.kcover.keys then O.Set("tiles", not isOn("tiles")) end
 end))
 ScreenGui.Destroying:Connect(function() if gui then pcall(function() gui:Destroy() end) end end)
 O.Wake()
