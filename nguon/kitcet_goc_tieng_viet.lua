@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b283" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b284" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -16390,11 +16390,20 @@ input.getButtonPosition = function(button)
 end
 
 input.pressButton = function(owner, button, v63, v64, useActivated)
-	if not useActivated then
-		secureCall(firesignal, button.MouseButton1Click)
-	else
-		secureCall(firesignal, button.Activated)
-	end
+	-- b284: có nút bấm xong là game mở bảng hỏi Yes / No và đứng đợi trả lời ngay trong lệnh bấm (vd "Pay 50 Tickets").
+	-- Chờ lệnh bấm xong mới trả lời là hai bên đợi nhau mãi: thấy bảng hỏi hiện ra thì đi tiếp để còn bấm Yes / No
+	local signal = useActivated and button.Activated or button.MouseButton1Click
+	local asking = nil
+	pcall(function() asking = localPlayer.PlayerGui.ScreenGui.QuestionBox end)
+	local before = asking and asking.Visible
+	local done, why = false, nil
+	task.spawn(function()
+		local ok, err = pcall(secureCall, firesignal, signal)
+		if not ok then why = err end
+		done = true
+	end)
+	while not done and not (asking and asking.Visible and not before) do RunService.Heartbeat:Wait() end
+	if why then error(why, 0) end
 
 	RunService.Heartbeat:Wait()
 end
@@ -72884,6 +72893,7 @@ do
 	state.kcStickReady = function()
 		if state.kcStickPower and state.kcStickOpenAt and state.kcClimber.Power() > state.kcStickPower + 1 then state.kcStickOpenAt, state.kcStickPower, state.kcStickMiss, state.kcStickHold, state.kcClimber.rest = nil, nil, nil, nil, 0 end -- vừa có giày mới: thử lại ngay
 		if not cfg.stickbug.spawn or os.clock() < (state.kcStickOpenAt or 0) then return false end
+		if state.kcStickSeen and os.clock() - state.kcStickSeen < 12 then return false end -- trận vừa hết: đợi bảng đóng hẳn
 		local npc = workspace.NPCs:FindFirstChild("Stick Bug")
 		if not npc or not npc:FindFirstChild("Platform") then return false end
 		if state.kcTranslator.Has("StickBugTranslated") == false then
@@ -72953,7 +72963,7 @@ do
 		while (dialog.Visible or questionBox.Visible) and os.clock() - since < 30 and not state.stop do
 			if questionBox.Visible then
 				local asked = string.lower(tostring(questionBox.Box.TextBox.Text))
-				local yes = how == "ticket" and string.find(asked, "ticket", 1, true) ~= nil and string.find(asked, "50", 1, true) ~= nil
+				local yes = how == "ticket" and cfg.stickbug.tickets == true and string.find(asked, "50", 1, true) ~= nil and (started or string.find(asked, "ticket", 1, true) ~= nil)
 				input:pressButton(yes and questionBox.Box.YesButton or questionBox.Box.NoButton, true, true)
 			elseif dialog.OptionFrame.Visible then
 				local start, talk, last
@@ -72995,6 +73005,7 @@ do
 		pcall(function() gameApi:CacheUpdate() end)
 		if state.kcStickBattle() then
 			state.kcStickMiss = nil
+			state.kcStickOpenAt = os.clock() + 20 -- hết trận là được mở trận tiếp (lượt miễn phí hoặc Ticket), không phải đợi đủ 15 phút
 			state.kcStickStatus(_G.KcT("Challenge started", "Đã mở trận"))
 			return true
 		end
@@ -89317,7 +89328,7 @@ which bees and get all 3 targets if
 				state.kcSpawnSwitch = spawnSwitch
 				if _G.KitcetNoFly then stickBugFolder.AddSwitch(_G.KcT("Red Cannon back to the fight after dying", "Gục thì bắn Red Cannon về trận"), nil, "stickbug", "kcback", { Tooltip = _G.KcT("Off: it walks back from the hive. On: it uses the Red Cannon and your glider for that one trip. Needs Use Red Cannon in Config > Movement.", "Tắt: đi bộ từ tổ về trận. Bật: riêng chuyến đó dùng Red Cannon và dù. Cần bật Use Red Cannon ở Config > Movement.") }) end
 				if _G.KitcetNoFly then stickBugFolder.AddSwitch("Use the Red Cannon to get up", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold, state.kcClimber.rest = nil, nil, nil, 0 end, "stickbug", "kccannon", { Tooltip = "Only for the trip up to Stick Bug. Off: it tries to climb up by jumping instead. It walks during the fight either way." }) end
-				local ticketSwitch = stickBugFolder.AddSwitch("Use Tickets", nil, "stickbug", "tickets", { Tooltip = "Costs 50 Tickets each time the free entry is not ready." })
+				local ticketSwitch = stickBugFolder.AddSwitch("Use Tickets", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil end, "stickbug", "tickets", { Tooltip = "Costs 50 Tickets each time the free entry is not ready." })
 				local maintainSwitch = stickBugFolder.AddSwitch("Maintain Nymph Blessing", nil, "stickbug", "maintain")
 				if _G.KitcetNoFly then
 					for _, item in ipairs({ circleSwitch, maintainSwitch }) do item.SetVisible(false) end
@@ -101330,6 +101341,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Fixed Stick Bug stopping at the \"Pay 50 Tickets?\" box, and with Use Tickets on the next fight starts right after the last one", "Sửa lỗi đứng im ở bảng \"Pay 50 Tickets?\", và bật Use Tickets thì đánh xong là mở trận tiếp ngay" },
 						{ "Petals and tokens now share one route: it no longer circles after petals and runs past the tokens next to it", "Cánh hoa và token tính chung một đường: hết chạy vòng theo cánh hoa rồi lố qua token bên cạnh" },
 						{ "Stick Bug loot: runs straight from token to token instead of stopping and overshooting", "Đồ của Stick Bug: chạy thẳng từ món này sang món kia, không khựng lại rồi chạy lố" },
 						{ "Stick Bug: finds out by itself how to uncover it fastest when it hides in the flowers", "Stick Bug: tự dò cách tìm nó nhanh nhất lúc nó trốn trong hoa" },
