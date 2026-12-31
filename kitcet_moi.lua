@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b293"
+_G.KitcetBuild = "b294"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1985,7 +1985,26 @@ return ok
 end
 _G.AtlasByBlubFlush=function() return saveConfig() end
 
+
+
+configStore.stats={kcflow={"sums"},kccatch={"days"},kcrecord={"day"}}
+configStore.statEvery=300
+function configStore:Core(c)
+local out={}
+for key,value in pairs(c) do out[key]=value end
+for group,keys in pairs(self.stats) do
+if type(c[group])=="table" then
+local copy={}
+for key,value in pairs(c[group]) do copy[key]=value end
+for _,key in ipairs(keys) do copy[key]=nil end
+out[group]=copy
+end
+end
+return out
+end
 function configStore:StartAutoSave()
+connections:Cancel("configteleport")
+pcall(function() connections:Add("configteleport",localPlayer.OnTeleport:Connect(function() if self.ready then pcall(saveConfig) end end)) end)
 
 connections:Cancel("configautosave")
 connections:Add("configautosave",RunService.Heartbeat:Connect(function()
@@ -1994,7 +2013,7 @@ local now=os.clock()
 if self.checked and now-self.checked<2.5*(state.kcPace or 1) then return end
 self.checked=now
 self:Ground(cfg)
-local ok,encoded=pcall(HttpService.JSONEncode,HttpService,cfg)
+local ok,core=pcall(HttpService.JSONEncode,HttpService,self:Core(cfg))
 if not ok then
 if now-self.lastError>10 then
 self.lastError=now
@@ -2002,8 +2021,13 @@ warn(_G.KcT("KIT_CET: could not encode the config", "KIT_CET: không thể mã h
 end
 return
 end
-if self.retrySave or encoded~=self.lastEncoded or self.lastPath~="atlas/"..state.config..".json" then
-saveConfig(false,encoded)
+local path="atlas/"..state.config..".json"
+if self.retrySave or core~=self.lastCore or self.lastPath~=path or now-(self.savedAt or 0)>=self.statEvery then
+local okAll,encoded=pcall(HttpService.JSONEncode,HttpService,cfg)
+if okAll and (self.retrySave or encoded~=self.lastEncoded or self.lastPath~=path) then
+if saveConfig(false,encoded) then self.lastCore=core end
+elseif okAll then self.lastCore=core end
+self.savedAt=now
 end
 end))
 end
@@ -102590,6 +102614,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Smoother: the script no longer rewrites the whole settings file every 10 seconds because of statistics. Your settings are still saved at once", "Mượt hơn: script không còn ghi lại cả tệp cài đặt mỗi 10 giây chỉ vì số thống kê. Cài đặt của bạn vẫn được lưu ngay" },
 { "Boost Screen: drag any panel straight on the screen to move it. Lock the panels in Miscellaneous", "Boost Screen: kéo thẳng bảng nào trên màn hình cũng được để đổi chỗ. Muốn khoá thì vào trang Miscellaneous" },
 { "Garden shows which planter is smoking: a purple Smoking tag and border on its card", "Garden cho biết planter nào đang bốc khói: thẻ có nhãn Có khói và viền tím" },
 { "Stick Bug no longer runs after Stick Nymph tokens. A new switch, Collect Stick Nymph tokens, turns it back on", "Stick Bug không còn chạy nhặt token của Stick Nymph. Có công tắc mới Nhặt token của Stick Nymph để bật lại" },

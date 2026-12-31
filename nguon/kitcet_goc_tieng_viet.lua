@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b293" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b294" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1982,7 +1982,26 @@ local function saveConfig(cacheOnly,encoded)
 end
 _G.AtlasByBlubFlush=function() return saveConfig() end
 
+-- b294: số thống kê (phấn từng bãi, token từng ngày...) đổi liên tục nhưng không phải cài đặt.
+-- Trước đây cứ 10 giây lại ghi cả tệp vì chúng, mỗi lần khựng khoảng 0,1 giây. Giờ gom lại 5 phút mới ghi, cài đặt thì vẫn lưu ngay
+configStore.stats={kcflow={"sums"},kccatch={"days"},kcrecord={"day"}}
+configStore.statEvery=300
+function configStore:Core(c) -- bản chỉ gồm cài đặt, bỏ số thống kê
+	local out={}
+	for key,value in pairs(c) do out[key]=value end
+	for group,keys in pairs(self.stats) do
+		if type(c[group])=="table" then
+			local copy={}
+			for key,value in pairs(c[group]) do copy[key]=value end
+			for _,key in ipairs(keys) do copy[key]=nil end
+			out[group]=copy
+		end
+	end
+	return out
+end
 function configStore:StartAutoSave()
+	connections:Cancel("configteleport")
+	pcall(function() connections:Add("configteleport",localPlayer.OnTeleport:Connect(function() if self.ready then pcall(saveConfig) end end)) end) -- sắp sang server khác: ghi hết ngay
 	-- Khởi động muộn sau bộ hẹn giờ dự phòng vẫn chỉ được có một kết nối.
 	connections:Cancel("configautosave")
 	connections:Add("configautosave",RunService.Heartbeat:Connect(function()
@@ -1991,7 +2010,7 @@ function configStore:StartAutoSave()
 		if self.checked and now-self.checked<2.5*(state.kcPace or 1) then return end -- KIT_CET: nén cả config mỗi 0.5s gây giật trên máy yếu
 		self.checked=now
 		self:Ground(cfg)
-		local ok,encoded=pcall(HttpService.JSONEncode,HttpService,cfg)
+		local ok,core=pcall(HttpService.JSONEncode,HttpService,self:Core(cfg))
 		if not ok then
 			if now-self.lastError>10 then
 				self.lastError=now
@@ -1999,8 +2018,13 @@ function configStore:StartAutoSave()
 			end
 			return
 		end
-		if self.retrySave or encoded~=self.lastEncoded or self.lastPath~="atlas/"..state.config..".json" then
-			saveConfig(false,encoded)
+		local path="atlas/"..state.config..".json"
+		if self.retrySave or core~=self.lastCore or self.lastPath~=path or now-(self.savedAt or 0)>=self.statEvery then
+			local okAll,encoded=pcall(HttpService.JSONEncode,HttpService,cfg)
+			if okAll and (self.retrySave or encoded~=self.lastEncoded or self.lastPath~=path) then
+				if saveConfig(false,encoded) then self.lastCore=core end
+			elseif okAll then self.lastCore=core end
+			self.savedAt=now
 		end
 	end))
 end
@@ -101638,6 +101662,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Smoother: the script no longer rewrites the whole settings file every 10 seconds because of statistics. Your settings are still saved at once", "Mượt hơn: script không còn ghi lại cả tệp cài đặt mỗi 10 giây chỉ vì số thống kê. Cài đặt của bạn vẫn được lưu ngay" },
 						{ "Boost Screen: drag any panel straight on the screen to move it. Lock the panels in Miscellaneous", "Boost Screen: kéo thẳng bảng nào trên màn hình cũng được để đổi chỗ. Muốn khoá thì vào trang Miscellaneous" },
 						{ "Garden shows which planter is smoking: a purple Smoking tag and border on its card", "Garden cho biết planter nào đang bốc khói: thẻ có nhãn Có khói và viền tím" },
 						{ "Stick Bug no longer runs after Stick Nymph tokens. A new switch, Collect Stick Nymph tokens, turns it back on", "Stick Bug không còn chạy nhặt token của Stick Nymph. Có công tắc mới Nhặt token của Stick Nymph để bật lại" },
