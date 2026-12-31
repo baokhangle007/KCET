@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b298"
+_G.KitcetBuild = "b299"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -892,6 +892,7 @@ preset = "Blue",
 buydrives = {},
 usedrives = {},
 usedrivesonrounds = false,
+kcauto = true,
 kcspend = true,
 struggling = false,
 driveruns = false,
@@ -65830,7 +65831,9 @@ local bar=entry:FindFirstChild("FillBar")
 if bar then job.part=math.clamp(tonumber(bar.Size.X.Scale) or 0,0,1) end
 if job.done then job.part=1 end
 job.kind=string.find(text,"Mega Mechsquito",1,true) and "megamech" or string.find(text,"Mechsquito",1,true) and "mech" or string.find(text,"Cogmower",1,true) and "cogs"
-or string.find(text,"Convert",1,true) and "convert" or (string.find(text,"Pollen",1,true) or string.find(text,"Goo",1,true) or string.find(text,"Honey",1,true)) and "gather" or "other"
+or string.find(text,"Convert",1,true) and "convert" or string.find(text,"Make",1,true) and string.find(text,"Honey",1,true) and "honey"
+or (string.find(text,"Pollen",1,true) or string.find(text,"Goo",1,true) or string.find(text,"Honey",1,true)) and "gather" or "other"
+job.need=tonumber((string.match(string.gsub(job.text,",",""),"%d+")))
 table.insert(info.tasks,job)
 end
 end
@@ -65852,7 +65855,7 @@ for _,job in ipairs(info.tasks) do
 if not job.done then
 if job.kind=="mech" or job.kind=="megamech" then
 if not killed or job.part<killed then group,killed=job.kind,job.part end
-elseif job.kind=="gather" then gather=math.min(gather or 1,job.part) end
+elseif job.kind=="gather" or job.kind=="honey" then gather=math.min(gather or 1,job.part) end
 end
 end
 if not group then return nil end
@@ -65864,8 +65867,14 @@ local humanoid=model:FindFirstChildOfClass("Humanoid")
 local zone=body and getFieldAt(body.Position)
 if body and zone and availableFields[zone.Name] and (not humanoid or humanoid.Health>0) then
 local d=self:Flat(body.Position-root).Magnitude
+local R=state.kcRbcRun
+if zone~=currentField then d+=(R.mechField==zone.Name and os.clock()-(R.mechAt or -99)<15) and 200 or 500 end
 if not distance or d<distance then best,distance,field=model,d,zone end
 end
+end
+if best then
+local R=state.kcRbcRun
+if R.mechField~=field.Name then R.mechField,R.mechAt=field.Name,os.clock() end
 end
 return best,field
 end
@@ -67462,8 +67471,8 @@ if state.kcNymph and state.kcNymph.Step(options) then nextMoveTime = nil return 
 if state.rbcCombat:Retreat(options) then return end
 if state.kcBoost then pcall(state.kcBoost.Step) end
 if state.kcBeacon and state.kcBeacon.Step(options) then return end
-if not (state.kcCoco and state.kcCoco.On() and state.kcCoco.Busy()) and state.kcSnow and state.kcSnow.Step(options) then return end
-if not (state.kcCoco and state.kcCoco.On() and state.kcCoco.Busy()) and state.kcLob and state.kcLob.Step(options) then return end
+if not (state.kcCoco and state.kcCoco.On() and state.kcCoco.Busy()) and not (options.rbc and state.kcRbcTight()) and state.kcSnow and state.kcSnow.Step(options) then return end
+if not (state.kcCoco and state.kcCoco.On() and state.kcCoco.Busy()) and not (options.rbc and state.kcRbcTight()) and state.kcLob and state.kcLob.Step(options) then return end
 if not state.kcRoute.Mixing(options) and state.rbcCombat:CollectPetal(options) then return end
 if state.rbcCombat:RecoverMovement(options) then return end
 options.smileyprep = state.smiley:Find(options)
@@ -72171,6 +72180,7 @@ while not (not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon o
 if not RunService.Heartbeat:Wait() then
 break
 end
+if state.kcRbcLeaveHive and state.kcRbcLeaveHive() then break end
 local v124 = false
 
 local ok2, result = pcall(function()
@@ -81908,6 +81918,58 @@ end
 end
 end
 
+state.kcRbcMatch = function()
+if not cfg.rbc.kcauto then return end
+local R = state.kcRbcRun
+if R.matchAt and os.clock() - R.matchAt < 30 then return end
+R.matchAt = os.clock()
+local color
+pcall(function() state.kcBoost.List() color = state.kcBoost.color end)
+if (color == "Blue" or color == "Red" or color == "White") and cfg.rbc.preset ~= color then
+cfg.rbc.preset = color
+saveConfig()
+logger.log(_G.KcT("Robo Bear Challenge: preset set to your hive color, ", "RBC: đã chọn Preset theo màu tổ, ") .. color)
+if state.kcRbcFolder then pcall(function() state.kcRbcFolder:Refresh() end) end
+end
+end
+
+state.kcRbcHoney = function(frame)
+local pollen, room = localPlayer.CoreStats.Pollen.Value, math.max(localPlayer.CoreStats.Capacity.Value, 1)
+if pollen <= 0 then return false end
+local info = state.kcRbcRead(frame)
+for _, job in ipairs(info.tasks) do
+if not job.done and (job.kind == "convert" or job.kind == "honey") then
+local rest = (job.need or math.huge) * (1 - job.part)
+if pollen >= rest or job.kind == "convert" and pollen / room > 0.5 then return true end
+if info.left and info.left < 100 and pollen / room > 0.15 then return true end
+end
+end
+return false
+end
+
+state.kcRbcLeaveHive = function()
+if not cfg.rbc.enabled or not state.kcRbcOn() then return false end
+if localPlayer.CoreStats.Pollen.Value <= 0 then return true end
+local tasks = state.kcRbcRead(rbc.challenge.MainFrame).tasks
+for _, job in ipairs(tasks) do
+if not job.done and (job.kind == "gather" or job.kind == "honey" or job.kind == "convert") then return false end
+end
+return #tasks > 0
+end
+state.kcRbcTight = function()
+local R = state.kcRbcRun
+return R.info and R.infoAt and os.clock() - R.infoAt < 3 and (R.info.left or 300) < 120 or false
+end
+
+state.kcRbcBlocked = function(tasks)
+for _, text in ipairs(tasks) do
+for _, zone in ipairs(workspace.FlowerZones:GetChildren()) do
+if string.find(text, zone.Name, 1, true) and not availableFields[zone.Name] then return true end
+end
+end
+return false
+end
+
 state.kcRbcDefs = function()
 local R = state.kcRbcRun
 if R.defs == nil then
@@ -81943,7 +82005,7 @@ elseif kind == "BaseProductionRate" then w = 0.25 * fit
 elseif kind == "ConversionAtHive" then w = 0.1
 elseif kind == "PollenConversion" or kind == "GooConversion" then w = mul and 0.2 or 1 * fit
 elseif kind == "BeeAttackMultiplier" then w = hit * (p.Tag and 0.1 or fit)
-elseif kind == "BeeAttack" then gain, w = gain / 6 * (gain < 0 and 2 or 1), hit * fit
+elseif kind == "BeeAttack" then gain, w = gain / 6 * (gain < 0 and 6 or 1), hit * fit
 elseif kind == "CriticalChance" then w = mul and 0.1 or 1.5
 elseif kind == "CriticalPower" then w = 0.2
 elseif kind == "PlayerMovespeed" then w = 0.3
@@ -82113,6 +82175,7 @@ break
 end
 
 if questSelectScreen.Visible then
+state.kcRbcMatch()
 local questButtons = {}
 local v134 = nil
 
@@ -82226,13 +82289,16 @@ end
 end
 
 if #questButtons==0 then task.wait(0.2);continue end
+if state.kcRbcBlocked(questButtons[1].tasks) then
+for at=2,#questButtons do if not state.kcRbcBlocked(questButtons[at].tasks) then table.insert(questButtons,1,table.remove(questButtons,at)) break end end
+end
 local choiceRound=tonumber(string.match(rbc.challenge.MainFrame.RoundLabel.Text,"%d+")) or 1
 if state.rbcChoices.lastRound and choiceRound<state.rbcChoices.lastRound then state.rbcChoices.rerolls={} end
 state.rbcChoices.lastRound=choiceRound
 local rerollPreference=state.rbcChoices:Rank(questButtons,choiceRound,rbc.frame.MainFrame)
 if rerollPreference~=nil then v134=rerollPreference end
 for at, offer in ipairs(questButtons) do
-if state.kcRbcFits(offer.tasks) then
+if state.kcRbcFits(offer.tasks) and not state.kcRbcBlocked(offer.tasks) then
 table.insert(questButtons, 1, table.remove(questButtons, at))
 v134 = nil
 logger.log("Picking a round your quest needs:", table.concat(offer.tasks, ", "))
@@ -82722,20 +82788,7 @@ local needGumdrops = nil
 local hasGooQuest = false
 local hasPollenQuest = nil
 
-for _, convertTask in ipairs(convertTasks) do
-if not string.find(convertTask.Text, "Complete") then
-if bagPercent() > 50 then
-convertHoney()
-break
-else
-local value = localPlayer.CoreStats.Pollen.Value
-if tonumber(string.match(string.gsub(convertTask.Text, ",", ""), "%d+")) < value then
-convertHoney()
-break
-end
-end
-end
-end
+if state.kcRbcHoney(mainFrame) then convertHoney() end
 
 local cogmowerTask = nil
 
@@ -82747,7 +82800,8 @@ end
 end
 
 if not cogmowerTask and (not cfg.rbc.goldcogmowers or not (currentRound < 20)) or not rbc:HandleCogmowers(cogmowerTask) then
-if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) then
+
+if not cfg.convert.convertHoney and not cfg.convert.convertHiveBalloon or not shouldConvert(true) or state.kcRbcLeaveHive() then
 if not (not cfg.toys.stickerstacker or not (not not (state.bees >= 15) and not buffs["Sticker Stacker"])) then
 local ok4 = not toyUse.time["Sticker Stacker"]
 
@@ -82772,9 +82826,18 @@ break
 end
 end
 
+
+if not v140 then
+for _, gooTask in ipairs(gooTasks) do
+if not string.find(gooTask.Text.Text, "Complete") and (gooTask.Field or gooTask.Pollen) then
+v140 = { Field = gooTask.Field, Pollen = gooTask.Pollen }
+break
+end
+end
+end
 local priorityMech,priorityField=state.rbcCombat:RoundMechTarget(mainFrame)
 if priorityMech and priorityField then v140={Field=priorityField.Name} end
-if not v140 and cfg.rbc.preset == "Red" or not (not v140 or v140.Pollen ~= "Red") then
+if not v140 and cfg.rbc.preset == "Red" or v140 and v140.Pollen == "Red" and not v140.Field then
 local homepageMatched = nil
 
 if cfg.rbc.homepage then
@@ -82795,7 +82858,7 @@ end
 if not homepageMatched then
 v140 = { Field = cfg.rbc.bestredfield, Pollen = "Red" }
 end
-elseif not v140 and cfg.rbc.preset == "Blue" or not (not v140 or v140.Pollen ~= "Blue") then
+elseif not v140 and cfg.rbc.preset == "Blue" or v140 and v140.Pollen == "Blue" and not v140.Field then
 local homepageMatched = nil
 
 if cfg.rbc.homepage then
@@ -82821,7 +82884,7 @@ end
 
 v140 = { Field = kcBlue, Pollen = "Blue" }
 end
-elseif not v140 and cfg.rbc.preset == "White" or not (not v140 or v140.Pollen ~= "White") then
+elseif not v140 and cfg.rbc.preset == "White" or v140 and v140.Pollen == "White" and not v140.Field then
 local homepageMatched = nil
 
 if cfg.rbc.homepage then
@@ -83197,6 +83260,7 @@ end
 
 local dialog = gameGui.Dialog
 
+state.kcRbcMatch()
 state.rbcDriveShop:BuyAll()
 if state.stop or not cfg.rbc.enabled then return end
 
@@ -93220,9 +93284,21 @@ combatFolder.AddSwitch("View Movement Trail", function()
 state.rbcCombat:ClearVisuals()
 end, "rbc", "viewmovementtrail", { Tooltip = "Always-visible arrows show the current command and up to two queued farming destinations. Priority targets can change the route." })
 
+state.kcRbcFolder = rbcFolder
+state.kcRbcIdle = function()
+if state.stop then return _G.KcT("Auto RBC does nothing while Stop Everything is on. Turn Stop Everything off.", "Đang bật Dừng tất cả nên Auto RBC không chạy. Hãy tắt Dừng tất cả.") end
+if not cfg.autofarm.enabled then return _G.KcT("Auto RBC needs Autofarm. Turn Autofarm on.", "Auto RBC cần bật Autofarm.") end
+end
 controls["Auto RBC"] = rbcFolder.AddSwitch("Auto RBC", function(n)
 watchRbcMobs(n)
 if not n then state.rbcCombat:Reset() end
+if n then
+task.delay(2, function()
+if not state or not cfg or not cfg.rbc.enabled then return end
+local why = state.kcRbcIdle and state.kcRbcIdle()
+if why then ui.Notify("Robo Bear Challenge", why) end
+end)
+end
 end, "rbc", "enabled")
 
 
@@ -93233,6 +93309,7 @@ else
 ui.Notify("Config", "Failed to save")
 end
 end, 86)
+rbcFolder.AddSwitch(_G.KcT("Match my hive color", "Theo màu tổ của tôi"), function(on) if on and configStore.ready then state.kcRbcRun.matchAt = nil state.kcRbcMatch() end end, "rbc", "kcauto", { Tooltip = _G.KcT("Picks quests, bees and upgrades for the color your hive really is.\nTurn it off to choose the Preset yourself.", "Chọn nhiệm vụ, ong, nâng cấp theo đúng màu tổ.\nTắt đi nếu muốn tự chọn Preset.") })
 rbcFolder.AddDropdown("Preset", { "Blue", "Red", "White" }, nil, nil, "rbc", "preset")
 
 
@@ -93333,6 +93410,33 @@ pcall(function() r = tonumber(string.match(g.MainFrame.RoundLabel.Text, "%d+")) 
 return r
 end
 
+
+local FILE, trace = "kitcet_rbc_" .. localPlayer.Name .. ".txt", {}
+live.Note = function(text)
+if #trace < 2500 then table.insert(trace, string.format("%6.1f %s", os.clock() - live.runAt, text)) end
+end
+live.Save = function()
+live.savedAt = os.clock()
+pcall(function() writefile(FILE, "Atlas Premium " .. tostring(_G.KitcetBuild) .. " | " .. os.date("%d/%m %H:%M") .. " | " .. tostring(cfg.rbc.preset) .. "\n" .. table.concat(trace, "\n")) end)
+end
+live.Begin = function()
+trace = {}
+pcall(function() if isfile(FILE) then writefile("kitcet_rbc_" .. localPlayer.Name .. "_cu.txt", readfile(FILE)) end end)
+end
+live.Step = function()
+if os.clock() - (live.noteAt or -9) < 3 then return end
+live.noteAt = os.clock()
+local info, jobs = live.info, {}
+for _, job in ipairs(info.tasks) do table.insert(jobs, string.sub(job.text, 1, 60) .. "=" .. math.floor(job.part * 100) .. "%") end
+local root = getRootPart()
+local here = root and getFieldAt(root.Position)
+local n = {}
+for _, kind in ipairs({ "mech", "megamech", "cogs", "goldcogs", "cogturrets" }) do local c = 0 for _ in pairs(tracked[kind]) do c += 1 end n[#n + 1] = c end
+local guard = state.kcGuards.RBC
+live.Note("R" .. tostring(info.round) .. " con " .. tostring(info.left) .. "s | " .. table.concat(jobs, "; ") .. " | o " .. (here and here.Name or "ngoai") .. " toi " .. tostring(currentFieldName) .. " bao " .. math.floor(bagPercent()) .. "% mau " .. math.floor(getHumanoid().Health)
+.. " quai " .. table.concat(n, "/") .. (state.stop and " STOP" or "") .. (cfg.rbc.enabled and "" or " TAT") .. (guard and guard.untilAt and os.clock() < guard.untilAt and " LOI " .. tostring(guard.err) or ""))
+if os.clock() - (live.savedAt or -99) > 15 then live.Save() end
+end
 local function endRun(completed)
 if not live.inRun then return end
 live.inRun, live.endedAt = false, os.clock()
@@ -93347,7 +93451,9 @@ if (completed or 0) >= 25 then s.why = _G.KcT("All 25 rounds done!", "Qua hết 
 elseif #open == 0 then s.why = _G.KcT("Stopped after round ", "Dừng sau round ") .. at
 elseif (info.left or 0) <= 6 then s.why = _G.KcT("Time ran out in round ", "Hết giờ ở round ") .. at .. ": " .. table.concat(open, ", ")
 else s.why = _G.KcT("Ended early in round ", "Kết thúc sớm ở round ") .. at .. _G.KcT(", time left ", ", còn ") .. fmt(info.left) .. ": " .. table.concat(open, ", ") end
-logger.log("Robo Bear Challenge:", s.why)
+ui.Notify("Robo Bear Challenge", s.why)
+live.Note("KET THUC " .. tostring(completed) .. " | " .. s.why)
+live.Save()
 live.info = nil
 end
 if live.round then live.times[live.round] = os.clock() - live.roundAt end
@@ -93438,6 +93544,7 @@ live.seenAt = os.clock()
 live.info = state.kcRbcRead(gui("info").MainFrame)
 if not live.inRun then
 live.inRun, live.runAt, live.drives, live.times, live.round = true, os.clock(), driveCounts(), {}, nil
+live.Begin()
 end
 if r ~= live.round then
 if live.round then live.times[live.round] = os.clock() - live.roundAt end
@@ -93457,6 +93564,7 @@ task.wait(30)
 live.rejoining = false
 end)
 end
+pcall(live.Step)
 local inRound = os.clock() - live.roundAt
 if (s.stuckmin or 0) > 0 and inRound > s.stuckmin * 60 and not live.warned then
 live.warned = true
@@ -93480,7 +93588,7 @@ endSeen = showing and true or false
 
 if live.inRun and not r and os.clock() - (live.seenAt or os.clock()) > 600 then endRun(nil) end
 
-roundLabel.Text = live.inRun and live.round and ("Round " .. live.round .. " • " .. fmt(os.clock() - live.roundAt) .. _G.KcT(" • whole run ", " • cả lượt ") .. fmt(os.clock() - live.runAt)) or _G.KcT("Round: not in RBC", "Round: không trong RBC")
+roundLabel.Text = live.inRun and live.round and ("Round " .. live.round .. " • " .. fmt(os.clock() - live.roundAt) .. _G.KcT(" • whole run ", " • cả lượt ") .. fmt(os.clock() - live.runAt)) or cfg.rbc.enabled and state.kcRbcIdle() or _G.KcT("Round: not in RBC", "Round: không trong RBC")
 lastLabel.Text = _G.KcT("Last run: ", "Lượt trước: ") .. s.last
 whyLabel.Text = _G.KcT("Why it ended: ", "Vì sao dừng: ") .. (s.why or "–")
 totalLabel.Text = s.runs > 0 and string.format("Total: %d runs • avg %.1f rounds • best %d", s.runs, s.totalRounds / s.runs, s.best) or _G.KcT("Total: no runs yet", "Tổng: chưa có lượt nào")
@@ -102918,6 +103026,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Robo Bear Challenge: plays for your real hive color, goes to the right field for Goo, makes honey before time runs out, says when Stop Everything blocks it", "Robo Bear Challenge: chơi đúng màu tổ, tới đúng bãi khi cần Goo, đổi mật kịp giờ, báo rõ khi bị Dừng tất cả chặn" },
 { "Robo Bear Challenge fixed: it stopped working inside a round and ran out of time in round 5. Kills Mechsquitoes in time, spends leftover Cogs, says why a run ended", "Sửa Robo Bear Challenge: vào round là bị lỗi nên tới round 5 thì hết giờ. Giờ giết Mechsquito kịp giờ, tiêu Cog còn dư, ghi rõ vì sao dừng" },
 { "Stick Bug: new switches Use Stingers (bees hit x1.5) and Use 1 Oil, off until you turn them on. Goes back to the fight right after breaking a totem", "Stick Bug: thêm công tắc Dùng Stinger (ong đánh x1,5) và Dùng 1 Oil, bạn bật mới dùng. Phá xong totem là về đánh ngay" },
 { "Smoother Stick Bug fights: numbers measured during the fight no longer rewrite the settings file every few seconds", "Trận Stick Bug mượt hơn: số đo trong trận không còn làm ghi lại tệp cài đặt mỗi vài giây" },
