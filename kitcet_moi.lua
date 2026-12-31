@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b302"
+_G.KitcetBuild = "b303"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -82030,7 +82030,7 @@ state.kcRbcWeigh = function(text)
 local mine = cfg.rbc.preset or "Blue"
 local need = tonumber((string.match(string.gsub(text, ",", ""), "%d+"))) or 0
 if string.find(text, "Defeat", 1, true) then return 0, string.find(text, "Mega", 1, true) and 90 or 60 end
-if string.find(text, "Convert", 1, true) then return need * (mine == "Red" and 4 or 1.5), 25 end
+if string.find(text, "Convert", 1, true) then return need * 8, 45 end
 if string.find(text, "Make", 1, true) then return need * 1.2, 0 end
 for _, color in ipairs({ "Blue", "Red", "White" }) do
 if string.find(text, color .. " Pollen", 1, true) or string.find(text, color .. " Flowers", 1, true) then return need * (color == mine and 1 or 4), color == mine and 0 or 35 end
@@ -82080,12 +82080,16 @@ end
 state.kcRbcMeter = function(info)
 local R, now, done = state.kcRbcRun, os.clock(), 0
 for _, job in ipairs(info.tasks) do
-if job.kind == "gather" or job.kind == "honey" then done += state.kcRbcWeigh(job.text) * job.part end
+if (job.kind == "gather" or job.kind == "honey") and not string.find(job.text, "Goo", 1, true) then done += state.kcRbcWeigh(job.text) * job.part end
 end
 if R.meterRound ~= info.round then R.meterRound, R.meterLast, R.meterAt, R.meterTime = info.round, done, now, 0 return end
 if done > R.meterLast then R.meterTime += math.min(now - R.meterAt, 5) end
 R.meterLast, R.meterAt = math.max(R.meterLast, done), now
-if R.meterTime >= 12 then R.rate, R.rateRound = R.meterLast / R.meterTime, info.round end
+
+if R.meterTime >= 12 then
+if R.baseRound ~= info.round then R.baseRound, R.base = info.round, R.rateRound and info.round >= R.rateRound and R.rate or 0 end
+R.rate, R.rateRound = math.max(R.meterLast / R.meterTime, R.base * 0.5), info.round
+end
 end
 
 state.kcRbcBlocked = function(tasks)
@@ -103206,6 +103210,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Robo Bear Challenge avoids big Convert quests: filling the bag takes about 8 times longer than collecting the same pollen", "Robo Bear Challenge né nhiệm vụ Convert lớn: gom đủ phấn để đổi lâu gấp khoảng 8 lần so với nhặt phấn" },
 { "Robo Bear Challenge: stays at the hive until a Convert quest is really done. Leaving early gave all the pollen back and the quest stayed at 0%", "Robo Bear Challenge: đứng ở tổ tới khi việc Convert xong hẳn. Trước đây đi sớm là game trả hết phấn lại, việc vẫn 0%" },
 { "Waits until the bees finish making honey before leaving the hive. Robo Bear Challenge: no useless trips home, no more 10 minute pause, asks to turn off Stop Everything", "Đợi ong làm xong mật mới rời tổ. Robo Bear Challenge: không về tổ vô ích, hết cảnh nghỉ 10 phút, hỏi bạn có tắt Dừng tất cả không" },
 { "Robo Bear Challenge picks the quest it can finish fastest, using the speed measured in your last rounds, and rerolls when neither fits in 5 minutes", "Robo Bear Challenge chọn nhiệm vụ xong nhanh nhất theo tốc độ đo được, và đổi nhiệm vụ khi cả hai đều không kịp 5 phút" },
