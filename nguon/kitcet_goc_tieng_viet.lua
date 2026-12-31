@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b271" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b272" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -57129,6 +57129,7 @@ Content-Disposition: form-data; name="file[0]"; filename="image.png"
 		state.kcWorn = function(name)
 			local ch = localPlayer.Character
 			if ch and ch:FindFirstChild(name) then return true end
+			if name == "Glider" or name == "Parachute" then return gameApi:Cache("EquippedParachute") == name end -- b272: dù chỉ hiện trên người lúc mở
 			local ok, on = pcall(function() return gameApi:Cache("EquippedAccessories") end)
 			for _, one in pairs(ok and type(on) == "table" and on or {}) do if one == name then return true end end
 			return false
@@ -87599,9 +87600,11 @@ end
 				pcall(function()
 					local hum, root = getHumanoid(), getRootPart()
 					if not hum or not root or hum.Health <= 0 then return end
-					if (hum.WalkToPoint - root.Position).Magnitude > 3 then hum:MoveTo(root.Position) end
+					-- b272: đang ở trên không (nhảy, lượn dù, bắn cannon) thì không giữ chân
+					if hum.FloorMaterial ~= Enum.Material.Air and (hum.WalkToPoint - root.Position).Magnitude > 3 then hum:MoveTo(root.Position) end
 					for _, c in ipairs(root:GetChildren()) do
-						if c:IsA("AlignPosition") or c:IsA("AlignOrientation") or c:IsA("BodyVelocity") or c:IsA("BodyPosition") then c:Destroy() end
+						-- chỉ gỡ lực do script tạo. Trước đây xoá cả BodyVelocity: đó là lực nâng dù của game (SteeringVelocity), nên mở dù mà rơi thẳng
+						if c:IsA("AlignPosition") or c:IsA("AlignOrientation") then c:Destroy() end
 					end
 					if state.tweennoclip then state.tweennoclip:Disconnect() state.tweennoclip = nil end
 				end)
@@ -100849,6 +100852,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Fixed the glider falling fast instead of gliding while Stop Everything is on", "Sửa lỗi mở dù mà rơi nhanh, không lượn, lúc đang bật Stop Everything" },
 						{ "Stick Bug: fixed the totem error, a clear status, no long stops for small monsters, nearest totem first", "Stick Bug: sửa lỗi lúc phá totem, trạng thái hết nhấp nháy, không dừng lâu vì quái nhỏ, phá totem gần trước" },
 						{ "The stand-still guard no longer cuts into waxing, feeding or hatching", "Bộ canh đứng yên không còn chen vào lúc gắn wax, cho ong ăn hay dùng trứng" },
 						{ "Fixed standing still until you switch Autofarm off and on. If it ever happens again it starts farming by itself", "Sửa lỗi đứng yên phải tắt bật lại Autofarm. Nếu còn bị thì tự farm lại" },
