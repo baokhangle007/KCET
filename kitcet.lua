@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b287"
+_G.KitcetBuild = "b288"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -102530,6 +102530,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Boost Screen has a new look: honeycomb window with on and off cards, tiles in the game colours, live charts, speech bubble, profiles and a honey calculator. Home tab, Open Boost Screen", "Boost Screen có giao diện mới: cửa sổ tổ ong với các thẻ bật tắt, ô buff đúng màu game, biểu đồ chạy, bong bóng lời nói, lưu bộ cài đặt và máy tính mật. Tab Home, bấm Open Boost Screen" },
 { "New: Boost Screen (Home tab). Big buff timers, voice alerts, honey a second with a chart, item and wax counters, bigger honey bars and a Smiley alert. Move every panel where you like", "Mới: Boost Screen (tab Home). Đếm giờ buff to, giọng đọc nhắc, mật mỗi giây kèm biểu đồ, đếm đồ và wax, thanh mật to hơn, nhắc Smiley. Kéo bảng nào tới đâu cũng được" },
 { "Fixed the \"Pay 50 Tickets?\" box freezing so that neither the script nor you could press Yes or No. A frozen box is now closed and asked again", "Sửa lỗi bảng \"Pay 50 Tickets?\" bị treo, script và bạn đều không bấm được Yes / No. Bảng treo giờ được gỡ ra rồi hỏi lại" },
 { "New: Auto Coco Combo (Farming tab). It keeps catching the Combo Coconut before it lands to build Coconut Combo up to x100 and hold it, alone or in the field of another account", "Mới: Auto Coco Combo (tab Farming). Tự chạy tới hứng dừa combo trước khi rơi để tăng Coconut Combo tới x100 và giữ buff, một mình hoặc ở bãi của acc khác" },
@@ -108326,71 +108327,124 @@ local T = _G.KcT
 local S = uiParts.kcShell
 if type(cfg.kcover) ~= "table" then cfg.kcover = {} end
 do
-local base = { tiles = false, voice = false, boost = false, macro = false, wax = false, zoom = false, smiley = false, warn = 3, vol = 80, size = 100, zoomsize = 130, rows = 8 }
+local base = { tiles = false, voice = false, boost = false, macro = false, wax = false, zoom = false, smiley = false, warn = 2, vol = 80, hive = "Auto", keys = true, bubble = true, target = 1e12 }
 for k, v in pairs(base) do if type(cfg.kcover[k]) ~= type(v) then cfg.kcover[k] = v end end
-if type(cfg.kcover.tileskip) ~= "table" then cfg.kcover.tileskip = {} end
+for _, k in ipairs({ "tileskip", "sizes", "profiles" }) do if type(cfg.kcover[k]) ~= "table" then cfg.kcover[k] = {} end end
 
-if type(cfg.kcover.voiceskip) ~= "table" then cfg.kcover.voiceskip = { Haste = true, Focus = true, Melody = true, ["Red Boost"] = true, ["Blue Boost"] = true, ["White Boost"] = true, Inspire = true, ["Bomb Combo"] = true, ["Honey Mark"] = true, ["Pollen Mark"] = true, ["Bubble Bloat"] = true, ["Flame Heat"] = true } end
+if type(cfg.kcover.voiceskip) ~= "table" then cfg.kcover.voiceskip = {} for _, k in ipairs({ "Haste", "Focus", "Melody", "Red Boost", "Blue Boost", "White Boost", "Inspire", "Bomb Combo", "Bubble Bloat", "Flame Heat", "Flame Fuel", "Rage" }) do cfg.kcover.voiceskip[k] = true end end
 end
-local O = { panels = {}, said = {}, gain = {}, seen = {}, arrange = false }
+local O = { panels = {}, said = {}, gain = {}, defs = {}, arrange = false, demo = false }
 state.kcOver = O
-local GOLD, DARK, HOT = Color3.fromRGB(255, 196, 46), Color3.fromRGB(16, 28, 26), Color3.fromRGB(138, 58, 16)
+local function rgb(n) return Color3.fromRGB(math.floor(n / 65536), math.floor(n / 256) % 256, n % 256) end
+local WHITE, BLACK, GOLD, DARK = Color3.new(1, 1, 1), Color3.new(0, 0, 0), rgb(0xffb72f), rgb(0x101013)
+local HOT, HOTEDGE, HEAD, CARD, ONBG, ONEDGE, PILL = rgb(0x94400d), rgb(0xff8c19), rgb(0xbe7900), rgb(0x22262c), rgb(0x16522f), rgb(0x45cf80), rgb(0x35cf7a)
 
-local LIST = {
-{ "Precision", "Precision", "precision" }, { "Precise Mark", "Precise", "precisemark" }, { "Scorching Star Aura", "Scorching", "scorching" }, { "Pop Star Aura", "Pop Star", "popstar" }, { "Gummy Star Aura", "Gummy Star", "gummystar" },
-{ "Guiding Star Aura", "Guiding", "guiding" }, { "Coconut Combo", "Coconut", "coconut" }, { "Inspire", "Inspire", "inspire" }, { "Baby Love", "Baby Love", "babylove" }, { "Super Smoothie", "Smoothie", "smoothie" },
-{ "Haste", "Haste", "haste" }, { "Focus", "Focus", "focus" }, { "Melody", "Melody", "melody" }, { "Red Boost", "Red Boost", "redboost" }, { "Blue Boost", "Blue Boost", "blueboost" },
-{ "White Boost", "White Boost", "whiteboost" }, { "Bomb Combo", "Bombs", "bombcombo" }, { "Flame Heat", "Flame Heat", "flameheat" }, { "Dark Heat", "Dark Heat", "darkheat" }, { "Bubble Bloat", "Bloat", "bloat" },
-{ "Honey Mark", "Honey Mark", "honeymark" }, { "Pollen Mark", "Pollen Mark", "pollenmark" }, { "Balloon Aura", "Balloon", "balloon" }, { "Tide Power", "Tide", "tide" },
+
+local ALL = {
+{ "Precision", "Precision", "precision", 10 }, { "Precise Mark", "Precise Mark", "precisemark" }, { "Inspire", "Inspire", "inspire", 0 }, { "Scorching Star Aura", "Scorch active", "scorching" }, { "Pop Star Aura", "Pop active", "popstar" }, { "Gummy Star Aura", "Gummy active", "gummystar" }, { "Baby Love", "Baby Love", "babylove" },
+{ "Haste", "Haste", "haste" }, { "Melody", "Melody", "melody" }, { "Focus", "Focus", "focus" }, { "Red Boost", "Red Boost", "redboost" }, { "Blue Boost", "Blue Boost", "blueboost" }, { "White Boost", "White Boost", "whiteboost" }, { "Flame Heat", "Flame Heat", "flameheat" }, { "Bubble Bloat", "Bubble Bloat", "bloat" }, { "Guiding Star Aura", "Guiding Star", "guiding" },
+{ "Dark Heat", "Dark Heat", "darkheat" }, { "Flame Fuel", "Flame Fuel", "flamefuel" }, { "Rage", "Rage", "rage" }, { "Balloon Aura", "Balloon Aura", "balloon" }, { "Tide Power", "Tide Power", "tide" }, { "Bomb Combo", "Bomb Combo", "bombcombo" }, { "Gummyball Combo", "Gummyball", "gummystar" }, { "Pollen Mark", "Pollen Mark", "pollenmark" }, { "Honey Mark", "Honey Mark", "honeymark" }, { "Festive Mark", "Festive Mark", "festivemark" },
 { "Polar Bear Morph", "Polar Bear", "bear" }, { "Mother Bear Morph", "Mother Bear", "bear" }, { "Science Bear Morph", "Science Bear", "bear" }, { "Black Bear Morph", "Black Bear", "bear" }, { "Brown Bear Morph", "Brown Bear", "bear" }, { "Panda Bear Morph", "Panda Bear", "bear" }, { "Gummy Bear Morph", "Gummy Bear", "bear" },
+{ "Field Corruption", "Corruption" }, { "X-Flame", "X-Flame", nil, nil, "passive" }, { "Scorching Star", "Scorch count", nil, nil, "passive" }, { "Pop Star", "Pop count", nil, nil, "passive" }, { "Gummy Star", "Gummy count", nil, nil, "passive" }, { "Coconut Combo", "Coco Combo", "coconut" }, { "Super Smoothie", "Smoothie", "smoothie", 60 },
 }
-local names, voices = {}, {}
-for _, one in ipairs(LIST) do
-local pick = string.find(one[1], "Bear Morph") and "Bear Morph" or one[1]
-one.pick = pick
-if not table.find(names, pick) then table.insert(names, pick) table.insert(voices, pick) end
+local BY, ICONID = {}, { ["1629649299"] = "Focus", ["253828517"] = "Melody", ["4528208186"] = "Flame Fuel" }
+for i, one in ipairs(ALL) do one.i = i BY[one[1]] = one end
+local bears = { "Polar Bear Morph", "Mother Bear Morph", "Science Bear Morph", "Black Bear Morph", "Brown Bear Morph", "Panda Bear Morph" }
+local function set(a, b) local out = {} for _, x in ipairs({ a, bears, b }) do for _, v in ipairs(x) do table.insert(out, v) end end return out end
+local HIVE = {
+Red = set({ "Precision", "Precise Mark", "Inspire", "Scorching Star Aura", "Baby Love", "Haste", "Melody", "Focus", "Red Boost", "Flame Heat", "Dark Heat", "Flame Fuel", "Rage", "Pollen Mark", "Honey Mark" }, { "Field Corruption", "X-Flame", "Scorching Star" }),
+Blue = set({ "Precision", "Precise Mark", "Inspire", "Pop Star Aura", "Baby Love", "Haste", "Melody", "Focus", "Blue Boost", "Bubble Bloat", "Balloon Aura", "Tide Power", "Bomb Combo", "Pollen Mark", "Honey Mark" }, { "Field Corruption", "Pop Star" }),
+White = set({ "Precision", "Precise Mark", "Inspire", "Gummy Star Aura", "Baby Love", "Haste", "Melody", "Focus", "White Boost", "Gummyball Combo", "Guiding Star Aura", "Rage", "Bomb Combo", "Pollen Mark", "Honey Mark" }, { "Field Corruption", "Gummy Star" }),
+}
+local EXTRA = { "Coconut Combo", "Super Smoothie", "Gummy Bear Morph", "Festive Mark" }
+O.Hive = function()
+if HIVE[cfg.kcover.hive] then return cfg.kcover.hive end
+local c = state.kcBoost and state.kcBoost.color
+if not c and not O.askedHive then O.askedHive = true pcall(function() state.kcBoost.List() end) c = state.kcBoost and state.kcBoost.color end
+return HIVE[c] and c or "Red"
 end
-table.insert(voices, "Bag full")
-O.names = names
 
-local function short(n) local ok, s = pcall(formatNumber, math.floor(tonumber(n) or 0)) return ok and tostring(s) or tostring(math.floor(tonumber(n) or 0)) end
+
+local function short(n)
+n = tonumber(n) or 0
+for _, u in ipairs({ { 1e18, "Qn" }, { 1e15, "Qd" }, { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" }, { 1e3, "K" } }) do
+if math.abs(n) >= u[1] then return (string.gsub(string.gsub(string.format("%.2f", math.floor(n / u[1] * 100) / 100), "0+$", ""), "%.$", "")) .. u[2] end
+end
+return tostring(math.floor(n))
+end
 local function commas(n) local s = string.format("%.0f", tonumber(n) or 0) local k repeat s, k = string.gsub(s, "^(-?%d+)(%d%d%d)", "%1,%2") until k == 0 return s end
 local function left(t)
-if t < 10 then return string.format("%.1fs", t) end
+if t < 10 then return string.format("%.1fs", math.floor(t * 10) / 10) end
 if t < 60 then return math.floor(t) .. "s" end
 if t < 3600 then return math.floor(t / 60) .. ":" .. string.format("%02d", math.floor(t) % 60) end
 return math.floor(t / 3600) .. "h" .. string.format("%02d", math.floor(t / 60) % 60)
 end
-O.Left = left
+local function clock(t) return math.floor(t / 60) .. ":" .. string.format("%02d", math.floor(t) % 60) end
+O.Left, O.Short = left, short
 
 
 O.Tags = function()
 if O.grids then return O.grids end
 if O.gridAt and os.clock() - O.gridAt < 10 then return nil end
 O.gridAt = os.clock()
-pcall(function()
 local list = {}
-for i = 1, 6 do
-local v = debug.getupvalue(gameApi.BuffTile, i)
-if type(v) == "table" and type(v.TilesByTag) == "table" then table.insert(list, v) end
+local function scan(fn)
+for i = 1, 8 do
+local v = debug.getupvalue(fn, i)
+if type(v) == "table" and type(v.TilesByTag) == "table" and not table.find(list, v) then table.insert(list, v) end
 end
+end
+pcall(function() scan(gameApi.BuffTile) end)
+pcall(function() scan(require(ReplicatedStorage.Gui.TileDisplay.BuffTile).RegisterListeners) end)
 if #list > 0 then O.grids = list end
-end)
 return O.grids
+end
+O.Def = function(name)
+local d = O.defs[name]
+if d ~= nil then return d or nil end
+O.defs[name] = false
+local one = BY[name]
+pcall(function()
+if one and one[5] then
+local icon = ReplicatedStorage.Gui.TileDisplay.PassiveTile:FindFirstChild(name .. " Icon")
+local info = secureCall(require(ReplicatedStorage.PlayerAbilities).Get, name)
+local want = 0
+for _, t in ipairs(type(info) == "table" and info.Trigger or {}) do want = math.max(want, tonumber(t.Amount) or 0) end
+O.defs[name] = { icon = icon and icon.Texture or nil, want = want > 0 and want or nil, tint = WHITE }
+else
+local info = secureCall(require(ReplicatedStorage.Buffs).Get, name)
+if type(info) == "table" then O.defs[name] = { icon = info.Icon, back = info.Color, tint = info.IconColor or WHITE, clear = info.BackgroundTransparency, percent = info.DisplayAsPercent, max = tonumber(info.MaxCombo) } end
+end
+end)
+return O.defs[name] or nil
 end
 O.Read = function()
 local out, now, grids = {}, workspace:GetServerTimeNow(), O.Tags()
-for _, one in ipairs(LIST) do
-local name, tile = one[1], nil
+local other = {}
 if grids then
-for _, g in ipairs(grids) do tile = tile or g.TilesByTag[name] end
-else tile = state.kcBuffTile(name) end
+for _, g in ipairs(grids) do
+for tag, tile in pairs(g.TilesByTag) do
 if type(tile) == "table" then
-local from, dur = tonumber(tile.TimerStart), tonumber(tile.TimerDur)
+local def = type(tile.BuffDef) == "table" and tile.BuffDef or nil
+local id = def and string.match(tostring(def.Icon), "%d+$")
+if BY[tag] then other[tag] = tile elseif id and ICONID[id] and not other[ICONID[id]] then other[ICONID[id]] = tile end
+end
+end
+end
+else
+for _, one in ipairs(ALL) do if not one[5] then local tile = state.kcBuffTile(one[1]) if type(tile) == "table" then other[one[1]] = tile end end end
+end
+for name, tile in pairs(other) do
+local one, def = BY[name], O.Def(name) or {}
+if one[5] then
+local n = type(tile.Progress) == "table" and tonumber(tile.Progress[1]) or nil
+if n then out[name] = { count = n, want = def.want, text = def.want and math.floor(n) .. "/" .. def.want or tostring(math.floor(n)), part = def.want and math.clamp(n / def.want, 0, 1) or 1 } end
+else
+local from, dur, combo = tonumber(tile.TimerStart), tonumber(tile.TimerDur), tonumber(tile.Combo) or 1
 local rest = from and dur and dur - (now - from) or nil
-if not rest or rest > -0.5 then
-local def = type(tile.BuffDef) == "table" and tile.BuffDef or {}
-out[name] = { left = rest and math.max(rest, 0), full = dur, combo = tonumber(tile.Combo) or 1, icon = type(def.Icon) == "string" and def.Icon or nil }
+if not rest or rest > -0.3 then
+out[name] = { left = rest and math.max(rest, 0), full = dur, combo = combo }
+if def.percent and def.max then out[name].text = math.max(1, math.floor(math.clamp(combo / def.max, 0, 1) * 100)) .. "%" end
 end
 end
 end
@@ -108398,112 +108452,351 @@ return out
 end
 
 
-local gui
+O.Fake = function()
+local t = os.clock()
+local function loop(full, shift, off) local v = full - (t + shift) % (full + (off or 0)) return v > 0 and v or nil end
+local out = {}
+local function put(name, full, shift, combo, off) local v = loop(full, shift, off) if v then out[name] = { left = v, full = full, combo = combo or 1 } end end
+put("Precision", 60, 42, 10) put("Inspire", 5, 1, 4, 2) put("Scorching Star Aura", 45, 40, 1, 12) put("Pop Star Aura", 45, 40, 1, 12) put("Gummy Star Aura", 45, 40, 1, 12) put("Baby Love", 30, 24, 1, 8)
+put("Haste", 20, 14, 10) put("Melody", 30, 3) put("Focus", 20, 10, 8) put("Red Boost", 15, 9, 4, 6) put("Blue Boost", 15, 9, 4, 6) put("White Boost", 15, 9, 4, 6) put("Flame Heat", 20, 1) put("Bubble Bloat", 60, 5) put("Guiding Star Aura", 45, 9)
+put("Flame Fuel", 15, 2) put("Rage", 45, 20, 2) put("Bomb Combo", 5, 0, 7) put("Polar Bear Morph", 30, 18, 1, 6) put("Mother Bear Morph", 30, 1) put("Science Bear Morph", 30, 16) put("Black Bear Morph", 30, 21) put("Brown Bear Morph", 30, 6) put("Panda Bear Morph", 30, 22, 1, 20) put("Coconut Combo", 30, 4, 100)
+out["Precise Mark"], out["Dark Heat"], out["Pollen Mark"], out["Honey Mark"] = { combo = 3 }, { combo = 2 + math.floor(t / 4) % 60 }, { combo = 3 }, { combo = 1 }
+out["Balloon Aura"], out["Tide Power"], out["Gummyball Combo"] = { combo = 6 }, { combo = 120 + math.floor(t) % 300 }, { combo = 14 }
+out["Field Corruption"] = { combo = 1, text = "11%" }
+for _, c in ipairs({ { "X-Flame", 25, 1.2 }, { "Scorching Star", 30, 2 }, { "Pop Star", 30, 2 }, { "Gummy Star", 30, 2 } }) do local n = math.floor(t / c[3]) % (c[2] + 1) out[c[1]] = { text = n .. "/" .. c[2], part = n / c[2] } end
+return out
+end
+O.FakeRun = function()
+local f = O.fake or { at = os.clock() - 107, honey = 175677033665595, last = 175681751784114, h = {}, p = {} }
+O.fake = f
+local t = os.clock()
+local function honey(x) return 59e6 + 9e6 * math.sin(x * 0.9) + 5e6 * math.sin(x * 2.1) end
+local function pollen(x) return 30.5e6 + 4.4e6 * math.sin(x * 0.8) end
+for i = 1, 24 do f.h[i], f.p[i] = honey(t - 24 + i), pollen(t - 24 + i) end
+f.last += honey(t) * math.min(t - (f.t or t), 1)
+f.t, f.hs, f.ps, f.ha, f.pa, f.hp, f.pp = t, honey(t), pollen(t), 44.7e6, 28.24e6, 73.18e6, 36.28e6
+f.bag, f.cap = 30e6 * (t % 3.6), 108253017
+return f
+end
+
+
+O.Reset = function()
+local honey = tonumber(localPlayer.CoreStats.Honey.Value) or 0
+O.run = { at = os.clock(), honey = honey, last = honey, bag = tonumber(localPlayer.CoreStats.Pollen.Value) or 0, got = 0, made = 0, h = {}, p = {}, back = {}, hp = 0, pp = 0, hs = 0, ps = 0, ha = 0, pa = 0 }
+end
+O.Second = function()
+if not O.run then O.Reset() end
+local r, now = O.run, os.clock()
+local honey, bag = tonumber(localPlayer.CoreStats.Honey.Value) or 0, tonumber(localPlayer.CoreStats.Pollen.Value) or 0
+r.got += math.max(honey - r.last, 0)
+r.made += math.max(bag - r.bag, 0)
+r.last, r.bag, r.cap = honey, bag, tonumber(localPlayer.CoreStats.Capacity.Value) or 0
+table.insert(r.back, { now, r.got, r.made })
+while #r.back > 6 do table.remove(r.back, 1) end
+local a = r.back[1]
+local long, took = now - a[1], math.max(now - r.at, 1)
+r.hs, r.ps = long > 0 and (r.got - a[2]) / long or 0, long > 0 and (r.made - a[3]) / long or 0
+r.ha, r.pa = r.got / took, r.made / took
+table.insert(r.h, r.hs) table.insert(r.p, r.ps)
+if #r.h > 24 then table.remove(r.h, 1) table.remove(r.p, 1) end
+if #r.back >= 4 then r.hp, r.pp = math.max(r.hp, r.hs), math.max(r.pp, r.ps) end
+if r.cap > 0 and bag >= r.cap then if not O.bagSaid and not cfg.kcover.voiceskip["Bag full"] then O.bagSaid = true O.Speak("bagfull") end elseif bag < r.cap * 0.9 then O.bagSaid = nil end
+end
+O.Items = function()
+local data = gameApi:Cache()
+local bag = type(data) == "table" and data.Eggs
+if type(bag) ~= "table" then return end
+local old = O.items
+O.items = {}
+for name, n in pairs(bag) do
+if type(n) == "number" then
+O.items[name] = n
+if old and n > (old[name] or 0) then O.gain[name] = (O.gain[name] or 0) + n - (old[name] or 0) end
+end
+end
+end
+local MACRO = { { "Blueberry", "Blueberry", 214 }, { "Strawberry", "Strawberry", 143 }, { "Pineapple", "Pineapple", 96 }, { "SunflowerSeed", "Sunflower Seed", 318 }, { "Gumdrops", "Gumdrop", 57 }, { "RoyalJelly", "Royal Jelly", 24 }, { "Ticket", "Ticket", 11 } }
+local WAX = { { "SoftWax", "Soft Wax", 19 }, { "HardWax", "Hard Wax", 9 }, { "SwirledWax", "Swirled Wax", 3 }, { "CausticWax", "Caustic Wax", 1 } }
+O.Rows = function(kind)
+local fake, rows, have = O.demo or O.arrange, {}, {}
+for _, one in ipairs(kind == "wax" and WAX or MACRO) do
+have[one[1]] = true
+table.insert(rows, { one[2], fake and one[3] + math.floor(os.clock() / (kind == "wax" and 9 or 2.5) * (one[3] / 200 + 0.1)) or O.gain[one[1]] or 0 })
+end
+if kind ~= "wax" and not fake then
+for _, w in ipairs(WAX) do have[w[1]] = cfg.kcover.wax or nil end
+local more = {}
+for name, n in pairs(O.gain) do if not have[name] then table.insert(more, { (string.gsub(tostring(name), "(%l)(%u)", "%1 %2")), n }) end end
+table.sort(more, function(a, b) return a[2] > b[2] or a[2] == b[2] and a[1] < b[1] end)
+for i = 1, math.min(#more, 5) do table.insert(rows, more[i]) end
+end
+return rows
+end
+
+
+local DIR = "atlaspremium_voice"
+local VOICES = { "precision", "precisemark", "scorching", "popstar", "gummystar", "guiding", "coconut", "inspire", "babylove", "smoothie", "haste", "focus", "melody", "redboost", "blueboost", "whiteboost", "bombcombo", "flameheat", "darkheat", "bloat", "honeymark", "pollenmark", "balloon", "tide", "bear", "smiley", "bagfull", "flamefuel", "rage", "festivemark" }
+O.File = function(key)
+local path = DIR .. "/" .. key .. ".wav"
+if not (getcustomasset and isfile and writefile) then return nil end
+if not isfile(path) then
+if makefolder and isfolder and not isfolder(DIR) then makefolder(DIR) end
+local data = game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/voice/" .. key .. ".wav")
+if type(data) ~= "string" or string.sub(data, 1, 4) ~= "RIFF" then return nil end
+writefile(path, data)
+end
+return getcustomasset(path)
+end
+O.ids = {}
+O.Load = function()
+if O.loading then return end
+O.loading = true
+for _, key in ipairs(VOICES) do
+if not O.ids[key] then
+local ok, id = pcall(O.File, key)
+if ok and id then O.ids[key] = id else O.voiceBad = key .. " " .. tostring(id) end
+end
+end
+O.loading = nil
+end
+O.Speak = function(key, name)
+if not cfg.kcover.voice then return false end
+if not O.ids[key] and not O.loading and not O.tried then O.tried = true threads:Add("kcOverVoice", O.Load) end
+O.queue = O.queue or {}
+for _, q in ipairs(O.queue) do if q[1] == key then return true end end
+if #O.queue < 3 then table.insert(O.queue, { key, name }) end
+return true
+end
+O.Play = function()
+if not O.queue or not O.queue[1] or os.clock() - (O.spoke or 0) < 1.1 then return end
+local one = table.remove(O.queue, 1)
+O.spoke, O.lastSaid = os.clock(), one[1]
+if one[2] then O.bubble = { name = one[2], till = os.clock() + 1.4 } end
+local s = O.sound
+if not s or not s.Parent then s = Instance.new("Sound") s.Name = "KcVoice" s.Parent = O.gui O.sound = s end
+s:Stop()
+s.SoundId = O.ids[one[1]] or "rbxasset://sounds/electronicpingshort.wav"
+s.Volume = math.clamp((tonumber(cfg.kcover.vol) or 80) / 100, 0, 1) * 2
+s:Play()
+end
+O.Warn = function(live)
+local warn = tonumber(cfg.kcover.warn) or 2
+for _, one in ipairs(ALL) do
+local name, b = one[1], live[one[1]]
+local pick = one[3] == "bear" and "Bear Morph" or name
+if b and b.left and one[3] and not cfg.kcover.voiceskip[pick] and (b.full or 0) > warn * 2 then
+if b.left > warn + 0.4 then O.said[name] = false
+elseif O.said[name] == false then O.said[name] = true O.Speak(one[3], name) end
+elseif not b then O.said[name] = nil end
+end
+end
+O.Smiley = function()
+if not cfg.kcover.smiley then O.smile = nil return end
+if watchDupedTokens and (not O.watchAt or os.clock() - O.watchAt > 5) then O.watchAt = os.clock() pcall(watchDupedTokens, true) end
+local best, root = nil, getRootPart().Position
+for key, value in pairs(tracked.dupedsmiley or {}) do
+local token = type(key) == "number" and value or key
+if state.smiley:Alive(token, "dupedsmiley") and not state.smiley.completed[token] then
+local d = (Vector3.new(token.Position.X, root.Y, token.Position.Z) - root).Magnitude
+if d < 120 and (not best or d < best.d) then best = { o = token, d = d } end
+end
+end
+
+if best and cfg.autofarm.kcsmileygate and state.kcSmileyGateOk and not state.kcSmileyGateOk() then best = nil end
+if best and O.smileSaid ~= best.o then O.smileSaid = best.o O.Speak("smiley") end
+O.smile = best
+end
+
+
+local FACE = {}
+local function face(o, kind)
+local ok = pcall(function()
+FACE[kind] = FACE[kind] or Font.new(kind == "meter" and "rbxasset://fonts/families/SourceSansPro.json" or "rbxasset://fonts/families/HighwayGothic.json", Enum.FontWeight.Bold)
+o.FontFace = FACE[kind]
+end)
+if not ok then pcall(S.font, o, "ExtraBold") end
+end
 local function new(class, props, parent)
 local o = Instance.new(class)
-if o:IsA("GuiObject") then o.BorderSizePixel = 0 end
+if class == "Frame" or class == "ImageLabel" or class == "TextLabel" or class == "TextButton" then o.BorderSizePixel = 0 end
+if class == "TextButton" then o.AutoButtonColor = false o.Text = "" end
 for k, v in pairs(props or {}) do o[k] = v end
 o.Parent = parent
 return o
 end
 local function round(o, r) new("UICorner", { CornerRadius = UDim.new(0, r) }, o) return o end
-local function label(parent, props, weight)
-local o = new("TextLabel", { BackgroundTransparency = 1, Text = "", TextColor3 = Color3.new(1, 1, 1), TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd }, nil)
-for k, v in pairs(props) do o[k] = v end
-pcall(S.font, o, weight or "Bold")
-new("UIStroke", { Color = Color3.new(0, 0, 0), Transparency = 0.45, Thickness = 1 }, o)
+local function edge(o, color, thick, clear) return new("UIStroke", { Color = color, Thickness = thick or 1, Transparency = clear or 0 }, o) end
+local function box(parent, x, y, w, h, color, r, clear, name)
+local o = new("Frame", { Name = name or "Box", BackgroundColor3 = color or DARK, BackgroundTransparency = color and (clear or 0) or 1, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h) }, parent)
+if r then round(o, r) end
+return o
+end
+local ALIGN = { l = Enum.TextXAlignment.Left, c = Enum.TextXAlignment.Center, r = Enum.TextXAlignment.Right }
+
+local function write(parent, words, x, y, w, h, size, align, style, color, name)
+local o = new("TextLabel", { Name = name or "Text", BackgroundTransparency = 1, Text = words, TextSize = size, TextColor3 = color or WHITE, TextXAlignment = ALIGN[align or "l"], Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h) }, nil)
+face(o, style == "meter" and "meter" or "sign")
+if style == "out" or style == "meter" then edge(o, BLACK, math.max(size * 0.09, 1.2), 0.1) elseif style ~= "thin" then edge(o, color or WHITE, math.max(size * 0.022, 0.35)) end
 o.Parent = parent
 return o
 end
-local function scaleOf(key) return math.clamp((tonumber(key == "zoom" and cfg.kcover.zoomsize or cfg.kcover.size) or 100) / 100, 0.5, 3) end
-local function panel(key, w, h, x, y, clear)
-local p = { key = key, w = w, h = h }
-local px, py = tonumber(cfg.kcover[key .. "x"]) or x, tonumber(cfg.kcover[key .. "y"]) or y
-p.x, p.y = x, y
-local f = new("Frame", { Name = "Kc_" .. key, Active = false, BackgroundColor3 = DARK, BackgroundTransparency = clear and 1 or 0.12, Position = UDim2.fromOffset(px, py), Size = UDim2.fromOffset(w, h), Visible = false }, gui)
-round(f, 14)
-p.edge = new("UIStroke", { Color = GOLD, Thickness = 2, Transparency = clear and 1 or 0.15 }, f)
-p.scale, p.frame, p.clear = new("UIScale", { Scale = scaleOf(key) }, f), f, clear
+local function seg(parent, x1, y1, x2, y2, thick, color)
+local dx, dy = x2 - x1, y2 - y1
+return new("Frame", { Name = "Line", AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = color, Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2), Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy) + thick * 0.6, thick), Rotation = math.deg(math.atan2(dy, dx)) }, parent)
+end
+
+local ICON = {
+tiles = { { 3, 4, 7, 4, 7, 7, 3, 7, 3, 4 }, { 3, 10.5, 7, 10.5, 7, 13.5, 3, 13.5, 3, 10.5 }, { 3, 17, 7, 17, 7, 20, 3, 20, 3, 17 }, { 11, 5.5, 21, 5.5 }, { 11, 12, 21, 12 }, { 11, 18.5, 21, 18.5 } },
+zoom = { { "o", 10.5, 10.5, 7 }, { 16, 16, 21, 21 } }, boost = { { 10, 3, 18, 3, 15, 9.5, 19.5, 9.5, 8, 21.5, 10.5, 13, 6, 13, 10, 3 } },
+wax = { { 10, 6, 21, 6 }, { 10, 12, 21, 12 }, { 10, 18, 21, 18 }, { 3, 6, 4.5, 7.5, 7.5, 4.5 }, { 3, 12, 4.5, 13.5, 7.5, 10.5 }, { 3, 18, 4.5, 19.5, 7.5, 16.5 } },
+macro = { { 3, 4, 21, 4, 21, 8, 3, 8, 3, 4 }, { 4.5, 8, 4.5, 20, 19.5, 20, 19.5, 8 }, { 10, 12, 14, 12 } },
+voice = { { 11, 5, 7, 9, 3, 9, 3, 15, 7, 15, 11, 19, 11, 5 }, { 14.5, 9, 16, 12, 14.5, 15 }, { 17, 6.5, 19.5, 12, 17, 17.5 } },
+smiley = { { "o", 12, 12, 9.5 }, { 8, 14, 10, 16, 14, 16, 16, 14 }, { 9, 9, 9, 9.6 }, { 15, 9, 15, 9.6 } }, demo = { { 6, 3.5, 19.5, 12, 6, 20.5, 6, 3.5 } },
+home = { { 3.5, 10, 12, 3.5, 20.5, 10, 20.5, 20.5, 3.5, 20.5, 3.5, 10 }, { 9.5, 20.5, 9.5, 13.5, 14.5, 13.5, 14.5, 20.5 } }, sizes = { { 20.5, 3.5, 3.5, 20.5 }, { 14, 3.5, 20.5, 3.5, 20.5, 10 }, { 10, 20.5, 3.5, 20.5, 3.5, 14 } },
+values = { { 3.5, 12, 3.5, 3.5, 12, 3.5, 21, 12.5, 12.5, 21, 3.5, 12 }, { "o", 8, 8, 1.2 } }, profiles = { { "o", 12, 8, 4 }, { 4, 20.5, 5.5, 16.5, 9, 14.8, 15, 14.8, 18.5, 16.5, 20, 20.5 } },
+misc = { { "o", 12, 12, 3 }, { "o", 12, 12, 7 }, { 12, 2.5, 12, 5 }, { 12, 19, 12, 21.5 }, { 2.5, 12, 5, 12 }, { 19, 12, 21.5, 12 }, { 5.3, 5.3, 7, 7 }, { 17, 17, 18.7, 18.7 }, { 18.7, 5.3, 17, 7 }, { 7, 17, 5.3, 18.7 } },
+close = { { 5, 5, 19, 19 }, { 19, 5, 5, 19 } }, fold = { { 5, 12, 19, 12 } },
+}
+local function icon(parent, kind, x, y, k, color, thick)
+local f, s = box(parent, x, y, k, k, nil, nil, nil, "Icon"), k / 24
+for _, one in ipairs(ICON[kind]) do
+if one[1] == "o" then
+local r = one[4] * s
+local c = new("Frame", { Name = "Ring", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(one[2] * s, one[3] * s), Size = UDim2.fromOffset(r * 2, r * 2) }, f)
+round(c, math.ceil(r))
+edge(c, color, thick or 1.3)
+else
+for i = 1, #one - 3, 2 do seg(f, one[i] * s, one[i + 1] * s, one[i + 2] * s, one[i + 3] * s, thick or 1.4, color) end
+end
+end
+return f
+end
+local function click(o, run) o.MouseButton1Click:Connect(function() task.spawn(function() local ok, err = pcall(run) if not ok then O.err = tostring(err) logger.warn("Boost Screen:", O.err) end end) end) return o end
+
+
+local gui
+local BASE = { tiles = 1, boost = 1.3, macro = 1.15, wax = 1.15, zoomh = 1.2, zoomp = 1.2, smiley = 1.1 }
+local TITLE = { tiles = "Tiles", boost = "Boost", macro = "Macro", wax = "Wax", zoomh = "Honey bar", zoomp = "Pollen bar", smiley = "Smiley" }
+local ORDER = { "tiles", "boost", "wax", "macro", "zoomh", "zoomp", "smiley" }
+local function view() local v = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize return v and v.X > 100 and v.X or 1280, v and v.Y > 100 and v.Y or 720 end
+local function sizeOf(key) return math.clamp(tonumber(cfg.kcover.sizes[key]) or 100, 40, 300) end
+local function scaleOf(key) return math.clamp(view() / 1920, 0.5, 1.3) * BASE[key] * sizeOf(key) / 100 end
+local function switchOf(key) return (key == "zoomh" or key == "zoomp") and "zoom" or key end
+local function shown(key)
+if cfg.kcover[switchOf(key)] == true and not (key == "zoomh" and cfg.kcover.nohoney) and not (key == "zoomp" and cfg.kcover.nopollen) then return true end
+return O.arrange and O.none
+end
+local function panel(key, w, h, fx, fy, plain)
+local W, H = view()
+local x, y = math.floor(W * fx), math.floor(H * fy)
+local p = { key = key, x = x, y = y }
+local f = box(gui, tonumber(cfg.kcover[key .. "x"]) or x, tonumber(cfg.kcover[key .. "y"]) or y, w, h, not plain and DARK or nil, not plain and 16 or nil, 0, "Kc_" .. key)
+f.Visible = false
+if not plain then edge(f, GOLD, 2.5) end
+p.scale, p.frame = new("UIScale", { Scale = scaleOf(key) }, f), f
+p.move = box(f, 0, -22, w, 20, rgb(0x1787e0), 5, 0, "Move")
+write(p.move, TITLE[key], 8, 0, w - 16, 20, 13, "l")
+p.move.Visible = false
+p.ring = edge(box(f, -4, -4, w + 8, h + 8, WHITE, 6, 1, "Ring"), rgb(0x1787e0), 2)
 f.InputBegan:Connect(function(i)
 if not O.arrange then return end
-if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-O.drag = { p = p, i = i, from = i.Position, x = f.Position.X.Offset, y = f.Position.Y.Offset }
-end
+if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then O.drag = { p = p, i = i, from = i.Position, x = f.Position.X.Offset, y = f.Position.Y.Offset } end
 end)
 O.panels[key] = p
 return p
 end
-local function shown(key) return O.arrange or cfg.kcover[key] == true end
 
 O.Build = function()
 if gui and gui.Parent then return end
-gui = new("ScreenGui", { Name = "KitcetOver", ResetOnSpawn = false, DisplayOrder = 4 }, nil)
+gui = new("ScreenGui", { Name = "KitcetOver", ResetOnSpawn = false, DisplayOrder = 4, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, nil)
 O.gui = gui
-local v = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
-local W = v and v.X or 1280
 
-local p = panel("tiles", 5 * 62 + 4, 3 * 88, 12, 170, true)
+local p = panel("tiles", 5 * 80, 5 * 112, 0.015, 0.2, true)
 p.cells = {}
-for i = 1, #LIST do
-local c = new("Frame", { Name = "Tile", BackgroundColor3 = DARK, BackgroundTransparency = 0.08, Size = UDim2.fromOffset(58, 84), Visible = false }, p.frame)
-round(c, 9)
-local cell = { f = c, edge = new("UIStroke", { Color = GOLD, Thickness = 2, Transparency = 0.5 }, c) }
-cell.pic = new("ImageLabel", { Name = "Icon", BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromOffset(9, 4), Size = UDim2.fromOffset(40, 40) }, c)
-cell.combo = label(c, { Name = "Combo", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(4, 30), Size = UDim2.fromOffset(51, 16) }, "ExtraBold")
-local bar = round(new("Frame", { Name = "Bar", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.4, Position = UDim2.fromOffset(6, 48), Size = UDim2.fromOffset(46, 3) }, c), 2)
-cell.bar = round(new("Frame", { Name = "Fill", BackgroundColor3 = GOLD, Size = UDim2.new(1, 0, 1, 0) }, bar), 2)
-cell.time = label(c, { Name = "Time", TextSize = 17, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 51), Size = UDim2.fromOffset(58, 19) }, "ExtraBold")
-cell.name = label(c, { Name = "Name", TextSize = 9, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(1, 70), Size = UDim2.fromOffset(56, 11) }, "Bold")
+for i = 1, 28 do
+local c = box(p.frame, 0, 0, 75, 107, DARK, 9, 0, "Tile")
+c.Visible = false
+local cell = { f = c, edge = edge(c, GOLD, 2) }
+cell.back = box(c, 12, 7, 51, 51, WHITE, 6, 0, "Back")
+cell.pic = new("ImageLabel", { Name = "Icon", BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Size = UDim2.new(1, 0, 1, 0) }, cell.back)
+round(cell.pic, 6)
+cell.combo = write(c, "", 6, 40, 61, 17, 16, "r", "out", nil, "Combo")
+cell.track = box(c, 8, 63, 59, 2, rgb(0x3b3b40), 1, 0, "Track")
+cell.fill = box(cell.track, 0, 0, 59, 2, GOLD, 1, 0, "Fill")
+cell.time = write(c, "", 0, 68, 75, 23, 22, "c", "fat", nil, "Time")
+cell.name = write(c, "", 1, 91, 73, 12, 11, "c", "fat", nil, "Name")
 p.cells[i] = cell
 end
+p.bubble = box(p.frame, 0, 0, 128, 34, WHITE, 8, 0, "Bubble")
+p.bubble.Visible = false
+local tail = box(p.bubble, 58, 27, 12, 12, WHITE, nil, 0, "Tail")
+tail.Rotation = 45
+icon(p.bubble, "voice", 8, 8, 18, BLACK, 1.8)
+p.said = write(p.bubble, "", 30, 0, 92, 34, 16, "l", "fat", BLACK, "Said")
 
-p = panel("boost", 250, 214, math.max(W - 270, 340), 170)
-p.time = label(p.frame, { Name = "Time", TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(130, 8), Size = UDim2.fromOffset(108, 16) }, "Bold")
-label(p.frame, { Name = "Head", Text = "BOOST", TextSize = 13, TextColor3 = GOLD, Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(110, 16) }, "ExtraBold")
-p.total = label(p.frame, { Name = "Total", TextSize = 22, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(8, 26), Size = UDim2.fromOffset(234, 28) }, "ExtraBold")
-for i, side in ipairs({ "honey", "pollen" }) do
-local x = i == 1 and 12 or 131
-label(p.frame, { Name = "Cap", Text = i == 1 and T("Honey a second", "Mật mỗi giây") or T("Pollen a second", "Phấn mỗi giây"), TextSize = 10, Position = UDim2.fromOffset(x, 58), Size = UDim2.fromOffset(108, 13) }, "Bold")
-local one = { rate = label(p.frame, { Name = "Rate", TextSize = 18, Position = UDim2.fromOffset(x, 71), Size = UDim2.fromOffset(108, 21) }, "ExtraBold"),
-more = label(p.frame, { Name = "More", TextSize = 10, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(x, 93), Size = UDim2.fromOffset(108, 27) }, "Bold"), bars = {} }
-for k = 1, 27 do
-one.bars[k] = new("Frame", { Name = "B", AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = i == 1 and GOLD or Color3.fromRGB(222, 226, 214), Position = UDim2.fromOffset(x + (k - 1) * 4, 170), Size = UDim2.fromOffset(3, 1) }, p.frame)
-end
+p = panel("boost", 293, 251, 0.76, 0.12)
+local f = p.frame
+p.dot = box(f, 15, 16, 11, 11, rgb(0xff4a4a), 6, 0, "Dot")
+write(f, "BOOST", 36, 11, 100, 22, 17, "l", "fat")
+p.time = write(f, "", 180, 11, 97, 22, 17, "r", "fat", nil, "Time")
+p.total = write(f, "", 4, 37, 285, 34, 29, "c", "fat", nil, "Total")
+for i, side in ipairs({ "h", "p" }) do
+local x = i == 1 and 16 or 155
+write(f, i == 1 and T("Honey per second", "Mật mỗi giây") or T("Pollen per second", "Phấn mỗi giây"), x, 77, 124, 16, 12, "l", "fat")
+local one = { x = x, rate = write(f, "", x + 1, 93, 124, 28, 22, "l", "fat", nil, "Rate"), cols = {}, lines = {} }
+write(f, T("Average", "Trung bình"), x, 126, 80, 16, 12.5, "l", "fat")
+one.mean = write(f, "", x + 40, 126, 83, 16, 12.5, "r", "fat", nil, "Mean")
+write(f, T("Peak", "Cao nhất"), x, 144, 80, 16, 12.5, "l", "fat")
+one.peak = write(f, "", x + 40, 144, 83, 16, 12.5, "r", "fat", nil, "Peak")
+local line, under = i == 1 and rgb(0xf2b233) or rgb(0xe8e8ea), i == 1 and rgb(0x473a17) or rgb(0x4b4c50)
+for k = 1, 41 do one.cols[k] = new("Frame", { Name = "Under", AnchorPoint = Vector2.new(0, 1), BackgroundColor3 = under, Position = UDim2.fromOffset(x + (k - 1) * 3, 195), Size = UDim2.fromOffset(3.5, 1) }, f) end
+for k = 1, 41 do one.lines[k] = seg(f, x, 194, x, 194, 1.5, line) end
 p[side] = one
 end
-p.foot = label(p.frame, { Name = "Foot", TextSize = 10, TextWrapped = true, Position = UDim2.fromOffset(12, 176), Size = UDim2.fromOffset(228, 30) }, "Bold")
+write(f, T("Start honey", "Mật lúc đầu"), 16, 201, 110, 18, 13, "l", "fat")
+p.from = write(f, "", 110, 201, 167, 18, 13.5, "r", "fat", nil, "From")
+write(f, T("Honey now", "Mật bây giờ"), 16, 221, 110, 18, 13, "l", "fat")
+p.now = write(f, "", 110, 221, 167, 18, 13.5, "r", "fat", nil, "Now")
 
-for _, one in ipairs({ { "macro", T("ITEMS PICKED UP", "ĐỒ NHẶT ĐƯỢC"), 12, 12, 440 }, { "wax", "WAX", 5, 220, 440 } }) do
-p = panel(one[1], 196, 40, one[4], one[5])
-label(p.frame, { Name = "Head", Text = one[2], TextSize = 13, TextColor3 = GOLD, Position = UDim2.fromOffset(12, 8), Size = UDim2.fromOffset(176, 16) }, "ExtraBold")
-p.lines = {}
+for _, one in ipairs({ { "wax", "WAX", 4, 0.015, 0.76, 243, 14, 28, 20 }, { "macro", "MACRO", 12, 0.18, 0.76, 198, 13, 23.6, 20 } }) do
+p = panel(one[1], one[6], 170, one[4], one[5])
+p.list, p.pitch, p.w = {}, one[8], one[6]
+write(p.frame, one[2], 20, 11, 120, 24, one[1] == "wax" and 18 or 14.5, "l", "fat")
 for i = 1, one[3] do
-local y = 28 + (i - 1) * 22
-p.lines[i] = { pic = new("ImageLabel", { Name = "Icon", BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromOffset(10, y), Size = UDim2.fromOffset(20, 20), Visible = false }, p.frame),
-name = label(p.frame, { Name = "Name", TextSize = 13, Position = UDim2.fromOffset(36, y), Size = UDim2.fromOffset(104, 20) }, "Bold"),
-n = label(p.frame, { Name = "Count", TextSize = 14, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(130, y), Size = UDim2.fromOffset(54, 20) }, "ExtraBold") }
+local y = (one[1] == "wax" and 40 or 36) + (i - 1) * one[8]
+p.list[i] = { pic = new("ImageLabel", { Name = "Icon", BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromOffset(19, y), Size = UDim2.fromOffset(22, 22) }, p.frame),
+name = write(p.frame, "", one[1] == "wax" and 58 or 47, y, 120, 22, one[7], "l", "fat", nil, "Name"), n = write(p.frame, "", one[6] - 76, y, 56, 22, one[7] + 1, "r", "fat", nil, "Count") }
 end
 end
 
-p = panel("zoom", 430, 74, math.max(math.floor(W / 2) - 280, 12), 60, true)
-p.rows = {}
-for i, name in ipairs({ "Honey", "Pollen" }) do
-local row = round(new("Frame", { Name = name, BackgroundColor3 = Color3.fromRGB(44, 48, 46), Position = UDim2.fromOffset(0, (i - 1) * 38), Size = UDim2.fromOffset(430, 34) }, p.frame), 9)
-new("UIStroke", { Color = Color3.fromRGB(236, 238, 230), Thickness = 2 }, row)
-local fill = round(new("Frame", { Name = "Fill", BackgroundColor3 = i == 1 and Color3.fromRGB(120, 92, 20) or Color3.fromRGB(46, 128, 74), Size = UDim2.new(i == 1 and 1 or 0, 0, 1, 0) }, row), 9)
-label(row, { Name = "Head", Text = i == 1 and T("Honey", "Mật") or T("Pollen", "Phấn"), TextSize = 16, Position = UDim2.fromOffset(10, 0), Size = UDim2.fromOffset(60, 34) }, "ExtraBold")
-p.rows[i] = { fill = fill, n = label(row, { Name = "N", TextSize = 16, Position = UDim2.fromOffset(74, 0), Size = UDim2.fromOffset(240, 34) }, "ExtraBold"), rate = label(row, { Name = "Rate", TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right, Position = UDim2.fromOffset(300, 0), Size = UDim2.fromOffset(120, 34) }, "Bold") }
+for i, key in ipairs({ "zoomh", "zoomp" }) do
+p = panel(key, 460, 56, 0.35, i == 1 and 0.05 or 0.13, true)
+local row = box(p.frame, 0, 0, 460, 56, rgb(0xeef3f5), 12, 0, "Meter")
+edge(row, GOLD, 3)
+local head = write(row, i == 1 and "Honey" or "Pollen", 12, 0, 80, 56, 23, "l", "thin", rgb(0x1b2a35), "Head")
+face(head, "meter")
+local gray = box(row, 92, 7, 345, 42, rgb(0x707070), nil, 0, "Gray")
+edge(gray, WHITE, 1.5)
+p.fill = box(gray, 0, 0, i == 1 and 0 or 4, 42, rgb(0x3ddc84), nil, 0, "Fill")
+p.n = write(gray, "", 8, 0, 250, 42, 18.5, "l", "meter", i == 1 and rgb(0xffec9c) or WHITE, "N")
+p.rate = write(gray, "", 200, 0, 138, 42, 12.5, "r", "meter", i == 1 and rgb(0xffec9c) or rgb(0xfff6df), "Rate")
 end
 
-p = panel("smiley", 250, 66, math.max(math.floor(W / 2) - 125, 12), 220)
-new("ImageLabel", { Name = "Icon", BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Image = "http://www.roblox.com/asset/?id=5877939956", Position = UDim2.fromOffset(10, 9), Size = UDim2.fromOffset(48, 48) }, p.frame)
-p.head = label(p.frame, { Name = "Head", Text = T("Smiley! Take it now", "Smiley! Nhặt ngay"), TextSize = 17, TextColor3 = GOLD, Position = UDim2.fromOffset(66, 11), Size = UDim2.fromOffset(176, 22) }, "ExtraBold")
-p.sub = label(p.frame, { Name = "Sub", TextSize = 13, Position = UDim2.fromOffset(66, 35), Size = UDim2.fromOffset(176, 18) }, "Bold")
+local wide = view()
+local done = round(new("TextButton", { Name = "Done", BackgroundColor3 = rgb(0xffc43e), Position = UDim2.fromOffset(math.floor(wide / 2) - 60, 6), Size = UDim2.fromOffset(120, 36), ZIndex = 30, Visible = false }, gui), 9)
+write(done, "Done", 0, 0, 120, 36, 18, "c", "fat", rgb(0x3a2a08))
+click(done, function() O.Move(false) end)
+O.done = done
+
+p = panel("smiley", 262, 74, 0.42, 0.3)
+new("ImageLabel", { Name = "Icon", BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Image = "http://www.roblox.com/asset/?id=5877939956", ImageColor3 = rgb(0xffd23f), Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(50, 50) }, p.frame)
+write(p.frame, T("Take it now", "Nhặt ngay"), 74, 12, 180, 28, 22, "l", "fat")
+p.sub = write(p.frame, "", 74, 41, 180, 18, 13, "l", "fat", GOLD, "Sub")
 gui.Parent = _G.atlas and _G.atlas.Parent or ScreenGui.Parent
 connections:Cancel("kcOverDrag")
 connections:Add("kcOverDrag", UserInputService.InputChanged:Connect(function(i)
 local d = O.drag
-if not d or not O.arrange or not d.p.frame.Parent then return end
+if not d or not (d.p.win or O.arrange) or not d.p.frame.Parent then return end
 if i.UserInputType == Enum.UserInputType.MouseMovement or i == d.i then
 local m = i.Position - d.from
 d.p.frame.Position = UDim2.fromOffset(math.floor(d.x + m.X), math.floor(d.y + m.Y))
@@ -108522,240 +108815,552 @@ O.Close = function()
 connections:Cancel("kcOverDrag")
 connections:Cancel("kcOverDrop")
 if gui then pcall(function() gui:Destroy() end) end
-gui, O.gui, O.panels, O.drag = nil, nil, {}, nil
+gui, O.gui, O.panels, O.drag, O.win = nil, nil, {}, nil, nil
 end
 
 
-local DIR = "atlaspremium_voice"
-O.File = function(key)
-local path = DIR .. "/" .. key .. ".wav"
-if not (getcustomasset and isfile and writefile) then return nil end
-if not isfile(path) then
-if makefolder and isfolder and not isfolder(DIR) then makefolder(DIR) end
-local data = game:HttpGet("https://raw.githubusercontent.com/baokhangle007/KCET/main/voice/" .. key .. ".wav")
-if type(data) ~= "string" or string.sub(data, 1, 4) ~= "RIFF" then return nil end
-writefile(path, data)
+local function paintIcon(back, pic, name, dim)
+local d = O.Def(name) or {}
+local url = type(d.icon) == "string" and d.icon or S.artUrl(S.artOf(name) or "bolt")
+pic.Image, pic.ImageColor3, pic.ImageTransparency = url, typeof(d.tint) == "Color3" and d.tint or WHITE, dim and 0.75 or 0
+back.BackgroundColor3 = typeof(d.back) == "Color3" and d.back or DARK
+back.BackgroundTransparency = typeof(d.back) == "Color3" and (dim and 0.8 or 0) or 1
 end
-return getcustomasset(path)
-end
-O.ids = {}
-O.Load = function()
-if O.loading then return end
-O.loading = true
-for _, key in ipairs({ "precision", "precisemark", "scorching", "popstar", "gummystar", "guiding", "coconut", "inspire", "babylove", "smoothie", "haste", "focus", "melody", "redboost", "blueboost", "whiteboost", "bombcombo", "flameheat", "darkheat", "bloat", "honeymark", "pollenmark", "balloon", "tide", "bear", "smiley", "bagfull" }) do
-if not O.ids[key] then
-local ok, id = pcall(O.File, key)
-if ok and id then O.ids[key] = id else O.voiceBad = tostring(id) end
-end
-end
-O.loading = nil
-end
-O.Speak = function(key)
-if not cfg.kcover.voice then return false end
-if not O.ids[key] and not O.loading and not O.tried then O.tried = true threads:Add("kcOverVoice", O.Load) end
-O.queue = O.queue or {}
-if #O.queue < 3 and not table.find(O.queue, key) then table.insert(O.queue, key) end
-return true
-end
-O.Play = function()
-if not O.queue or not O.queue[1] or os.clock() - (O.spoke or 0) < 1.1 then return end
-local key = table.remove(O.queue, 1)
-O.spoke, O.lastSaid = os.clock(), key
-O.Build()
-local s = O.sound
-if not s or not s.Parent then s = Instance.new("Sound") s.Name = "KcVoice" s.Parent = gui O.sound = s end
-s:Stop()
-s.SoundId = O.ids[key] or "rbxasset://sounds/electronicpingshort.wav"
-s.Volume = math.clamp((tonumber(cfg.kcover.vol) or 80) / 100, 0, 1) * 2
-s:Play()
-end
-
-
-local DEMO = { Precision = { left = 5.5, full = 60, combo = 10 }, ["Precise Mark"] = { left = 24, full = 40, combo = 3 }, ["Scorching Star Aura"] = { left = 31, full = 45, combo = 1 }, ["Baby Love"] = { left = 22, full = 30, combo = 1 }, Haste = { left = 2.4, full = 20, combo = 10 }, Melody = { left = 19, full = 30, combo = 1 }, ["Coconut Combo"] = { left = 27, full = 30, combo = 100 }, Focus = { left = 12, full = 20, combo = 8 }, ["Red Boost"] = { left = 9, full = 15, combo = 10 }, ["Super Smoothie"] = { left = 840, full = 1200, combo = 1 } }
-O.Reset = function()
-local honey = tonumber(localPlayer.CoreStats.Honey.Value) or 0
-O.run = { at = os.clock(), honey = honey, last = honey, pollen = tonumber(localPlayer.CoreStats.Pollen.Value) or 0, made = 0, h = {}, p = {}, hp = 0, pp = 0, sum = 0 }
-O.gain, O.items = {}, nil
-end
-O.Second = function()
-if not O.run then O.Reset() end
-local r = O.run
-local honey, pollen = tonumber(localPlayer.CoreStats.Honey.Value) or 0, tonumber(localPlayer.CoreStats.Pollen.Value) or 0
-local now = os.clock()
-local gap = math.max(now - (r.t or now - 1), 0.2)
-r.t = now
-local h, p = math.max(honey - r.last, 0) / gap, math.max(pollen - r.pollen, 0) / gap
-r.last, r.pollen = honey, pollen
-r.made += math.max(p * gap, 0)
-table.insert(r.h, h) table.insert(r.p, p)
-if #r.h > 27 then table.remove(r.h, 1) table.remove(r.p, 1) end
-
-r.got = (r.got or 0) + h * gap
-r.back = r.back or {}
-table.insert(r.back, { now, r.got, r.made })
-while #r.back > 6 do table.remove(r.back, 1) end
-local a = r.back[1]
-local long = now - a[1]
-r.hs, r.ps = long > 0 and (r.got - a[2]) / long or 0, long > 0 and (r.made - a[3]) / long or 0
-if #r.h >= 3 then r.hp, r.pp = math.max(r.hp, r.hs), math.max(r.pp, r.ps) end
-local full = (tonumber(localPlayer.CoreStats.Capacity.Value) or 0)
-if full > 0 and pollen >= full then if not O.bagSaid and not cfg.kcover.voiceskip["Bag full"] then O.bagSaid = true O.Speak("bagfull") end elseif pollen < full * 0.9 then O.bagSaid = nil end
-end
-O.Items = function()
-local data = gameApi:Cache()
-local bag = type(data) == "table" and data.Eggs
-if type(bag) ~= "table" then return end
-local old = O.items
-O.items = {}
-for name, n in pairs(bag) do
-if type(n) == "number" then
-O.items[name] = n
-if old and n > (old[name] or 0) then O.gain[name] = (O.gain[name] or 0) + n - (old[name] or 0) end
-end
-end
-O.first = O.first or table.clone(O.items)
-end
-local function nice(name) return (string.gsub(string.gsub(tostring(name), "(%l)(%u)", "%1 %2"), "_", " ")) end
-
-
-local function putTiles(p, live)
+O.Slots = function(live)
 local list, skip = {}, cfg.kcover.tileskip
-for i, one in ipairs(LIST) do
-local b = live[one[1]]
-if b then O.seen[one[1]] = b.icon or O.seen[one[1]] or true end
-if not skip[one.pick] and (b or O.seen[one[1]] and not O.arrange) then table.insert(list, { i, one, b }) end
+for _, name in ipairs(HIVE[O.Hive()]) do if not skip[name] then table.insert(list, name) end end
+for _, name in ipairs(EXTRA) do if live[name] and not skip[name] and not O.demo then table.insert(list, name) end end
+return list
 end
-local at, warn = {}, tonumber(cfg.kcover.warn) or 3
-for k, row in ipairs(list) do
-local c, one, b = p.cells[row[1]], row[2], row[3]
-at[row[1]] = true
-c.f.Visible = true
-c.f.Position = UDim2.fromOffset(2 + (k - 1) % 5 * 62, 2 + math.floor((k - 1) / 5) * 88)
-local icon = b and b.icon or O.seen[one[1]]
-c.pic.Image = type(icon) == "string" and icon or S.artUrl(S.artOf(one[1]) or "bolt")
-c.pic.ImageTransparency = b and 0 or 0.7
-c.name.Text, c.name.TextTransparency = one[2], b and 0 or 0.5
-c.combo.Text = b and b.combo > 1 and "x" .. b.combo or ""
-c.time.Text, c.time.TextTransparency = b and (b.left and left(b.left) or T("on", "có")) or "--", b and 0 or 0.5
-c.bar.Size = UDim2.new(b and (b.left and b.full and b.full > 0 and math.clamp(b.left / b.full, 0, 1) or 1) or 0, 0, 1, 0)
+local function putTiles(p, live)
+local list = O.Slots(live)
+local at = nil
+for k, c in ipairs(p.cells) do
+local name = list[k]
+c.f.Visible = name ~= nil
+if name then
+local one, b = BY[name], live[name]
+local x, y = (k - 1) % 5 * 80, math.floor((k - 1) / 5) * 112
+if c.k ~= k then c.k = k c.f.Position = UDim2.fromOffset(x, y) end
+if O.bubble and O.bubble.name == name then at = { x, y } end
+local dim = b == nil
+if c.name.Text ~= one[2] or c.dim ~= dim or not c.ready then c.name.Text, c.dim, c.ready = one[2], dim, O.Def(name) ~= nil paintIcon(c.back, c.pic, name, dim) end
+local words, combo, part = "--", "", 0
+if b then
+part = b.part or b.left and b.full and b.full > 0 and math.clamp(b.left / b.full, 0, 1) or 1
+if b.text then words = b.text elseif b.left then words = left(b.left) combo = (b.combo or 1) > 1 and "x" .. b.combo or "" else words = "x" .. (b.combo or 1) end
+end
+local warn = one[4] or 5
 local hot = b and b.left and b.left <= warn and (b.full or 99) > warn
-c.f.BackgroundColor3, c.f.BackgroundTransparency = hot and HOT or DARK, b and 0.08 or 0.5
-c.edge.Color, c.edge.Transparency = hot and Color3.fromRGB(255, 122, 40) or GOLD, hot and 0 or b and 0.35 or 0.8
+c.time.Text, c.combo.Text = words, combo
+c.time.TextSize = #words > 5 and 18 or 22
+c.fill.Size = UDim2.fromOffset(math.floor(59 * part + 0.5), 2)
+c.fill.BackgroundColor3 = hot and rgb(0xff9a3c) or GOLD
+local fade = dim and 0.6 or 0
+for _, o in ipairs({ c.time, c.name }) do if o.TextTransparency ~= fade then o.TextTransparency = fade local s = o:FindFirstChildOfClass("UIStroke") if s then s.Transparency = fade end end end
+c.f.BackgroundColor3, c.f.BackgroundTransparency = hot and HOT or DARK, dim and 0.35 or 0
+c.edge.Color, c.edge.Transparency = hot and HOTEDGE or GOLD, dim and 1 or 0
+c.track.BackgroundTransparency, c.fill.BackgroundTransparency = dim and 0.5 or 0, dim and 0.6 or 0
 end
-for i, c in ipairs(p.cells) do if not at[i] then c.f.Visible = false end end
-local rows = math.max(math.ceil(#list / 5), 1)
-p.frame.Size = UDim2.fromOffset(314, rows * 88)
 end
-local function putList(p, rows, empty)
-for i, line in ipairs(p.lines) do
-local row = rows[i]
-line.pic.Visible = row ~= nil
-if row then line.pic.Image = S.artUrl(S.artOf(row[1]) or "pack") end
-line.name.Text = row and row[1] or i == 1 and empty or ""
-line.n.Text = row and row[2] or ""
-line.name.Size = UDim2.fromOffset(not row and 150 or 104, 20)
+local wide, high = 5 * 80 - 5, math.max(math.ceil(#list / 5), 1) * 112 - 5
+p.frame.Size = UDim2.fromOffset(wide, high)
+p.move.Size, p.ring.Parent.Size = UDim2.fromOffset(wide, 20), UDim2.fromOffset(wide + 8, high + 8)
+local b = O.bubble
+p.bubble.Visible = b ~= nil and at ~= nil and os.clock() < b.till and cfg.kcover.bubble ~= false
+if p.bubble.Visible then
+p.said.Text = BY[b.name][2] .. "!"
+p.bubble.Position = UDim2.fromOffset(at[1] + 37 - 64, at[2] - 42)
 end
-p.frame.Size = UDim2.fromOffset(196, 36 + math.max(#rows, 1) * 22)
 end
-local WAX = { "Soft Wax", "Hard Wax", "Swirled Wax", "Caustic Wax", "Turpentine" }
+local function curve(list, x)
+local i = math.floor(x)
+local function at(k) return list[math.clamp(k, 1, #list)] or 0 end
+local t, a, b, c, d = x - i, at(i - 1), at(i), at(i + 1), at(i + 2)
+return math.max(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t), 0)
+end
+local function chart(one, list)
+local top, low = 1, math.huge
+for _, v in ipairs(list) do top, low = math.max(top, v), math.min(low, v) end
+local floor = math.min(low, top * 0.9) * 0.62
+local last = nil
+for k, col in ipairs(one.cols) do
+local v = #list > 1 and (curve(list, 1 + (k - 1) / 40 * (#list - 1)) - floor) / (top - floor) or 0
+local h = math.clamp(v, 0, 1.05) * 25 + 1
+col.Size = UDim2.fromOffset(3.5, h)
+local x, y = one.x + (k - 1) * 3 + 1.5, 195 - h
+local px, py = last and last[1] or x - 1.5, last and last[2] or 195
+local dx, dy, l = x - px, y - py, one.lines[k]
+l.Position, l.Size, l.Rotation = UDim2.fromOffset((x + px) / 2, (y + py) / 2), UDim2.fromOffset(math.sqrt(dx * dx + dy * dy) + 0.9, 1.5), math.deg(math.atan2(dy, dx))
+last = { x, y }
+end
+end
 O.Paint = function(live)
+local fake = O.demo or O.arrange
+O.none = true
+for _, k in ipairs({ "tiles", "boost", "wax", "macro", "zoom", "smiley" }) do if cfg.kcover[k] then O.none = false end end
 for key, p in pairs(O.panels) do
 p.scale.Scale = scaleOf(key)
 p.frame.Active = O.arrange
-p.edge.Color = GOLD
-p.edge.Transparency = O.arrange and 0 or p.clear and 1 or 0.15
+p.move.Visible, p.ring.Transparency = O.arrange, O.arrange and 0 or 1
 if key ~= "smiley" then p.frame.Visible = shown(key) end
 end
-local P, demo = O.panels, O.arrange
-if P.tiles.frame.Visible then putTiles(P.tiles, demo and DEMO or live) end
-local r = O.run
+local P = O.panels
+O.done.Visible = O.arrange
+if P.tiles.frame.Visible then putTiles(P.tiles, live) end
+local r = fake and O.FakeRun() or O.run
 if P.boost.frame.Visible and r then
 local p, took = P.boost, os.clock() - r.at
-p.time.Text = demo and "1:49" or left(math.max(took, 10))
-p.total.Text = "+" .. short(demo and 4.86e9 or r.last - r.honey) .. T(" honey", " mật")
-for _, side in ipairs({ { p.honey, r.h, r.hs, (r.last - r.honey) / math.max(took, 1), r.hp, 59.1e6 }, { p.pollen, r.p, r.ps, r.made / math.max(took, 1), r.pp, 30.2e6 } }) do
-local one, top = side[1], 1
-one.rate.Text = short(demo and side[6] or side[3] or 0)
-one.more.Text = T("Average ", "Trung bình ") .. short(demo and side[6] * 0.76 or side[4]) .. "\n" .. T("Peak ", "Cao nhất ") .. short(demo and side[6] * 1.2 or side[5])
-for _, v in ipairs(side[2]) do top = math.max(top, v) end
-for k, bar in ipairs(one.bars) do
-local v = demo and (0.5 + 0.45 * math.sin(k * 0.9)) or (side[2][k] or 0) / top
-bar.Size = UDim2.fromOffset(3, math.max(math.floor(v * 46), 1))
+p.dot.BackgroundTransparency = os.clock() % 1 < 0.55 and 0 or 0.65
+p.time.Text = clock(took)
+p.total.Text = "+" .. short(r.last - r.honey) .. T(" honey", " mật")
+p.h.rate.Text, p.h.mean.Text, p.h.peak.Text = short(r.hs), short(r.ha), short(r.hp)
+p.p.rate.Text, p.p.mean.Text, p.p.peak.Text = short(r.ps), short(r.pa), short(r.pp)
+p.from.Text, p.now.Text = commas(r.honey), commas(r.last)
+if os.clock() - (p.drawn or -9) > 0.9 or p.src ~= r then p.drawn, p.src = os.clock(), r chart(p.h, r.h) chart(p.p, r.p) end
+end
+for _, kind in ipairs({ "wax", "macro" }) do
+local p = P[kind]
+if p.frame.Visible then
+local rows = O.Rows(kind)
+for i, line in ipairs(p.list) do
+local row = rows[i]
+line.pic.Visible, line.name.Text, line.n.Text = row ~= nil, row and row[1] or "", row and commas(row[2]) or ""
+if row and line.at ~= row[1] then line.at = row[1] line.pic.Image = S.artUrl(S.artOf(row[1]) or "pack") end
+end
+local high = (kind == "wax" and 40 or 36) + math.min(#rows, #p.list) * p.pitch + 14
+p.frame.Size = UDim2.fromOffset(p.w, high)
+p.ring.Parent.Size = UDim2.fromOffset(p.w + 8, high + 8)
 end
 end
-p.foot.Text = T("Honey at the start ", "Mật lúc đầu ") .. commas(r.honey) .. "\n" .. T("Honey now ", "Mật bây giờ ") .. commas(r.last)
+if r then
+if P.zoomh.frame.Visible then P.zoomh.n.Text, P.zoomh.rate.Text = commas(r.last), "(+" .. commas(r.hs) .. "/sec)" end
+if P.zoomp.frame.Visible then
+local p, cap = P.zoomp, math.max(tonumber(r.cap) or 1, 1)
+p.n.Text, p.rate.Text = commas(r.bag) .. "/" .. commas(cap), "(+" .. commas(r.ps) .. "/sec)"
+p.n.TextSize = #p.n.Text > 23 and 15.5 or 18.5
+p.fill.Size = UDim2.fromOffset(math.floor(345 * math.clamp(r.bag / cap, 0.012, 1)), 42)
 end
-if P.macro.frame.Visible then
-local rows = {}
-if demo then rows = { { "Blueberry", "219" }, { "Strawberry", "151" }, { "Pineapple", "102" }, { "Sunflower Seed", "328" }, { "Gumdrops", "59" }, { "Royal Jelly", "30" }, { "Ticket", "14" } } else
-for name, n in pairs(O.gain) do table.insert(rows, { nice(name), n }) end
-table.sort(rows, function(a, b) return a[2] > b[2] or a[2] == b[2] and a[1] < b[1] end)
-while #rows > math.clamp(tonumber(cfg.kcover.rows) or 8, 3, 12) do table.remove(rows) end
-for _, row in ipairs(rows) do row[2] = short(row[2]) end
-end
-putList(P.macro, rows, T("Nothing picked up yet", "Chưa nhặt được món nào"))
-end
-if P.wax.frame.Visible then
-local rows = {}
-for i, name in ipairs(WAX) do
-local key = string.gsub(name, " ", "")
-local n, was = O.items and O.items[key] or 0, O.first and O.first[key] or 0
-table.insert(rows, { name, demo and tostring(({ 19, 9, 3, 1, 2 })[i]) or tostring(n) .. (n < was and " (-" .. was - n .. ")" or "") })
-end
-putList(P.wax, rows, "")
-end
-if P.zoom.frame.Visible and r then
-local a, b = P.zoom.rows[1], P.zoom.rows[2]
-local full = math.max(tonumber(localPlayer.CoreStats.Capacity.Value) or 1, 1)
-a.n.Text, a.rate.Text = commas(r.last), "+" .. short(r.hs or 0) .. T("/sec", "/giây")
-b.n.Text, b.rate.Text = commas(r.pollen) .. " / " .. short(full), "+" .. short(r.ps or 0) .. T("/sec", "/giây")
-b.fill.Size = UDim2.new(math.clamp(r.pollen / full, 0, 1), 0, 1, 0)
 end
 local token = O.smile
-P.smiley.frame.Visible = demo or token ~= nil
-if P.smiley.frame.Visible then P.smiley.sub.Text = demo and "24 studs" or math.floor(token.d) .. T(" studs from you", " bước tính từ bạn") end
+P.smiley.frame.Visible = shown("smiley") and (fake or token ~= nil)
+if P.smiley.frame.Visible then P.smiley.sub.Text = fake and "Smiley token, 24 studs" or "Smiley token, " .. math.floor(token.d) .. " studs" end
 end
-O.Smiley = function()
-if not cfg.kcover.smiley then O.smile = nil return end
-if watchDupedTokens and (not O.watchAt or os.clock() - O.watchAt > 5) then O.watchAt = os.clock() pcall(watchDupedTokens, true) end
-local best, root = nil, getRootPart().Position
-for key, value in pairs(tracked.dupedsmiley or {}) do
-local token = type(key) == "number" and value or key
-if state.smiley:Alive(token, "dupedsmiley") and not state.smiley.completed[token] then
-local d = (Vector3.new(token.Position.X, root.Y, token.Position.Z) - root).Magnitude
-if d < 120 and (not best or d < best.d) then best = { o = token, d = d } end
+
+
+local KEYS = { { "tiles", "Tiles", "Your buffs (F7)" }, { "zoom", "Zoom", "Magnifiers" }, { "boost", "Boost", "Boost window" }, { "wax", "Wax", "Counts wax" }, { "macro", "Macro", "Counts items" }, { "voice", "Voice", "Talks to you" }, { "smiley", "Smiley", "Take it now" }, { "demo", "Demo", "Fake numbers" } }
+local function isOn(key) if key == "demo" then return O.demo end return cfg.kcover[key] == true end
+O.Set = function(key, on)
+if key == "demo" then O.demo = on == true O.fake = nil else cfg.kcover[key] = on == true pcall(saveConfig) end
+if key == "boost" and on then O.Reset() end
+if key == "voice" and on then O.tried = true threads:Add("kcOverVoice", O.Load) end
+if (key == "wax" or key == "macro") and on then O.items, O.itemAt = nil, nil end
+O.Wake()
+if O.win then O.win.sync() end
+end
+local PAGES
+O.Page = function(name)
+local w = O.win
+if not w then return end
+w.page = name
+for _, o in ipairs(w.body:GetChildren()) do o:Destroy() end
+w.tick = nil
+PAGES[name](w.body, w)
+for key, row in pairs(w.nav) do row.BackgroundTransparency = key == name and 0 or 1 end
+w.sync()
+end
+local function head(parent, words, y, h)
+local f = box(parent, 0, y, 556, h, rgb(0x15171b), 8, 0.12, "Panel")
+edge(f, rgb(0x3a3d44), 1)
+box(f, 0, 0, 556, 36, HEAD, 8, 0, "Head")
+box(f, 0, 18, 556, 18, HEAD, nil, 0, "HeadFoot")
+write(f, words, 14, 0, 500, 36, 18, "l", "out")
+return f
+end
+local function gold(parent, words, x, y, w, run)
+box(parent, x, y + 3, w, 28, rgb(0xc58516), 7, 0, "Under")
+local b = round(new("TextButton", { Name = "Gold", BackgroundColor3 = rgb(0xffc43e), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, 28) }, parent), 7)
+write(b, words, 0, 0, w, 28, 13.5, "c", "fat", rgb(0x3a2a08))
+return click(b, run)
+end
+local function pill(parent, x, y, w, h, size)
+local f = box(parent, x, y, w, h, rgb(0x3d4148), math.floor(h / 2), 0, "Pill")
+local t = write(f, "OFF", 0, 0, w, h, size, "c", "fat", rgb(0xb4b8c0), "State")
+return function(on)
+f.BackgroundColor3 = on and PILL or rgb(0x3d4148)
+t.Text, t.TextColor3 = on and "ON" or "OFF", on and rgb(0x0c2b18) or rgb(0xb4b8c0)
+local s = t:FindFirstChildOfClass("UIStroke") if s then s.Color = t.TextColor3 end
 end
 end
 
-if best and cfg.autofarm.kcsmileygate and state.kcSmileyGateOk and not state.kcSmileyGateOk() then best = nil end
-if best and (not O.smile or O.smile.o ~= best.o) and O.smileSaid ~= best.o then O.smileSaid = best.o O.Speak("smiley") end
-O.smile = best
+local function rowOf(f, i, words, sub)
+local r = box(f, 8, 44 + (i - 1) * 44, 540, 40, CARD, 7, 0, "Row")
+edge(r, rgb(0x33373f), 1)
+write(r, words, 12, sub and 3 or 0, 330, sub and 20 or 40, 14.5, "l", "fat")
+if sub then write(r, sub, 12, 21, 360, 15, 11, "l", "thin", rgb(0xa9adb5)) end
+return r
 end
-O.Warn = function(live)
-local warn = tonumber(cfg.kcover.warn) or 3
-for _, one in ipairs(LIST) do
-local b = live[one[1]]
-if b and b.left and not cfg.kcover.voiceskip[one.pick] and (b.full or 0) > warn * 2 then
-if b.left > warn + 0.5 then O.said[one[1]] = false
-elseif O.said[one[1]] == false then O.said[one[1]] = true O.Speak(one[3]) end
-elseif not b then O.said[one[1]] = nil end
+local function toggleRow(f, i, words, sub, get, put)
+local r = rowOf(f, i, words, sub)
+local paint = pill(r, 480, 10, 46, 20, 11)
+paint(get())
+click(new("TextButton", { Name = "Hit", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, 0) }, r), function() put(not get()) paint(get()) O.Wake() end)
+return paint
+end
+local function stepRow(f, i, words, sub, get, put, step, lo, hi, tail)
+local r = rowOf(f, i, words, sub)
+local t = write(r, tostring(get()) .. tail, 420, 0, 70, 40, 14.5, "c", "fat", GOLD, "Value")
+for _, side in ipairs({ { "-", 388, -step }, { "+", 494, step } }) do
+local b = round(new("TextButton", { Name = side[1] == "-" and "Less" or "More", BackgroundColor3 = rgb(0x3d4148), Position = UDim2.fromOffset(side[2], 6), Size = UDim2.fromOffset(32, 28) }, r), 7)
+write(b, side[1], 0, 0, 32, 28, 18, "c", "fat")
+click(b, function() put(math.clamp(get() + side[3], lo, hi)) t.Text = tostring(get()) .. tail pcall(saveConfig) end)
 end
 end
+local function chips(f, y, list, skip, label)
+for k, name in ipairs(list) do
+local b = round(new("TextButton", { Name = "Chip", Position = UDim2.fromOffset(8 + (k - 1) % 4 * 136, y + math.floor((k - 1) / 4) * 34), Size = UDim2.fromOffset(132, 30) }, f), 7)
+local e = edge(b, ONEDGE, 1.3)
+local t = write(b, label(name), 6, 0, 120, 30, 12.5, "c", "fat")
+local function paint() local on = not skip[name] b.BackgroundColor3, e.Color, t.TextColor3 = on and ONBG or CARD, on and ONEDGE or rgb(0x33373f), on and WHITE or rgb(0xa9adb5) end
+paint()
+click(b, function() skip[name] = not skip[name] or nil paint() pcall(saveConfig) end)
+end
+end
+local function reset() O.gain, O.items, O.itemAt = {}, nil, nil O.Reset() ui.Notify("Boost Screen", T("Counting again from now", "Đếm lại từ bây giờ")) end
+O.Restart = reset
+O.Move = function(on)
+O.arrange = on == nil and not O.arrange or on == true
+O.drag = nil
+if O.arrange then ui.Notify("Boost Screen", T("Drag any panel with the mouse or a finger. Press Done when finished.", "Kéo bảng nào cũng được bằng chuột hoặc ngón tay. Xong thì bấm Done.")) end
+O.Wake()
+if O.win then O.win.fold(O.arrange) O.win.sync() end
+end
+local function voiceNames()
+local list = {}
+for _, one in ipairs(ALL) do if one[3] and one[3] ~= "bear" then table.insert(list, one[1]) end end
+table.insert(list, "Bear Morph") table.insert(list, "Bag full")
+return list
+end
+local function brief(name) return BY[name] and BY[name][2] or name end
+PAGES = {
+home = function(b, w)
+local f = head(b, "Turn on and off", 0, 207)
+w.cards = {}
+for i, one in ipairs(KEYS) do
+local x, y = 9 + (i - 1) % 4 * 136, 42 + math.floor((i - 1) / 4) * 81.5
+local c = round(new("TextButton", { Name = "Card_" .. one[1], BackgroundColor3 = CARD, Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(131, 75) }, f), 8)
+local e, set = edge(c, rgb(0x33373f), 1.5), pill(c, 87, 9, 35, 17, 10.5)
+local parts = { icon(c, one[1], 10, 9, 18, WHITE), write(c, one[2], 11, 32, 110, 20, 15.5, "l", "fat"), write(c, one[3], 11, 52, 116, 16, 11.5, "l", "thin") }
+click(c, function() O.Set(one[1], not isOn(one[1])) end)
+w.cards[one[1]] = function(on)
+set(on)
+c.BackgroundColor3, e.Color = on and ONBG or CARD, on and ONEDGE or rgb(0x33373f)
+local ink = on and WHITE or rgb(0xa9adb5)
+for _, l in ipairs(parts[1]:GetChildren()) do if l.Name == "Line" then l.BackgroundColor3 = ink else local s = l:FindFirstChildOfClass("UIStroke") if s then s.Color = ink end end end
+for k = 2, 3 do parts[k].TextColor3 = ink local s = parts[k]:FindFirstChildOfClass("UIStroke") if s then s.Color = ink end end
+end
+end
+gold(b, "Move things", 0, 217, 93, function() O.Move() end)
+gold(b, "Values", 100, 217, 74, function() O.Page("values") end)
+gold(b, "Calculator", 181, 217, 84, function() O.Page("calc") end)
+new("ImageLabel", { Name = "Bee", BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Image = S.artUrl("bee"), Position = UDim2.fromOffset(500, 212), Size = UDim2.fromOffset(36, 36), Rotation = -6 }, b)
+f = head(b, "What I see right now", 258, 247)
+local inner = box(f, 8, 42, 540, 197, CARD, 6, 0, "Inner")
+local cells = {}
+for i = 1, 21 do
+local x, y = 12 + (i - 1) % 3 * 170, 9 + math.floor((i - 1) / 3) * 26.2
+local back = box(inner, x, y, 20, 20, WHITE, 4, 0, "Back")
+local pic = new("ImageLabel", { Name = "Icon", BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Size = UDim2.new(1, 0, 1, 0) }, back)
+round(pic, 4)
+cells[i] = { back = back, pic = pic, t = write(inner, "", x + 28, y - 2, 140, 24, 13.5, "l", "fat") }
+end
+local none = write(inner, T("No buff on you right now", "Chưa có buff nào trên người"), 0, 80, 540, 24, 14, "c", "thin", rgb(0xa9adb5))
+w.tick = function(live)
+local list, seen = {}, {}
+for _, name in ipairs(HIVE[O.Hive()]) do if live[name] then seen[name] = true table.insert(list, name) end end
+for _, one in ipairs(ALL) do if live[one[1]] and not seen[one[1]] and not O.demo then table.insert(list, one[1]) end end
+none.Visible = #list == 0
+for i, c in ipairs(cells) do
+local name = list[i]
+c.back.Visible, c.t.Visible = name ~= nil, name ~= nil
+if name then
+local v = live[name]
+c.t.Text = BY[name][2] .. (v.text and "  " .. v.text or (v.combo or 1) > 1 and "  x" .. v.combo or "") .. (v.left and "  " .. (v.left < 1 and left(v.left) or v.left < 60 and math.floor(v.left) .. "s" or left(v.left)) or not v.text and (v.combo or 1) == 1 and "  x1" or "")
+if c.name ~= name or not c.ready then c.name, c.ready = name, O.Def(name) ~= nil paintIcon(c.back, c.pic, name, false) end
+end
+end
+end
+end,
+tiles = function(b)
+local f = head(b, "Tiles", 0, 505)
+toggleRow(f, 1, "Big buff timers", "F7 turns them on and off", function() return isOn("tiles") end, function(v) O.Set("tiles", v) end)
+local r = rowOf(f, 2, "Hive colour", "Picks which buffs are shown")
+local btn = round(new("TextButton", { Name = "Hive", BackgroundColor3 = rgb(0x3d4148), Position = UDim2.fromOffset(420, 6), Size = UDim2.fromOffset(106, 28) }, r), 7)
+local t = write(btn, cfg.kcover.hive, 0, 0, 106, 28, 14, "c", "fat", GOLD)
+click(btn, function() O.NextHive() O.Page("tiles") end)
+write(f, "Buffs to show", 14, 134, 300, 22, 14, "l", "fat", GOLD)
+local list = {} for _, n in ipairs(HIVE[O.Hive()]) do table.insert(list, n) end for _, n in ipairs(EXTRA) do table.insert(list, n) end
+chips(f, 160, list, cfg.kcover.tileskip, brief)
+end,
+zoom = function(b)
+local f = head(b, "Zoom", 0, 505)
+toggleRow(f, 1, "Bigger honey and pollen", "The game's own bars, large enough to read", function() return isOn("zoom") end, function(v) O.Set("zoom", v) end)
+toggleRow(f, 2, "Honey bar", nil, function() return not cfg.kcover.nohoney end, function(v) cfg.kcover.nohoney = not v pcall(saveConfig) end)
+toggleRow(f, 3, "Pollen bar", nil, function() return not cfg.kcover.nopollen end, function(v) cfg.kcover.nopollen = not v pcall(saveConfig) end)
+for i, k in ipairs({ "zoomh", "zoomp" }) do stepRow(f, 3 + i, TITLE[k] .. " size", nil, function() return sizeOf(k) end, function(v) cfg.kcover.sizes[k] = v end, 10, 40, 300, "%") end
+end,
+sizes = function(b)
+local f = head(b, "Sizes", 0, 505)
+for i, k in ipairs(ORDER) do stepRow(f, i, TITLE[k], nil, function() return sizeOf(k) end, function(v) cfg.kcover.sizes[k] = v end, 10, 40, 300, "%") end
+gold(f, "Back to normal sizes", 8, 360, 160, function() table.clear(cfg.kcover.sizes) pcall(saveConfig) O.Page("sizes") end)
+end,
+boost = function(b)
+local f = head(b, "Boost", 0, 505)
+toggleRow(f, 1, "Boost window", "Honey and pollen per second, average, peak and charts", function() return isOn("boost") end, function(v) O.Set("boost", v) end)
+gold(f, "Start over", 8, 96, 100, reset)
+end,
+wax = function(b)
+local f = head(b, "Wax", 0, 505)
+toggleRow(f, 1, "Wax counter", "Counts the waxes you get", function() return isOn("wax") end, function(v) O.Set("wax", v) end)
+gold(f, "Start over", 8, 96, 100, reset)
+end,
+macro = function(b)
+local f = head(b, "Macro", 0, 505)
+toggleRow(f, 1, "Item counter", "Counts every item you get", function() return isOn("macro") end, function(v) O.Set("macro", v) end)
+gold(f, "Start over", 8, 96, 100, reset)
+end,
+voice = function(b)
+local f = head(b, "Voice", 0, 505)
+toggleRow(f, 1, "Voice alerts", "Says a buff out loud before it runs out", function() return isOn("voice") end, function(v) O.Set("voice", v) end)
+stepRow(f, 2, "Say it before the end", nil, function() return cfg.kcover.warn end, function(v) cfg.kcover.warn = v end, 1, 1, 15, "s")
+stepRow(f, 3, "Volume", nil, function() return cfg.kcover.vol end, function(v) cfg.kcover.vol = v end, 10, 10, 100, "%")
+gold(f, "Test the voice", 8, 182, 120, function() local was = cfg.kcover.voice cfg.kcover.voice = true O.Speak("precision", "Precision") O.Build() O.Play() cfg.kcover.voice = was end)
+write(f, "What to say", 150, 182, 200, 28, 14, "l", "fat", GOLD)
+chips(f, 222, voiceNames(), cfg.kcover.voiceskip, brief)
+end,
+smiley = function(b)
+local f = head(b, "Smiley", 0, 505)
+toggleRow(f, 1, "Smiley alert", "Tells you when to take a Smiley, by your own Smiley rules", function() return isOn("smiley") end, function(v) O.Set("smiley", v) end)
+end,
+values = function(b, w)
+local f = head(b, "Values", 0, 505)
+local lines = {}
+for i = 1, 11 do
+local y = 46 + (i - 1) * 41
+local back = box(f, 12, y, 32, 32, WHITE, 6, 0, "Back")
+local pic = new("ImageLabel", { Name = "Icon", BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Size = UDim2.new(1, 0, 1, 0) }, back)
+round(pic, 6)
+lines[i] = { back = back, pic = pic, a = write(f, "", 54, y - 2, 480, 18, 14, "l", "fat"), b = write(f, "", 54, y + 15, 490, 18, 11.5, "l", "thin", rgb(0xc9ccd2)) }
+end
+w.tick = function(live)
+if os.clock() - (w.valAt or -9) < 1 then return end
+w.valAt = os.clock()
+local list = {}
+for _, one in ipairs(ALL) do if live[one[1]] and not one[5] then table.insert(list, one[1]) end end
+for i, l in ipairs(lines) do
+local name = list[i]
+l.back.Visible = name ~= nil
+l.a.Text = name and brief(name) .. ((live[name].combo or 1) > 1 and "  x" .. live[name].combo or "") or i == 1 and T("No buff on you right now", "Chưa có buff nào trên người") or ""
+l.b.Text = ""
+if name then
+if l.name ~= name then l.name = name paintIcon(l.back, l.pic, name, false) end
+local ok, said = pcall(function() return secureCall(require(ReplicatedStorage.Buffs).GetDesc, name, live[name].combo or 1) end)
+if ok and type(said) == "string" then local first, rest = string.match(said, "^([^\n]*)\n?(.*)$") l.b.Text = string.gsub(rest ~= "" and rest or first, "\n", ",  ") end
+end
+end
+end
+end,
+calc = function(b, w)
+local f = head(b, "Calculator", 0, 505)
+local list = { 1e9, 1e10, 1e11, 1e12, 5e12, 1e13, 2.5e13, 5e13, 1e14, 2.5e14, 5e14, 1e15 }
+write(f, "I want this much honey", 14, 46, 300, 22, 14, "l", "fat", GOLD)
+local cells = {}
+for k, v in ipairs(list) do
+local c = round(new("TextButton", { Name = "Goal", Position = UDim2.fromOffset(8 + (k - 1) % 6 * 90, 74 + math.floor((k - 1) / 6) * 36), Size = UDim2.fromOffset(86, 31) }, f), 7)
+local e = edge(c, ONEDGE, 1.3)
+write(c, short(v), 0, 0, 86, 31, 14, "c", "fat")
+cells[k] = function() local on = cfg.kcover.target == v c.BackgroundColor3, e.Color = on and ONBG or CARD, on and ONEDGE or rgb(0x33373f) end
+click(c, function() cfg.kcover.target = v pcall(saveConfig) for _, p in ipairs(cells) do p() end end)
+end
+for _, p in ipairs(cells) do p() end
+local say = {}
+for i, words in ipairs({ "You have", "Still needed", "At the speed right now", "At your average speed" }) do
+local r = rowOf(f, i + 2.6, words)
+say[i] = write(r, "", 240, 0, 286, 40, 15, "r", "fat", GOLD)
+end
+w.tick = function()
+local r = O.demo and O.FakeRun() or O.run
+if not r then return end
+local need = math.max(cfg.kcover.target - r.last, 0)
+local function long(rate) if need <= 0 then return "You already have it" end if rate < 1 then return "--" end local s = need / rate if s > 86400 * 365 then return "more than a year" end return s >= 86400 and math.floor(s / 86400) .. "d " .. math.floor(s % 86400 / 3600) .. "h" or s >= 3600 and math.floor(s / 3600) .. "h " .. math.floor(s % 3600 / 60) .. "m" or clock(s) end
+say[1].Text, say[2].Text, say[3].Text, say[4].Text = short(r.last), short(need), long(r.hs), long(r.ha)
+end
+end,
+profiles = function(b)
+local f = head(b, "Profiles", 0, 505)
+local KEEP = { "tiles", "voice", "boost", "macro", "wax", "zoom", "smiley", "hive", "warn", "vol", "nohoney", "nopollen" }
+for i = 1, 5 do
+local slot = cfg.kcover.profiles["p" .. i]
+local r = rowOf(f, i, "Profile " .. i, type(slot) == "table" and "Saved" or "Empty")
+gold(r, "Save", 392, 4, 62, function()
+local out = { sizes = table.clone(cfg.kcover.sizes), tileskip = table.clone(cfg.kcover.tileskip), voiceskip = table.clone(cfg.kcover.voiceskip) }
+for _, k in ipairs(KEEP) do out[k] = cfg.kcover[k] end
+for _, k in ipairs(ORDER) do out[k .. "x"], out[k .. "y"] = cfg.kcover[k .. "x"], cfg.kcover[k .. "y"] end
+cfg.kcover.profiles["p" .. i] = out
+pcall(saveConfig)
+O.Page("profiles")
+end)
+if type(slot) == "table" then gold(r, "Use", 462, 4, 64, function()
+for _, k in ipairs(KEEP) do cfg.kcover[k] = slot[k] end
+for _, k in ipairs(ORDER) do cfg.kcover[k .. "x"], cfg.kcover[k .. "y"] = slot[k .. "x"], slot[k .. "y"] end
+for _, k in ipairs({ "sizes", "tileskip", "voiceskip" }) do cfg.kcover[k] = table.clone(type(slot[k]) == "table" and slot[k] or {}) end
+pcall(saveConfig)
+O.Place()
+O.Wake()
+O.Page("profiles")
+end) end
+end
+end,
+misc = function(b)
+local f = head(b, "Miscellaneous", 0, 505)
+toggleRow(f, 1, "F7 key", "Turns the tiles on and off", function() return cfg.kcover.keys end, function(v) cfg.kcover.keys = v pcall(saveConfig) end)
+toggleRow(f, 2, "Speech bubble", "Shows what the voice says above the tile", function() return cfg.kcover.bubble end, function(v) cfg.kcover.bubble = v pcall(saveConfig) end)
+gold(f, "Put every panel back", 8, 140, 160, function() for _, k in ipairs(ORDER) do cfg.kcover[k .. "x"], cfg.kcover[k .. "y"] = nil, nil end pcall(saveConfig) O.Place() end)
+gold(f, "Turn everything off", 176, 140, 150, function() for _, k in ipairs(KEYS) do if isOn(k[1]) then O.Set(k[1], false) end end end)
+end,
+}
+O.Place = function() for key, p in pairs(O.panels) do p.frame.Position = UDim2.fromOffset(tonumber(cfg.kcover[key .. "x"]) or p.x, tonumber(cfg.kcover[key .. "y"]) or p.y) end end
+O.NextHive = function()
+local list = { "Auto", "Red", "Blue", "White" }
+cfg.kcover.hive = list[(table.find(list, cfg.kcover.hive) or 1) % 4 + 1]
+pcall(saveConfig)
+if O.win then O.win.sync() end
+end
+O.Open = function()
+if O.win then O.Shut() return end
+O.Build()
+local W, H = view()
+local k = math.clamp(math.min((W - 20) / 760, (H - 50) / 604), 0.4, 1.15)
+local f = box(gui, tonumber(cfg.kcover.winx) or math.max(math.floor((W - 760 * k) / 2), 4), tonumber(cfg.kcover.winy) or math.max(math.floor((H - 604 * k) / 2 - 20), 2), 760, 604, rgb(0x1b1609), 12, 0, "Window")
+f.ZIndex, f.ClipsDescendants, f.Active = 20, true, true
+new("UIScale", { Scale = k }, f)
+local w = { frame = f, nav = {}, pills = {}, cards = {} }
+O.win = w
+
+local comb = box(f, 0, 0, 760, 604, nil, nil, nil, "Comb")
+local r, line = 37, rgb(0x5c470f)
+for cy = 0, 10 do
+for cx = 0, 12 do
+local x, y = cx * r * 1.732 + (cy % 2 == 1 and r * 0.866 or 0), cy * r * 1.5 + 6
+if x < 790 and (x > 165 or y > 330) then
+seg(comb, x, y - r + 3, x + r * 0.866 - 2.5, y - r / 2 + 1.5, 1.2, line)
+seg(comb, x + r * 0.866 - 2.5, y - r / 2 + 1.5, x + r * 0.866 - 2.5, y + r / 2 - 1.5, 1.2, line)
+seg(comb, x, y - r + 3, x - r * 0.866 + 2.5, y - r / 2 + 1.5, 1.2, line)
+end
+end
+end
+
+local side = box(f, 0, 0, 176, 604, rgb(0x121212), nil, 0.12, "Side")
+box(side, 175, 0, 1, 604, rgb(0x33312a), nil, 0, "Rim")
+
+box(f, 176, 0, 584, 8, rgb(0xf3a51f), nil, 0, "Honey")
+local x = 176
+for i, one in ipairs({ { 28, 38 }, { 20, 30 }, { 30, 40 }, { 24, 26 }, { 22, 34 }, { 30, 28 }, { 22, 36 }, { 26, 24 }, { 28, 38 }, { 22, 30 }, { 30, 26 }, { 24, 42 } }) do
+local wide, long = one[1], one[2]
+round(new("Frame", { Name = "Drip", BackgroundColor3 = rgb(0xf3a51f), Position = UDim2.fromOffset(x, -10), Size = UDim2.fromOffset(wide, long + 10) }, f), math.floor(wide / 2))
+box(f, x + 5, 10, 3, math.max(long - 22, 4), rgb(0xffd98a), 2, 0.25, "Shine")
+x += wide
+round(new("Frame", { Name = "Gap", BackgroundColor3 = rgb(0x1b1609), Position = UDim2.fromOffset(x - 1, 4), Size = UDim2.fromOffset(22, 16) }, f), 8)
+x += 20
+end
+for _, one in ipairs({ { "bee", 240, 4, 42, 8 }, { "sunflower", 550, 2, 32, 0 } }) do new("ImageLabel", { Name = "Deco", BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Image = S.artUrl(one[1]), Position = UDim2.fromOffset(one[2], one[3]), Size = UDim2.fromOffset(one[4], one[4]), Rotation = one[5] }, f) end
+
+new("ImageLabel", { Name = "Logo", BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Image = S.artUrl("bee"), Position = UDim2.fromOffset(5, 7), Size = UDim2.fromOffset(44, 44) }, side)
+write(side, "Atlas", 56, 12, 80, 36, 27, "l", "out")
+write(side, tostring(_G.KitcetBuild or ""), 128, 28, 44, 14, 10.5, "l", "fat")
+local function nav(key, words, y, sw)
+local b = round(new("TextButton", { Name = "Nav_" .. key, BackgroundColor3 = HEAD, BackgroundTransparency = 1, Position = UDim2.fromOffset(4, y - 14), Size = UDim2.fromOffset(164, 28) }, side), 6)
+icon(b, key, 7, 5, 18, WHITE, 1.4)
+write(b, words, 39, 0, sw and 88 or 124, 28, 15.5, "l", "out")
+if sw then w.pills[key] = pill(b, 126, 6, 31, 16, 10) end
+click(b, function() O.Page(key) end)
+w.nav[key] = b
+end
+local function cap(words, y) write(side, words, 14, y - 9, 140, 18, 11, "l", "fat", rgb(0xe0b84a)) end
+nav("home", "Home", 75)
+cap("ON SCREEN", 102) nav("tiles", "Tiles", 128, true) nav("zoom", "Zoom", 161, true) nav("sizes", "Sizes", 194)
+cap("TRACKERS", 221) nav("boost", "Boost", 247, true) nav("wax", "Wax", 280, true) nav("macro", "Macro", 313, true)
+cap("ALERTS", 340) nav("voice", "Voice", 366, true) nav("smiley", "Smiley", 399, true)
+cap("MORE", 426) nav("values", "Values", 452) nav("profiles", "Profiles", 485) nav("misc", "Miscellaneous", 518)
+new("ImageLabel", { Name = "Jelly", BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Image = S.artUrl("jelly"), ImageTransparency = 0.45, Position = UDim2.fromOffset(28, 545), Size = UDim2.fromOffset(44, 44), Rotation = -8 }, side)
+
+local st = box(f, 190, 44, 252, 32, rgb(0x15181d), 7, 0.1, "Status")
+local dot = box(st, 11, 12, 8, 8, GOLD, 4, 0, "Dot")
+local said = write(st, "", 28, 0, 222, 32, 13, "l", "fat")
+box(f, 640, 46, 106, 32, rgb(0xc58516), 7, 0, "Under")
+local hive = click(round(new("TextButton", { Name = "HiveColour", BackgroundColor3 = rgb(0xffc43e), Position = UDim2.fromOffset(640, 43), Size = UDim2.fromOffset(106, 32) }, f), 7), function() O.NextHive() if w.page == "home" or w.page == "tiles" then O.Page(w.page) end end)
+local hivePic = new("ImageLabel", { Name = "Icon", BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Fit, Position = UDim2.fromOffset(12, 5), Size = UDim2.fromOffset(22, 22) }, hive)
+local hiveSay = write(hive, "", 40, 0, 64, 32, 13.5, "l", "fat", rgb(0x3a2a08))
+w.body = box(f, 190, 87, 556, 505, nil, nil, nil, "Body")
+
+local grip = new("TextButton", { Name = "Grip", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(690, 40) }, f)
+grip.InputBegan:Connect(function(i)
+if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then O.drag = { p = { key = "win", frame = f, win = true }, i = i, from = i.Position, x = f.Position.X.Offset, y = f.Position.Y.Offset } end
+end)
+for i, one in ipairs({ { "fold", 692 }, { "close", 723 } }) do
+local b = round(new("TextButton", { Name = one[1], BackgroundColor3 = rgb(0x101216), Position = UDim2.fromOffset(one[2], 8), Size = UDim2.fromOffset(25, 22) }, f), 6)
+icon(b, one[1], 6, 4, 14, WHITE, 1.5)
+click(b, function()
+if one[1] == "close" then O.Shut() return end
+w.fold(not w.folded)
+end)
+end
+w.fold = function(on) w.folded = on == true f.Size = UDim2.fromOffset(760, w.folded and 40 or 604) end
+w.sync = function()
+for key, set in pairs(w.pills) do set(isOn(key)) end
+if w.page == "home" then for key, set in pairs(w.cards) do set(isOn(key)) end end
+local real = O.grids and #O.grids > 0
+said.Text = O.demo and "Demo: the numbers are made up" or O.arrange and "Moving: drag any panel" or real and "Reading the game" or "Waiting for the game"
+dot.BackgroundColor3 = (O.demo or O.arrange or not real) and GOLD or PILL
+local c = O.Hive()
+hiveSay.Text = (cfg.kcover.hive == "Auto" and "" or "") .. c .. " hive"
+local name = c == "Red" and "Scorching Star" or c == "Blue" and "Pop Star" or "Gummy Star"
+local d = O.Def(name)
+hivePic.Image = d and d.icon or S.artUrl(S.artOf(c .. " Extract") or "bee")
+end
+O.Page("home")
+O.Wake()
+end
+O.Shut = function()
+local w = O.win
+O.win, O.demo, O.drag = nil, false, nil
+O.arrange = false
+if w then pcall(function() w.frame:Destroy() end) end
+O.Wake()
+end
+
+
 O.Any = function()
 local c = cfg.kcover
-return O.arrange or c.tiles or c.voice or c.boost or c.macro or c.wax or c.zoom or c.smiley
+return O.win ~= nil or O.arrange or O.demo or c.tiles or c.voice or c.boost or c.macro or c.wax or c.zoom or c.smiley
 end
 O.Step = function()
 local now = os.clock()
 O.Build()
 if now - (O.secAt or -9) >= 1 then O.secAt = now O.Second() end
-if now - (O.itemAt or -9) >= 3 and (cfg.kcover.macro or cfg.kcover.wax or O.arrange) then O.itemAt = now O.Items() end
-local live = (cfg.kcover.tiles or cfg.kcover.voice) and O.Read() or {}
+if now - (O.itemAt or -9) >= 3 and (cfg.kcover.macro or cfg.kcover.wax) then O.itemAt = now O.Items() end
+local real = (cfg.kcover.tiles or cfg.kcover.voice or O.win) and O.Read() or {}
+O.live = real
+local live = (O.demo or O.arrange) and O.Fake() or real
 if cfg.kcover.voice then O.Warn(live) end
 O.Smiley()
 O.Paint(live)
 if cfg.kcover.voice then O.Play() end
-O.live = live
+local w = O.win
+if w and not w.folded then
+if w.tick then w.tick(live) end
+if now - (w.at or -9) > 1 then w.at = now w.sync() end
+end
 end
 O.Wake = function()
 if not O.Any() then O.Close() O.smile = nil return end
@@ -108772,56 +109377,31 @@ O.err = tostring(err)
 if bad == 1 then logger.warn("Boost Screen:", O.err) end
 task.wait(1)
 end
-task.wait(0.15)
+task.wait(0.1)
 end
 O.alive = nil
 if state and state.kcOver == O then O.Close() end
 end)
 end
 O.Line = function()
-local on, n, timed = {}, 0, 0
+local on, n, timed, voices = {}, 0, 0, 0
 for _, k in ipairs({ "tiles", "voice", "boost", "macro", "wax", "zoom", "smiley" }) do if cfg.kcover[k] then table.insert(on, k) end end
 for _, b in pairs(O.live or {}) do n += 1 if b.left then timed += 1 end end
-local voices = 0
 for _ in pairs(O.ids) do voices += 1 end
-return "bat=" .. (#on > 0 and table.concat(on, ",") or "khong") .. " buff=" .. n .. " co gio=" .. timed .. " bang game=" .. tostring(O.grids and #O.grids) .. " giong=" .. voices .. "/27 " .. tostring(O.voiceBad) .. " vua doc=" .. tostring(O.lastSaid) .. " loi=" .. tostring(O.err)
+local miss = {}
+for _, name in ipairs(HIVE[O.Hive()]) do if O.defs[name] == false then table.insert(miss, name) end end
+return "bat=" .. (#on > 0 and table.concat(on, ",") or "khong") .. " to=" .. O.Hive() .. " buff=" .. n .. " co gio=" .. timed .. " bang game=" .. tostring(O.grids and #O.grids) .. " thieu hinh=" .. (#miss > 0 and table.concat(miss, ",") or "khong") .. " giong=" .. voices .. "/" .. #VOICES .. " " .. tostring(O.voiceBad) .. " vua doc=" .. tostring(O.lastSaid) .. " loi=" .. tostring(O.err)
 end
 
 
 local folder = controls.home.AddFolder("Boost Screen")
-local function wake() if state and state.kcOver == O then task.defer(O.Wake) end end
-folder.AddSwitch("Big buff timers", wake, "kcover", "tiles", { Tooltip = "Every buff with a big timer. A tile turns orange when it is about to end." })
-folder.AddSwitch("Voice alerts", function(on) if on then O.tried = true threads:Add("kcOverVoice", O.Load) end wake() end, "kcover", "voice", { Tooltip = "Says the name of a buff just before it ends" })
-folder.AddSwitch("Boost window", function(on) if on and O.run then O.Reset() end wake() end, "kcover", "boost", { Tooltip = "Honey and pollen a second, average, peak and a small chart" })
-folder.AddSwitch("Item counter", wake, "kcover", "macro", { Tooltip = "Counts what you picked up since you pressed Start over" })
-folder.AddSwitch("Wax counter", wake, "kcover", "wax", { Tooltip = "How many waxes you have, and how many you used" })
-folder.AddSwitch("Bigger honey and pollen bars", wake, "kcover", "zoom")
-folder.AddSwitch("Smiley alert", wake, "kcover", "smiley", { Tooltip = "Shows a sign when a Smiley token you want is on the field. Follows your Smiley rules." })
-local arrange = folder.AddButton("Move the panels", function()
-O.arrange = not O.arrange
-O.drag = nil
-ui.Notify("Boost Screen", O.arrange and T("Drag any panel with the mouse or a finger. Numbers are only samples. Press the button again when done.", "Kéo bảng nào cũng được bằng chuột hoặc ngón tay. Số đang hiện chỉ là số mẫu. Xong thì bấm lại nút này.") or T("Saved", "Đã lưu chỗ mới"))
-O.Wake()
-end, 150)
-
-O.More = function()
-if O.more then return end
-O.more = true
-folder.AddButton("Start over", function() O.Reset() O.first = nil ui.Notify("Boost Screen", T("Counting again from now", "Đếm lại từ bây giờ")) end, 150)
-folder.AddButton("Put the panels back", function()
-for key, p in pairs(O.panels) do cfg.kcover[key .. "x"], cfg.kcover[key .. "y"] = nil, nil p.frame.Position = UDim2.fromOffset(p.x, p.y) end
-for _, key in ipairs({ "tiles", "boost", "macro", "wax", "zoom", "smiley" }) do cfg.kcover[key .. "x"], cfg.kcover[key .. "y"] = nil, nil end
-pcall(saveConfig)
-end, 150)
-folder.AddDropdown("Buffs to show", names, nil, nil, "kcover", "tileskip", { Multiple = true, Blacklist = true })
-folder.AddDropdown("Buffs to say out loud", voices, nil, nil, "kcover", "voiceskip", { Multiple = true, Blacklist = true })
-folder.AddSlider("Warn before the end (seconds)", nil, 1, 10, "kcover", "warn", { Left = true })
-folder.AddSlider("Panel size (%)", nil, 60, 200, "kcover", "size", { Left = true })
-folder.AddSlider("Honey bar size (%)", nil, 80, 250, "kcover", "zoomsize", { Left = true })
-folder.AddSlider("Voice volume", nil, 10, 100, "kcover", "vol", { Left = true })
-folder.AddSlider("Item rows", nil, 3, 12, "kcover", "rows", { Left = true })
-end
-folder.AddButton("Choose buffs, size and volume", O.More, 220)
+folder.AddLabel(T("Big buff timers, honey per second, item and wax counters, a voice and more.", "Đếm giờ buff to, mật mỗi giây, đếm đồ và wax, giọng đọc và nhiều thứ khác."))
+folder.AddButton("Open Boost Screen", O.Open, 180)
+connections:Cancel("kcOverKey")
+connections:Add("kcOverKey", UserInputService.InputBegan:Connect(function(i, typing)
+if typing or not state or state.kcOver ~= O or not cfg.kcover.keys then return end
+if i.KeyCode == Enum.KeyCode.F7 then O.Set("tiles", not isOn("tiles")) end
+end))
 ScreenGui.Destroying:Connect(function() if gui then pcall(function() gui:Destroy() end) end end)
 O.Wake()
 end local kcOk, kcErr = pcall(kitcetOverInit) if not kcOk then warn("[KIT_CET] Boost Screen did not start: " .. tostring(kcErr)) end end
