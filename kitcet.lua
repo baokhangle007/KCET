@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b277"
+_G.KitcetBuild = "b278"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -18420,26 +18420,49 @@ end
 end
 end
 
+
+
+state.kcJumpRefresh = function()
+local mine = state.kcJumpMine
+local want = (state.jump or state.kcJumpFight) and os.clock() >= (state.kcJumpOff or 0)
+local char = localPlayer.Character
+local human = want and char and char:FindFirstChildOfClass("Humanoid")
+local key, power, speed, g = nil, 0, 0, tonumber(workspace.Gravity) or 196.2
+if human then
+power = human.UseJumpPower ~= false and tonumber(human.JumpPower) or math.sqrt(2 * g * (tonumber(human.JumpHeight) or 7.2))
+speed = math.max(16, tonumber(human.WalkSpeed) or 16)
+key = math.floor(power) .. "|" .. math.floor(speed / 3)
+elseif want then
+return
+end
+if mine and mine.key == key or not mine and not key then return end
+for _, link in ipairs(mine or {}) do
+if pathLinks[link[1]] then pathLinks[link[1]][link[2]] = nil end
+end
+state.kcJumpMine, state.kcTravelMemo = nil, nil
+if not key then return end
+local list, all = { key = key }, 0
+for from, set in pairs(jumpLinks) do
+for to, label in pairs(set) do
+local a, b = pathNodes[from], pathNodes[to]
+all += 1
+if a and b and pathLinks[from] and not pathLinks[from][to] then
+local v = power - 1
+local far = math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2)
+local left = v * v - 2 * g * (b.Y - a.Y + 0.3)
+if left > 0 and far < 45 and speed * (v + math.sqrt(left)) / g * 0.92 >= far - 3 then
+pathLinks[from][to] = { bidirectional = false, label = label }
+table.insert(list, { from, to })
+end
+end
+end
+end
+list.all = all
+state.kcJumpMine = list
+end
 local function setJumpPaths(enable)
-if not enable or state.jump then
-if not enable and state.jump then
-state.jump = nil
-
-for k, linkSet in pairs(jumpLinks) do
-for k2 in pairs(linkSet) do
-pathLinks[k][k2] = nil
-end
-end
-end
-else
-state.jump = true
-
-for k, linkSet in pairs(jumpLinks) do
-for k2, linkLabel in pairs(linkSet) do
-pathLinks[k][k2] = { bidirectional = false, label = linkLabel }
-end
-end
-end
+state.jump = enable and true or nil
+pcall(state.kcJumpRefresh)
 end
 
 local tweenTo
@@ -72978,8 +73001,28 @@ end
 RunService.Heartbeat:Wait()
 end
 end)
+state.kcJumpFight = os.clock()
+pcall(state.kcJumpRefresh)
+local jumps, guess = false, 0
+pcall(function()
+local at = getRootPart().Position
+for _, point in ipairs(findPath(at, position, false) or {}) do
+if point.Label == "Jump" or point.Label == "Jump1" then jumps = true end
+guess += (point.Position - at).Magnitude / math.max(16, getHumanoid().WalkSpeed)
+at = point.Position
+end
+end)
 local ok, err = pcall(goToField)
 state.kcStickTrip, state.break1 = nil, nil
+if jumps and getHumanoid().Health > 0 then
+local took = os.clock() - began
+local fine = getFieldAt(getRootPart().Position) == want and took < guess * 1.5 + 5
+local J = state.kcJumpStat or { ok = 0, bad = 0, row = 0 }
+state.kcJumpStat = J
+if fine then J.ok, J.row = J.ok + 1, 0 else J.bad, J.row = J.bad + 1, J.row + 1 end
+if J.row >= 2 then state.kcJumpOff, J.row = os.clock() + 1800, 0 pcall(state.kcJumpRefresh) end
+if state.kcStickTrace then state.kcStickTrace(string.format("NHAY %s toi %s: %.1fs, doan %.1fs", fine and "duoc" or "HUT", tostring(currentFieldName), took, guess)) end
+end
 if not ok then error(err, 0) end
 end
 
@@ -73494,7 +73537,8 @@ local target, seenField = state.kcStickField()
 if not target and not seenField and label then target = label end
 if label and target ~= label then
 
-if cfg.stickbug.loot then
+local here = getFieldAt(getRootPart().Position)
+if cfg.stickbug.loot and here and here.Name == label then
 state.kcStickStatus(_G.KcT("Picking up loot in ", "Nhặt đồ ở ") .. label)
 local untilAt, loot = os.clock() + 10, { loot = true, loot2 = true }
 task.wait(0.5)
@@ -73788,6 +73832,8 @@ end
 state.kcStickWatch = function()
 pcall(state.kcStickInfo)
 pcall(state.kcStickClose)
+if state.kcJumpFight and os.clock() - state.kcJumpFight > 60 and not state.kcStickBattle() then state.kcJumpFight = nil end
+if state.jump or state.kcJumpFight or state.kcJumpMine then pcall(state.kcJumpRefresh) end
 if not cfg.stickbug.enabled then
 state.kcStickStatus("Off")
 return
@@ -97600,6 +97646,7 @@ add("STUCK", function() return table.concat(state.kcStuckAt or {}, " | ") end)
 add("STOPLOG", function() return tostring(state.kcStopLog) end)
 add("NYMPH", function() local n = state.kcNymph return "ne=" .. n.n .. " bi cham=" .. math.floor(n.touch * 10) / 10 .. "s nhanh nhat=" .. math.floor(n.top * 10) / 10 .. " dang gan=" .. #n.list end)
 add("TOTEM", function() return state.kcTotem.Text() end)
+add("JUMP", function() local m, j = state.kcJumpMine, state.kcJumpStat or {} return "mo=" .. (m and #m .. "/" .. tostring(m.all) .. " (" .. m.key .. ")" or "tat") .. " duoc=" .. tostring(j.ok or 0) .. " hut=" .. tostring(j.bad or 0) end)
 add("STICKERR", function() return "x" .. tostring(state.kcStickErrs or 0) .. " " .. tostring(state.kcStickErr) .. (state.kcSb and state.kcSb.traceErr and " | ghi: " .. state.kcSb.traceErr or "") end)
 add("RESCUE", function() return state.kcRescueText end)
 add("ICONS", function()
@@ -102096,6 +102143,8 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Stick Bug: takes jump shortcuts between fields when your jump can really reach them, some trips are 5 to 15 seconds shorter", "Stick Bug: đi đường nhảy tắt giữa các bãi khi sức nhảy của bạn tới được, có quãng bớt 5 đến 15 giây" },
+{ "Stick Bug: follows it at once after a totem in another field, and tells you when a free fight is waiting", "Stick Bug: phá totem ở bãi khác xong thì đi theo nó ngay, và nhắc khi có lượt đánh miễn phí" },
 { "Stick Bug: a totem it cannot reach no longer blocks the fight, leaves the hive sooner when a fight starts", "Stick Bug: totem không tới được thì không làm kẹt trận nữa, đang ở tổ mà có trận thì đi đánh sớm hơn" },
 { "Stick Bug: places sprinklers where you stand instead of walking to every corner in the middle of the fight", "Stick Bug: đặt sprinkler ngay chỗ đang đứng, không đi vòng các góc bãi giữa trận" },
 { "Stick Bug: goes straight back to the fight after dying, never leaves the fight to make honey, breaks a totem only when it is on the way", "Stick Bug: gục xong quay lại đánh ngay, không bỏ trận về đổi mật, chỉ phá totem khi tiện đường" },
@@ -102576,7 +102625,7 @@ local home = zone and localPlayer.SpawnPos.Value.Position
 local far = zone and math.sqrt((zone.Position.X - home.X) ^ 2 + (zone.Position.Z - home.Z) ^ 2) * 1.15 / math.max(16, tonumber(getHumanoid().WalkSpeed) or 16) or 0
 if far > 11 then add("Walking back from " .. cfg.autofarm.field1 .. " takes about " .. math.floor(far) .. " seconds each time. Farming > Convert Settings > Reset When Converting respawns at the hive instead.", "Đi bộ từ " .. cfg.autofarm.field1 .. " về tổ mất khoảng " .. math.floor(far) .. " giây mỗi lần. Bật Reset nhân vật khi đổi mật (Farming > Convert Settings) để hồi sinh thẳng về tổ.") end
 end)
-if cfg.stickbug.enabled and not cfg.stickbug.spawn and state.kcTranslator.Has("StickBugTranslated") then
+if not (cfg.stickbug.enabled and cfg.stickbug.spawn) and (state.bees or 0) >= 20 and state.kcTranslator.Has("StickBugTranslated") then
 local freeAt = gameApi:Cache({ "SystemTimes", "StickBugFreeEntry" })
 if type(freeAt) ~= "number" or workspace:GetServerTimeNow() - freeAt >= 129600 then add("Your free Stick Bug challenge is ready. Combat > Stick Bug Challenge > Auto Spawn starts it.", "Bạn có lượt đánh Stick Bug miễn phí. Bật Combat > Stick Bug Challenge > Auto Spawn để tự mở.") end
 end
