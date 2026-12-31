@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b275"
+_G.KitcetBuild = "b277"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -11246,7 +11246,7 @@ end)
 
 lazy("stickbug", function()
 local v = { segs = {}, rows = {}, facts = {}, past = {}, sw = {}, keys = {} }
-local PH = { fight = hex(0xf0706a), hide = hex(0x8fe08a), loot = hex(0xffcb45), walk = hex(0x7ea7ff), low = hex(0xb58cf0), dead = hex(0x5a6a63) }
+local PH = { fight = hex(0xf0706a), hide = hex(0x8fe08a), loot = hex(0xffcb45), totem = hex(0xe08a4f), walk = hex(0x7ea7ff), low = hex(0xb58cf0), dead = hex(0x5a6a63) }
 local function layout(w, h, tall)
 local top, gap = tall and 58 or 40, tall and 8 or 5
 put(v.top, 0, 0, w, top)
@@ -11374,7 +11374,7 @@ v.strip = panel(body, "Lap")
 v.band = keep(new("Frame", { Name = "Band", BackgroundColor3 = hex(0x24302c), ClipsDescendants = true }, v.strip))
 round(v.band, 7)
 v.none = mid(text({ Name = "None", Text = "", Size = UDim2.new(1, 0, 1, 0), TextColor3 = SOFT }, "Bold", v.strip))
-for i = 1, 6 do
+for i = 1, 7 do
 local dot = keep(new("Frame", { Name = "Key", BackgroundColor3 = DIM, Visible = false }, v.strip))
 round(dot)
 v.segs[i] = { seg = keep(new("Frame", { Name = "Seg", BackgroundColor3 = DIM, Visible = false }, v.band)), dot = dot, name = text({ Name = "KeyName", Text = "", TextColor3 = SOFT }, "Bold", v.strip) }
@@ -72982,6 +72982,25 @@ local ok, err = pcall(goToField)
 state.kcStickTrip, state.break1 = nil, nil
 if not ok then error(err, 0) end
 end
+
+state.kcStickSpray = function(field)
+if not cfg.autofarm.autosprinkler then return end
+local now, spray = os.clock(), state.kcSpray
+if not spray or spray.field ~= field or now - spray.seen > 40 then
+spray = { field = field, spots = {}, at = 0 }
+state.kcSpray = spray
+end
+spray.seen = now
+if now - spray.at < 1.2 or #spray.spots >= (spray.max or 1) then return end
+spray.at = now
+spray.max = ({ ["Silver Soakers"] = 2, ["Golden Gushers"] = 3, ["Diamond Drenchers"] = 4 })[gameApi:Cache("EquippedSprinkler")] or 1
+local root = getRootPart().Position
+if getHumanoid().FloorMaterial == Enum.Material.Air then return end
+for _, spot in ipairs(spray.spots) do if (spot - root).Magnitude < 14 then return end end
+gameApi:Event("PlayerActivesCommand", { Name = "Sprinkler Builder" })
+table.insert(spray.spots, root)
+farmState.field = field
+end
 do
 local M = { skip = {}, done = 0, skipped = 0, walk = 0, work = 0 }
 state.kcTotem = M
@@ -72997,14 +73016,23 @@ local fx = cfg.stickbug.kcfx
 if type(fx) ~= "table" or (tonumber(fx.at) or 0) < 25 or (tonumber(fx.bt) or 0) < 25 or (tonumber(fx.bs) or 0) <= 0 then return nil end
 return math.clamp((fx.as / fx.at) / (fx.bs / fx.bt), 0, 2)
 end
-M.Limit = function()
+
+M.Share = function()
+local one = state.kcSb and state.kcSb.now
+if not one then return 0.25 end
+local sum, hit = 0, 0
+for key, t in pairs(one.ph) do sum += t if key == "fight" or key == "low" or key == "loot" then hit += t end end
+return sum < 60 and 0.25 or math.clamp(hit / sum, 0.02, 0.9)
+end
+
+M.Limit = function(left)
 if M.limit then return M.limit end
-local effect = M.Effect()
-return not effect and 25 or effect > 0.85 and 8 or effect > 0.7 and 20 or 40
+local effect = M.Effect() or 0.5
+return math.clamp((left or 300) * M.Share() * (1 - math.min(effect, 1)) - 9 + (M.bias or 6), 4, 60)
 end
 M.Text = function()
 local effect = M.Effect()
-return "pha=" .. M.done .. " bo qua=" .. M.skipped .. " di=" .. math.floor(M.walk) .. "s pha mat=" .. math.floor(M.work) .. "s | diem khi con totem=" .. (effect and math.floor(effect * 100) .. "%" or "chua du so lieu") .. " | di vong toi da " .. M.Limit() .. "s"
+return "pha=" .. M.done .. " bo qua=" .. M.skipped .. " di=" .. math.floor(M.walk) .. "s pha mat=" .. math.floor(M.work) .. "s | diem khi con totem=" .. (effect and math.floor(effect * 100) .. "%" or "chua du so lieu") .. " | dang danh " .. math.floor(M.Share() * 100) .. "% tran | di vong toi da " .. math.floor(M.Limit()) .. "s"
 end
 M.Left = function()
 local text = state.kcStickFight and state.kcStickFight.time
@@ -73035,7 +73063,7 @@ if here ~= zone then cost = math.max(0, cost - state.kcTravel(root, zone.Positio
 end
 local human = getHumanoid()
 local hurt = human.Health / math.max(human.MaxHealth or 100, 1) < 0.5 and 8 or 0
-if cost > M.Limit() + hurt or left < go + 20 then
+if cost > M.Limit(left) + hurt or left < go + 20 then
 if not M.skip[totem] then M.skipped += 1 end
 M.skip[totem] = now + 5
 continue
@@ -73075,7 +73103,7 @@ if wantHoney and (not inFight or os.clock() - arrived > 20) then
 if shouldConvert() then convertHoney() end
 else
 if cfg.combat.avoidmobs and not inFight then getAggroMobs() end
-if cfg.autofarm.autosprinkler and farmState.field ~= field.Name then farmState:Handle() end
+if inFight then state.kcStickSpray(field.Name) elseif cfg.autofarm.autosprinkler and farmState.field ~= field.Name then farmState:Handle() end
 if cfg.face.shiftlock then input:handleShiftLock(true) end
 if field.Name == "Mountain Top Field" and tracked.mondo and state.kcKillMondo then
 state.kcKillMondo(true)
@@ -73105,7 +73133,11 @@ local field = part and getFieldAt(part.Position)
 M.on = field and field.Name
 local ok, done = pcall(M.Break, totem)
 M.on = nil
-if not ok then error(done, 0) end
+if not ok then
+M.skip[totem] = os.clock() + 60
+if done ~= "return" then error(done, 0) end
+return true
+end
 return done
 end
 end
@@ -73564,7 +73596,7 @@ if (cfg.convert.convertHoney or cfg.convert.convertHiveBalloon) and bar and os.c
 state.kcStickHid = nil
 convertHoney()
 else
-if cfg.autofarm.autosprinkler and farmState.field ~= label then farmState:Handle() end
+state.kcStickSpray(label)
 if cfg.stickbug.loot and next(state.kcStickLoot) then state.kcStickGrab(label, 12) end
 local avoid = {}
 for part, radius in pairs(tracked.avoid) do avoid[part] = radius end
@@ -73812,7 +73844,7 @@ if getHumanoid().Health <= 0 then return end
 if cfg.autofarm.enabled then
 state.kcStickStatus(_G.KcT("Fight on in ", "Có trận ở ") .. target .. _G.KcT(", going there to fight", ", đang qua đánh"))
 local nearHive = distanceTo(localPlayer.SpawnPos.Value.Position, true) < 30
-if os.clock() - state.kcStickFrom > (nearHive and 45 or 3) and (not state.kcStickCut or os.clock() - state.kcStickCut > 30) then
+if os.clock() - state.kcStickFrom > (nearHive and 15 or 3) and (not state.kcStickCut or os.clock() - state.kcStickCut > 30) then
 state.kcStickCut = os.clock()
 threads:Cancel("Autofarm")
 stopMovement()
@@ -73846,6 +73878,14 @@ end
 state.kcStickFirst = function()
 if not (_G.KitcetNoFly or cfg.vars.movement ~= "Tween") or not cfg.stickbug.enabled or not state.kcStickActive() then return false end
 if state.kcStickBusy() or not state.kcStickField() then return false end
+
+local info, clock = state.kcStickInfo(), state.kcStickClock
+local text = info and info.time or ""
+if not clock or clock.text ~= text or state.kcStickBoss() then
+state.kcStickClock = { text = text, at = os.clock() }
+elseif text ~= "" and text ~= "?" and os.clock() - clock.at > 25 then
+return false
+end
 state.kcGuard("Stick Bug", stickBugChallenge)
 local guard = state.kcGuards["Stick Bug"]
 return not (guard and guard.untilAt and os.clock() < guard.untilAt)
@@ -97560,7 +97600,7 @@ add("STUCK", function() return table.concat(state.kcStuckAt or {}, " | ") end)
 add("STOPLOG", function() return tostring(state.kcStopLog) end)
 add("NYMPH", function() local n = state.kcNymph return "ne=" .. n.n .. " bi cham=" .. math.floor(n.touch * 10) / 10 .. "s nhanh nhat=" .. math.floor(n.top * 10) / 10 .. " dang gan=" .. #n.list end)
 add("TOTEM", function() return state.kcTotem.Text() end)
-add("STICKERR", function() return "x" .. tostring(state.kcStickErrs or 0) .. " " .. tostring(state.kcStickErr) end)
+add("STICKERR", function() return "x" .. tostring(state.kcStickErrs or 0) .. " " .. tostring(state.kcStickErr) .. (state.kcSb and state.kcSb.traceErr and " | ghi: " .. state.kcSb.traceErr or "") end)
 add("RESCUE", function() return state.kcRescueText end)
 add("ICONS", function()
 local list = {}
@@ -102056,6 +102096,8 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Stick Bug: a totem it cannot reach no longer blocks the fight, leaves the hive sooner when a fight starts", "Stick Bug: totem không tới được thì không làm kẹt trận nữa, đang ở tổ mà có trận thì đi đánh sớm hơn" },
+{ "Stick Bug: places sprinklers where you stand instead of walking to every corner in the middle of the fight", "Stick Bug: đặt sprinkler ngay chỗ đang đứng, không đi vòng các góc bãi giữa trận" },
 { "Stick Bug: goes straight back to the fight after dying, never leaves the fight to make honey, breaks a totem only when it is on the way", "Stick Bug: gục xong quay lại đánh ngay, không bỏ trận về đổi mật, chỉ phá totem khi tiện đường" },
 { "Stick Bug: measures by itself whether totems lower your score, and writes down every second of the fight", "Stick Bug: tự đo totem có làm giảm điểm không, và ghi lại từng giây của trận" },
 { "Stick Bug: dodges Stick Nymphs all the time, also while picking up loot and breaking totems", "Stick Bug: né Stick Nymph suốt trận, cả lúc nhặt đồ và phá totem" },
@@ -111630,6 +111672,8 @@ local names = {}
 for i, item in ipairs(live and B.Items(live) or one.i or {}) do if i <= 4 then table.insert(names, "+" .. short(item.n) .. " " .. pretty(item.k)) end end
 out.items = #names > 0 and table.concat(names, ", ") or nil
 out.note = advice({ got = got, n = n }, one.ph or {})
+local effect = state.kcTotem.Effect()
+if not out.note and effect then out.note = T("While a totem stands you score at ", "Lúc còn totem, điểm chạy ") .. math.floor(math.min(effect, 1) * 100 + 0.5) .. T("% speed.", "% tốc độ bình thường.") end
 end
 for i, f in ipairs(opt.fights) do if i <= 6 then out.past[i] = { i = i, n = T("Level ", "Cấp ") .. f.l .. ", " .. short(f.s), s = os.date("%d/%m %H:%M", f.at) .. ", " .. clock(f.t) } end end
 return out
