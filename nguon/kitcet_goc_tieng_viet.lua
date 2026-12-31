@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b300" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b301" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -5619,7 +5619,7 @@ end))
 			local name = string.match(words, "(%a+) Bee") or string.match(string.gsub(words, "^Gifted ", ""), "^(%a+),")
 			if name and S.beeFace(name) then return name, string.find(words, "Gifted", 1, true) ~= nil end
 		end
-		S.warnBox = function(title, body, stay, off, onOff) -- hộp cảnh báo giữa màn hình: 1 nút hiểu rồi, 1 nút tắt đi
+		S.warnBox = function(title, body, stay, off, onOff, onStay) -- hộp cảnh báo giữa màn hình: 1 nút hiểu rồi, 1 nút tắt đi
 			local old = ScreenGui:FindFirstChild("KcWarn")
 			if old then old:Destroy() end
 			local box = keep(new("Frame", { Name = "KcWarn", BackgroundColor3 = Color3.fromRGB(16, 30, 27), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(0, 336, 0, 196), ZIndex = 220 }, nil))
@@ -5634,7 +5634,7 @@ end))
 				S.font(b, "ExtraBold")
 				b.MouseButton1Click:Connect(function() box:Destroy() if run then task.spawn(run) end end)
 			end
-			press("Stay", stay, 16, true)
+			press("Stay", stay, 16, true, onStay)
 			press("Off", off, 174, false, onOff)
 			box.Parent = ScreenGui
 			return box
@@ -71348,13 +71348,21 @@ end
 				end
 			end
 
-			-- b148: trước đây luôn đứng thêm 5 giây; giờ mật ngừng tăng 1,5 giây là đi (ong đang đổi dở thì vẫn chờ, tối đa 5 giây)
+			-- b148: mật ngừng tăng thì đi. b301: túi về 0 nhưng ong còn đang làm nốt mẻ cuối, đi sớm là mất phần đó.
+			-- Trong Robo Bear Challenge chỉ có vài con ong nên mật ra rất thưa, phải chờ lâu hơn
 			do
-				local started, last, lastAt = os.clock(), localPlayer.CoreStats.Honey.Value, os.clock()
-				while os.clock() - started < 5 and os.clock() - lastAt < (localPlayer.CoreStats.Pollen.Value <= 0 and 0.8 or 1.5) and not state.stop do
+				local started, last, lastAt = os.clock(), nil, os.clock()
+				local inRound = cfg.rbc.enabled and state.kcRbcOn and state.kcRbcOn()
+				local quiet, limit = inRound and 4.5 or 2, inRound and 14 or 7
+				while os.clock() - started < limit and os.clock() - lastAt < quiet and not state.stop do
 					task.wait(0.1)
-					local honey = localPlayer.CoreStats.Honey.Value
-					if honey ~= last then last, lastAt = honey, os.clock() end
+					local mark = localPlayer.CoreStats.Honey.Value
+					if inRound then
+						local more, open = state.kcRbcHoneyMark()
+						if not open then break end
+						mark += more
+					end
+					if mark ~= last then last, lastAt = mark, os.clock() end
 				end
 				state.kcConvertedAt = os.clock()
 				state.kcConvertSaved = (state.kcConvertSaved or 0) + math.max(0, 5 - (os.clock() - started))
@@ -80981,16 +80989,42 @@ end
 			if state.kcRbcFolder then pcall(function() state.kcRbcFolder:Refresh() end) end
 		end
 	end
-	-- b299: có nên đi đổi mật ngay không (việc Make Honey / Convert Pollen). Không đợi đầy balo mới đi
+	-- b301: việc Make Honey / Convert còn dở được bao nhiêu (để biết ong đã làm xong mẻ cuối chưa)
+	state.kcRbcHoneyMark = function()
+		local sum, open = 0, false
+		for _, job in ipairs(state.kcRbcRead(rbc.challenge.MainFrame).tasks) do
+			if job.kind == "honey" or job.kind == "convert" then
+				sum += (job.need or 1) * job.part
+				if not job.done then open = true end
+			end
+		end
+		return sum, open
+	end
+	-- b299: có nên về tổ đổi mật ngay không. b301: việc Make Honey thì đứng farm tiếp nếu mật vẫn đang tăng đều,
+	-- vì 1 chuyến về tổ mất khoảng 30 giây (đo từ lượt thật: đang tăng 7% mỗi giây mà bỏ về tổ, mất hơn 1 phút)
 	state.kcRbcHoney = function(frame)
 		local pollen, room = localPlayer.CoreStats.Pollen.Value, math.max(localPlayer.CoreStats.Capacity.Value, 1)
 		if pollen <= 0 then return false end
+		local R, now = state.kcRbcRun, os.clock()
+		if R.tripAt and now - R.tripAt < 12 then return false end
 		local info = state.kcRbcRead(frame)
 		for _, job in ipairs(info.tasks) do
 			if not job.done and (job.kind == "convert" or job.kind == "honey") then
 				local rest = (job.need or math.huge) * (1 - job.part)
-				if pollen >= rest or job.kind == "convert" and pollen / room > 0.5 then return true end
-				if info.left and info.left < 100 and (pollen / room > 0.15 or pollen > rest * 0.5) then return true end
+				local stay = math.huge -- ở lại bãi thì còn mấy giây nữa xong
+				if job.kind == "honey" then
+					local log = R.honeyLog
+					if not log or log.round ~= info.round then log = { round = info.round, at = now, part = job.part } R.honeyLog = log end
+					if now - log.at > 12 then log.old, log.at, log.part = { at = log.at, part = log.part }, now, job.part end
+					local from = log.old or log
+					if now - from.at < 8 then return false end
+					local speed = (job.part - from.part) / (now - from.at)
+					if speed > 0 then stay = (1 - job.part) / speed end
+				end
+				local left = info.left or 300
+				local go = pollen >= rest and stay > 40 or job.kind == "convert" and (pollen >= rest or pollen / room > 0.5)
+					or left < 100 and stay > left - 15 and (pollen / room > 0.15 or pollen > rest * 0.5)
+				if go then R.tripAt = nil return true end
 			end
 		end
 		return false
@@ -81905,7 +81939,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 						local hasGooQuest = false
 						local hasPollenQuest = nil
 
-						if state.kcRbcHoney(mainFrame) then convertHoney() end -- b299
+						if state.kcRbcHoney(mainFrame) then convertHoney() state.kcRbcRun.tripAt = os.clock() state.kcRbcRun.honeyLog = nil end -- b299
 
 						local cogmowerTask = nil
 
@@ -82283,7 +82317,11 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 				return
 			end
 
-			if not (not cfg.combat.killcrab or state.bees ~= 35) then
+			local asked, active = pcall(function() return gameApi:Cache({ "RoboChallenges", "ActiveChallenge" }) end)
+			local activeRun = asked and active ~= nil
+			local straight = activeRun or state.kcRbcFresh and os.clock() - state.kcRbcFresh < 300 -- b301
+			state.kcRbcFresh = nil
+			if not straight and not (not cfg.combat.killcrab or state.bees ~= 35) then
 				local ok2 = not toyUse.time.crab
 
 				if not ok2 then
@@ -82298,11 +82336,11 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 				end
 			end
 
-			if cfg.puffshrooms.enabled then
+			if not straight and cfg.puffshrooms.enabled then
 				farmPuffshroom()
 			end
 
-			if (not cfg.autofarm.autopopstar or not buffs["Pop Star Aura"] and not buffs["Tidal Surge"]) and (not cfg.autofarm.autoscorchingstar or not buffs["Scorching Star Aura"]) and (not cfg.autofarm.autogummystar or not buffs["Gummy Star Aura"]) then
+			if not straight and (not cfg.autofarm.autopopstar or not buffs["Pop Star Aura"] and not buffs["Tidal Surge"]) and (not cfg.autofarm.autoscorchingstar or not buffs["Scorching Star Aura"]) and (not cfg.autofarm.autogummystar or not buffs["Gummy Star Aura"]) then
 				if not (not (cfg.autofarm.farmfireflies or state.kcNeed and state.kcNeed.fire) or not (Lighting.ClockTime >= 19 or not not (Lighting.ClockTime <= 5))) then
 					nightMemoryMatch()
 				end
@@ -82403,12 +82441,21 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 				end
 			end
 			if rbc.frame.Visible then
-				state.kcRbcRest = nil
+				state.kcRbcRest, state.kcRbcMiss = nil, nil
 				rbc.disableusedrives = nil
 				rbcAmuletCheck()
 			elseif cfg.rbc.enabled and not state.stop then
-				state.kcRbcRest = os.clock() + (how == "nopass" and 300 or 600)
-				logger.warn(how == "nopass" and _G.KcT("Robo Bear wants a Robo Pass, trying again in 5 minutes", "Robo Bear cần Robo Pass, 5 phút nữa thử lại") or _G.KcT("Robo Bear did not open the challenge, trying again in 10 minutes", "Robo Bear chưa mở thử thách, 10 phút nữa thử lại"))
+				-- b301: trước đây hụt 1 lần là nghỉ hẳn 10 phút. Giờ thử lại sau 20 giây, hụt tiếp mới chờ lâu dần
+				local miss = math.min((state.kcRbcMiss or 0) + 1, 5)
+				state.kcRbcMiss = miss
+				local rest = how == "nopass" and 120 or 10 * 2 ^ miss
+				state.kcRbcRest = os.clock() + rest
+				local broken = false
+				pcall(function() for _, active in ipairs(gameApi:Cache().Quests.Active) do if active.Name == "Robo1" then broken = true end end end)
+				state.kcRbcRestWhy = broken and _G.KcT("Robo Bear is still broken. It needs a Red, White, Blue and Glitched Drive first.", "Robo Bear còn hỏng, phải đưa đủ Drive Red, White, Blue, Glitched trước.")
+					or how == "nopass" and _G.KcT("You have no Robo Pass.", "Bạn hết Robo Pass.")
+					or _G.KcT("Robo Bear did not open the challenge.", "Robo Bear chưa mở thử thách.")
+				logger.warn(state.kcRbcRestWhy .. " " .. _G.KcT("Trying again in ", "Thử lại sau ") .. rest .. "s")
 				rbc.DefaultMask()
 			end
 		elseif not cfg.rbc.buypass or not (state.bees >= 30) then
@@ -92402,16 +92449,36 @@ end
 				end, "rbc", "viewmovementtrail", { Tooltip = "Always-visible arrows show the current command and up to two queued farming destinations. Priority targets can change the route." })
 
 				state.kcRbcFolder = rbcFolder
-				state.kcRbcIdle = function()
+				state.kcRbcIdle = function() -- vì sao Auto RBC đang bật mà không chạy
 					if state.stop then return _G.KcT("Auto RBC does nothing while Stop Everything is on. Turn Stop Everything off.", "Đang bật Dừng tất cả nên Auto RBC không chạy. Hãy tắt Dừng tất cả.") end
 					if not cfg.autofarm.enabled then return _G.KcT("Auto RBC needs Autofarm. Turn Autofarm on.", "Auto RBC cần bật Autofarm.") end
+					if state.roboRepair and state.roboRepair:IsActive() then return _G.KcT("Waiting: Auto Robo Bear Repair is on.", "Đang chờ: Auto Robo Bear Repair đang bật.") end
+					if cfg.misc.kcrobo then return _G.KcT("Waiting: Alt Robo is on.", "Đang chờ: Alt Robo đang bật.") end
+					if cfg.stickbug.enabled and state.kcStickBattle and state.kcStickBattle() then return _G.KcT("Waiting for the Stick Bug fight to end.", "Đang chờ đánh xong Stick Bug.") end
+					local rest = (state.kcRbcRest or 0) - os.clock()
+					if rest > 0 then return tostring(state.kcRbcRestWhy or "") .. " " .. _G.KcT("Trying again in ", "Thử lại sau ") .. math.ceil(rest) .. "s" end
+					local eggs = gameApi:Cache("Eggs") or {}
+					if (eggs.RoboPass or 0) <= 0 and (eggs.Cog or 0) <= 0 then return _G.KcT("You have no Robo Pass.", "Bạn hết Robo Pass.") end
+				end
+				state.kcRbcAsk = function() -- vừa bật bằng tay mà đang bị chặn: hỏi có mở lại không
+					local shell = uiParts.kcShell
+					local body = state.stop and _G.KcT("Stop Everything is on, so Robo Bear Challenge cannot run. Turn it off and start now?", "Đang bật Dừng tất cả nên Robo Bear Challenge không chạy được. Tắt nó và chạy luôn?")
+						or _G.KcT("Autofarm is off, so Robo Bear Challenge cannot run. Turn it on and start now?", "Autofarm đang tắt nên Robo Bear Challenge không chạy được. Bật nó và chạy luôn?")
+					return shell and shell.warnBox and pcall(shell.warnBox, "Robo Bear Challenge", body, _G.KcT("Start now", "Chạy luôn"), _G.KcT("Not now", "Để sau"), nil, function()
+						if not cfg.autofarm.enabled and controls["Autofarm"] then controls["Autofarm"].Set(true) end
+						if state.stop and controls["Stop Everything"] then controls["Stop Everything"].Set(false) end
+					end)
 				end
 				controls["Auto RBC"] = rbcFolder.AddSwitch("Auto RBC", function(n)
 					watchRbcMobs(n)
 					if not n then state.rbcCombat:Reset() end
 					if n then
+						-- b301: vừa bật là đi ngay, xoá thời gian nghỉ của lần hụt trước
+						state.kcRbcRest, state.kcRbcMiss, state.kcRbcFresh = nil, nil, os.clock()
+						if state.kcGuards and state.kcGuards.RBC then state.kcGuards.RBC.untilAt, state.kcGuards.RBC.fails = nil, 0 end
+						local asked = state.kcSting and (state.stop or not cfg.autofarm.enabled) and state.kcRbcAsk()
 						task.delay(2, function()
-							if not state or not cfg or not cfg.rbc.enabled then return end
+							if asked or not state or not cfg or not cfg.rbc.enabled then return end
 							local why = state.kcRbcIdle and state.kcRbcIdle()
 							if why then ui.Notify("Robo Bear Challenge", why) end
 						end)
@@ -92698,6 +92765,14 @@ more accurate dodging]],
 									end
 								end
 
+								-- b301: đang bật mà đứng yên quá 8 giây thì báo lý do, mỗi lý do 1 lần trong 2 phút
+								local idle = cfg.rbc.enabled and not r and not state.kcRbcMenu() and state.kcRbcIdle() or nil
+								local key = idle and string.gsub(idle, "%d+", "#")
+								if key ~= live.idleKey then live.idleKey, live.idleAt = key, os.clock() end
+								if idle and not state.stop and os.clock() - live.idleAt > 8 and (live.idleSaid ~= key or os.clock() - (live.idleSaidAt or -999) > 120) then
+									live.idleSaid, live.idleSaidAt = key, os.clock()
+									ui.Notify("Robo Bear Challenge", idle)
+								end
 								-- Màn hình kết thúc: "Rounds Completed: N"
 								local endScreen = gui("end")
 								local showing = endScreen and endScreen.Visible
@@ -102149,6 +102224,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Waits until the bees finish making honey before leaving the hive. Robo Bear Challenge: no useless trips home, no more 10 minute pause, asks to turn off Stop Everything", "Đợi ong làm xong mật mới rời tổ. Robo Bear Challenge: không về tổ vô ích, hết cảnh nghỉ 10 phút, hỏi bạn có tắt Dừng tất cả không" },
 						{ "Robo Bear Challenge picks the quest it can finish fastest, using the speed measured in your last rounds, and rerolls when neither fits in 5 minutes", "Robo Bear Challenge chọn nhiệm vụ xong nhanh nhất theo tốc độ đo được, và đổi nhiệm vụ khi cả hai đều không kịp 5 phút" },
 						{ "Robo Bear Challenge: plays for your real hive color, goes to the right field for Goo, makes honey before time runs out, says when Stop Everything blocks it", "Robo Bear Challenge: chơi đúng màu tổ, tới đúng bãi khi cần Goo, đổi mật kịp giờ, báo rõ khi bị Dừng tất cả chặn" },
 						{ "Robo Bear Challenge fixed: it stopped working inside a round and ran out of time in round 5. Kills Mechsquitoes in time, spends leftover Cogs, says why a run ended", "Sửa Robo Bear Challenge: vào round là bị lỗi nên tới round 5 thì hết giờ. Giờ giết Mechsquito kịp giờ, tiêu Cog còn dư, ghi rõ vì sao dừng" },
