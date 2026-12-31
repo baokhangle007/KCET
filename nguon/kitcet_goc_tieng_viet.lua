@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b297" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b298" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -890,7 +890,9 @@ local cfg = {
 		enabled = false,
 		preset = "Blue",
 		buydrives = {},
-		usedrivesonrounds = "",
+		usedrives = {}, -- b298: trước đây thiếu dòng này, vào round là lỗi, phần RBC nghỉ 5 phút rồi hết giờ ở round 5
+		usedrivesonrounds = false,
+		kcspend = true, -- b298: Cog còn dư thì mua nâng cấp có ích (hết lượt là mất Cog)
 		struggling = false,
 		driveruns = false,
 		fuzzyalt = false,
@@ -64859,25 +64861,50 @@ local qolIcons = {
   self.motionUntil=os.clock()+0.2
   return true
  end
- function combat:RoundMechTarget(frame)
-  if not cfg.rbc.mechroundpriority then return nil end
-  local round=frame and frame:FindFirstChild("RoundLabel")
-  round=round and tonumber(round.Text:match("%d+"))
-  local group=round==5 and "mech" or round==15 and "megamech"
-  local tasks=frame and frame:FindFirstChild("TaskFrame")
-  if not group or not tasks then return nil end
-  local hasTask=false;local needsKill=false
-  for _,entry in ipairs(tasks:GetChildren()) do
-   local label=entry:FindFirstChild("TextLabel")
-   if label and entry.Visible then
-    hasTask=true;local text=label.Text
-    if not text:find("Complete",1,true) then
-     if text:find("Pollen",1,true) and not text:find("Convert",1,true) then return nil end
-     if round==5 and text:find("Mechsquito",1,true) and not text:find("Mega",1,true) or round==15 and text:find("Mega Mechsquito",1,true) then needsKill=true end
+ -- b298: đọc bảng round của game: round mấy, còn bao nhiêu giây, từng việc xong bao nhiêu phần
+ state.kcRbcRun={goldFor=0,drives=0,spent=0}
+ state.kcRbcRead=function(frame)
+  local R=state.kcRbcRun
+  if R.info and R.frame==frame and os.clock()-R.infoAt<0.2 then return R.info end
+  local info={tasks={}}
+  pcall(function()
+   info.round=tonumber(string.match(frame.RoundLabel.Text,"%d+"))
+   for _,entry in ipairs(frame.TaskFrame:GetChildren()) do
+    local label=entry.Visible and entry:FindFirstChild("TextLabel")
+    if label then
+     local text=label.Text
+     local job={text=string.gsub(text,"\n.*",""),done=string.find(text,"Complete",1,true)~=nil,part=0}
+     local bar=entry:FindFirstChild("FillBar")
+     if bar then job.part=math.clamp(tonumber(bar.Size.X.Scale) or 0,0,1) end
+     if job.done then job.part=1 end
+     job.kind=string.find(text,"Mega Mechsquito",1,true) and "megamech" or string.find(text,"Mechsquito",1,true) and "mech" or string.find(text,"Cogmower",1,true) and "cogs"
+      or string.find(text,"Convert",1,true) and "convert" or (string.find(text,"Pollen",1,true) or string.find(text,"Goo",1,true) or string.find(text,"Honey",1,true)) and "gather" or "other"
+     table.insert(info.tasks,job)
     end
    end
+  end)
+  pcall(function()
+   local m,s=string.match(frame.TimeLabel.Text,"(%d+):(%d+)")
+   info.left=m and tonumber(m)*60+tonumber(s) or tonumber(string.match(frame.TimeLabel.Text,"%d+"))
+  end)
+  R.info,R.frame,R.infoAt=info,frame,os.clock()
+  return info
+ end
+ function combat:RoundMechTarget(frame)
+  if not cfg.rbc.mechroundpriority then return nil end
+  -- b298: round nào có việc giết Mechsquito cũng làm (trước đây chỉ round 5 và 15). Còn việc nhặt thì nhặt trước, trừ khi giờ sắp hết mà giết còn chậm hơn
+  if not frame then return nil end
+  local info=state.kcRbcRead(frame)
+  local group,killed,gather
+  for _,job in ipairs(info.tasks) do
+   if not job.done then
+    if job.kind=="mech" or job.kind=="megamech" then
+     if not killed or job.part<killed then group,killed=job.kind,job.part end
+    elseif job.kind=="gather" then gather=math.min(gather or 1,job.part) end
+   end
   end
-  if not hasTask or not needsKill then return nil end
+  if not group then return nil end
+  if gather and not (info.left and info.left<150 and killed<gather) then return nil end
   local root=getRootPart().Position;local best,distance,field
   for model in pairs(tracked[group] or {}) do
    local body=model.Parent and model:FindFirstChild("Body")
@@ -80449,8 +80476,9 @@ do
 			local goldcogs = nil
 			local cogField = nil
 			local cogType = nil
+			if not state.kcRbcOn() then return true end -- b298: round đã hết
 
-			if cfg.rbc.goldcogmowers then
+			if state.kcRbcGold() then
 				goldcogs, cogField = v131.Mob("goldcogs", true)
 				cogType = "goldcogs"
 			end
@@ -80479,7 +80507,7 @@ do
 				reportStatus(3)
 
 				while true do
-					if os.clock() - now < (cogType == "goldcogs" and 6 or 1) then
+					if os.clock() - now < (cogType == "goldcogs" and 6 or 1) and state.kcRbcOn() and (cogType ~= "goldcogs" or state.kcRbcGold(true)) then
 						if RunService.Heartbeat:Wait() then
 							if goldcogs then
 								now = os.clock()
@@ -80583,7 +80611,7 @@ do
 					break
 				end
 
-				if (not allowNormalCogs or string.find(allowNormalCogs.Text, "Complete")) and (not cfg.rbc.goldcogmowers or not v131.Mob("goldcogs", true)) then
+				if (not allowNormalCogs or string.find(allowNormalCogs.Text, "Complete")) and (not state.kcRbcGold() or not v131.Mob("goldcogs", true)) then
 					return true
 				end
 				v131:HandleCogmowers(allowNormalCogs)
@@ -80867,6 +80895,142 @@ do
     end
 end
 
+	-- ===== b298: giữ cho 1 lượt Robo Bear Challenge chạy trọn =====
+	state.kcRbcOn = function() -- đang trong 1 round (mỗi round game cho đúng 5 phút)
+		return rbc.challenge.Visible and _G.KitcetShown(rbc.challenge) and true or false
+	end
+	state.kcRbcMenu = function() return rbc.frame.Visible == true end -- đang ở bảng chọn giữa 2 round
+	-- Cogmower vàng cho thêm Cog, nhưng không được đuổi nó tới mức hết giờ round
+	state.kcRbcGold = function(chasing)
+		if not cfg.rbc.goldcogmowers then return false end
+		local R, info, now = state.kcRbcRun, state.kcRbcRead(rbc.challenge.MainFrame), os.clock()
+		if R.goldRound ~= info.round then R.goldRound, R.goldFor, R.goldSeen = info.round, 0, nil end
+		if chasing then
+			if R.goldSeen and now - R.goldSeen < 2 then R.goldFor += now - R.goldSeen end
+			R.goldSeen = now
+		end
+		for _, job in ipairs(info.tasks) do
+			if not job.done then return (info.left or 300) > 110 and R.goldFor < 75 end
+		end
+		return true
+	end
+	-- Drive: +25% phấn và túi, ong đánh thêm 1, dài 5 phút. Chỉ dùng loại bạn chọn ở "Drives To Use", mỗi loại 1 cái 1 round
+	state.kcRbcDrive = function(frame, target)
+		local pick = type(cfg.rbc.usedrives) == "table" and cfg.rbc.usedrives or {}
+		local rounds = cfg.rbc.usedrivesonrounds
+		local hard = rounds == true or type(rounds) == "string" and rounds ~= ""
+		if not hard and not cfg.rbc.struggling or not next(pick) then return end
+		local R, now = state.kcRbcRun, os.clock()
+		if now < (R.driveNext or 0) then return end
+		R.driveNext = now + 1
+		local info = state.kcRbcRead(frame)
+		if not info.round then return end
+		if R.driveRound ~= info.round then R.driveRound, R.drivesUsed, R.driveCount = info.round, {}, 0 end
+		local left, open, slow = info.left or 300, false, false
+		for _, job in ipairs(info.tasks) do
+			if not job.done then
+				open = true
+				if left <= 230 and job.part < (300 - left) / 300 then slow = true end -- cứ đà này thì hết 5 phút vẫn chưa xong
+			end
+		end
+		if not open or left < 25 then return end
+		local listed = rounds == true and info.round % 5 == 0
+		if type(rounds) == "string" then for n in string.gmatch(rounds, "%d+") do if tonumber(n) == info.round then listed = true end end end
+		local want = (listed and 1 or 0) + (cfg.rbc.struggling and slow and 1 or 0)
+		if R.driveCount >= want then return end
+		local color = target and target.Pollen
+		if not color and target and target.Field then
+			color = table.find(rbc.blue or {}, target.Field) and "Blue" or table.find(rbc.red or {}, target.Field) and "Red" or table.find(rbc.white or {}, target.Field) and "White" or nil
+		end
+		for _, name in ipairs({ color or cfg.rbc.preset, "Glitched" }) do
+			if pick[name] and not R.drivesUsed[name] and (inventory:Get(name .. " Drive", true) or 0) > 0 then
+				R.drivesUsed[name] = true
+				R.driveCount += 1
+				if inventory:Use(name .. " Drive", true) then
+					R.drives += 1
+					inventory.time[name .. " Drive"] = nil
+					logger.log(_G.KcT("Robo Bear Challenge: used 1 ", "RBC: đã dùng 1 ") .. name .. " Drive")
+				end
+				return
+			end
+		end
+	end
+	-- 1 nâng cấp đáng giá bao nhiêu với màu tổ này. Số lấy thẳng từ bảng nâng cấp của game
+	state.kcRbcDefs = function()
+		local R = state.kcRbcRun
+		if R.defs == nil then
+			local ok, defs = pcall(function() return (secureCall(require(ReplicatedStorage.RBCUpgrades).GetUpgrades)) end)
+			R.defs = ok and type(defs) == "table" and defs or false
+		end
+		return R.defs
+	end
+	state.kcRbcWorth = function(name, level, round)
+		local defs = state.kcRbcDefs()
+		local def = defs and defs[name]
+		if not def then return 0 end
+		local mine = cfg.rbc.preset or "Blue"
+		local hit = round % 5 == 0 and 0.8 or round % 5 == 4 and 0.5 or 0.3 -- round 5, 10, 15... phải giết quái
+		local steps = math.max((tonumber(def.MaxStacks) or 1) - 1, 1)
+		local best = { [tostring(cfg.rbc["best" .. string.lower(mine) .. "field"])] = 0.6 }
+		local tags = { ["Bee Gather"] = 0.35, Tool = 0.25, ["Bee Ability"] = 0.3, Bubble = mine == "Blue" and 0.3 or 0.05, Flame = mine == "Red" and 0.3 or 0.05, [mine] = 0.3 }
+		local total = 0
+		for _, mod in ipairs(type(def.BuffMods) == "table" and def.BuffMods or {}) do
+			local low, high = tonumber(mod.MinValue or mod.Value) or 0, tonumber(mod.MaxValue or mod.Value) or 0
+			local function at(n) return low + (high - low) * math.clamp((n - 1) / steps, 0, 1) end
+			local mul = mod.Op == "Mul"
+			local new, old = at(level), level > 1 and at(level - 1) or mul and 1 or 0
+			local gain = mul and (new <= 0 and -2 or math.log(new / math.max(old, 0.01))) or new - old
+			local p = type(mod.Params) == "table" and mod.Params or {}
+			local color = p.Color
+			local fit = not color and 1 or color == mine and 0.75 or color == "Colorless" and 0.3 or 0.15
+			local kind, w = mod.Type, 0
+			if kind == "PollenBonus" then w = p.Zone and (best[p.Zone] or 0.08) or p.Tag and (tags[p.Tag] or 0.08) or fit
+			elseif kind == "ContainerSpaceMultiplier" then w = 0.4 * fit
+			elseif kind == "ContainerSpace" then gain, w = gain / 75000, 0.08
+			elseif kind == "BaseProductionRate" then w = 0.25 * fit
+			elseif kind == "ConversionAtHive" then w = 0.1
+			elseif kind == "PollenConversion" or kind == "GooConversion" then w = mul and 0.2 or 1 * fit
+			elseif kind == "BeeAttackMultiplier" then w = hit * (p.Tag and 0.1 or fit)
+			elseif kind == "BeeAttack" then gain, w = gain / 6 * (gain < 0 and 2 or 1), hit * fit
+			elseif kind == "CriticalChance" then w = mul and 0.1 or 1.5
+			elseif kind == "CriticalPower" then w = 0.2
+			elseif kind == "PlayerMovespeed" then w = 0.3
+			elseif kind == "BeeMovespeedMultiplier" then w = 0.4
+			elseif kind == "BeeAbilityRate" then w = 1
+			elseif kind == "GooAmount" then w = 0.2
+			elseif kind == "DodgeChance" then w = 0.4
+			elseif kind == "CogsPerRound" then gain, w = gain * math.clamp(25 - round, 0, 8), 0.02
+			elseif kind == "RBCMultiCore" then w = 0.2
+			elseif kind == "RBCMonetize" or kind == "RBCBeeOptions" or kind == "PlayerAbility" then w = 0.12
+			elseif kind == "RBCDDoS" or kind == "RBCAutocomplete" or kind == "RBCUpgradeOptions" or kind == "RBCQuestRerolls" then w = 0.06 end
+			total += gain * w
+		end
+		return total
+	end
+	-- Cog còn dư: mua lần lượt món đáng nhất so với giá. Cog mất hết khi xong lượt nên không cần để dành
+	state.kcRbcSpend = function(screen, round)
+		for _ = 1, 4 do
+			local pick, high, title
+			for _, child in ipairs(screen.ButtonFrame:GetChildren()) do
+				if string.find(child.Name, "Button") and child.Visible and child.TextTitle.Visible and not child.FadeOut.Visible then
+					local name = string.match(child.TextTitle.Text, "%[(.-)%]")
+					local level = tonumber(string.match(child.TextTitle.Text, "LVL (%d+)")) or 1
+					local cost = tonumber(string.match(child.TextCost.Text, "%d+")) or 10
+					local worth = name and state.kcRbcWorth(name, level, round) or 0
+					if worth >= 0.04 and (not high or worth / cost > high) then pick, high, title = child, worth / cost, name .. " " .. level end
+				end
+			end
+			if not pick then return end
+			local since = os.clock() - (rbc.upgrade or 0)
+			if since < 0.3 then task.wait(0.3 - since) end
+			rbc.upgrade = os.clock()
+			logger.log(_G.KcT("Robo Bear Challenge: leftover Cogs spent on ", "RBC: Cog dư mua ") .. title)
+			gameApi:Event("RoboBearUpgradeSelect", tonumber(string.match(pick.Name, "%d+")) or 1)
+			while pick.Visible and pick.TextTitle.Visible and os.clock() - rbc.upgrade < 2 do RunService.Heartbeat:Wait() end
+			if pick.Visible and pick.TextTitle.Visible then return end -- game không nhận
+			state.kcRbcRun.spent += 1
+		end
+	end
 	-- b202: nhiệm vụ đang nhận cần loại việc / nâng cấp nào trong Robo Bear Challenge thì ưu tiên chọn nó
 	state.kcRbcWant = function()
 		local old = state.kcRbcWants
@@ -81272,7 +81436,7 @@ end
 					end
 				end
 
-				if not (not upgradeSelectScreen.Visible or not cfg.rbc.cogupgrades and not cfg.rbc.upgradesenabled and not cfg.rbc.goodcogupgrades and not cfg.rbc.smartupgrade) then
+				if not (not upgradeSelectScreen.Visible or not cfg.rbc.cogupgrades and not cfg.rbc.upgradesenabled and not cfg.rbc.goodcogupgrades and not cfg.rbc.smartupgrade and not cfg.rbc.kcspend) then
 					local canRerollUpgrades = true
 rbc._smartBestPrio = nil rbc._smartLocked = nil
                         if cfg.rbc.smartupgrade then local _list = cfg.rbc.preset == "Red" and rbc.smartRed or rbc.smartBlue for _, _ch in ipairs(upgradeSelectScreen.ButtonFrame:GetChildren()) do if string.find(_ch.Name, "Button") and _ch.Visible and _ch.TextTitle.Visible then local _nm = string.gsub(string.gsub(string.match(_ch.TextTitle.Text, "%[.-%]") or "", "%[", ""), "%]", "") local _lv = tonumber(string.match(_ch.TextTitle.Text, "LVL (%d+)")) or 1 local _cp = rbc.smartCaps[_nm] local _pr = table.find(_list, _nm) if _pr and (not _cp or _lv <= _cp) then if _ch.FadeOut.Visible then rbc._smartLocked = true elseif not rbc._smartBestPrio or _pr < rbc._smartBestPrio then rbc._smartBestPrio = _pr end end end end end
@@ -81352,6 +81516,10 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 						end
 					end
 
+					-- b298: bạn đang tự chọn nâng cấp, để dành hay đổi lượt thì không đụng tới Cog
+					if cfg.rbc.kcspend and canRerollUpgrades and not cfg.rbc.smartupgrade and not cfg.rbc.upgradesenabled and not cfg.rbc.rerollupgrades then
+						state.kcRbcSpend(upgradeSelectScreen, tonumber(string.match(box.TitleBar.Title.Text, "%d+")) or 1)
+					end
 					if not (not canRerollUpgrades or (cfg.rbc.smartupgrade and (rbc._smartBestPrio or rbc._smartLocked)) or not (cfg.rbc.rerollupgrades or cfg.rbc.smartupgrade) or not box.RerollButton.Visible or box.RerollButton.BackgroundTransparency ~= 0 or not (rbc.rerollupground ~= box.TitleBar.Title.Text or rbc.rerollupg < (cfg.rbc.smartupgrade and 1 or cfg.rbc.rerollupgmax))) then
 						if rbc.reroll then
 							local reroll = rbc.reroll
@@ -81401,6 +81569,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 
 					if visible then
 						v132 = tonumber(string.match(box.EndScreen.InfoLbl.Text, "Rounds Completed: (%d+)")) or 25
+						if state.kcRbcEnd then pcall(state.kcRbcEnd, v132) end -- b298: ghi kết quả trước khi đóng bảng
 
 						if rbc.disableroundend then
 							controls["Auto RBC"].Set(false)
@@ -81442,7 +81611,8 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 				rbcAmuletCheck()
 			end
 		elseif not (not rbc.challenge.Visible or not (_G.KitcetShown(rbc.challenge))) then
-			if not rbc.disableusedrives and not (not cfg.rbc.usedrives.Blue and not cfg.rbc.usedrives.Red and not cfg.rbc.usedrives.White and not cfg.rbc.usedrives.Glitched) then
+			local useDrives = type(cfg.rbc.usedrives) == "table" and cfg.rbc.usedrives or {}
+			if not rbc.disableusedrives and (useDrives.Blue or useDrives.Red or useDrives.White or useDrives.Glitched) then
 				local exitTo = nil
 
 				for _, child in ipairs(rbc.frame.MainFrame.BeeLog:GetChildren()) do
@@ -81459,7 +81629,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 						if RunService.Heartbeat:Wait() then
 							local hasSpareDrive = nil
 
-							for k in pairs(cfg.rbc.usedrives) do
+							for k in pairs(useDrives) do
 								local driveCount = inventory:Get(k .. " Drive", true) or 0
 								inventory.time[k .. " Drive"] = nil
 
@@ -81761,6 +81931,7 @@ local pickUpgrade = (cfg.rbc.cogupgrades or cfg.rbc.goodcogupgrades) and not chi
 								reportStatus(1, v140.Field)
 								setField(v140.Field)
 								goToField()
+								state.kcRbcDrive(mainFrame, v140)
 								state.rbcCombat:AutoGlitter(currentRound,pollenTasks)
 								state.rbcCombat:AutoGlitter(currentRound,gooTasks)
 
@@ -87027,7 +87198,9 @@ end
 		if guard.fails >= 3 then
 			guard.rests = math.min(guard.rests + 1, 5)
 			local rest = math.min(300 * 2 ^ (guard.rests - 1), 3600)
-			if name == "Stick Bug" and state.kcStickBattle() then rest, guard.rests = 6, 0 end -- b271: trận chỉ có 10 phút, trước đây lỗi 3 lần là bỏ luôn cả trận
+			if name == "Stick Bug" and state.kcStickBattle() then rest, guard.rests = 6, 0 end
+			if name == "RBC" and state.kcRbcOn and (state.kcRbcOn() or state.kcRbcMenu()) then rest, guard.rests = 8, 0 end -- b298: round chỉ có 5 phút
+			-- b271: trận chỉ có 10 phút, trước đây lỗi 3 lần là bỏ luôn cả trận
 			guard.fails, guard.untilAt = 0, os.clock() + rest
 			logger.warn(name .. " keeps failing, skipped for " .. (rest < 60 and rest .. " seconds:" or math.floor(rest / 60) .. " minutes:"), guard.err)
 		else
@@ -87899,7 +88072,7 @@ end
 
 				local n, O = pcall(function()
 					if state.kcSafeUntil then
-						if os.clock() < state.kcSafeUntil and not cfg.misc.kcrobo then state.kcSafeStep() return end
+						if os.clock() < state.kcSafeUntil and not cfg.misc.kcrobo and not (cfg.rbc.enabled and state.kcRbcOn()) then state.kcSafeStep() return end
 						if os.clock() >= state.kcSafeUntil then state.kcSafeUntil = nil end
 					end
 					if state.kcCoco.On() and not (cfg.stickbug.enabled and state.kcStickBattle()) then state.kcCoco.Step() return end -- b285
@@ -87917,6 +88090,11 @@ end
 
 					if cfg.rbc.enabled and not (state.roboRepair and state.roboRepair:IsActive()) then
 						state.kcGuard("RBC", rbcAmuletCheck)
+						if state.kcRbcOn() then -- b298: còn trong round thì không bỏ đi làm việc khác
+							local guard = state.kcGuards.RBC
+							if guard and guard.untilAt and os.clock() < guard.untilAt then state.kcSafeStep() end
+							return
+						end
 					end
 
 					closePopups()
@@ -92025,8 +92203,10 @@ end
 					rbcFolder:Refresh()
 					ui.Notify("Hive Color", "Preset set to " .. color)
 				end, "rbc", "glitterhivecolor")
-				rbcOptFolder.AddSwitch("Use Drives On Certain Rounds", nil, "rbc", "usedrivesonrounds")
-				rbcOptFolder.AddSwitch("If Struggling", nil, "rbc", "struggling")
+				if cfg.rbc.usedrivesonrounds == "" then cfg.rbc.usedrivesonrounds = false end -- b298: chữ rỗng từng bị coi là đang bật
+				if type(cfg.rbc.usedrives) ~= "table" then cfg.rbc.usedrives = {} end
+				rbcOptFolder.AddSwitch("Use Drives On Certain Rounds", nil, "rbc", "usedrivesonrounds", { Tooltip = _G.KcT("Uses 1 Drive in rounds 5, 10, 15, 20 and 25.\nPick the colors in Drives To Use first.", "Dùng 1 Drive ở round 5, 10, 15, 20 và 25.\nNhớ chọn màu ở mục Drives To Use trước.") })
+				rbcOptFolder.AddSwitch("If Struggling", nil, "rbc", "struggling", { Tooltip = _G.KcT("Uses 1 Drive when the round will not be done in 5 minutes at this pace.\nPick the colors in Drives To Use first.", "Dùng 1 Drive khi cứ đà này thì 5 phút không xong round.\nNhớ chọn màu ở mục Drives To Use trước.") })
 				rbcOptFolder.AddSwitch("Drive Runs", function(enabled)
 					if enabled then
 						cfg.rbc.usedrives = { Blue = true, Red = true, White = true, Glitched = true }
@@ -92203,7 +92383,21 @@ more accurate dodging]],
 
 					local function endRun(completed)
 						if not live.inRun then return end
-						live.inRun = false
+						live.inRun, live.endedAt = false, os.clock()
+						-- b298: vì sao lượt kết thúc: việc nào chưa xong, còn mấy giây
+						do
+							local info, open = live.info, {}
+							for _, job in ipairs(info and info.tasks or {}) do
+								if not job.done then table.insert(open, (string.gsub(job.text, "%.$", "")) .. " (" .. math.floor(job.part * 100) .. "%)") end
+							end
+							local at = info and info.round or live.round or "?"
+							if (completed or 0) >= 25 then s.why = _G.KcT("All 25 rounds done!", "Qua hết 25 round!")
+							elseif #open == 0 then s.why = _G.KcT("Stopped after round ", "Dừng sau round ") .. at
+							elseif (info.left or 0) <= 6 then s.why = _G.KcT("Time ran out in round ", "Hết giờ ở round ") .. at .. ": " .. table.concat(open, ", ")
+							else s.why = _G.KcT("Ended early in round ", "Kết thúc sớm ở round ") .. at .. _G.KcT(", time left ", ", còn ") .. fmt(info.left) .. ": " .. table.concat(open, ", ") end
+							logger.log("Robo Bear Challenge:", s.why)
+							live.info = nil
+						end
 						if live.round then live.times[live.round] = os.clock() - live.roundAt end
 						local dur = os.clock() - live.runAt
 						completed = completed or math.max(0, (live.round or 1) - 1)
@@ -92246,6 +92440,12 @@ more accurate dodging]],
 						end)
 					end
 
+					state.kcRbcEnd = endRun
+					state.kcRbcLine = function()
+						local R, guard = state.kcRbcRun, state.kcGuards.RBC
+						return (cfg.rbc.enabled and "bat" or "tat") .. " luot=" .. s.runs .. " cao nhat=" .. s.best .. " drive=" .. R.drives .. " mua them=" .. R.spent .. " loi=" .. tostring(guard and guard.err)
+							.. (live.inRun and live.info and " | dang round " .. tostring(live.info.round) .. " con " .. tostring(live.info.left) .. "s" or "") .. " | " .. s.last .. " | " .. tostring(s.why)
+					end
 					state.kcRbcText = function()
 						local lines = { "🤖 Auto RBC: " .. (cfg.rbc.enabled and "BẬT" or "TẮT") }
 						if live.inRun and live.round then
@@ -92261,7 +92461,9 @@ more accurate dodging]],
 					local folder = controls.rbc.AddFolder("Thống kê RBC", true)
 					local roundLabel = folder.AddLabel("Round: –")
 					local lastLabel = folder.AddLabel("Lượt trước: " .. s.last)
+					local whyLabel = folder.AddLabel(_G.KcT("Why it ended: ", "Vì sao dừng: ") .. (s.why or "–"))
 					local totalLabel = folder.AddLabel("Tổng: –")
+					pcall(function() whyLabel.TextWrapped = true; whyLabel.Size = UDim2.new(1, 0, 0, 44) end)
 					pcall(function() lastLabel.TextWrapped = true; lastLabel.Size = UDim2.new(1, 0, 0, 30) end)
 					folder.AddSwitch("Báo kết quả RBC lên Discord", nil, "kcrbc", "report", { Tooltip = "Hết mỗi lượt: số round, thời gian, round lâu nhất, Drive nhận được.\nCần bật Discord Control (tab Webhook)." })
 					folder.AddSlider("Báo kẹt sau (phút, 0 = tắt)", nil, 0, 30, "kcrbc", "stuckmin", { Left = true })
@@ -92278,8 +92480,10 @@ more accurate dodging]],
 							task.wait(1)
 							pcall(function()
 								local r = currentRound()
+								if r and not live.inRun and os.clock() - (live.endedAt or -99) < 4 then r = nil end -- b298: bảng cũ còn đang trượt đi
 								if r then
 									live.seenAt = os.clock()
+									live.info = state.kcRbcRead(gui("info").MainFrame)
 									if not live.inRun then
 										live.inRun, live.runAt, live.drives, live.times, live.round = true, os.clock(), driveCounts(), {}, nil
 									end
@@ -92326,6 +92530,7 @@ more accurate dodging]],
 
 								roundLabel.Text = live.inRun and live.round and ("Round " .. live.round .. " • " .. fmt(os.clock() - live.roundAt) .. " • cả lượt " .. fmt(os.clock() - live.runAt)) or "Round: không trong RBC"
 								lastLabel.Text = "Lượt trước: " .. s.last
+								whyLabel.Text = _G.KcT("Why it ended: ", "Vì sao dừng: ") .. (s.why or "–")
 								totalLabel.Text = s.runs > 0 and string.format("Tổng: %d lượt • TB %.1f round • kỷ lục %d", s.runs, s.totalRounds / s.runs, s.best) or "Tổng: chưa có lượt nào"
 							end)
 						end
@@ -92427,6 +92632,7 @@ more accurate dodging]],
 rbcUpgradeFolder.AddSwitch("Auto Upgrade Thông Minh", nil, "rbc", "smartupgrade", {Tooltip="Buy upgrades by Blue/Red preset priority; reroll when no good upgrade is offered and cogs >= 20."})
 				rbcUpgradeFolder.AddSwitch("Good Auto Buy Cog Upgrades", nil, "rbc", "goodcogupgrades", {Tooltip="Buy offered cog-income upgrades and lock unaffordable ones until they can be purchased. Prevents rerolls while saving a desired offer."})
 				rbcUpgradeFolder.AddSwitch("Buy Cog Upgrades", nil, "rbc", "cogupgrades")
+				rbcUpgradeFolder.AddSwitch(_G.KcT("Spend leftover Cogs", "Tiêu Cog còn dư"), nil, "rbc", "kcspend", { Tooltip = _G.KcT("Buys the most useful upgrade for your hive color.\nCogs are lost when the run ends anyway.", "Mua nâng cấp có ích nhất cho màu tổ của bạn.\nCog mất hết khi xong lượt nên không cần để dành.") })
 				controls["Auto Buy Upgrades"] = rbcUpgradeFolder.AddSwitch("Auto Buy Upgrades", nil, "rbc", "upgradesenabled")
 				rbcUpgradeFolder.AddSwitch("Reroll After Buying", nil, "rbc", "rerollupgrades")
 				rbcUpgradeFolder.AddSlider("Maximum Rerolls", nil, 0, 5, "rbc", "rerollupgmax", { Left = true })
@@ -97262,6 +97468,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						add("STOPLOG", function() return tostring(state.kcStopLog) end)
 						add("OVER", function() return state.kcOver and state.kcOver.Line() or "chua co" end)
 						add("COCO", function() return state.kcCoco.Line() end)
+						add("RBC", function() return state.kcRbcLine and state.kcRbcLine() or "chua co" end)
 						add("NYMPH", function() local n = state.kcNymph return "nhat token=" .. tostring(cfg.stickbug.nymphloot) .. " bo lai=" .. tostring(state.kcStickGot.left or 0) .. " stinger=" .. state.kcStickUse.sting .. " bo=" .. state.kcStickUse.skip .. " oil=" .. state.kcStickUse.oil .. " ra ngoai=" .. (n.outs or 0) .. "/" .. math.floor(n.outTime or 0) .. "s ne=" .. n.n .. " bi cham=" .. math.floor(n.touch * 10) / 10 .. "s don nang nhat=" .. math.floor((n.hit or 0) * 100) .. "% nhanh nhat=" .. math.floor(n.top * 10) / 10 .. " dang gan=" .. #n.list end)
 						add("TOTEM", function() return state.kcTotem.Text() end)
 						add("HIDE", function() return state.kcHide.Text() end)
@@ -101759,6 +101966,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Robo Bear Challenge fixed: it stopped working inside a round and ran out of time in round 5. Kills Mechsquitoes in time, spends leftover Cogs, says why a run ended", "Sửa Robo Bear Challenge: vào round là bị lỗi nên tới round 5 thì hết giờ. Giờ giết Mechsquito kịp giờ, tiêu Cog còn dư, ghi rõ vì sao dừng" },
 						{ "Stick Bug: new switches Use Stingers (bees hit x1.5) and Use 1 Oil, off until you turn them on. Goes back to the fight right after breaking a totem", "Stick Bug: thêm công tắc Dùng Stinger (ong đánh x1,5) và Dùng 1 Oil, bạn bật mới dùng. Phá xong totem là về đánh ngay" },
 						{ "Smoother Stick Bug fights: numbers measured during the fight no longer rewrite the settings file every few seconds", "Trận Stick Bug mượt hơn: số đo trong trận không còn làm ghi lại tệp cài đặt mỗi vài giây" },
 						{ "Stick Bug: when no spot in the field is safe it steps out of the field for a moment, then walks right back in", "Stick Bug: khi trong bãi không còn chỗ nào an toàn thì tạm bước ra khỏi bãi, an toàn là quay vào ngay" },
