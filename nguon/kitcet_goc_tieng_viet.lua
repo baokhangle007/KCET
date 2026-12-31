@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b292" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b293" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -101638,6 +101638,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Boost Screen: drag any panel straight on the screen to move it. Lock the panels in Miscellaneous", "Boost Screen: kéo thẳng bảng nào trên màn hình cũng được để đổi chỗ. Muốn khoá thì vào trang Miscellaneous" },
 						{ "Garden shows which planter is smoking: a purple Smoking tag and border on its card", "Garden cho biết planter nào đang bốc khói: thẻ có nhãn Có khói và viền tím" },
 						{ "Stick Bug no longer runs after Stick Nymph tokens. A new switch, Collect Stick Nymph tokens, turns it back on", "Stick Bug không còn chạy nhặt token của Stick Nymph. Có công tắc mới Nhặt token của Stick Nymph để bật lại" },
 						{ "Boost Screen: new tiles for field boosts and boost items, a list of your boosts with the best one, tiles in a row and see-through settings, F8 opens it, and a round button for phones", "Boost Screen: thêm ô cho boost bãi và đồ boost, sổ ghi các lần boost và lần tốt nhất, chỉnh số ô một hàng và độ trong suốt, F8 để mở, nút tròn cho điện thoại" },
@@ -107443,7 +107444,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 					local S = uiParts.kcShell
 					if type(cfg.kcover) ~= "table" then cfg.kcover = {} end
 					do
-						local base = { tiles = false, voice = false, boost = false, macro = false, wax = false, zoom = false, smiley = false, warn = 2, vol = 80, hive = "Auto", keys = true, bubble = true, target = 1e12, long = true, auto = true, cols = 5, glass = 0, badge = UserInputService.TouchEnabled == true and UserInputService.KeyboardEnabled ~= true }
+						local base = { tiles = false, voice = false, boost = false, macro = false, wax = false, zoom = false, smiley = false, warn = 2, vol = 80, hive = "Auto", keys = true, bubble = true, target = 1e12, long = true, lock = false, auto = true, cols = 5, glass = 0, badge = UserInputService.TouchEnabled == true and UserInputService.KeyboardEnabled ~= true }
 						for k, v in pairs(base) do if type(cfg.kcover[k]) ~= type(v) then cfg.kcover[k] = v end end
 						for _, k in ipairs({ "tileskip", "sizes", "profiles" }) do if type(cfg.kcover[k]) ~= "table" then cfg.kcover[k] = {} end end
 						-- mặc định chỉ đọc buff đáng tiếc khi mất; buff vài giây làm mới liên tục thì bạn tự bật
@@ -107854,11 +107855,11 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 
 					-- ---------- các bảng nổi ----------
 					local gui
-					local BASE = { tiles = 1, long = 0.86, boost = 1.3, macro = 1.15, wax = 1.15, zoomh = 1.2, zoomp = 1.2, smiley = 1.1 }
+					local BASE = { tiles = 1, long = 1, boost = 1.3, macro = 1.15, wax = 1.15, zoomh = 1.2, zoomp = 1.2, smiley = 1.1 }
 					local TITLE = { tiles = "Tiles", long = "Field and items", boost = "Boost", macro = "Macro", wax = "Wax", zoomh = "Honey bar", zoomp = "Pollen bar", smiley = "Smiley" }
 					local ORDER = { "tiles", "long", "boost", "wax", "macro", "zoomh", "zoomp", "smiley" }
 					local function view() local v = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize return v and v.X > 100 and v.X or 1280, v and v.Y > 100 and v.Y or 720 end
-					local function sizeOf(key) return math.clamp(tonumber(cfg.kcover.sizes[key]) or 100, 40, 300) end
+					local function sizeOf(key) return math.clamp(tonumber(cfg.kcover.sizes[key]) or key == "long" and tonumber(cfg.kcover.sizes.tiles) or 100, 40, 300) end
 					local function scaleOf(key) return math.clamp(view() / 1920, 0.5, 1.3) * BASE[key] * sizeOf(key) / 100 end
 					local function switchOf(key) return (key == "zoomh" or key == "zoomp") and "zoom" or key end
 					local function shown(key)
@@ -107879,7 +107880,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						p.move.Visible = false
 						p.ring = edge(box(f, -4, -4, w + 8, h + 8, WHITE, 6, 1, "Ring"), rgb(0x1787e0), 2)
 						f.InputBegan:Connect(function(i)
-							if not O.arrange then return end
+							if cfg.kcover.lock and not O.arrange then return end -- b293: kéo được bất cứ lúc nào, trừ khi bạn khoá
 							if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then O.drag = { p = p, i = i, from = i.Position, x = f.Position.X.Offset, y = f.Position.Y.Offset } end
 						end)
 						O.panels[key] = p
@@ -107989,9 +107990,10 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						connections:Cancel("kcOverDrag")
 						connections:Add("kcOverDrag", UserInputService.InputChanged:Connect(function(i)
 							local d = O.drag
-							if not d or not (d.p.win or O.arrange) or not d.p.frame.Parent then return end
+							if not d or not (d.p.win or O.arrange or not cfg.kcover.lock) or not d.p.frame.Parent then return end
 							if i.UserInputType == Enum.UserInputType.MouseMovement or i == d.i then
 								local m = i.Position - d.from
+								if not O.arrange and not d.p.win then if not d.on and math.abs(m.X) + math.abs(m.Y) < 8 then return end d.on = true end -- chạm nhẹ thì không xê dịch
 								if d.p.key == "badge" then if not O.slid and math.abs(m.X) + math.abs(m.Y) < 10 then return end O.slid = true end
 								d.p.frame.Position = UDim2.fromOffset(math.floor(d.x + m.X), math.floor(d.y + m.Y))
 							end
@@ -108001,6 +108003,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							local d = O.drag
 							if not d or i ~= d.i and i.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
 							O.drag = nil
+							if not O.arrange and not d.p.win and not d.on then return end
 							cfg.kcover[d.p.key .. "x"], cfg.kcover[d.p.key .. "y"] = d.p.frame.Position.X.Offset, d.p.frame.Position.Y.Offset
 							pcall(saveConfig)
 						end))
@@ -108124,8 +108127,10 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						for _, k in ipairs({ "tiles", "boost", "wax", "macro", "zoom", "smiley" }) do if cfg.kcover[k] then O.none = false end end
 						for key, p in pairs(O.panels) do
 							p.scale.Scale = scaleOf(key)
-							p.frame.Active = O.arrange
-							p.move.Visible, p.ring.Transparency = O.arrange, O.arrange and 0 or 1
+							-- máy cảm ứng: đang kéo bảng thì camera không xoay theo; chuột thì vẫn bấm xuyên qua được
+							local held = O.drag ~= nil and O.drag.p == p and O.drag.on == true
+							p.frame.Active = O.arrange or held or not cfg.kcover.lock and UserInputService.TouchEnabled == true
+							p.move.Visible, p.ring.Transparency = O.arrange or held, (O.arrange or held) and 0 or 1
 							if p.f0 == nil then p.f0 = p.frame.BackgroundTransparency end
 							if p.f0 < 1 then p.frame.BackgroundTransparency = math.clamp((tonumber(cfg.kcover.glass) or 0) / 100, 0, 0.9) end
 							if key ~= "smiley" then p.frame.Visible = shown(key) end
@@ -108474,8 +108479,9 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							toggleRow(f, 2, "Speech bubble", "Shows what the voice says above the tile", function() return cfg.kcover.bubble end, function(v) cfg.kcover.bubble = v pcall(saveConfig) end)
 							toggleRow(f, 3, "F8 key", "Opens and closes this window", function() return cfg.kcover.winkey ~= false end, function(v) cfg.kcover.winkey = v pcall(saveConfig) end)
 							toggleRow(f, 4, "Round button", "A small bee that opens this window, for phones", function() return cfg.kcover.badge end, function(v) cfg.kcover.badge = v pcall(saveConfig) end)
-							gold(f, "Put every panel back", 8, 230, 160, function() for _, k in ipairs(ORDER) do cfg.kcover[k .. "x"], cfg.kcover[k .. "y"] = nil, nil end pcall(saveConfig) O.Place() end)
-							gold(f, "Turn everything off", 176, 230, 150, function() for _, k in ipairs(KEYS) do if isOn(k[1]) then O.Set(k[1], false) end end end)
+							toggleRow(f, 5, "Lock the panels", "Off: drag any panel on the screen to move it", function() return cfg.kcover.lock end, function(v) cfg.kcover.lock = v pcall(saveConfig) end)
+							gold(f, "Put every panel back", 8, 274, 160, function() for _, k in ipairs(ORDER) do cfg.kcover[k .. "x"], cfg.kcover[k .. "y"] = nil, nil end pcall(saveConfig) O.Place() end)
+							gold(f, "Turn everything off", 176, 274, 150, function() for _, k in ipairs(KEYS) do if isOn(k[1]) then O.Set(k[1], false) end end end)
 						end,
 					}
 					O.Place = function() for key, p in pairs(O.panels) do p.frame.Position = UDim2.fromOffset(tonumber(cfg.kcover[key .. "x"]) or p.x, tonumber(cfg.kcover[key .. "y"]) or p.y) end end
