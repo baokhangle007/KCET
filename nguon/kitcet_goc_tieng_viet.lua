@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b296" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b297" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1014,6 +1014,8 @@ local cfg = {
 		totem = true,
 		loot = true,
 		spawn = false,
+		kcstinger = false, -- b297: dùng Stinger lúc đánh (ong đánh x1,5 trong 30 giây)
+		kcoil = false, -- b297: 1 Oil mỗi trận (ong và mình nhanh hơn x1,2)
 		stepout = true, -- b295: hết đường né trong bãi thì được bước ra ngoài bãi
 		nymphloot = false, -- b291: nhặt cả đồ của Stick Nymph
 		kcspawnv1 = false, -- b208: đã tự bật Auto Spawn 1 lần theo Auto Stick Bug chưa
@@ -72363,9 +72365,11 @@ do
 		if arrived then M.work += os.clock() - arrived end
 		if not (Part.Parent and Part.Parent.Parent) then M.done += 1 end
 		if cfg.stickbug.loot and getFieldAt(getRootPart().Position) == currentField then
-			task.wait(0.4)
-			local got = state.kcStickGrab(field.Name, 7)
-			local ends = os.clock() + ((got or state.kcStickActive()) and 1 or 6)
+			-- b297: trong trận chỉ nhặt đồ vừa rơi rồi về đánh ngay. Trước đây nán lại 8 tới 12 giây mỗi totem
+			local busy = state.kcStickActive()
+			task.wait(busy and 0.25 or 0.4)
+			local got = state.kcStickGrab(field.Name, busy and (M.grab or 4) or 7)
+			local ends = os.clock() + (busy and 0 or got and 1 or 6)
 			while os.clock() < ends and getHumanoid().Health > 0 do
 				RunService.Heartbeat:Wait()
 				farmStep({ loot = true, loot2 = true, avoid = state.kcStickAvoid(field.Name) })
@@ -72861,10 +72865,38 @@ do
 				if safe and nymphs and #state.kcNymph.list > 0 and state.kcNymph.Sim(root, one.pos, state.kcNymph.list, math.max(16, getHumanoid().WalkSpeed)) < 6 then safe = false end
 				for _, h in ipairs(hazards or {}) do if near(h[1], one.pos) < h[2] + 2 then safe = false end end
 				if boss and near(boss, one.pos) < 12 then safe = false end
-				if safe and d < low then best, low = one, d end
+				-- b297: ong đánh mạnh nhất khi cách Stick Bug 25 tới 35 stud (đo từ trận thật): món làm mình đi quá xa nó thì để sau
+				local cost = d
+				if boss and state.kcNymph.stay ~= false then
+					local off = near(boss, one.pos)
+					if off > 48 and d > 12 then safe = false end
+					cost += math.max(off - 36, 0) * 1.5
+				end
+				if safe and cost < low then best, low = one, cost end
 			end
 		end
 		return best, low
+	end
+	-- b297: dùng đồ trong trận, chỉ khi bạn bật công tắc. Stinger: ong đánh x1,5 trong 30 giây; Oil: nhanh hơn x1,2 trong 10 phút
+	state.kcStickUse = { sting = 0, oil = 0, skip = 0 }
+	state.kcStickItems = function(far)
+		if not cfg.stickbug.kcstinger and not cfg.stickbug.kcoil then return end
+		local U, now = state.kcStickUse, os.clock()
+		if now < (U.next or 0) then return end
+		U.next = now + 0.5
+		local left = state.kcTotem.Left()
+		if cfg.stickbug.kcoil and left > 240 and not buffs.Materials.Oil and now - (U.oilAt or -999) > 590 then
+			U.oilAt = now
+			if inventory:Use("Oil", true) then U.oil += 1 cache.Materials.Oil = os.time() logger.log("Stick Bug: used 1 Oil") end
+		end
+		if not cfg.stickbug.kcstinger or buffs.Materials.Stinger or far > 60 or left < 6 or now - (U.stingAt or -999) < 29 then return end
+		-- còn ít giờ mà máu còn quá nhiều: cấp này không hạ kịp thì có dùng cũng không thêm điểm
+		local fx = type(cfg.kcsb) == "table" and cfg.kcsb.fx
+		local rate = type(fx) == "table" and (tonumber(fx.bt) or 0) > 30 and fx.bs / fx.bt or nil
+		local ok, blood = pcall(state.kcStickHP)
+		if ok and tonumber(blood) and rate and rate > 0 and blood > rate * 1.5 * 1.6 * left then U.skip += 1 return end
+		U.stingAt = now
+		if inventory:Use("Stinger", true) then U.sting += 1 cache.Materials.Stinger = os.time() end
 	end
 	-- chỗ phải tránh lúc đang farm trong trận (phá totem, Stick Bug trốn)
 	state.kcStickAvoid = function(field)
@@ -72992,7 +73024,7 @@ do
 
 				local root = getRootPart().Position
 				local half = Vector3.new(math.max(vector.X / 2 - 4, 4), 0, math.max(vector.Z / 2 - 4, 4))
-				local spot = state.kcStickSpot(root, boss and boss.Position, nymphs, hazards, position, half, low and (state.kcNymph.wantLow or 42) or state.kcNymph.want or 28)
+				local spot = state.kcStickSpot(root, boss and boss.Position, nymphs, hazards, position, half, low and (state.kcNymph.wantLow or 34) or state.kcNymph.want or 28)
 				local list = state.kcNymph.Scan()
 				local danger = state.kcNymph.Danger(list)
 				local loot = cfg.stickbug.loot and not low and state.kcStickNext(label, nymphs, hazards, boss and boss.Position)
@@ -73001,12 +73033,13 @@ do
 					humanoid:MoveTo(loot.pos)
 				elseif danger then
 					state.kcStickStatus(_G.KcT("Dodging monsters in ", "Né quái ở ") .. label)
-					state.kcNymph.Go(boss and boss.Position or position, hazards, boss and boss.Position, low and 42 or 28)
+					state.kcNymph.Go(boss and boss.Position or position, hazards, boss and boss.Position, low and (state.kcNymph.wantLow or 34) or state.kcNymph.want or 28)
 				else
 					state.kcStickStatus((low and "Máu thấp, đứng xa ở " or "Đang đánh ở ") .. label)
 					if (spot - root).Magnitude > 2 then humanoid:MoveTo(spot) end
 				end
 
+				if boss then state.kcStickItems((boss.Position - root).Magnitude) end
 				local stingers = cfg.combat.stingers and cfg.combat.wlstingers and cfg.combat.wlstingers["Stick Bug"]
 				local starsaw = cfg.combat.starsaw and cfg.combat.wlstarsaw and cfg.combat.wlstarsaw["Stick Bug"]
 				if stingers or starsaw then
@@ -89702,6 +89735,8 @@ which bees and get all 3 targets if
 				local circleSwitch = stickBugFolder.AddSwitch("Tween In Circle", nil, "stickbug", "circle", { Tooltip = "This is to avoid sticknymphs launching\nup and killing you" })
 				stickBugFolder.AddSwitch("Destroy Totems", nil, "stickbug", "totem")
 				stickBugFolder.AddSwitch("Collect Loot", nil, "stickbug", "loot")
+				stickBugFolder.AddSwitch(_G.KcT("Use Stingers in the fight", "Dùng Stinger trong trận"), nil, "stickbug", "kcstinger", { Tooltip = _G.KcT("Bees hit x1.5 harder for 30 seconds.\nAbout 15 Stingers a fight, only while Stick Bug is in sight.", "Ong đánh mạnh x1,5 trong 30 giây.\nKhoảng 15 Stinger mỗi trận, chỉ dùng lúc Stick Bug lộ mặt.") })
+				stickBugFolder.AddSwitch(_G.KcT("Use 1 Oil in the fight", "Dùng 1 Oil mỗi trận"), nil, "stickbug", "kcoil", { Tooltip = _G.KcT("You and the bees move x1.2 faster for 10 minutes.", "Bạn và ong nhanh hơn x1,2 trong 10 phút.") })
 				stickBugFolder.AddSwitch(_G.KcT("Leave the field when cornered", "Hết đường né thì ra khỏi bãi"), nil, "stickbug", "stepout", { Tooltip = _G.KcT("Only when no spot in the field is safe.\nWalks back in as soon as it is safe.", "Chỉ khi trong bãi không còn chỗ nào an toàn.\nAn toàn lại là đi vào ngay.") })
 				stickBugFolder.AddSwitch(_G.KcT("Collect Stick Nymph tokens", "Nhặt token của Stick Nymph"), function() state.kcNymphLeft = {} end, "stickbug", "nymphloot", { Tooltip = _G.KcT("Off: only picks up what Stick Bug and totems drop.\nTurn on if a quest needs Nymph tokens.", "Tắt: chỉ nhặt đồ của Stick Bug và totem.\nCó nhiệm vụ cần token Nymph thì bật.") })
 				local spawnSwitch = stickBugFolder.AddSwitch("Auto Spawn", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil end, "stickbug", "spawn", { Tooltip = "Shoots up with the Red Cannon, lands on the mushroom with your parachute and starts the challenge with your free entry, every 36 hours." })
@@ -97227,7 +97262,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						add("STOPLOG", function() return tostring(state.kcStopLog) end)
 						add("OVER", function() return state.kcOver and state.kcOver.Line() or "chua co" end)
 						add("COCO", function() return state.kcCoco.Line() end)
-						add("NYMPH", function() local n = state.kcNymph return "nhat token=" .. tostring(cfg.stickbug.nymphloot) .. " bo lai=" .. tostring(state.kcStickGot.left or 0) .. " ra ngoai=" .. (n.outs or 0) .. "/" .. math.floor(n.outTime or 0) .. "s ne=" .. n.n .. " bi cham=" .. math.floor(n.touch * 10) / 10 .. "s don nang nhat=" .. math.floor((n.hit or 0) * 100) .. "% nhanh nhat=" .. math.floor(n.top * 10) / 10 .. " dang gan=" .. #n.list end)
+						add("NYMPH", function() local n = state.kcNymph return "nhat token=" .. tostring(cfg.stickbug.nymphloot) .. " bo lai=" .. tostring(state.kcStickGot.left or 0) .. " stinger=" .. state.kcStickUse.sting .. " bo=" .. state.kcStickUse.skip .. " oil=" .. state.kcStickUse.oil .. " ra ngoai=" .. (n.outs or 0) .. "/" .. math.floor(n.outTime or 0) .. "s ne=" .. n.n .. " bi cham=" .. math.floor(n.touch * 10) / 10 .. "s don nang nhat=" .. math.floor((n.hit or 0) * 100) .. "% nhanh nhat=" .. math.floor(n.top * 10) / 10 .. " dang gan=" .. #n.list end)
 						add("TOTEM", function() return state.kcTotem.Text() end)
 						add("HIDE", function() return state.kcHide.Text() end)
 						add("JUMP", function() local m, j = state.kcJumpMine, state.kcJumpStat or {} return "mo=" .. (m and #m .. "/" .. tostring(m.all) .. " (" .. m.key .. ")" or "tat") .. " duoc=" .. tostring(j.ok or 0) .. " hut=" .. tostring(j.bad or 0) end)
@@ -101724,6 +101759,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Stick Bug: new switches Use Stingers (bees hit x1.5) and Use 1 Oil, off until you turn them on. Goes back to the fight right after breaking a totem", "Stick Bug: thêm công tắc Dùng Stinger (ong đánh x1,5) và Dùng 1 Oil, bạn bật mới dùng. Phá xong totem là về đánh ngay" },
 						{ "Smoother Stick Bug fights: numbers measured during the fight no longer rewrite the settings file every few seconds", "Trận Stick Bug mượt hơn: số đo trong trận không còn làm ghi lại tệp cài đặt mỗi vài giây" },
 						{ "Stick Bug: when no spot in the field is safe it steps out of the field for a moment, then walks right back in", "Stick Bug: khi trong bãi không còn chỗ nào an toàn thì tạm bước ra khỏi bãi, an toàn là quay vào ngay" },
 						{ "Smoother: the script no longer rewrites the whole settings file every 10 seconds because of statistics. Your settings are still saved at once", "Mượt hơn: script không còn ghi lại cả tệp cài đặt mỗi 10 giây chỉ vì số thống kê. Cài đặt của bạn vẫn được lưu ngay" },
