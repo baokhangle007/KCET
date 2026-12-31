@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b278"
+_G.KitcetBuild = "b280"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -73339,6 +73339,8 @@ end
 
 do
 local N = { seen = setmetatable({}, { __mode = "k" }), list = {}, n = 0, touch = 0, top = 0, reach = { 0, 12, 22 }, ticks = 8, pull = 0.5, early = 8, lead = 0.35, edge = 5 }
+
+N.kinds = { Ladybug = { 16, 5.5 }, Rhino = { 16, 5.5 }, Spider = { 24, 9.5 }, Mantis = { 17, 9.5 }, Scorpion = { 17, 8.5 }, Werewolf = { 25, 8.5 }, Snail = { 9, 10.5 } }
 state.kcNymph = N
 N.Scan = function()
 local now, root = os.clock(), getRootPart().Position
@@ -73362,6 +73364,24 @@ end
 close = math.min(close, d)
 table.insert(N.list, { X = pos.X, Z = pos.Z, sp = one.sp, d = d })
 if state.kcStickSpots then state.kcStickSpots[mob] = { pos, 7, now, true } end
+end
+end
+end
+
+for mob in pairs(N.mobs ~= false and tracked.mobs or {}) do
+local target = mob.Parent and mob:FindFirstChild("Target")
+local part = target and target.Value and target.Value.Name == localPlayer.Name and mob:FindFirstChild("HumanoidRootPart")
+if part then
+local pos = part.Position
+local d = math.sqrt((pos.X - root.X) ^ 2 + (pos.Z - root.Z) ^ 2)
+if d < 70 and math.abs(pos.Y - root.Y) < 40 then
+local one = N.seen[mob]
+if not one then
+one = { x = pos.X, z = pos.Z, t = now, sp = 17, pad = 9 }
+for name, info in pairs(N.kinds) do if string.find(mob.Name, name, 1, true) then one.sp, one.pad = info[1], info[2] end end
+N.seen[mob] = one
+end
+table.insert(N.list, { X = pos.X, Z = pos.Z, sp = one.sp, d = d - one.pad, pad = one.pad })
 end
 end
 end
@@ -73395,7 +73415,7 @@ for i, one in ipairs(list) do
 local ax, az = x - px[i], z - pz[i]
 local gap, run = math.sqrt(ax * ax + az * az), one.sp * 0.125
 if gap > run then px[i], pz[i] = px[i] + ax / gap * run, pz[i] + az / gap * run gap -= run else px[i], pz[i], gap = x, z, 0 end
-last = math.min(last, gap)
+last = math.min(last, gap - (one.pad or 0))
 end
 if tick > 1 then low = math.min(low, last) end
 end
@@ -73474,13 +73494,14 @@ state.kcStickLoot[data.ID] = nil
 return
 end
 if ability or not state.kcStickSeen or now - state.kcStickSeen > 15 or typeof(data.Pos) ~= "Vector3" then return end
+local from = nil
 for key, spot in pairs(state.kcStickSpots) do
 if now - spot[3] > 12 then state.kcStickSpots[key] = nil
-elseif near(spot[1], data.Pos) <= spot[2] then
-state.kcStickLoot[data.ID] = { pos = data.Pos, die = now + (tonumber(data.Dur) or 15), small = spot[4] }
-state.kcStickGot.n += 1
-return
+elseif near(spot[1], data.Pos) <= spot[2] and (not from or from[4]) then from = spot end
 end
+if from then
+state.kcStickLoot[data.ID] = { pos = data.Pos, die = now + (tonumber(data.Dur) or 15), small = from[4] }
+state.kcStickGot.n += 1
 end
 end
 
@@ -73619,7 +73640,7 @@ state.kcStickStatus(_G.KcT("Picking up Stick Bug loot in ", "Nhặt đồ của 
 humanoid:MoveTo(loot.pos)
 if near(loot.pos, root) < 3 then loot.tried = (loot.tried or 0) + 0.12 end
 elseif danger then
-state.kcStickStatus(_G.KcT("Dodging Stick Nymphs in ", "Né Stick Nymph ở ") .. label)
+state.kcStickStatus(_G.KcT("Dodging monsters in ", "Né quái ở ") .. label)
 state.kcNymph.Go(boss and boss.Position or position, hazards, boss and boss.Position, low and 42 or 28)
 else
 state.kcStickStatus((low and _G.KcT("Low health, keeping away in ", "Máu thấp, đứng xa ở ") or _G.KcT("Fighting in ", "Đang đánh ở ")) .. label)
@@ -88281,6 +88302,21 @@ farmStep(opts)
 end
 
 
+
+state.kcHoldFarm = function(field, untilT)
+local back = currentFieldName
+while os.clock() < untilT and cfg.misc.kcpingpong and not state.stop and getHumanoid().Health > 0 do
+RunService.Heartbeat:Wait()
+if cfg.convert.convertHoney and (tonumber(bagPercent()) or 0) >= 100 or cfg.stickbug.enabled and state.kcStickBattle() then break end
+state.kcBeat = os.clock()
+local ok = pcall(function()
+setField(field.Name)
+if getFieldAt(getRootPart().Position) ~= currentField then getHumanoid():MoveTo(position) task.wait(0.3) else farmStep({}) end
+end)
+if not ok then task.wait(0.5) end
+end
+if back and back ~= currentFieldName then setField(back) end
+end
 state.kcSafeStep = function()
 local full = cfg.convert.convertHoney and bagPercent() >= math.min(tonumber(cfg.convert.convertHoneyAt) or 100, 100)
 if full then
@@ -99991,15 +100027,14 @@ local trips = {}
 local hold = nil
 state.kcPingPong = function(dest, label)
 if not cfg.misc.kcpingpong or state.stop or typeof(dest) ~= "Vector3" then return end
+if state.kcStickBattle and cfg.stickbug.enabled and state.kcStickBattle() then trips, hold = {}, nil return end
 if state.kcSnow and state.kcSnow.quiet and os.clock() < state.kcSnow.quiet then return end
 local okF, from, to = pcall(function() return getFieldAt(getRootPart().Position), getFieldAt(dest) end)
 if not okF or not from or not to or from == to then return end
 local now = os.clock()
 if hold and now < hold.untilT and to == hold.field and from ~= hold.field then
 logger.warn(_G.KcT("Back-and-forth guard: staying in ", "Chống bay qua lại: đứng ở ") .. from.Name .. _G.KcT(" for ", " thêm ") .. math.ceil(hold.untilT - now) .. _G.KcT(" more seconds (being pulled back and forth with ", " giây (đang bị kéo qua lại với ") .. to.Name .. ")")
-while os.clock() < hold.untilT and cfg.misc.kcpingpong and not state.stop do
-task.wait(0.5)
-end
+state.kcHoldFarm(from, hold.untilT)
 hold = nil
 trips = {}
 return
@@ -100015,9 +100050,7 @@ trips = {}
 local msg = from.Name .. " ↔ " .. to.Name .. _G.KcT(" (4 times in ", " (4 lần trong ") .. math.floor(now - a.t) .. _G.KcT(" seconds). Movement calls: ", " giây). Lệnh đi: ") .. a.label .. " / " .. b.label
 logger.warn(_G.KcT("Back-and-forth guard: ", "Chống bay qua lại: ") .. msg .. _G.KcT(" - staying in ", " - đứng ở ") .. from.Name .. _G.KcT(" for 2 minutes", " 2 phút"))
 queueReport("Flying back and forth", msg, 600)
-while os.clock() < hold.untilT and cfg.misc.kcpingpong and not state.stop do
-task.wait(0.5)
-end
+state.kcHoldFarm(from, hold.untilT)
 hold = nil
 end
 end
@@ -102143,6 +102176,8 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Stick Bug: also dodges the monsters of the field, like Scorpions, Mantises and Werewolves", "Stick Bug: né luôn quái của bãi như Scorpion, Mantis, Werewolf" },
+{ "Fixed standing still for 2 minutes when it was pulled back and forth between two fields: it now keeps farming, and Stick Bug fights are never held up", "Sửa lỗi đứng im 2 phút khi bị kéo qua lại giữa hai bãi: giờ vẫn farm tiếp, và trận Stick Bug không bao giờ bị chặn" },
 { "Stick Bug: takes jump shortcuts between fields when your jump can really reach them, some trips are 5 to 15 seconds shorter", "Stick Bug: đi đường nhảy tắt giữa các bãi khi sức nhảy của bạn tới được, có quãng bớt 5 đến 15 giây" },
 { "Stick Bug: follows it at once after a totem in another field, and tells you when a free fight is waiting", "Stick Bug: phá totem ở bãi khác xong thì đi theo nó ngay, và nhắc khi có lượt đánh miễn phí" },
 { "Stick Bug: a totem it cannot reach no longer blocks the fight, leaves the hive sooner when a fight starts", "Stick Bug: totem không tới được thì không làm kẹt trận nữa, đang ở tổ mà có trận thì đi đánh sớm hơn" },
@@ -111545,7 +111580,7 @@ local alive = 0
 for totem in pairs(tracked.totems) do if totem.Parent then alive += 1 end end
 local gain = (info.score or 0) - (one.last or info.score or 0)
 one.last = info.score or one.last
-if (phase == "fight" or phase == "loot" or phase == "low") and one.was == phase and gain >= 0 then state.kcTotem.Learn(dt, gain, alive > 0) end
+if (phase == "fight" or phase == "loot" or phase == "low") and one.was == phase and gain >= 0 and state.kcStickBoss() then state.kcTotem.Learn(dt, gain, alive > 0) end
 one.was = phase
 if B.Trace then local okT, errT = pcall(B.Trace, one, info, phase, alive, part) if not okT then B.traceErr = tostring(errT) end end
 one.ph[phase] = (one.ph[phase] or 0) + dt
