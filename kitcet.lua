@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b295"
+_G.KitcetBuild = "b296"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1988,7 +1988,7 @@ _G.AtlasByBlubFlush=function() return saveConfig() end
 
 
 
-configStore.stats={kcflow={"sums"},kccatch={"days"},kcrecord={"day"}}
+configStore.stats={kcflow={"sums"},kccatch={"days"},kcrecord={"day"},kcsb={"hide","fx"}}
 configStore.statEvery=300
 function configStore:Core(c)
 local out={}
@@ -102676,6 +102676,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Smoother Stick Bug fights: numbers measured during the fight no longer rewrite the settings file every few seconds", "Trận Stick Bug mượt hơn: số đo trong trận không còn làm ghi lại tệp cài đặt mỗi vài giây" },
 { "Stick Bug: when no spot in the field is safe it steps out of the field for a moment, then walks right back in", "Stick Bug: khi trong bãi không còn chỗ nào an toàn thì tạm bước ra khỏi bãi, an toàn là quay vào ngay" },
 { "Smoother: the script no longer rewrites the whole settings file every 10 seconds because of statistics. Your settings are still saved at once", "Mượt hơn: script không còn ghi lại cả tệp cài đặt mỗi 10 giây chỉ vì số thống kê. Cài đặt của bạn vẫn được lưu ngay" },
 { "Boost Screen: drag any panel straight on the screen to move it. Lock the panels in Miscellaneous", "Boost Screen: kéo thẳng bảng nào trên màn hình cũng được để đổi chỗ. Muốn khoá thì vào trang Miscellaneous" },
