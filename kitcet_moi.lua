@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b290"
+_G.KitcetBuild = "b291"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1014,6 +1014,7 @@ circle = true,
 totem = true,
 loot = true,
 spawn = false,
+nymphloot = false,
 kcspawnv1 = false,
 tickets = false,
 kccannon = true,
@@ -58423,6 +58424,7 @@ end
 end
 
 local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+if fits and state.kcNymphDrop and state.kcNymphDrop(k) then fits = false end
 if fits then state.kcRoute.Add(k, buffTimeLeft) end
 if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
@@ -58812,6 +58814,7 @@ end
 end
 
 local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+if fits and state.kcNymphDrop and state.kcNymphDrop(k) then fits = false end
 if fits then state.kcRoute.Add(k, buffTimeLeft) end
 if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
@@ -59224,6 +59227,7 @@ end
 end
 
 local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+if fits and state.kcNymphDrop and state.kcNymphDrop(k) then fits = false end
 if fits then state.kcRoute.Add(k, buffTimeLeft) end
 if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
@@ -59898,6 +59902,7 @@ end
 end
 
 local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+if fits and state.kcNymphDrop and state.kcNymphDrop(k) then fits = false end
 if fits then state.kcRoute.Add(k, buffTimeLeft) end
 if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
@@ -60295,6 +60300,7 @@ end
 end
 
 local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+if fits and state.kcNymphDrop and state.kcNymphDrop(k) then fits = false end
 if fits then state.kcRoute.Add(k, buffTimeLeft) end
 if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
@@ -60680,6 +60686,7 @@ end
 end
 
 local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+if fits and state.kcNymphDrop and state.kcNymphDrop(k) then fits = false end
 if fits then state.kcRoute.Add(k, buffTimeLeft) end
 if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
@@ -61343,6 +61350,7 @@ end
 end
 
 local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+if fits and state.kcNymphDrop and state.kcNymphDrop(k) then fits = false end
 if fits then state.kcRoute.Add(k, buffTimeLeft) end
 if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
@@ -61740,6 +61748,7 @@ end
 end
 
 local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+if fits and state.kcNymphDrop and state.kcNymphDrop(k) then fits = false end
 if fits then state.kcRoute.Add(k, buffTimeLeft) end
 if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
@@ -62125,6 +62134,7 @@ end
 end
 
 local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+if fits and state.kcNymphDrop and state.kcNymphDrop(k) then fits = false end
 if fits then state.kcRoute.Add(k, buffTimeLeft) end
 if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
@@ -62796,6 +62806,7 @@ end
 end
 
 local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+if fits and state.kcNymphDrop and state.kcNymphDrop(k) then fits = false end
 if fits then state.kcRoute.Add(k, buffTimeLeft) end
 if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
@@ -63193,6 +63204,7 @@ end
 end
 
 local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+if fits and state.kcNymphDrop and state.kcNymphDrop(k) then fits = false end
 if fits then state.kcRoute.Add(k, buffTimeLeft) end
 if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
@@ -63578,6 +63590,7 @@ end
 end
 
 local fits = not (not opts.loot and not opts.skipoverlap and not (not cfg.autofarm.farmballoons2 and not cfg.autofarm.farmmarks or questTasks:check(k.Position)))
+if fits and state.kcNymphDrop and state.kcNymphDrop(k) then fits = false end
 if fits then state.kcRoute.Add(k, buffTimeLeft) end
 if (not fallbackToken or not ((not buffTimeLeft or not (not fallbackToken.timeleft or buffTimeLeft < fallbackToken.timeleft)) and not (not fallbackToken.timeleft and tokenDistance < fallbackToken.d))) and fits then
 fallbackToken = { d = tokenDistance, v = k, timeleft = buffTimeLeft }
@@ -73655,6 +73668,23 @@ end
 
 state.kcStickLoot, state.kcStickSpots, state.kcStickGot = {}, {}, { n = 0, got = 0 }
 local function near(a, b) return math.sqrt((a.X - b.X) ^ 2 + (a.Z - b.Z) ^ 2) end
+
+state.kcNymphLeft = {}
+state.kcNymphGone = function(mob)
+local gone = false
+pcall(function() local body = mob:FindFirstChildOfClass("Humanoid") gone = mob.Parent == nil or body ~= nil and body.Health <= 0 end)
+return gone
+end
+state.kcNymphDrop = function(token)
+local list = state.kcNymphLeft
+if #list == 0 or cfg.stickbug.nymphloot then return false end
+local now, at = os.clock(), token.Position
+for i = #list, 1, -1 do
+local one = list[i]
+if now > one[3] then table.remove(list, i) elseif math.abs(one[1] - at.X) < 1 and math.abs(one[2] - at.Z) < 1 then return true end
+end
+return false
+end
 state.kcStickMark = function(key, pos, range) state.kcStickSpots[key] = { pos, range, os.clock() } end
 state.kcStickToken = function(what, data, ability)
 local now = os.clock()
@@ -73665,13 +73695,22 @@ state.kcStickLoot[data.ID] = nil
 return
 end
 if ability or not state.kcStickSeen or now - state.kcStickSeen > 15 or typeof(data.Pos) ~= "Vector3" then return end
-local from = nil
+local from, dead, maybe = nil, nil, nil
 for key, spot in pairs(state.kcStickSpots) do
+
+if spot[4] and not cfg.stickbug.nymphloot and now - spot[3] < 2 and near(spot[1], data.Pos) <= 6 then
+if state.kcNymphGone(key) then dead = true elseif not maybe then maybe = key end
+end
 if now - spot[3] > 12 then state.kcStickSpots[key] = nil
 elseif near(spot[1], data.Pos) <= spot[2] and (not from or from[4]) then from = spot end
 end
+if not cfg.stickbug.nymphloot and (dead or from and from[4]) then
+table.insert(state.kcNymphLeft, { data.Pos.X, data.Pos.Z, now + (tonumber(data.Dur) or 15) })
+state.kcStickGot.left = (state.kcStickGot.left or 0) + 1
+return
+end
 if from then
-state.kcStickLoot[data.ID] = { pos = data.Pos, die = now + (tonumber(data.Dur) or 15), small = from[4] }
+state.kcStickLoot[data.ID] = { pos = data.Pos, die = now + (tonumber(data.Dur) or 15), small = from[4], maybe = maybe, at = now }
 state.kcStickGot.n += 1
 end
 end
@@ -73682,7 +73721,12 @@ local clock = os.clock()
 for id, one in pairs(state.kcStickLoot) do
 
 if nymphs and (not one.passed or clock - one.passed > 0.9) and near(root, one.pos) < 3.6 then one.passed, one.tries = clock, (one.tries or 0) + 1 end
-if clock > one.die or (one.tries or 0) > 2 then state.kcStickLoot[id] = nil
+if one.maybe and clock - one.at > 1 then one.maybe = nil end
+if one.maybe and not cfg.stickbug.nymphloot and state.kcNymphGone(one.maybe) then
+state.kcStickLoot[id] = nil
+table.insert(state.kcNymphLeft, { one.pos.X, one.pos.Z, one.die })
+state.kcStickGot.left = (state.kcStickGot.left or 0) + 1
+elseif clock > one.die or (one.tries or 0) > 2 then state.kcStickLoot[id] = nil
 elseif one.passed and clock - one.passed < 0.9 then
 else
 local d, safe = near(root, one.pos), true
@@ -90516,6 +90560,7 @@ end
 local circleSwitch = stickBugFolder.AddSwitch("Tween In Circle", nil, "stickbug", "circle", { Tooltip = "This is to avoid sticknymphs launching\nup and killing you" })
 stickBugFolder.AddSwitch("Destroy Totems", nil, "stickbug", "totem")
 stickBugFolder.AddSwitch("Collect Loot", nil, "stickbug", "loot")
+stickBugFolder.AddSwitch(_G.KcT("Collect Stick Nymph tokens", "Nhặt token của Stick Nymph"), function() state.kcNymphLeft = {} end, "stickbug", "nymphloot", { Tooltip = _G.KcT("Off: only picks up what Stick Bug and totems drop.\nTurn on if a quest needs Nymph tokens.", "Tắt: chỉ nhặt đồ của Stick Bug và totem.\nCó nhiệm vụ cần token Nymph thì bật.") })
 local spawnSwitch = stickBugFolder.AddSwitch("Auto Spawn", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil end, "stickbug", "spawn", { Tooltip = "Shoots up with the Red Cannon, lands on the mushroom with your parachute and starts the challenge with your free entry, every 36 hours." })
 state.kcSpawnSwitch = spawnSwitch
 if _G.KitcetNoFly then stickBugFolder.AddSwitch(_G.KcT("Red Cannon back to the fight after dying", "Gục thì bắn Red Cannon về trận"), nil, "stickbug", "kcback", { Tooltip = _G.KcT("Off: it walks back from the hive. On: it uses the Red Cannon and your glider for that one trip. Needs Use Red Cannon in Config > Movement.", "Tắt: đi bộ từ tổ về trận. Bật: riêng chuyến đó dùng Red Cannon và dù. Cần bật Use Red Cannon ở Config > Movement.") }) end
@@ -98038,7 +98083,7 @@ add("STUCK", function() return table.concat(state.kcStuckAt or {}, " | ") end)
 add("STOPLOG", function() return tostring(state.kcStopLog) end)
 add("OVER", function() return state.kcOver and state.kcOver.Line() or "chua co" end)
 add("COCO", function() return state.kcCoco.Line() end)
-add("NYMPH", function() local n = state.kcNymph return "ne=" .. n.n .. " bi cham=" .. math.floor(n.touch * 10) / 10 .. "s don nang nhat=" .. math.floor((n.hit or 0) * 100) .. "% nhanh nhat=" .. math.floor(n.top * 10) / 10 .. " dang gan=" .. #n.list end)
+add("NYMPH", function() local n = state.kcNymph return "nhat token=" .. tostring(cfg.stickbug.nymphloot) .. " bo lai=" .. tostring(state.kcStickGot.left or 0) .. " ne=" .. n.n .. " bi cham=" .. math.floor(n.touch * 10) / 10 .. "s don nang nhat=" .. math.floor((n.hit or 0) * 100) .. "% nhanh nhat=" .. math.floor(n.top * 10) / 10 .. " dang gan=" .. #n.list end)
 add("TOTEM", function() return state.kcTotem.Text() end)
 add("HIDE", function() return state.kcHide.Text() end)
 add("JUMP", function() local m, j = state.kcJumpMine, state.kcJumpStat or {} return "mo=" .. (m and #m .. "/" .. tostring(m.all) .. " (" .. m.key .. ")" or "tat") .. " duoc=" .. tostring(j.ok or 0) .. " hut=" .. tostring(j.bad or 0) end)
@@ -102535,6 +102580,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Stick Bug no longer runs after Stick Nymph tokens. A new switch, Collect Stick Nymph tokens, turns it back on", "Stick Bug không còn chạy nhặt token của Stick Nymph. Có công tắc mới Nhặt token của Stick Nymph để bật lại" },
 { "Boost Screen: new tiles for field boosts and boost items, a list of your boosts with the best one, tiles in a row and see-through settings, F8 opens it, and a round button for phones", "Boost Screen: thêm ô cho boost bãi và đồ boost, sổ ghi các lần boost và lần tốt nhất, chỉnh số ô một hàng và độ trong suốt, F8 để mở, nút tròn cho điện thoại" },
 { "Boost Screen now has its own button at the bottom of Home, one press to open", "Boost Screen có nút riêng ở hàng nút dưới của Home, bấm một lần là mở" },
 { "Boost Screen has a new look: honeycomb window with on and off cards, tiles in the game colours, live charts, speech bubble, profiles and a honey calculator. Home tab, Open Boost Screen", "Boost Screen có giao diện mới: cửa sổ tổ ong với các thẻ bật tắt, ô buff đúng màu game, biểu đồ chạy, bong bóng lời nói, lưu bộ cài đặt và máy tính mật. Tab Home, bấm Open Boost Screen" },
