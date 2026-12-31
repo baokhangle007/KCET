@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b280"
+_G.KitcetBuild = "b281"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1015,6 +1015,7 @@ kcspawnv1 = false,
 tickets = false,
 kccannon = true,
 kccannonset = false,
+kcback = false,
 maintain = false,
 },
 toys = {
@@ -73012,7 +73013,11 @@ guess += (point.Position - at).Magnitude / math.max(16, getHumanoid().WalkSpeed)
 at = point.Position
 end
 end)
+
+local fly = cfg.stickbug.kcback == true and cfg.vars.cannon and distanceTo(localPlayer.SpawnPos.Value.Position, true) < 70
+state.kcOnFoot = not fly and os.clock() or nil
 local ok, err = pcall(goToField)
+state.kcOnFoot = os.clock()
 state.kcStickTrip, state.break1 = nil, nil
 if jumps and getHumanoid().Health > 0 then
 local took = os.clock() - began
@@ -73049,13 +73054,14 @@ local M = { skip = {}, done = 0, skipped = 0, walk = 0, work = 0 }
 state.kcTotem = M
 
 M.Learn = function(dt, gain, alive)
-if type(cfg.stickbug.kcfx) ~= "table" then cfg.stickbug.kcfx = { at = 0, as = 0, bt = 0, bs = 0 } end
-local fx, t, s = cfg.stickbug.kcfx, alive and "at" or "bt", alive and "as" or "bs"
+if type(cfg.kcsb) ~= "table" then return end
+if type(cfg.kcsb.fx) ~= "table" then cfg.kcsb.fx = { at = 0, as = 0, bt = 0, bs = 0 } end
+local fx, t, s = cfg.kcsb.fx, alive and "at" or "bt", alive and "as" or "bs"
 fx[t], fx[s] = (tonumber(fx[t]) or 0) + dt, (tonumber(fx[s]) or 0) + gain
 if fx[t] > 600 then fx[t], fx[s] = fx[t] / 2, fx[s] / 2 end
 end
 M.Effect = function()
-local fx = cfg.stickbug.kcfx
+local fx = type(cfg.kcsb) == "table" and cfg.kcsb.fx
 if type(fx) ~= "table" or (tonumber(fx.at) or 0) < 25 or (tonumber(fx.bt) or 0) < 25 or (tonumber(fx.bs) or 0) <= 0 then return nil end
 return math.clamp((fx.as / fx.at) / (fx.bs / fx.bt), 0, 2)
 end
@@ -73548,6 +73554,7 @@ end
 local function kcStickWalk(alone)
 local label, lastBoss = nil, nil
 local startedAt, low = os.clock(), false
+state.kcTotem.on = nil
 while state.kcStickActive() and os.clock() - startedAt < 660 do
 RunService.Heartbeat:Wait()
 if alone and cfg.autofarm.enabled then return end
@@ -90163,6 +90170,7 @@ stickBugFolder.AddSwitch("Destroy Totems", nil, "stickbug", "totem")
 stickBugFolder.AddSwitch("Collect Loot", nil, "stickbug", "loot")
 local spawnSwitch = stickBugFolder.AddSwitch("Auto Spawn", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil end, "stickbug", "spawn", { Tooltip = "Shoots up with the Red Cannon, lands on the mushroom with your parachute and starts the challenge with your free entry, every 36 hours." })
 state.kcSpawnSwitch = spawnSwitch
+if _G.KitcetNoFly then stickBugFolder.AddSwitch(_G.KcT("Red Cannon back to the fight after dying", "Gục thì bắn Red Cannon về trận"), nil, "stickbug", "kcback", { Tooltip = _G.KcT("Off: it walks back from the hive. On: it uses the Red Cannon and your glider for that one trip. Needs Use Red Cannon in Config > Movement.", "Tắt: đi bộ từ tổ về trận. Bật: riêng chuyến đó dùng Red Cannon và dù. Cần bật Use Red Cannon ở Config > Movement.") }) end
 if _G.KitcetNoFly then stickBugFolder.AddSwitch("Use the Red Cannon to get up", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold, state.kcClimber.rest = nil, nil, nil, 0 end, "stickbug", "kccannon", { Tooltip = "Only for the trip up to Stick Bug. Off: it tries to climb up by jumping instead. It walks during the fight either way." }) end
 local ticketSwitch = stickBugFolder.AddSwitch("Use Tickets", nil, "stickbug", "tickets", { Tooltip = "Costs 50 Tickets each time the free entry is not ready." })
 local maintainSwitch = stickBugFolder.AddSwitch("Maintain Nymph Blessing", nil, "stickbug", "maintain")
@@ -102176,6 +102184,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "New switch, off by default: Red Cannon back to the Stick Bug fight after dying", "Công tắc mới, mặc định tắt: gục thì bắn Red Cannon về lại trận Stick Bug" },
 { "Stick Bug: also dodges the monsters of the field, like Scorpions, Mantises and Werewolves", "Stick Bug: né luôn quái của bãi như Scorpion, Mantis, Werewolf" },
 { "Fixed standing still for 2 minutes when it was pulled back and forth between two fields: it now keeps farming, and Stick Bug fights are never held up", "Sửa lỗi đứng im 2 phút khi bị kéo qua lại giữa hai bãi: giờ vẫn farm tiếp, và trận Stick Bug không bao giờ bị chặn" },
 { "Stick Bug: takes jump shortcuts between fields when your jump can really reach them, some trips are 5 to 15 seconds shorter", "Stick Bug: đi đường nhảy tắt giữa các bãi khi sức nhảy của bạn tới được, có quãng bớt 5 đến 15 giây" },
