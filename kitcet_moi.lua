@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b284"
+_G.KitcetBuild = "b285"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -389,6 +389,9 @@ gooundersmiley = false,
 betterlineups = false,
 lineupbuffs = "Both",
 farmcombococonuts = true,
+coco = false,
+cocowith = "None",
+cocofirst = "Keep it in my field",
 combofield = false,
 comboamount = 0,
 farmblooms = false,
@@ -11752,7 +11755,7 @@ local pick = {
 ["Alt auto farm + gear up"] = "follow", ["Items to buy (Atlas Premium route)"] = "shop", ["Quests to do"] = "quest", ["Make your own item list"] = "wrench", ["Use Silver / Basic Eggs on the hive"] = "egg",
 ["Menu colors (advanced)"] = "paint", ["Main color"] = "drop", ["Menu style"] = "screen", ["Menu background image"] = "photo", ["Home tab image"] = "camera",
 Farming = "farm", ["Farm Settings"] = "gear", ["Convert Settings"] = "jar", ["Guiding Star Settings"] = "star", ["Sprout Settings"] = "sprout", ["Natro Patterns"] = "route", ["Face Settings"] = "face", Puffshrooms = "puff",
-["Follow Player"] = "follow", Badges = "medal", ["Alt Robo (follow main)"] = "robot", ["Compare fields + HUD"] = "up", ["Find the best field"] = "find", ["Unstuck helper"] = "buoy",
+["Follow Player"] = "follow", Badges = "medal", ["Alt Robo (follow main)"] = "robot", ["Auto Coco Combo"] = "up", ["Compare fields + HUD"] = "up", ["Find the best field"] = "find", ["Unstuck helper"] = "buoy",
 Combat = "sword", ["Boss Timers"] = "clock", Bosses = "crown", Monsters = "skull", ["Vicious Bee"] = "vicious", ["Windy Bee"] = "windy", ["Coconut Crab"] = "crab", ["Mondo Chick"] = "chick", ["Ant Challenge"] = "ant",
 ["Stump Snail"] = "snail", ["Commando Chick"] = "chick", ["Stick Bug Challenge"] = "stick", ["Vicious Hop"] = "vicious", ["Sprout Hop"] = "sprout", ["Hop report"] = "chat",
 Quests = "quest", ["Quest Settings"] = "gear", ["Main Quest Toggles"] = "medal", ["Repeatable Quest Toggles"] = "cycle", ["Feed Settings"] = "cookie", ["Robo Bear Repair"] = "wrench",
@@ -54207,6 +54210,9 @@ list = {},
 LocalFX = function(owner, effectName, effectData)
 if state.kcLob and state.kcLob.On() then pcall(state.kcLob.FX, effectName, effectData) end
 if effectName == "StickerTokenBeam" and state.kcBeacon then pcall(state.kcBeacon.Add, effectData) end
+if state.kcCoco and cfg.autofarm.coco then
+if effectName == "FallingCoconut" then pcall(state.kcCoco.Drop, effectData) elseif effectName == "KickedComboCoconut" then pcall(state.kcCoco.Kick, effectData) end
+end
 if effectName == "FallingSnowflake" and state.kcSnow and state.kcSnow.On() then pcall(state.kcSnow.Drop, effectData.Pos) end
 if state.kcCheck then pcall(state.kcCheck.FX, effectName, effectData) end
 if effectName=="MechsquitoShot" and state.rbcCombat then state.rbcCombat:TrackToxin(effectData) end
@@ -63865,7 +63871,7 @@ if not RunService.Heartbeat:Wait() then
 return
 end
 
-if state.kcSnow and state.kcSnow.Want() then return true end
+if state.kcSnow and state.kcSnow.Want() or state.kcCoco and state.kcCoco.Want() then return true end
 if state.kcLob and state.kcLob.count > 0 and state.kcLob.Pick(state.rbcCombat and state.rbcCombat.activeOptions) then return true end
 if trackedKey ~= "petals" and state.rbcCombat and state.rbcCombat:PetalTarget(state.rbcCombat.activeOptions or {}) then return true end
 if not ((object.Name == true or object.Parent) and (object.Name ~= true or not trackedKey or not (not hasId and not tracked[trackedKey][object] or not (not hasId or tracked[trackedKey][object.ID])))) then
@@ -63907,7 +63913,7 @@ while true do
 if not RunService.Heartbeat:Wait() then
 return
 else
-if state.kcSnow and state.kcSnow.Want() then return true end
+if state.kcSnow and state.kcSnow.Want() or state.kcCoco and state.kcCoco.Want() then return true end
 if not part.Parent or os.clock() - now > 3 or distanceTo(part.Position, true) < 2 then
 break
 end
@@ -64381,7 +64387,7 @@ while true do
 if not RunService.Heartbeat:Wait() then
 return
 else
-if state.kcSnow and state.kcSnow.Want() then return true end
+if state.kcSnow and state.kcSnow.Want() or state.kcCoco and state.kcCoco.Want() then return true end
 if os.clock() - now > 6 or not ((targetObject.Name == true or targetObject.Parent) and (targetObject.Name ~= true or tracked[trackedKey][targetObject.ID]) and (targetObject.Name == true or not (targetObject.Attachment.BillboardGuiBack.FrontCircle1.Rotation < 90))) then
 break
 end
@@ -67325,8 +67331,8 @@ if state.kcNymph and state.kcNymph.Step(options) then nextMoveTime = nil return 
 if state.rbcCombat:Retreat(options) then return end
 if state.kcBoost then pcall(state.kcBoost.Step) end
 if state.kcBeacon and state.kcBeacon.Step(options) then return end
-if state.kcSnow and state.kcSnow.Step(options) then return end
-if state.kcLob and state.kcLob.Step(options) then return end
+if not (state.kcCoco and state.kcCoco.On() and state.kcCoco.Busy()) and state.kcSnow and state.kcSnow.Step(options) then return end
+if not (state.kcCoco and state.kcCoco.On() and state.kcCoco.Busy()) and state.kcLob and state.kcLob.Step(options) then return end
 if not state.kcRoute.Mixing(options) and state.rbcCombat:CollectPetal(options) then return end
 if state.rbcCombat:RecoverMovement(options) then return end
 options.smileyprep = state.smiley:Find(options)
@@ -88444,6 +88450,149 @@ setField(field)
 goToField()
 farmStep({})
 end
+
+
+do
+local C = { list = {}, caught = 0, missed = 0, runs = 0, best = 0, last = -99, seen = {} }
+state.kcCoco = C
+C.On = function() return cfg.autofarm.coco == true end
+
+C.Drop = function(data)
+if typeof(data.Pos) ~= "Vector3" or not data.Combo then return end
+local now, field = os.clock(), getFieldAt(data.Pos)
+local one = { pos = data.Pos, land = now + (tonumber(data.Dur) or 2.6), r = tonumber(data.Radius) or 13, n = tonumber(data.Combo) or 0, points = tonumber(data.Points) or 0, field = field and field.Name, mine = data.ComboOwner == localPlayer }
+for i = #C.list, 1, -1 do if now > C.list[i].land + 1.5 then table.remove(C.list, i) end end
+table.insert(C.list, one)
+if one.n == 0 then C.runs += 1 end
+if one.field == C.field then
+C.last = now
+task.delay(one.land - now + 1.8, function() if state and C.On() and not one.done and one.field == C.field then C.missed += 1 end end)
+end
+end
+
+C.Kick = function(data)
+local pos, now = data.Pos1, os.clock()
+if typeof(pos) ~= "Vector3" then return end
+for i, one in ipairs(C.list) do
+if math.abs(one.pos.X - pos.X) < 16 and math.abs(one.pos.Z - pos.Z) < 16 and math.abs(now - one.land) < 1.6 then
+if one.stood then C.caught += 1 C.best = math.max(C.best, one.points) one.stood = nil end
+one.done = true
+break
+end
+end
+C.alive = now
+end
+C.Next = function()
+local best, now = nil, os.clock()
+for _, one in ipairs(C.list) do
+if not one.done and one.field == C.field and now < one.land + 0.25 and (not best or one.land < best.land) then best = one end
+end
+return best
+end
+C.Want = function() return C.On() and C.Next() ~= nil end
+C.Busy = function() return os.clock() - C.last < 9 or C.alive and os.clock() - C.alive < 6 end
+
+C.Spot = function(one, root)
+local dx, dz = root.X - one.pos.X, root.Z - one.pos.Z
+local d = math.sqrt(dx * dx + dz * dz)
+local blue = one.r * 0.45
+local want
+if one.n == 0 then
+if cfg.autofarm.cocofirst == "Send it to another player" then
+want = blue + 2.4
+if d < 0.5 then dx, dz, d = 1, 0, 1 end
+return Vector3.new(one.pos.X + dx / d * want, root.Y, one.pos.Z + dz / d * want)
+end
+want = 1.5
+else
+want = one.r * 0.6
+if d <= want then
+local cx, cz = position.X - one.pos.X, position.Z - one.pos.Z
+local far = math.sqrt(cx * cx + cz * cz)
+if far < 1 then return nil end
+local k = math.min(far, want) / far
+return Vector3.new(one.pos.X + cx * k, root.Y, one.pos.Z + cz * k)
+end
+end
+if d <= want then return nil end
+return Vector3.new(one.pos.X + dx / d * want * 0.8, root.Y, one.pos.Z + dz / d * want * 0.8)
+end
+C.Catch = function(one)
+state.rbcCombat.petalSweep = nil
+while state and not state.stop and getHumanoid().Health > 0 and os.clock() < one.land + 0.25 and not one.done and C.On() do
+local root = getRootPart().Position
+local spot = C.Spot(one, root)
+if spot then if math.abs(spot.X - root.X) + math.abs(spot.Z - root.Z) > 0.6 then getHumanoid():MoveTo(spot) end
+else getHumanoid():MoveTo(root) end
+local d = math.sqrt((root.X - one.pos.X) ^ 2 + (root.Z - one.pos.Z) ^ 2)
+if math.abs(os.clock() - one.land) < 0.12 then one.stood = one.stood or d < one.r end
+RunService.Heartbeat:Wait()
+end
+C.last = os.clock()
+end
+C.Say = function(text)
+if C.text == text then return end
+C.text = text
+if C.label then pcall(function() C.label.Text = text end) end
+end
+
+C.Where = function()
+local mate = tostring(cfg.autofarm.cocowith or "None")
+local plr = mate ~= "None" and mate ~= "" and getService("Players"):FindFirstChild(mate)
+local body = plr and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+local zone = body and getFieldAt(body.Position)
+if zone and availableFields[zone.Name] then
+if C.mate ~= zone.Name then
+if C.mateNew ~= zone.Name then C.mateNew, C.mateAt = zone.Name, os.clock() end
+if not C.mate or os.clock() - C.mateAt > 3 then C.mate = zone.Name end
+end
+return C.mate
+end
+if plr and C.mate then return C.mate end
+C.mate = nil
+local field = cfg.autofarm.field1
+return availableFields[field] and field or "Dandelion Field"
+end
+C.Step = function()
+local where = C.Where()
+C.field = where
+closePopups()
+setField(where)
+
+if not C.Busy() and (cfg.convert.convertHoney or cfg.convert.convertHiveBalloon) and shouldConvert(true) then
+C.Say(_G.KcT("Making honey, no combo running", "Đang đổi mật vì không có combo nào"))
+if shouldConvert() then convertHoney() end
+return
+end
+reportStatus(1, where)
+if getFieldAt(getRootPart().Position) ~= currentField then
+C.Say(_G.KcT("Walking to ", "Đang tới ") .. where)
+goToField()
+return
+end
+local one = C.Next()
+if one then
+C.Say(_G.KcT("Catching x", "Đang hứng x") .. one.points .. _G.KcT(" in ", " ở ") .. where)
+C.Catch(one)
+return
+end
+if cfg.autofarm.autosprinkler and farmState.field ~= where then state.kcGuard("Sprinkler", farmState.Handle, farmState) end
+if C.Busy() then
+
+C.Say(_G.KcT("Combo running, waiting in the middle of ", "Combo đang chạy, chờ ở giữa ") .. where)
+local root = getRootPart().Position
+if math.sqrt((root.X - position.X) ^ 2 + (root.Z - position.Z) ^ 2) > 9 then getHumanoid():MoveTo(Vector3.new(position.X, root.Y, position.Z))
+else farmStep({ nowait = true, skipoverlap = true, origin = position, range = 12 }) end
+else
+C.Say(_G.KcT("Farming, waiting for a Combo Coconut in ", "Đang farm, chờ dừa combo ở ") .. where)
+farmStep({ skipoverlap = true })
+end
+end
+C.Line = function()
+return (C.On() and "bat" or "tat") .. " hung=" .. C.caught .. " hut=" .. C.missed .. " luot=" .. C.runs .. " cao nhat=x" .. C.best .. " | " .. tostring(C.text)
+end
+end
+
 autofarmLoop = function()
 while RunService.Heartbeat:Wait() do
 if not state.stop and not state.fasttween and not state.hiveProgression.busy and not state.amuletProgression.busy then
@@ -88462,6 +88611,7 @@ if state.kcSafeUntil then
 if os.clock() < state.kcSafeUntil and not cfg.misc.kcrobo then state.kcSafeStep() return end
 if os.clock() >= state.kcSafeUntil then state.kcSafeUntil = nil end
 end
+if state.kcCoco.On() and not (cfg.stickbug.enabled and state.kcStickBattle()) then state.kcCoco.Step() return end
 if cfg.misc.kcrobo and state.kcRoboStep then
 state.kcRoboStep()
 return
@@ -90043,6 +90193,24 @@ Puffshrooms.AddLabel("Rare token labels and puffshrooms remain visible through w
 followFolder.AddLabel("This will not work if hide other players is enabled")
 followFolder.AddDropdown("Follow Player", "Players", nil, nil, "misc", "follow", { Start = "None" })
 followFolder.AddDropdown("Allowed Fields", availableFields, true, nil, "misc", "followfieldblacklist", { Field = true, Multiple = true, Blacklist = true })
+do
+
+local cocoFolder = controls.farming.AddFolder("Auto Coco Combo", true)
+cocoFolder.AddLabel(_G.KcT("Keeps catching the Combo Coconut to build the buff up to x100 and hold it.", "Hứng liên tục dừa combo để tăng buff tới x100 và giữ nó."))
+cocoFolder.AddLabel(_G.KcT("Quests, mobs and toys wait while this is on. One account needs the Coconut Belt.", "Đang bật thì nhiệm vụ, quái, đồ chơi tạm chờ. Cần một acc đeo Coconut Belt."))
+state.kcCoco.label = cocoFolder.AddLabel(_G.KcT("Off", "Đang tắt"))
+local cocoReady = false
+cocoFolder.AddSwitch("Auto Coco Combo", function(v)
+if not cocoReady then return end
+state.kcCoco.mate, state.kcCoco.list = nil, {}
+state.kcCoco.Say(v and _G.KcT("Starting", "Đang bắt đầu") or _G.KcT("Off", "Đang tắt"))
+if v and not cfg.autofarm.enabled and controls["Autofarm"] then pcall(controls["Autofarm"].Set, true) end
+end, "autofarm", "coco")
+cocoFolder.AddDropdown(_G.KcT("Stay in the field of", "Đứng ở bãi của"), "Players", nil, function() state.kcCoco.mate = nil end, "autofarm", "cocowith", { Start = "None" })
+cocoFolder.AddDropdown(_G.KcT("First coconut", "Quả dừa đầu tiên"), { "Keep it in my field", "Send it to another player" }, nil, nil, "autofarm", "cocofirst", { Start = "Keep it in my field" })
+cocoReady = true
+end
+
 do
 
 local roboFolder = controls.farming.AddFolder("Alt Robo (follow main)", true)
@@ -97796,6 +97964,7 @@ add("STICK", function() local c = state.kcClimber return tostring(state.kcStickT
 add("FREEZE", function() local f = state.kcFreeze return "lan=" .. f.total .. " dang=" .. math.floor(f.still) .. "s cuoi: " .. tostring(f.last) end)
 add("STUCK", function() return table.concat(state.kcStuckAt or {}, " | ") end)
 add("STOPLOG", function() return tostring(state.kcStopLog) end)
+add("COCO", function() return state.kcCoco.Line() end)
 add("NYMPH", function() local n = state.kcNymph return "ne=" .. n.n .. " bi cham=" .. math.floor(n.touch * 10) / 10 .. "s don nang nhat=" .. math.floor((n.hit or 0) * 100) .. "% nhanh nhat=" .. math.floor(n.top * 10) / 10 .. " dang gan=" .. #n.list end)
 add("TOTEM", function() return state.kcTotem.Text() end)
 add("HIDE", function() return state.kcHide.Text() end)
@@ -102293,6 +102462,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "New: Auto Coco Combo (Farming tab). It keeps catching the Combo Coconut before it lands to build Coconut Combo up to x100 and hold it, alone or in the field of another account", "Mới: Auto Coco Combo (tab Farming). Tự chạy tới hứng dừa combo trước khi rơi để tăng Coconut Combo tới x100 và giữ buff, một mình hoặc ở bãi của acc khác" },
 { "Fixed Stick Bug stopping at the \"Pay 50 Tickets?\" box, and with Use Tickets on the next fight starts right after the last one", "Sửa lỗi đứng im ở bảng \"Pay 50 Tickets?\", và bật Use Tickets thì đánh xong là mở trận tiếp ngay" },
 { "Petals and tokens now share one route: it no longer circles after petals and runs past the tokens next to it", "Cánh hoa và token tính chung một đường: hết chạy vòng theo cánh hoa rồi lố qua token bên cạnh" },
 { "Stick Bug loot: runs straight from token to token instead of stopping and overshooting", "Đồ của Stick Bug: chạy thẳng từ món này sang món kia, không khựng lại rồi chạy lố" },
