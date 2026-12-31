@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b299" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b300" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -64871,7 +64871,8 @@ local qolIcons = {
   pcall(function()
    info.round=tonumber(string.match(frame.RoundLabel.Text,"%d+"))
    for _,entry in ipairs(frame.TaskFrame:GetChildren()) do
-    local label=entry.Visible and entry:FindFirstChild("TextLabel")
+    -- b300: trong khung còn có vật không phải ô việc, hỏi .Visible là lỗi và mất cả danh sách
+    local label=string.find(entry.Name,"ProgressBar",1,true) and entry.Visible and entry:FindFirstChild("TextLabel")
     if label then
      local text=label.Text
      local job={text=string.gsub(text,"\n.*",""),done=string.find(text,"Complete",1,true)~=nil,part=0}
@@ -80989,7 +80990,7 @@ end
 			if not job.done and (job.kind == "convert" or job.kind == "honey") then
 				local rest = (job.need or math.huge) * (1 - job.part)
 				if pollen >= rest or job.kind == "convert" and pollen / room > 0.5 then return true end
-				if info.left and info.left < 100 and pollen / room > 0.15 then return true end
+				if info.left and info.left < 100 and (pollen / room > 0.15 or pollen > rest * 0.5) then return true end
 			end
 		end
 		return false
@@ -81007,6 +81008,69 @@ end
 	state.kcRbcTight = function() -- round sắp hết giờ: thôi nhặt đồ sự kiện
 		local R = state.kcRbcRun
 		return R.info and R.infoAt and os.clock() - R.infoAt < 3 and (R.info.left or 300) < 120 or false
+	end
+	-- b300: 1 việc nặng bằng bao nhiêu phấn ở bãi tốt nhất của mình. Hệ số đo từ lượt thật: tổ đỏ farm Pepper Patch 2,6 triệu/giây,
+	-- Mountain Top 1,2 triệu/giây, Sunflower dưới 0,6 triệu/giây
+	state.kcRbcWeigh = function(text)
+		local mine = cfg.rbc.preset or "Blue"
+		local need = tonumber((string.match(string.gsub(text, ",", ""), "%d+"))) or 0
+		if string.find(text, "Defeat", 1, true) then return 0, string.find(text, "Mega", 1, true) and 90 or 60 end
+		if string.find(text, "Convert", 1, true) then return need * (mine == "Red" and 4 or 1.5), 25 end -- tổ đỏ đổi mật ngay trong bãi nên balo khó đầy
+		if string.find(text, "Make", 1, true) then return need * 1.2, 0 end
+		for _, color in ipairs({ "Blue", "Red", "White" }) do
+			if string.find(text, color .. " Pollen", 1, true) or string.find(text, color .. " Flowers", 1, true) then return need * (color == mine and 1 or 4), color == mine and 0 or 35 end
+		end
+		for _, zone in ipairs(workspace.FlowerZones:GetChildren()) do
+			local name = zone.Name
+			if string.find(text, name, 1, true) then
+				if name == "Mountain Top Field" then return need * 2.2, 35, name end
+				if name == "Cactus Field" then return need * 2, 35, name end
+				local own = rbc[string.lower(mine)]
+				return need * (own and table.find(own, name) and 1.1 or 4), 35, name
+			end
+		end
+		return need, 0
+	end
+	-- mấy giây thì xong 1 nhiệm vụ (rate: phấn mỗi giây ở bãi tốt nhất, đo từ round trước)
+	state.kcRbcTime = function(tasks, rate)
+		local work, extra = 0, 30
+		for _, text in ipairs(tasks) do
+			local need, more = state.kcRbcWeigh(text)
+			work += need
+			extra += more
+		end
+		return work / math.max(rate, 1) + extra, work
+	end
+	state.kcRbcPick = function(offers, round)
+		if not cfg.rbc.kcauto or cfg.rbc.highestcog or cfg.rbc.questpreferences or #offers < 1 then return end
+		local R = state.kcRbcRun
+		local rate = R.rate and R.rateRound and round >= R.rateRound and round - R.rateRound <= 3 and R.rate * 1.15 ^ (round - R.rateRound)
+		if not rate then -- chưa đo được: coi như nhiệm vụ nhẹ nhất mất 90 giây
+			local low
+			for _, offer in ipairs(offers) do local _, work = state.kcRbcTime(offer.tasks, 1) low = math.min(low or work, work) end
+			rate = math.max(low / 90, 1)
+		end
+		for _, offer in ipairs(offers) do offer.secs = state.kcRbcTime(offer.tasks, rate) + (state.kcRbcBlocked(offer.tasks) and 9999 or 0) end
+		table.sort(offers, function(a, b)
+			local x, y = a.secs - a.reward * 1.5, b.secs - b.reward * 1.5
+			if x == y then return a.index < b.index end
+			return x < y
+		end)
+		R.pickSecs = offers[1].secs
+		if R.rerollRound ~= round then R.rerollRound, R.rerollN = round, 0 end
+		if R.rate and offers[1].secs > 215 and R.rerollN < 4 then return true end -- cả hai đều không kịp: đổi nhiệm vụ nếu game còn cho đổi
+		return false
+	end
+	-- đo tốc độ thật trong round, gọi mỗi giây
+	state.kcRbcMeter = function(info)
+		local R, now, done = state.kcRbcRun, os.clock(), 0
+		for _, job in ipairs(info.tasks) do
+			if job.kind == "gather" or job.kind == "honey" then done += state.kcRbcWeigh(job.text) * job.part end
+		end
+		if R.meterRound ~= info.round then R.meterRound, R.meterLast, R.meterAt, R.meterTime = info.round, done, now, 0 return end
+		if done > R.meterLast then R.meterTime += math.min(now - R.meterAt, 5) end
+		R.meterLast, R.meterAt = math.max(R.meterLast, done), now
+		if R.meterTime >= 12 then R.rate, R.rateRound = R.meterLast / R.meterTime, info.round end
 	end
 	-- b299: nhiệm vụ ở bãi mình chưa vào được thì chọn cái còn lại
 	state.kcRbcBlocked = function(tasks)
@@ -81345,8 +81409,13 @@ end
                     state.rbcChoices.lastRound=choiceRound
                     local rerollPreference=state.rbcChoices:Rank(questButtons,choiceRound,rbc.frame.MainFrame)
                     if rerollPreference~=nil then v134=rerollPreference end
+					local slow = state.kcRbcPick(questButtons, choiceRound) -- b300: chọn cái xong nhanh nhất
+					if slow ~= nil then
+						v134 = slow and box.RerollButton.Visible and box.RerollButton.BackgroundTransparency == 0 or nil
+						if v134 then state.kcRbcRun.rerollN += 1 end
+					end
 					for at, offer in ipairs(questButtons) do
-						if state.kcRbcFits(offer.tasks) and not state.kcRbcBlocked(offer.tasks) then
+						if state.kcRbcFits(offer.tasks) and not state.kcRbcBlocked(offer.tasks) and (not offer.secs or offer.secs < 170 or at == 1) then
 							table.insert(questButtons, 1, table.remove(questButtons, at))
 							v134 = nil
 							logger.log("Picking a round your quest needs:", table.concat(offer.tasks, ", "))
@@ -92481,6 +92550,11 @@ more accurate dodging]],
 						local n = {}
 						for _, kind in ipairs({ "mech", "megamech", "cogs", "goldcogs", "cogturrets" }) do local c = 0 for _ in pairs(tracked[kind]) do c += 1 end n[#n + 1] = c end
 						local guard = state.kcGuards.RBC
+						local R = state.kcRbcRun
+						if R.noted ~= info.round then
+							R.noted = info.round
+							live.Note("VAO ROUND " .. tostring(info.round) .. " uoc tinh " .. math.floor(R.pickSecs or 0) .. "s, toc do " .. math.floor(R.rate or 0) .. "/s")
+						end
 						live.Note("R" .. tostring(info.round) .. " con " .. tostring(info.left) .. "s | " .. table.concat(jobs, "; ") .. " | o " .. (here and here.Name or "ngoai") .. " toi " .. tostring(currentFieldName) .. " bao " .. math.floor(bagPercent()) .. "% mau " .. math.floor(getHumanoid().Health)
 							.. " quai " .. table.concat(n, "/") .. (state.stop and " STOP" or "") .. (cfg.rbc.enabled and "" or " TAT") .. (guard and guard.untilAt and os.clock() < guard.untilAt and " LOI " .. tostring(guard.err) or ""))
 						if os.clock() - (live.savedAt or -99) > 15 then live.Save() end
@@ -92612,6 +92686,7 @@ more accurate dodging]],
 											live.rejoining = false
 										end)
 									end
+									pcall(state.kcRbcMeter, live.info)
 									pcall(live.Step)
 									local inRound = os.clock() - live.roundAt
 									if (s.stuckmin or 0) > 0 and inRound > s.stuckmin * 60 and not live.warned then
@@ -102074,6 +102149,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Robo Bear Challenge picks the quest it can finish fastest, using the speed measured in your last rounds, and rerolls when neither fits in 5 minutes", "Robo Bear Challenge chọn nhiệm vụ xong nhanh nhất theo tốc độ đo được, và đổi nhiệm vụ khi cả hai đều không kịp 5 phút" },
 						{ "Robo Bear Challenge: plays for your real hive color, goes to the right field for Goo, makes honey before time runs out, says when Stop Everything blocks it", "Robo Bear Challenge: chơi đúng màu tổ, tới đúng bãi khi cần Goo, đổi mật kịp giờ, báo rõ khi bị Dừng tất cả chặn" },
 						{ "Robo Bear Challenge fixed: it stopped working inside a round and ran out of time in round 5. Kills Mechsquitoes in time, spends leftover Cogs, says why a run ended", "Sửa Robo Bear Challenge: vào round là bị lỗi nên tới round 5 thì hết giờ. Giờ giết Mechsquito kịp giờ, tiêu Cog còn dư, ghi rõ vì sao dừng" },
 						{ "Stick Bug: new switches Use Stingers (bees hit x1.5) and Use 1 Oil, off until you turn them on. Goes back to the fight right after breaking a totem", "Stick Bug: thêm công tắc Dùng Stinger (ong đánh x1,5) và Dùng 1 Oil, bạn bật mới dùng. Phá xong totem là về đánh ngay" },
