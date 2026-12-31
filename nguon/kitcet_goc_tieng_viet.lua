@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b291" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b292" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -9634,7 +9634,8 @@ end))
 						p.much.Visible, p.gain.Visible, p.bar.back.Visible = one ~= nil, one ~= nil, one ~= nil
 						if one then
 							p.name.Text, p.much.Text, p.sub.Text, p.gain.Text = one.n, one.v, one.f .. ", " .. one.s, one.g .. (one.real and _G.KcT(", growth measured", ", đã đo giờ lớn") or "")
-							p.name.TextColor3 = INK
+							if one.smoke then p.name.Text = one.n .. _G.KcT("  (smoking)", "  (có khói)") end
+							p.name.TextColor3 = one.smoke and hex(0xc9a8ff) or INK
 							p.gain.TextColor3 = COLOR[one.k] or SOFT
 							p.bar.Set(one.p)
 							p.bar.fill.BackgroundColor3 = one.p >= 1 and hex(0x8fe08a) or HONEY
@@ -11127,6 +11128,12 @@ end))
 				p.pic = S.pic(art, nil, { Name = "Planter" })
 				p.grow = new("UIGradient", { Rotation = 90 }, p.pic)
 				p.field = S.pic(art, nil, { Name = "FieldArt", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 12, 1, 2), Size = UDim2.new(0, 34, 0, 34) })
+				-- b292: planter đang bốc khói (thu hoạch sẽ mọc Puffshroom)
+				p.edge = new("UIStroke", { Name = "SmokeEdge", Color = hex(0xb58cf0), Thickness = 2, Transparency = 1 }, p.box)
+				p.smoke = keep(new("Frame", { Name = "Smoke", BackgroundColor3 = hex(0x6d3fc0), Position = UDim2.new(0, 6, 0, 6), Size = UDim2.new(0, 76, 0, 22), Visible = false, ZIndex = 3 }, p.box))
+				round(p.smoke, 11)
+				S.pic(p.smoke, "puff", { Name = "Puff", Position = UDim2.new(0, 3, 0, 1), Size = UDim2.new(0, 20, 0, 20), ZIndex = 3 })
+				text({ Name = "SmokeText", Text = _G.KcT("Smoking", "Có khói"), TextSize = 11, TextColor3 = Color3.new(1, 1, 1), Position = UDim2.new(0, 25, 0, 0), Size = UDim2.new(1, -28, 1, 0), ZIndex = 3 }, "ExtraBold", p.smoke)
 				p.title = text({ Name = "Title", Text = "", TextSize = 12, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.new(0, 4, 0, 106), Size = UDim2.new(1, -8, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd }, "ExtraBold", p.box)
 				p.sub = text({ Name = "Sub", Text = "", TextSize = 11, TextColor3 = DIM, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.new(0, 4, 0, 122), Size = UDim2.new(1, -8, 0, 14), TextTruncate = Enum.TextTruncate.AtEnd }, "Bold", p.box)
 				p.back = keep(new("Frame", { Name = "Meter", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, Position = UDim2.new(0, 10, 0, 142), Size = UDim2.new(1, -20, 0, 5) }, p.box))
@@ -11151,6 +11158,8 @@ end))
 					local one = d.pots[i]
 					local grown = one and math.clamp(one.part or 0, 0, 1) or 0
 					p.title.Text = one and one.title or d.empty
+					p.smoke.Visible = one ~= nil and one.smoke == true
+					p.edge.Transparency = p.smoke.Visible and 0 or 1
 					local said = one and tostring(one.sub or "") or "" -- hình đã cho biết bãi nào, dòng này chỉ cần ngắn
 					for _, long in ipairs({ "Est. harvest in ", ui.Tr("Est. harvest in ") }) do local a, z = string.find(said, long, 1, true) if a then said = string.sub(said, 1, a - 1) .. string.sub(said, z + 1) end end
 					p.sub.Text = string.gsub(string.gsub(said, " Forest,", ","), " Patch,", ",")
@@ -97119,6 +97128,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						end)
 						add("PLANTERS", function()
 							local list = { "co=" .. #tracked.planters }
+							for i, pot in pairs(tracked.planters) do table.insert(list, tostring(pot.name) .. " o " .. tostring(pot.field) .. (state.kcSmoking and state.kcSmoking(pot) and " CO KHOI" or " khong khoi")) end
 							for name, miss in pairs(state.kcPlantMiss or {}) do table.insert(list, name .. " bi tu choi x" .. miss.n .. " o " .. tostring(miss.field)) end
 							return table.concat(list, ", ")
 						end)
@@ -101628,6 +101638,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Garden shows which planter is smoking: a purple Smoking tag and border on its card", "Garden cho biết planter nào đang bốc khói: thẻ có nhãn Có khói và viền tím" },
 						{ "Stick Bug no longer runs after Stick Nymph tokens. A new switch, Collect Stick Nymph tokens, turns it back on", "Stick Bug không còn chạy nhặt token của Stick Nymph. Có công tắc mới Nhặt token của Stick Nymph để bật lại" },
 						{ "Boost Screen: new tiles for field boosts and boost items, a list of your boosts with the best one, tiles in a row and see-through settings, F8 opens it, and a round button for phones", "Boost Screen: thêm ô cho boost bãi và đồ boost, sổ ghi các lần boost và lần tốt nhất, chỉnh số ô một hàng và độ trong suốt, F8 để mở, nút tròn cho điện thoại" },
 						{ "Boost Screen now has its own button at the bottom of Home, one press to open", "Boost Screen có nút riêng ở hàng nút dưới của Home, bấm một lần là mở" },
@@ -103213,6 +103224,10 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 
 					-- ---------- Vườn planter ----------
 					local NAMES = { "Comforting", "Motivating", "Satisfying", "Refreshing", "Invigorating" }
+					state.kcSmoking = function(pot) -- game bật PuffshroomSpores khi planter bốc khói
+						local ok, on = pcall(function() return pot.puffshrooms.Enabled end)
+						return ok and on == true
+					end
 					add(controls.planters, "Garden", nil, 2, function()
 						local out = { pots = {}, nectar = {}, empty = cfg.planters.enabled and T("Empty", "Trống") or T("Auto Planters off", "Auto Planters tắt") }
 						for i = 1, 3 do
@@ -103220,7 +103235,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 							if pot then
 								local ok, part = pcall(function() return pot.percent.Value end)
 								local okText, text = pcall(planterTimeLeft, pot)
-								out.pots[i] = { title = (string.gsub(tostring(pot.name), " Planter$", "")), f = pot.field, part = ok and part or 0, ready = ok and part >= 1, sub = ok and part >= 1 and T("Full grown", "Đã lớn") or string.gsub(tostring(pot.field or "?"), " Field$", "") .. (okText and type(text) == "string" and ", " .. string.gsub(text, " left$", "") or "") }
+								out.pots[i] = { smoke = state.kcSmoking(pot), title = (string.gsub(tostring(pot.name), " Planter$", "")), f = pot.field, part = ok and part or 0, ready = ok and part >= 1, sub = ok and part >= 1 and T("Full grown", "Đã lớn") or string.gsub(tostring(pot.field or "?"), " Field$", "") .. (okText and type(text) == "string" and ", " .. string.gsub(text, " left$", "") or "") }
 							end
 						end
 						for i, name in ipairs(NAMES) do
@@ -110446,7 +110461,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 								local cut = cfg.planters.optimize and okD and tonumber(delay) and delay / 3600 or full
 								if cut and (not soonest or cut < soonest) then soonest = cut end
 								if key and gain then add[key] = (add[key] or 0) + gain end
-								out.pots[i] = { n = shortName(pot.name), f = ui.Tr(pot.field), p = pot.p, v = math.floor(pot.p * 100) .. "%", s = pot.p >= 1 and T("fully grown", "lớn xong") or full and T("full in ", "lớn xong sau ") .. hoursText(full) or "?", g = key and gain and "+" .. num(math.min(24, gain)) .. " h " .. label(key) or "", k = key, real = opt.seen[pot.name .. "|" .. pot.field] ~= nil }
+								out.pots[i] = { smoke = state.kcSmoking and state.kcSmoking(pot.pot) or false, n = shortName(pot.name), f = ui.Tr(pot.field), p = pot.p, v = math.floor(pot.p * 100) .. "%", s = pot.p >= 1 and T("fully grown", "lớn xong") or full and T("full in ", "lớn xong sau ") .. hoursText(full) or "?", g = key and gain and "+" .. num(math.min(24, gain)) .. " h " .. label(key) or "", k = key, real = opt.seen[pot.name .. "|" .. pot.field] ~= nil }
 							end
 						end
 						local rank = ORDER[hiveColor() or ""]
