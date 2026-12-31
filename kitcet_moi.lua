@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b285"
+_G.KitcetBuild = "b286"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -17342,6 +17342,55 @@ end
 input.getButtonPosition = function(button)
 local absolutePos = button.AbsolutePosition + (localPlayer.PlayerGui.ScreenGui.AbsolutePosition - ScreenGui.AbsolutePosition) + button.AbsoluteSize / 2
 return absolutePos.X, absolutePos.Y
+end
+
+
+
+input.kcDirect = function(signal)
+local list = {}
+pcall(function()
+for _, link in ipairs(getconnections(signal)) do
+local fn = link.Function
+if type(fn) == "function" and link.Enabled ~= false then table.insert(list, fn) end
+end
+end)
+if #list == 0 then return nil end
+return function() for _, fn in ipairs(list) do task.spawn(pcall, secureCall, fn) end end
+end
+
+
+input.kcFreeBox = function()
+local box = localPlayer.PlayerGui.ScreenGui.QuestionBox
+if not box.Visible then return true end
+local ok, why = pcall(function()
+local ask = require(ReplicatedStorage.Gui.QuestionBox).Ask
+if debug.getupvalue(ask, 2) ~= box or type(debug.getupvalue(ask, 1)) ~= "boolean" then error("question box changed", 0) end
+debug.setupvalue(ask, 1, false)
+end)
+if ok then box.Visible = false end
+state.kcBoxFreed = (state.kcBoxFreed or 0) + 1
+state.kcBoxWhy = not ok and tostring(why) or nil
+logger.log(_G.KcT("A Yes / No box stopped answering, closed it", "Bảng Yes / No bị treo, đã đóng lại"), ok and "" or tostring(why))
+return ok
+end
+
+
+input.kcMouse = function(button)
+local x, y = input.getButtonPosition(button)
+VirtualInputManager:SendMouseButtonEvent(x, y, 0, true, game, 1)
+task.wait(0.05)
+VirtualInputManager:SendMouseButtonEvent(x, y, 0, false, game, 1)
+end
+
+
+input.kcAskPress = function(owner, button, way)
+local box = localPlayer.PlayerGui.ScreenGui.QuestionBox
+local run = way == 1 and owner.kcDirect(button.MouseButton1Click) or nil
+if way == 3 then owner:pressButton(button, true, true) return end
+if run then run() else pcall(owner.kcMouse, button) end
+local since = os.clock()
+while not box.Visible and button.Visible and os.clock() - since < 0.3 do RunService.Heartbeat:Wait() end
+return box.Visible or not button.Visible
 end
 
 input.pressButton = function(owner, button, v63, v64, useActivated)
@@ -54892,7 +54941,7 @@ local yesButton = rewardsPopUp.YesButton
 local now = os.clock()
 
 while not questionBox.Visible and os.clock() - now < 2 do
-input:pressButton(yesButton, true, true)
+input:kcAskPress(yesButton, input.kcDirect(yesButton.MouseButton1Click) and 1 or 3)
 end
 
 if questionBox.Visible then
@@ -54982,7 +55031,7 @@ local yesButton = rewardsPopUp.YesButton
 local acceptDeadline = os.clock() + 4
 
 while rewardsPopUp.Visible and not questionBox.Visible and os.clock() < acceptDeadline and not state.stop do
-input:pressButton(yesButton, true, true)
+input:kcAskPress(yesButton, input.kcDirect(yesButton.MouseButton1Click) and 1 or 3)
 end
 
 if questionBox.Visible then
@@ -55191,9 +55240,10 @@ if questionBox.Visible and not kcKeepQuestion and not (rpUserTime or (state and 
 local noButton = questionBox.Box.NoButton
 
 local kcSince = os.clock()
-while questionBox.Visible and os.clock() - kcSince < 10 do
+while questionBox.Visible and os.clock() - kcSince < 4 do
 input:pressButton(noButton, true, true)
 end
+if questionBox.Visible then input.kcFreeBox() end
 end
 
 if quantityBox.Visible then
@@ -73911,6 +73961,7 @@ local dialog = gameGui.Dialog
 local since = os.clock()
 local questionBox, started, seen = localPlayer.PlayerGui.ScreenGui.QuestionBox, false, ""
 local talks = 0
+local askWay = state.kcAskWay or 1
 while talks < 4 and not started and not state.kcStickBattle() and not state.stop and getHumanoid().Health > 0 and distanceTo(npc.Platform.Position) <= 14 do
 talks += 1
 secureCall(gameApi.NPCs, localPlayer, npc)
@@ -73918,8 +73969,17 @@ since = os.clock()
 while not dialog.Visible and os.clock() - since < 2 do RunService.Heartbeat:Wait() end
 if not dialog.Visible and talks > 1 then break end
 since = os.clock()
+local boxAt, idle = nil, 0
 while (dialog.Visible or questionBox.Visible) and os.clock() - since < 30 and not state.stop do
-if questionBox.Visible then
+if not questionBox.Visible then boxAt = nil end
+if questionBox.Visible and boxAt and os.clock() - boxAt > 2.5 then
+
+boxAt = nil
+if started then askWay = askWay % 3 + 1 end
+started = false
+if not input.kcFreeBox() then break end
+elseif questionBox.Visible then
+boxAt = boxAt or os.clock()
 local asked = string.lower(tostring(questionBox.Box.TextBox.Text))
 local yes = how == "ticket" and cfg.stickbug.tickets == true and string.find(asked, "50", 1, true) ~= nil and (started or string.find(asked, "ticket", 1, true) ~= nil)
 input:pressButton(yes and questionBox.Box.YesButton or questionBox.Box.NoButton, true, true)
@@ -73939,7 +73999,13 @@ end
 end
 start = start or how == "translator" and state.kcTranslator.Option(dialog.OptionFrame) or nil
 if start then started = true end
-if start or talk or last then input:pressButton(start or talk or last, true, true) end
+if start and how == "ticket" then
+state.kcAskLast = askWay
+if input:kcAskPress(start, askWay) then idle = 0 else
+idle += 1
+if idle >= 6 then idle, askWay = 0, askWay % 3 + 1 end
+end
+elseif start or talk or last then input:pressButton(start or talk or last, true, true) end
 else
 local nextLine = localPlayer.PlayerGui.Camera.Controllers.NPC.IncrementDialogue
 secureCall(nextLine.Invoke, nextLine)
@@ -73963,6 +74029,7 @@ while not state.kcStickBattle() and os.clock() - since < 8 do RunService.Heartbe
 pcall(function() gameApi:CacheUpdate() end)
 if state.kcStickBattle() then
 state.kcStickMiss = nil
+if how == "ticket" then state.kcAskWay = askWay end
 state.kcStickOpenAt = os.clock() + 20
 state.kcStickStatus(_G.KcT("Challenge started", "Đã mở trận"))
 return true
@@ -97969,7 +98036,7 @@ add("NYMPH", function() local n = state.kcNymph return "ne=" .. n.n .. " bi cham
 add("TOTEM", function() return state.kcTotem.Text() end)
 add("HIDE", function() return state.kcHide.Text() end)
 add("JUMP", function() local m, j = state.kcJumpMine, state.kcJumpStat or {} return "mo=" .. (m and #m .. "/" .. tostring(m.all) .. " (" .. m.key .. ")" or "tat") .. " duoc=" .. tostring(j.ok or 0) .. " hut=" .. tostring(j.bad or 0) end)
-add("STICKERR", function() return "x" .. tostring(state.kcStickErrs or 0) .. " " .. tostring(state.kcStickErr) .. (state.kcSb and state.kcSb.traceErr and " | ghi: " .. state.kcSb.traceErr or "") end)
+add("STICKERR", function() return "x" .. tostring(state.kcStickErrs or 0) .. " " .. tostring(state.kcStickErr) .. " | bang Yes/No: cach " .. tostring(state.kcAskLast) .. " an " .. tostring(state.kcAskWay) .. " treo " .. (state.kcBoxFreed or 0) .. " " .. tostring(state.kcBoxWhy) .. (state.kcSb and state.kcSb.traceErr and " | ghi: " .. state.kcSb.traceErr or "") end)
 add("RESCUE", function() return state.kcRescueText end)
 add("ICONS", function()
 local list = {}
@@ -102462,6 +102529,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Fixed the \"Pay 50 Tickets?\" box freezing so that neither the script nor you could press Yes or No. A frozen box is now closed and asked again", "Sửa lỗi bảng \"Pay 50 Tickets?\" bị treo, script và bạn đều không bấm được Yes / No. Bảng treo giờ được gỡ ra rồi hỏi lại" },
 { "New: Auto Coco Combo (Farming tab). It keeps catching the Combo Coconut before it lands to build Coconut Combo up to x100 and hold it, alone or in the field of another account", "Mới: Auto Coco Combo (tab Farming). Tự chạy tới hứng dừa combo trước khi rơi để tăng Coconut Combo tới x100 và giữ buff, một mình hoặc ở bãi của acc khác" },
 { "Fixed Stick Bug stopping at the \"Pay 50 Tickets?\" box, and with Use Tickets on the next fight starts right after the last one", "Sửa lỗi đứng im ở bảng \"Pay 50 Tickets?\", và bật Use Tickets thì đánh xong là mở trận tiếp ngay" },
 { "Petals and tokens now share one route: it no longer circles after petals and runs past the tokens next to it", "Cánh hoa và token tính chung một đường: hết chạy vòng theo cánh hoa rồi lố qua token bên cạnh" },
