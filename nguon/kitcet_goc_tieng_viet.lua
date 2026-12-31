@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b294" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b295" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1014,6 +1014,7 @@ local cfg = {
 		totem = true,
 		loot = true,
 		spawn = false,
+		stepout = true, -- b295: hết đường né trong bãi thì được bước ra ngoài bãi
 		nymphloot = false, -- b291: nhặt cả đồ của Stick Nymph
 		kcspawnv1 = false, -- b208: đã tự bật Auto Spawn 1 lần theo Auto Stick Bug chưa
 		tickets = false,
@@ -72601,7 +72602,7 @@ do
 	-- ===== b273: né Stick Nymph trong cả trận (đánh, nhặt đồ, phá totem, lúc Stick Bug trốn) =====
 	-- Đo tốc độ từng con, cho nó đuổi thử trong đầu 1 giây, rồi chọn hướng chạy giữ khoảng cách xa nhất mà vẫn ở trong bãi, gần chỗ cần làm.
 	do
-		local N = { seen = setmetatable({}, { __mode = "k" }), list = {}, n = 0, touch = 0, top = 0, reach = { 0, 12, 22 }, ticks = 8, pull = 0.5, early = 8, lead = 0.35, edge = 5 }
+		local N = { bossSafe = 10, seen = setmetatable({}, { __mode = "k" }), list = {}, n = 0, touch = 0, top = 0, reach = { 0, 12, 22 }, ticks = 8, pull = 0.5, early = 8, lead = 0.35, edge = 5 }
 		-- { tốc độ, tầm đánh dài hơn nymph bao nhiêu } theo số liệu của game
 		N.kinds = { Ladybug = { 16, 5.5 }, Rhino = { 16, 5.5 }, Spider = { 24, 9.5 }, Mantis = { 17, 9.5 }, Scorpion = { 17, 8.5 }, Werewolf = { 25, 8.5 }, Snail = { 9, 10.5 } }
 		state.kcNymph = N
@@ -72718,6 +72719,48 @@ do
 			end
 			return best
 		end
+		-- b295: tới chỗ đó có thoát được không: không bị chạm (hoặc bứt ra được sau 1 giây), không nằm trong vòng đỏ, không sát Stick Bug
+		N.outs, N.outTime, N.tight = 0, 0, { 3, 5 }
+		N.Safe = function(root, at, hazards, boss)
+			local near, last = N.Sim(root, at, N.list, math.max(16, getHumanoid().WalkSpeed))
+			if near < N.tight[1] and last < N.tight[2] then return false, near, last end
+			for _, h in ipairs(hazards or {}) do if (at.X - h[1].X) ^ 2 + (at.Z - h[1].Z) ^ 2 < (h[2] + 1) ^ 2 then return false, near, last end end
+			if boss and (at.X - boss.X) ^ 2 + (at.Z - boss.Z) ^ 2 < N.bossSafe ^ 2 then return false, near, last end
+			return true, near, last
+		end
+		-- trong bãi không còn chỗ nào an toàn thì trả về một chỗ ngoài bãi, sát mép, đi bộ ra và đi bộ vào lại được. Trong bãi an toàn lại là vào ngay
+		N.Out = function(root, spot, hazards, boss)
+			local now = os.clock()
+			if cfg.stickbug.stepout == false or now < (N.outRest or 0) or N.Safe(root, spot, hazards, boss) then N.out = nil return nil end
+			if N.out and now - N.out.began > 10 then N.out, N.outRest = nil, now + 5 return nil end -- không ở ngoài lâu: ong không đánh được
+			if N.out and N.Safe(root, N.out.at, hazards, boss) then return N.out.at end
+			if now < (N.outLook or 0) then return N.out and N.out.at or nil end
+			local hx, hz = vector.X / 2, vector.Z / 2
+			local list = {}
+			for _, reach in ipairs({ 14, 22, 32 }) do
+				for i = 1, 16 do
+					local a = i / 16 * math.pi * 2
+					local at = Vector3.new(root.X + math.cos(a) * reach, root.Y, root.Z + math.sin(a) * reach)
+					local far = math.max(math.abs(at.X - position.X) - hx, math.abs(at.Z - position.Z) - hz)
+					if far > 1 and far < 24 then
+						local ok, near, last = N.Safe(root, at, hazards, boss)
+						if ok then table.insert(list, { at = at, cost = far + math.max(18 - last, 0) * 2 + math.max(11 - near, 0) * 3 }) end
+					end
+				end
+			end
+			table.sort(list, function(a, b) return a.cost < b.cost end)
+			for i = 1, math.min(#list, 5) do
+				local at = list[i].at
+				local ok, clear = pcall(function() return state.kcClear(root, at) and state.kcClear(at, root) end)
+				if ok and clear then
+					if not N.out then N.outs += 1 if state.kcStickTrace then state.kcStickTrace("OUT ra khoi bai, " .. #N.list .. " con quanh minh") end end
+					N.out = { at = at, began = N.out and N.out.began or now }
+					return at
+				end
+			end
+			N.outLook = now + 0.5 -- quanh đây không có đất đi được: nửa giây sau mới dò lại
+			return nil
+		end
 		N.Go = function(goal, hazards, boss, want) -- 1 nhịp né
 			local now = os.clock()
 			if not N.moveAt or now - N.moveAt > 0.12 then
@@ -72725,6 +72768,7 @@ do
 				N.moveAt = now
 				local root = getRootPart().Position
 				local spot = N.Best(root, N.list, goal, hazards, boss, want)
+				spot = N.Out(root, spot, hazards, boss) or spot
 				if (spot - root).Magnitude > 1 then getHumanoid():MoveTo(spot) end
 			end
 		end
@@ -72884,6 +72928,23 @@ do
 
 			setField(label)
 			reportStatus(3)
+			-- b295: đang đứng tạm ngoài bãi để né: chưa an toàn thì chưa vào
+			if state.kcNymph.out and getFieldAt(getRootPart().Position) ~= currentField then
+				local outside, big = state.kcNymph, state.kcStickBoss()
+				big = big and big.HumanoidRootPart.Position
+				if outside.Danger(outside.Scan()) and math.abs(getRootPart().Position.X - position.X) < vector.X / 2 + 40 and math.abs(getRootPart().Position.Z - position.Z) < vector.Z / 2 + 40 then
+					state.kcStickStatus(_G.KcT("No safe spot in the field, stepped out of ", "Trong bãi hết chỗ an toàn, ra khỏi ") .. label)
+					local at = os.clock()
+					outside.Go(big or position, outside.Hazards(), big, 28)
+					task.wait(0.1)
+					outside.outTime += os.clock() - at
+					continue
+				end
+				outside.out = nil
+				getHumanoid():MoveTo(Vector3.new(math.clamp(getRootPart().Position.X, position.X - vector.X / 2 + 8, position.X + vector.X / 2 - 8), getRootPart().Position.Y, math.clamp(getRootPart().Position.Z, position.Z - vector.Z / 2 + 8, position.Z + vector.Z / 2 - 8)))
+				local back = os.clock()
+				while os.clock() - back < 1.5 and getFieldAt(getRootPart().Position) ~= currentField and getHumanoid().Health > 0 do RunService.Heartbeat:Wait() end
+			end
 			if getFieldAt(getRootPart().Position) ~= currentField then
 				state.kcStickStatus("Đi bộ tới " .. label)
 				state.kcStickGo()
@@ -89641,6 +89702,7 @@ which bees and get all 3 targets if
 				local circleSwitch = stickBugFolder.AddSwitch("Tween In Circle", nil, "stickbug", "circle", { Tooltip = "This is to avoid sticknymphs launching\nup and killing you" })
 				stickBugFolder.AddSwitch("Destroy Totems", nil, "stickbug", "totem")
 				stickBugFolder.AddSwitch("Collect Loot", nil, "stickbug", "loot")
+				stickBugFolder.AddSwitch(_G.KcT("Leave the field when cornered", "Hết đường né thì ra khỏi bãi"), nil, "stickbug", "stepout", { Tooltip = _G.KcT("Only when no spot in the field is safe.\nWalks back in as soon as it is safe.", "Chỉ khi trong bãi không còn chỗ nào an toàn.\nAn toàn lại là đi vào ngay.") })
 				stickBugFolder.AddSwitch(_G.KcT("Collect Stick Nymph tokens", "Nhặt token của Stick Nymph"), function() state.kcNymphLeft = {} end, "stickbug", "nymphloot", { Tooltip = _G.KcT("Off: only picks up what Stick Bug and totems drop.\nTurn on if a quest needs Nymph tokens.", "Tắt: chỉ nhặt đồ của Stick Bug và totem.\nCó nhiệm vụ cần token Nymph thì bật.") })
 				local spawnSwitch = stickBugFolder.AddSwitch("Auto Spawn", function() state.kcStickOpenAt, state.kcStickMiss, state.kcStickHold = nil, nil, nil end, "stickbug", "spawn", { Tooltip = "Shoots up with the Red Cannon, lands on the mushroom with your parachute and starts the challenge with your free entry, every 36 hours." })
 				state.kcSpawnSwitch = spawnSwitch
@@ -97165,7 +97227,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						add("STOPLOG", function() return tostring(state.kcStopLog) end)
 						add("OVER", function() return state.kcOver and state.kcOver.Line() or "chua co" end)
 						add("COCO", function() return state.kcCoco.Line() end)
-						add("NYMPH", function() local n = state.kcNymph return "nhat token=" .. tostring(cfg.stickbug.nymphloot) .. " bo lai=" .. tostring(state.kcStickGot.left or 0) .. " ne=" .. n.n .. " bi cham=" .. math.floor(n.touch * 10) / 10 .. "s don nang nhat=" .. math.floor((n.hit or 0) * 100) .. "% nhanh nhat=" .. math.floor(n.top * 10) / 10 .. " dang gan=" .. #n.list end)
+						add("NYMPH", function() local n = state.kcNymph return "nhat token=" .. tostring(cfg.stickbug.nymphloot) .. " bo lai=" .. tostring(state.kcStickGot.left or 0) .. " ra ngoai=" .. (n.outs or 0) .. "/" .. math.floor(n.outTime or 0) .. "s ne=" .. n.n .. " bi cham=" .. math.floor(n.touch * 10) / 10 .. "s don nang nhat=" .. math.floor((n.hit or 0) * 100) .. "% nhanh nhat=" .. math.floor(n.top * 10) / 10 .. " dang gan=" .. #n.list end)
 						add("TOTEM", function() return state.kcTotem.Text() end)
 						add("HIDE", function() return state.kcHide.Text() end)
 						add("JUMP", function() local m, j = state.kcJumpMine, state.kcJumpStat or {} return "mo=" .. (m and #m .. "/" .. tostring(m.all) .. " (" .. m.key .. ")" or "tat") .. " duoc=" .. tostring(j.ok or 0) .. " hut=" .. tostring(j.bad or 0) end)
@@ -101662,6 +101724,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Stick Bug: when no spot in the field is safe it steps out of the field for a moment, then walks right back in", "Stick Bug: khi trong bãi không còn chỗ nào an toàn thì tạm bước ra khỏi bãi, an toàn là quay vào ngay" },
 						{ "Smoother: the script no longer rewrites the whole settings file every 10 seconds because of statistics. Your settings are still saved at once", "Mượt hơn: script không còn ghi lại cả tệp cài đặt mỗi 10 giây chỉ vì số thống kê. Cài đặt của bạn vẫn được lưu ngay" },
 						{ "Boost Screen: drag any panel straight on the screen to move it. Lock the panels in Miscellaneous", "Boost Screen: kéo thẳng bảng nào trên màn hình cũng được để đổi chỗ. Muốn khoá thì vào trang Miscellaneous" },
 						{ "Garden shows which planter is smoking: a purple Smoking tag and border on its card", "Garden cho biết planter nào đang bốc khói: thẻ có nhãn Có khói và viền tím" },
