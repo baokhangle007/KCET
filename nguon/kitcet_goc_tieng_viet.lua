@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b312" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b313" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -67035,6 +67035,9 @@ end
 					elseif label ~= "Honey Mask" then
 						if label == "Gummy Mask" then
 							handlers["Glue Dispenser"](locations.GummyBearShop)
+						else -- b313: mũ khác (chọn ở Tool and mask)
+							local door = state.kcGear and state.kcGear.Door(label)
+							if door then goTo(door, label) end
 						end
 					else
 						goTo(locations.Ace, label)
@@ -67405,8 +67408,18 @@ end
 				table.sort(out)
 				return out
 			end
+			G.Door = function(name) local shop, at = shopOf(name) return shop and locations[shop] or at end
+			-- b313: mũ bạn chọn thành mũ mặc định luôn, không thì đổi mật hay đánh quái xong nó đeo lại Diamond Mask
+			G.Keep = function(name)
+				if cfg.convert.defaultMask == name then return end
+				local box = controls and controls["Default Mask"]
+				if box and box.Set and table.find({ "Demon Mask", "Diamond Mask", "Gummy Mask", "Bubble Mask", "Fire Mask" }, name) then pcall(box.Set, name) end
+				cfg.convert.defaultMask = name
+				saveConfig()
+			end
 			G.Ask = function(tool, mask)
 				G.queue = {}
+				if mask and mask ~= "None" and G.Worn("Mask") == mask then G.Keep(mask) end
 				for _, one in ipairs({ { "Tool", tool }, { "Mask", mask } }) do
 					if one[2] and one[2] ~= "None" and G.Worn(one[1]) ~= one[2] then table.insert(G.queue, { kind = one[1], name = one[2], tries = 0 }) end
 				end
@@ -67448,7 +67461,7 @@ end
 					pcall(function() gameApi:CacheUpdate() end)
 				end
 				if G.Worn(one.kind) == one.name then
-					if one.kind == "Mask" and cfg.convert.autoHoneyMask then cfg.convert.defaultMask = one.name saveConfig() end -- không thì đổi mật xong nó đeo lại mặt nạ cũ
+					if one.kind == "Mask" then G.Keep(one.name) end
 					finish(_G.KcT("Now wearing ", "Đã đeo ") .. one.name)
 				end
 				if far and not (G.queue[1] and shopOf(G.queue[1].name) == "GummyBearShop") then -- shop của Gummy Bear ở chỗ riêng: hồi sinh để về
@@ -102654,6 +102667,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Tool and mask: the mask you pick stays on. It no longer goes back to Diamond Mask after converting or a fight", "Tool và mặt nạ: mũ bạn chọn được giữ luôn, không tự đeo lại Diamond Mask sau khi đổi mật hay đánh quái" },
 						{ "Advice: stops telling you to turn a boss off once you have beaten it, only losses in a row count now", "Nên làm gì: thắng được boss rồi thì không khuyên tắt nữa, chỉ tính các trận thua liên tiếp" },
 						{ "Tunnel Bear: keeps further away and never goes near it. Lures it to one wall, then sprints along the other wall", "Tunnel Bear: chạy xa gấu hơn, không lại gần nữa. Dụ nó sang một vách rồi chạy hết tốc lực qua vách bên kia" },
 						{ "Tunnel Bear: dodging rebuilt from a recorded real fight, and it rests longer after each loss instead of dying every 10 minutes", "Tunnel Bear: làm lại cách né theo trận thật đã ghi, thua thì nghỉ dài dần chứ không chết hoài mỗi 10 phút" },

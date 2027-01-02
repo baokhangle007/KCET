@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b312"
+_G.KitcetBuild = "b313"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -67987,6 +67987,9 @@ goTo(locations.LavaShop, label)
 elseif label ~= "Honey Mask" then
 if label == "Gummy Mask" then
 handlers["Glue Dispenser"](locations.GummyBearShop)
+else
+local door = state.kcGear and state.kcGear.Door(label)
+if door then goTo(door, label) end
 end
 else
 goTo(locations.Ace, label)
@@ -68357,8 +68360,18 @@ end
 table.sort(out)
 return out
 end
+G.Door = function(name) local shop, at = shopOf(name) return shop and locations[shop] or at end
+
+G.Keep = function(name)
+if cfg.convert.defaultMask == name then return end
+local box = controls and controls["Default Mask"]
+if box and box.Set and table.find({ "Demon Mask", "Diamond Mask", "Gummy Mask", "Bubble Mask", "Fire Mask" }, name) then pcall(box.Set, name) end
+cfg.convert.defaultMask = name
+saveConfig()
+end
 G.Ask = function(tool, mask)
 G.queue = {}
+if mask and mask ~= "None" and G.Worn("Mask") == mask then G.Keep(mask) end
 for _, one in ipairs({ { "Tool", tool }, { "Mask", mask } }) do
 if one[2] and one[2] ~= "None" and G.Worn(one[1]) ~= one[2] then table.insert(G.queue, { kind = one[1], name = one[2], tries = 0 }) end
 end
@@ -68400,7 +68413,7 @@ task.wait(0.3)
 pcall(function() gameApi:CacheUpdate() end)
 end
 if G.Worn(one.kind) == one.name then
-if one.kind == "Mask" and cfg.convert.autoHoneyMask then cfg.convert.defaultMask = one.name saveConfig() end
+if one.kind == "Mask" then G.Keep(one.name) end
 finish(_G.KcT("Now wearing ", "Đã đeo ") .. one.name)
 end
 if far and not (G.queue[1] and shopOf(G.queue[1].name) == "GummyBearShop") then
@@ -103606,6 +103619,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Tool and mask: the mask you pick stays on. It no longer goes back to Diamond Mask after converting or a fight", "Tool và mặt nạ: mũ bạn chọn được giữ luôn, không tự đeo lại Diamond Mask sau khi đổi mật hay đánh quái" },
 { "Advice: stops telling you to turn a boss off once you have beaten it, only losses in a row count now", "Nên làm gì: thắng được boss rồi thì không khuyên tắt nữa, chỉ tính các trận thua liên tiếp" },
 { "Tunnel Bear: keeps further away and never goes near it. Lures it to one wall, then sprints along the other wall", "Tunnel Bear: chạy xa gấu hơn, không lại gần nữa. Dụ nó sang một vách rồi chạy hết tốc lực qua vách bên kia" },
 { "Tunnel Bear: dodging rebuilt from a recorded real fight, and it rests longer after each loss instead of dying every 10 minutes", "Tunnel Bear: làm lại cách né theo trận thật đã ghi, thua thì nghỉ dài dần chứ không chết hoài mỗi 10 phút" },
