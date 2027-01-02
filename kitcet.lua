@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b305"
+_G.KitcetBuild = "b306"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -16627,11 +16627,12 @@ end
 
 do
 local bossMobKeys = {
-["Coconut Crab (Lvl 12)"] = "cococrab",
-["King Beetle (Lvl 7)"] = "kingbeetle",
-["Stump Snail (Lvl 6)"] = "stumpsnail",
-["Tunnel Bear (Lvl 9)"] = "tunnelbear",
+["Coconut Crab"] = "cococrab",
+["King Beetle"] = "kingbeetle",
+["Stump Snail"] = "stumpsnail",
+["Tunnel Bear"] = "tunnelbear",
 }
+local function bossKeyOf(name) return bossMobKeys[string.match(name, "^(.-) %(Lvl") or name] end
 
 local mobTrackers = {
 Aphid = tracked.aphids,
@@ -16645,10 +16646,10 @@ Vicious = tracked.vicious,
 
 connections:Add("monsters", workspace.Monsters.ChildAdded:Connect(function(child)
 local name = child.Name
-local bossKey = bossMobKeys[name]
+local bossKey = bossKeyOf(name)
 
 if not bossKey then
-if name ~= "Mondo Chick (Lvl 8)" then
+if string.match(name, "^(.-) %(Lvl") ~= "Mondo Chick" then
 for k, mobTable in pairs(mobTrackers) do
 if not string.find(name, k, 1, true) then
 continue
@@ -16668,10 +16669,10 @@ end))
 
 connections:Add("monsters2", workspace.Monsters.ChildRemoved:Connect(function(child)
 local name = child.Name
-local bossKey = bossMobKeys[name]
+local bossKey = bossKeyOf(name)
 
 if not bossKey then
-if name ~= "Mondo Chick (Lvl 8)" then
+if string.match(name, "^(.-) %(Lvl") ~= "Mondo Chick" then
 for k, mobTable in pairs(mobTrackers) do
 if not string.find(name, k, 1, true) then
 continue
@@ -16691,10 +16692,10 @@ end))
 
 for _, child in ipairs(workspace.Monsters:GetChildren()) do
 local name = child.Name
-local bossKey = bossMobKeys[name]
+local bossKey = bossKeyOf(name)
 
 if not bossKey then
-if name ~= "Mondo Chick (Lvl 8)" then
+if string.match(name, "^(.-) %(Lvl") ~= "Mondo Chick" then
 local matched = nil
 
 for k, mobTable in pairs(mobTrackers) do
@@ -68044,6 +68045,45 @@ end
 end
 
 
+state.kcBossWait = function(kind, heart, seconds)
+local began, near, stepAt = os.clock(), nil, nil
+while os.clock() - began < seconds and getHumanoid().Health > 0 and not state.stop do
+local found
+for model in pairs(tracked[kind]) do
+if model.Parent then
+local aim = model:FindFirstChild("Target")
+local who = aim and aim.Value
+if who and who.Name == localPlayer.Name then return model end
+if not who then found = model end
+end
+end
+if found and distanceTo(heart) < 26 then
+near = near or os.clock()
+if os.clock() - near > 4 then return found end
+else
+near = nil
+end
+if distanceTo(heart) > 14 and os.clock() - began > 0.7 and (not stepAt or os.clock() - stepAt > 1) then
+stepAt = os.clock()
+pcall(walkTo, heart, 2, 12)
+end
+RunService.Heartbeat:Wait()
+end
+end
+
+state.kcBossWatch = function(model)
+local began, low, lowAt = os.clock(), 1, os.clock()
+return function()
+local now = os.clock()
+pcall(function()
+local body = model:FindFirstChildOfClass("Humanoid")
+local part = body and body.MaxHealth > 0 and body.Health / body.MaxHealth
+if part and part < low - 0.002 then low, lowAt = part, now end
+end)
+return now - began < 300 or now - lowAt < 75 and now - began < 1500, low
+end
+end
+
 state.kcNectarLive = function()
 local ok, list = pcall(function()
 local tiles, clock = require(ReplicatedStorage.Gui.TileDisplay.BuffTile), secureCall(require(ReplicatedStorage.OsTime))
@@ -76017,27 +76057,17 @@ logger.log("Killing King Beetle")
 toyUse.time.kingbeetle = os.clock() - 420
 goTo(Vector3.new(182, 9, 150), "King Beetle")
 toyUse.time.kingbeetle = nil
-local now, v131 = os.clock()
 
-while not v131 and os.clock() - now < 2 do
-if not RunService.Heartbeat:Wait() then
-break
-end
-
-for k in pairs(tracked.kingbeetle) do
-local Target = k:FindFirstChild("Target")
-if not (not Target or not Target.Value or Target.Value.Name ~= localPlayer.Name) then
-v131 = k
-break
-end
-end
-end
+local v131 = state.kcBossWait("kingbeetle", Vector3.new(182, 5, 186), 14)
 
 if not v131 then
-toyUse.time.kingbeetle = os.clock()
+state.kcKingMiss = (state.kcKingMiss or 0) + 1
+toyUse.time.kingbeetle = os.clock() - (state.kcKingMiss < 3 and 540 or 0)
+logger.warn(_G.KcT("King Beetle did not show up, trying again in ", "Không thấy King Beetle, thử lại sau ") .. (state.kcKingMiss < 3 and 1 or 10) .. _G.KcT(" min", " phút"))
 v127()
 return
 end
+state.kcKingMiss = nil
 
 local vector2 = Vector3.new(132, 5, 160)
 local vector3 = Vector3.new(232, 5, 160)
@@ -76048,11 +76078,11 @@ local vector7 = Vector3.new(242, 5, 180)
 local vector8 = Vector3.new(182, 5, 240)
 local vector9 = Vector3.new(182, 5, 150)
 local v132 = "down"
-local now2 = os.clock()
+local worth = state.kcBossWatch(v131)
 state.stopfasttween = true
 reportStatus(3)
 
-while not (not v131.Parent or getHumanoid().Health == 0 or not (os.clock() - now2 < 300)) do
+while not (not v131.Parent or getHumanoid().Health == 0 or not worth()) do
 if not RunService.Heartbeat:Wait() then
 break
 end
@@ -76089,13 +76119,17 @@ logger.warn(result)
 end
 end
 
-if getHumanoid().Health == 0 or os.clock() - now2 >= 300 then
-toyUse.time.kingbeetle = os.clock()
+if getHumanoid().Health == 0 or v131.Parent then
+local died, left = getHumanoid().Health == 0, select(2, worth())
+state.kcKingDeaths = (state.kcKingDeaths or 0) + 1
+toyUse.time.kingbeetle = os.clock() - (died and state.kcKingDeaths < 3 and 480 or 0)
+logger.warn((died and _G.KcT("Died to King Beetle", "Bị King Beetle hạ") or _G.KcT("Stopped fighting King Beetle, the bees no longer hurt it", "Thôi đánh King Beetle, ong không gây thêm sát thương")) .. _G.KcT(", it has ", ", nó còn ") .. math.floor((left or 1) * 100) .. _G.KcT("% health left", "% máu"))
 state.stopfasttween = nil
 v127()
 return
 end
 
+state.kcKingDeaths = nil
 local options = {
 ignorefield = true,
 ignoreflower = true,
@@ -76166,7 +76200,7 @@ local v131 = nil
 local v132 = nil
 local v133 = nil
 
-while not v131 and os.clock() - now < 2 do
+while not v131 and os.clock() - now < 8 do
 if not RunService.Heartbeat:Wait() then
 break
 end
@@ -103461,6 +103495,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "King Beetle: waits for it inside the cave instead of leaving after 2 seconds, and keeps fighting as long as its health goes down instead of stopping at 5 minutes", "King Beetle: vào trong hang đợi nó ra, không bỏ đi sau 2 giây nữa; còn rút được máu thì đánh tiếp, không dừng ở phút thứ 5" },
 { "Robo Bear Challenge: no longer mistakes itself for being in a round on some screens, where it kept farming and never took a quest. Precision in Rose Field takes 45 seconds at most", "Robo Bear Challenge: hết cảnh một số máy nhận nhầm là đang trong round nên cứ farm, không nhận nhiệm vụ. Lấy Precision ở Rose tối đa 45 giây" },
 { "Nectar fixed: Plant Planters in Quests works without Auto Planters, and Method Nectar no longer switches itself off when nothing is picked", "Sửa nectar: Plant Planters trong Quests chạy được khi Auto Planters tắt, Method Nectar không còn tự tắt khi chưa chọn gì" },
 { "New in Farming: Tool and mask. Pick one, press Wear now, or send it to all your accounts", "Mới ở tab Farming: Tool và mặt nạ. Chọn món, bấm Đeo ngay, hoặc gửi cho mọi acc của bạn" },
