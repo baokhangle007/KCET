@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b313" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b315" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -67019,7 +67019,10 @@ end
 			end
 
 			reportStatus(3)
-			logger.log("Getting", label)
+			local from = {}
+			for lvl = 2, 3 do local ok, line = pcall(debug.info, lvl, "l") if ok and line and line > 0 then table.insert(from, tostring(line)) end end
+			state.kcMaskWhy = os.date("%H:%M:%S ") .. tostring(label) .. " <" .. table.concat(from, "<")
+			logger.log("Getting", label, label == cfg.convert.defaultMask and _G.KcT("(your Default Mask)", "(mặt nạ mặc định của bạn)") or label == "Demon Mask" and "(Auto Demon Mask)" or label == "Honey Mask" and "(Auto Honey Mask)" or "")
 			local succeeded = false
 
 			for i = 1, 4 do
@@ -67410,6 +67413,33 @@ end
 			end
 			G.Door = function(name) local shop, at = shopOf(name) return shop and locations[shop] or at end
 			-- b313: mũ bạn chọn thành mũ mặc định luôn, không thì đổi mật hay đánh quái xong nó đeo lại Diamond Mask
+			G.Mine = function(group) -- bạn đã chọn mũ / tool (và có món đó) ở Tool and mask thì Auto Progression không đụng tới nữa
+				local pick = type(cfg.kcgear) == "table" and cfg.kcgear or {}
+				local kind = group == "masks" and "Mask" or group == "tools" and "Tool"
+				local want = kind and pick[string.lower(kind)]
+				if want == nil or want == "None" then return false end
+				for key, value in pairs(gameApi:Cache(kind == "Tool" and "Collectors" or "Accessories") or {}) do
+					if value == want or key == want and value then return true end
+				end
+				return false
+			end
+			-- b315: Auto Progression có nên đổi mũ không. Trước đây mỗi 60 giây nó đeo lại "mũ xịn nhất", mà Build để Custom
+			-- thì nó loại hết mũ theo màu, nên đang đeo Diamond Mask cứ bị đổi về Beekeeper's Mask.
+			G.BestMask = function(order, lanes, owned, worn, build, route)
+				if G.Mine("masks") then return nil end
+				if worn == "Demon Mask" and cfg.combat.demonmask or worn == "Honey Mask" and cfg.convert.autoHoneyMask then return nil end -- công tắc khác đang đeo tạm
+				local colour = build == "Blue" or build == "Red" or build == "White"
+				local wornAt, wornLane = worn and table.find(order, worn) or 0, worn and lanes[worn]
+				if wornLane and not colour then return nil end -- đang đeo mũ theo màu, không rõ hive màu gì thì để yên
+				local best, at = nil, 0
+				for idx, name in ipairs(order) do
+					local lane = lanes[name]
+					if owned[name] and idx > at and (not lane or not colour or lane == build or route and table.find(route, name)) then best, at = name, idx end
+				end
+				if not best or best == worn then return nil end
+				if wornLane and wornLane ~= build then return lanes[best] == build and best or nil end
+				return at > wornAt and best or nil -- không bao giờ đổi xuống mũ kém hơn
+			end
 			G.Keep = function(name)
 				if cfg.convert.defaultMask == name then return end
 				local box = controls and controls["Default Mask"]
@@ -83953,12 +83983,9 @@ local _bagSet = ownedSet("Backpacks") for _bn in pairs(ownedSet("Accessories")) 
 					gameApi:Event("ItemPackageEvent", "Equip", { Type = bestBag, Category = progression:ResolveCategory("backpacks", bestBag, playerData) })
 					logger.log("Progression: equipping best backpack", bestBag)
 				end
-				local buildLane = cfg.progression.targetbuild
-				local bestMask, bestMaskIdx = nil, 0
-				for idx, mname in ipairs(progression.items.masks or {}) do
-					local mlane = progression.gearLanes[mname]
-					if acc[mname] and (not mlane or mlane == buildLane or (routeData and table.find(routeData, mname))) and idx > bestMaskIdx then bestMask, bestMaskIdx = mname, idx end
-				end
+				local wornMask = state.kcGear.Worn("Mask")
+				if not wornMask then for _, mname in ipairs(progression.items.masks or {}) do if isWorn(mname) then wornMask = mname end end end
+				local bestMask = state.kcGear.BestMask(progression.items.masks or {}, progression.gearLanes, acc, wornMask, cfg.progression.targetbuild, routeData)
 				if bestMask and not isWorn(bestMask) then
 					logger.log("Progression: equipping best mask", bestMask)
 					pcall(equipAccessory, bestMask)
@@ -83980,7 +84007,8 @@ local _bagSet = ownedSet("Backpacks") for _bn in pairs(ownedSet("Accessories")) 
 					if routeData then for _, r in ipairs(routeData) do if r == tname then inRoute = true; break end end end
 					if inRoute and collectors[tname] and idx > bestToolIdx then bestTool, bestToolIdx = tname, idx end
 				end
-				if bestTool and gameApi:Cache("EquippedCollector") ~= bestTool then
+				local wornTool = gameApi:Cache("EquippedCollector")
+				if bestTool and wornTool ~= bestTool and not state.kcGear.Mine("tools") and bestToolIdx > (wornTool and table.find(progression.items.tools, wornTool) or 0) then
 					cfg.autoquest.oldtool = bestTool
 					saveConfig()
 					logger.log("Progression: equipping best tool", bestTool)
@@ -84171,7 +84199,7 @@ if not progression._equipBestAt or os.clock() - progression._equipBestAt > 60 th
 								end
 								isOwnedAlready = (ownedIndex ~= nil and ownedIndex >= itemIndex)
 							if itemGroup == "backpacks" and isOwnedAlready and ownedIndex and ownedIndex > itemIndex and not progression._bagDiagLogged then progression._bagDiagLogged = true local _bags = {} for _, _k in ipairs(keys) do for _, _o in pairs(playerData[_k] or {}) do if table.find(itemList, _o) then table.insert(_bags, _o) end end end logger.log("Progression: backpack owned check", nextItem, "ownedIndex", ownedIndex, "bags:", table.concat(_bags, ", ")) end
-							if isOwnedAlready and ownedIndex then local _eqIdx = 0 local _eqKnown = false local _ch = localPlayer.Character if itemGroup == "tools" then local _eqName = gameApi:Cache("EquippedCollector") _eqKnown = true if _eqName then local _i = table.find(itemList, _eqName) if _i and (_i < itemIndex or not lane or not progression.gearLanes[_eqName] or progression.gearLanes[_eqName] == lane) then _eqIdx = _i end end elseif itemGroup == "sprinklers" then local _eqName = gameApi:Cache("EquippedSprinkler") _eqKnown = true if _eqName then _eqIdx = table.find(itemList, _eqName) or 0 end elseif _ch then _eqKnown = true for _i, _bn in ipairs(itemList) do if (_ch:FindFirstChild(_bn) or state.kcWorn and state.kcWorn(_bn)) and (_i < itemIndex or not lane or not progression.gearLanes[_bn] or progression.gearLanes[_bn] == lane) then _eqIdx = _i end end end progression._equipRetry = progression._equipRetry or {} local _ownedName = itemList[ownedIndex] local _key = itemGroup .. ":" .. _ownedName if _eqIdx >= ownedIndex then progression._equipRetry[_key] = nil elseif _eqKnown and _eqIdx < itemIndex then local _rt = progression._equipRetry[_key] if not _rt then _rt = { n = 0, at = 0 } progression._equipRetry[_key] = _rt end if _rt.n > 3 and ownedIndex == itemIndex then _rt.n = 4 elseif _rt.n > 3 then isOwnedAlready = false logger.log("Progression: equipped gear is below", nextItem, "and equip of", _ownedName, "failed repeatedly - treating as not owned") elseif os.clock() - _rt.at > 10 then _rt.at = os.clock() _rt.n = _rt.n + 1 pcall(function() gameApi:Event("ItemPackageEvent", "Equip", { Type = _ownedName, Category = itemCategory }) if itemGroup == "backpacks" then gameApi:Event("ItemPackageEvent", "Equip", { Type = _ownedName, Category = itemCategory == "Accessory" and "Backpack" or "Accessory" }) end end) logger.log("Progression: owned but not equipped", _ownedName, "- equipping and rechecking next scan, attempt", _rt.n) end end end
+							if isOwnedAlready and ownedIndex then local _eqIdx = 0 local _eqKnown = false local _ch = localPlayer.Character if itemGroup == "tools" then local _eqName = gameApi:Cache("EquippedCollector") _eqKnown = true if _eqName then local _i = table.find(itemList, _eqName) if _i and (_i < itemIndex or not lane or not progression.gearLanes[_eqName] or progression.gearLanes[_eqName] == lane) then _eqIdx = _i end end elseif itemGroup == "sprinklers" then local _eqName = gameApi:Cache("EquippedSprinkler") _eqKnown = true if _eqName then _eqIdx = table.find(itemList, _eqName) or 0 end elseif _ch then _eqKnown = true for _i, _bn in ipairs(itemList) do if (_ch:FindFirstChild(_bn) or state.kcWorn and state.kcWorn(_bn)) and (_i < itemIndex or not lane or not progression.gearLanes[_bn] or progression.gearLanes[_bn] == lane) then _eqIdx = _i end end end progression._equipRetry = progression._equipRetry or {} local _ownedName = itemList[ownedIndex] local _key = itemGroup .. ":" .. _ownedName if _eqIdx >= ownedIndex or state.kcGear and state.kcGear.Mine(itemGroup) then progression._equipRetry[_key] = nil elseif _eqKnown and _eqIdx < itemIndex then local _rt = progression._equipRetry[_key] if not _rt then _rt = { n = 0, at = 0 } progression._equipRetry[_key] = _rt end if _rt.n > 3 and ownedIndex == itemIndex then _rt.n = 4 elseif _rt.n > 3 then isOwnedAlready = false logger.log("Progression: equipped gear is below", nextItem, "and equip of", _ownedName, "failed repeatedly - treating as not owned") elseif os.clock() - _rt.at > 10 then _rt.at = os.clock() _rt.n = _rt.n + 1 pcall(function() gameApi:Event("ItemPackageEvent", "Equip", { Type = _ownedName, Category = itemCategory }) if itemGroup == "backpacks" then gameApi:Event("ItemPackageEvent", "Equip", { Type = _ownedName, Category = itemCategory == "Accessory" and "Backpack" or "Accessory" }) end end) logger.log("Progression: owned but not equipped", _ownedName, "- equipping and rechecking next scan, attempt", _rt.n) end end end
 							if isOwnedAlready and ownedIndex and ownedIndex > itemIndex then
 								progression._skipLogged = progression._skipLogged or {}
 								if not progression._skipLogged[nextItem] then
@@ -98131,6 +98159,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 							return "bat=" .. tostring(cfg.autofarm.enabled) .. " stop=" .. tostring(state.stop) .. " luong=" .. tostring(threads:Get("Autofarm") and coroutine.status(threads:Get("Autofarm"))) .. " chon=" .. tostring(cfg.autofarm.field1) .. " dang=" .. tostring(currentFieldName) .. " dung=" .. tostring(field and field.Name) .. " ws=" .. tostring(getHumanoid().WalkSpeed) .. " mat/h=" .. tostring(state.kcHoneyRate and math.floor(state.kcHoneyRate()))
 						end)
 						add("SNOW", function() return state.kcSnow.Text() end)
+						add("MASK", function() local g = cfg.kcgear or {} return "dang=" .. tostring(state.kcGear.Worn("Mask")) .. " chon=" .. tostring(g.mask) .. " macdinh=" .. tostring(cfg.convert.defaultMask) .. " honey=" .. tostring(cfg.convert.autoHoneyMask) .. " demon=" .. tostring(cfg.combat.demonmask) .. " prog=" .. tostring(cfg.toys.prog) .. " rbc=" .. tostring(cfg.rbc.enabled and cfg.rbc.mask) .. " lan cuoi=" .. tostring(state.kcMaskWhy) end)
 						add("LOBS", function()
 							local list = {}
 							for id, n in pairs(state.kcLob.icons or {}) do table.insert(list, id .. "x" .. n) end
@@ -102667,6 +102696,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Auto Progression no longer puts Beekeeper's Mask back over a better one, and leaves the mask and tool you picked alone", "Auto Progression không đeo lại Beekeeper's Mask khi bạn có mũ xịn hơn, và không đổi mũ, tool bạn đã chọn" },
 						{ "Tool and mask: the mask you pick stays on. It no longer goes back to Diamond Mask after converting or a fight", "Tool và mặt nạ: mũ bạn chọn được giữ luôn, không tự đeo lại Diamond Mask sau khi đổi mật hay đánh quái" },
 						{ "Advice: stops telling you to turn a boss off once you have beaten it, only losses in a row count now", "Nên làm gì: thắng được boss rồi thì không khuyên tắt nữa, chỉ tính các trận thua liên tiếp" },
 						{ "Tunnel Bear: keeps further away and never goes near it. Lures it to one wall, then sprints along the other wall", "Tunnel Bear: chạy xa gấu hơn, không lại gần nữa. Dụ nó sang một vách rồi chạy hết tốc lực qua vách bên kia" },
