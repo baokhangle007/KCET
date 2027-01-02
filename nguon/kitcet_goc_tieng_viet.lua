@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b311" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b312" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -102654,6 +102654,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Advice: stops telling you to turn a boss off once you have beaten it, only losses in a row count now", "Nên làm gì: thắng được boss rồi thì không khuyên tắt nữa, chỉ tính các trận thua liên tiếp" },
 						{ "Tunnel Bear: keeps further away and never goes near it. Lures it to one wall, then sprints along the other wall", "Tunnel Bear: chạy xa gấu hơn, không lại gần nữa. Dụ nó sang một vách rồi chạy hết tốc lực qua vách bên kia" },
 						{ "Tunnel Bear: dodging rebuilt from a recorded real fight, and it rests longer after each loss instead of dying every 10 minutes", "Tunnel Bear: làm lại cách né theo trận thật đã ghi, thua thì nghỉ dài dần chứ không chết hoài mỗi 10 phút" },
 						{ "Coconut Crab: dodges the falling coconuts, picks the nearest way out and re-checks all the time", "Coconut Crab: né dừa rơi từ trên trời, chọn lối thoát gần nhất và tính lại liên tục" },
@@ -110050,9 +110051,11 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						if won then
 							e.w = (tonumber(e.w) or 0) + 1
 							e.t = ((tonumber(e.t) or 0) * (e.w - 1) + took) / e.w
+							e.row = 0 -- b312: số trận thua liên tiếp
 							M.won += 1
 							M.row[fight.name] = 0
 						else
+							e.row = (tonumber(e.row) or (tonumber(e.w) or 0) == 0 and tonumber(e.l) or 0) + 1
 							e.l = (tonumber(e.l) or 0) + 1
 							M.lost += 1
 							M.row[fight.name] = (M.row[fight.name] or 0) + 1
@@ -110189,8 +110192,9 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						local list = {}
 						for name, e in pairs(opt.log) do
 							local at = SWITCH[name]
-							if type(e) == "table" and at and (tonumber(e.l) or 0) >= 3 and e.l > e.w and os.time() - (tonumber(e.at) or 0) < 604800 and type(cfg[at[1]]) == "table" and cfg[at[1]][at[2]] == true then
-								table.insert(list, { id = "fight " .. name, n = name .. T(" is too strong for now", ": đang quá sức"), s = T("Lost ", "Thua ") .. e.l .. T(" of ", " trên ") .. (e.w + e.l) .. T(" fights. Leave it off until you have more bees or better gear.", " trận. Nên tắt tới khi có thêm ong hoặc đồ xịn hơn."), w = 71, b = T("Turn off", "Tắt"), go = function() info.flip(at[1], at[2])() return cfg[at[1]][at[2]] ~= true end, isOn = function() return cfg[at[1]][at[2]] ~= true end })
+							local row = type(e) == "table" and (tonumber(e.row) or (tonumber(e.w) or 0) == 0 and tonumber(e.l) or 0) or 0 -- thắng được một trận là hết "quá sức"
+							if type(e) == "table" and at and row >= 3 and os.time() - (tonumber(e.at) or 0) < 604800 and type(cfg[at[1]]) == "table" and cfg[at[1]][at[2]] == true then
+								table.insert(list, { id = "fight " .. name, n = name .. T(" is too strong for now", ": đang quá sức"), s = T("Lost the last ", "Thua ") .. row .. T(" fights in a row. Leave it off until you have more bees or better gear.", " trận liên tiếp. Nên tắt tới khi có thêm ong hoặc đồ xịn hơn."), w = 71, b = T("Turn off", "Tắt"), go = function() info.flip(at[1], at[2])() return cfg[at[1]][at[2]] ~= true end, isOn = function() return cfg[at[1]][at[2]] ~= true end })
 							end
 						end
 						return list
