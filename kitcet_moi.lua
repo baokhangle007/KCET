@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b315"
+_G.KitcetBuild = "b316"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1040,6 +1040,7 @@ interrupt = true,
 intwhitelist = false,
 conversions = 2,
 prog = false,
+kcprogoff = false,
 progblender = true,
 route = false,
 routebuilder = {enabled = false, steps = {}},
@@ -1990,6 +1991,9 @@ if type(result.progression)=="table" and result.progression.autoplaybook then
 result.progression.autoplaybook=false
 self.importedPlaybookOff=true
 end
+if type(result.toys)=="table" then result.toys.prog=false result.toys.kcprogoff=true end
+if type(result.beesmas)=="table" and result.beesmas.kitcetquests then result.beesmas.kitcetquests=false end
+if type(result.autoquest)=="table" and result.autoquest.xmas then result.autoquest.xmas=false end
 return result
 end
 configStore.customKeys={
@@ -2227,7 +2231,7 @@ end
 
 local kcKeepAlive = {
 overlap = true, face = true, Stats = true, autodig = true, puffoverride = true, ["Boss Stats"] = true, PlanterStats = true,
-webhook = true, dashboard = true, walkspeed = true, antistuck = true, kcEggIdle = true, kcAltStatus = true, kcRemote = true,
+webhook = true, dashboard = true, walkspeed = true, antistuck = true, kcEggIdle = true, kcRemote = true,
 kitcet_errsave = true, kcErrDc = true, kitcet_update = true, kcPlus = true, kcRescue = true, kcUnfreeze = true, kcOnList = true, kcRoboWatch = true,
 kitcet_vicscout = true, kitcet_sproutscout = true, Autofarm = true, ["Progression Idle"] = true,
 }
@@ -2485,7 +2489,6 @@ local viDict = {
 ["KIT_CET: could not encode the config"] = "KIT_CET: không thể mã hóa cấu hình",
 ["Today at a glance, honey goal and the emergency stop"] = "Tình hình hôm nay, mục tiêu và nút dừng khẩn cấp",
 ["Buys gear, upgrades bees and completes milestones"] = "Tự mua đồ, nâng ong và lên thành quả",
-["Alt account farms and gears up by itself"] = "Acc phụ tự farm và tự lên đồ",
 ["Pick fields, how to farm and token pickup"] = "Chọn field, cách farm, nhặt token",
 ["Bosses, monsters and Ant Challenge"] = "Boss, quái và Ant Challenge",
 ["Pick the quests you want done"] = "Chọn nhiệm vụ muốn làm",
@@ -2656,7 +2659,6 @@ local viDict = {
 ["Progression: could not reach"] = "Progression: không tới được",
 ["- farming on, trying again in"] = "- farm tiếp, thử lại sau",
 ["seconds"] = "giây",
-["My list (Auto Alt) in use"] = "Danh sách của tôi (Auto Alt) đang dùng",
 ["Run time"] = "Thời gian chạy",
 ["Server uptime"] = "Server đã mở",
 ["Honey earned"] = "Mật kiếm được",
@@ -2865,32 +2867,8 @@ local viDict = {
 ["All lag reduction is on: FPS 20, view distance 100, lowest graphics.\nStill lagging? Turn on \"Disable 3D Rendering\" (no picture at all)."] = "Đã bật mọi chế độ giảm lag, FPS 20, tầm nhìn 100, đồ hoạ mức thấp nhất.\nVẫn còn lag thì bật thêm \"Disable 3D Rendering\" (tắt hình hoàn toàn).",
 ["Turn on when RAM is over (MB, 0 = off)"] = "Tự bật khi RAM quá (MB, 0 = tắt)",
 ["Fall guard: you fell under the map, moving you back to a safe spot"] = "Chống rơi: nhân vật rơi xuống dưới map, kéo về chỗ an toàn",
-["Run again after a hop"] = "Tự chạy lại sau khi nhảy",
-["Everything is stopped. Press \"Resume\" and Alt mode will turn its features on."] = "Đang Dừng tất cả. Bấm \"Chạy lại\" thì chế độ Acc phụ sẽ tự bật các chức năng.",
-["Set up: Atlas Premium item route, Auto Rejoin. No quests are turned on."] = "Đã chọn sẵn: lộ trình đồ Atlas Premium, Auto Rejoin. Không bật nhiệm vụ nào.",
-[", quests."] = ", làm quest.",
-["⚠ TEST: this part is still being tested in the game. If something breaks, send a screenshot of the Console."] = "⚠ TEST: phần này đang thử nghiệm, chưa kiểm tra kỹ trong game. Gặp lỗi thì chụp Console gửi lại.",
-["Turn on for an alt: starts Autofarm (farm + convert), Auto Sprinkler, Auto Dig, Auto Progression (items, eggs, hive slots, codes) and Auto Quest.\nPick a Target Build in the Progression tab first."] = "Bật trên acc phụ: script tự bật Autofarm (farm + nộp mật), Auto Sprinkler, Auto Dig, Auto Progression (mua đồ, trứng, ô tổ, nhập code) và Auto Quest.\nNên chọn Target Build ở tab Progression trước.",
-["Status: OFF"] = "Trạng thái: TẮT",
-["Turn on Alt mode"] = "Bật chế độ Acc phụ",
-["Status: OFF (features already on stay on, turn them off yourself if you want)"] = "Trạng thái: TẮT (các chức năng đã bật vẫn giữ, tắt tay nếu muốn)",
-["Field when none is picked"] = "Field khi chưa chọn field",
-["Change field by number of bees"] = "Tự đổi field theo số ong",
-["On: Progression moves to a better field when you have enough bees.\nOff: keeps the field picked in the Farming tab."] = "Bật: Progression tự chuyển sang field tốt hơn khi đủ ong.\nTắt: giữ nguyên field bạn chọn ở tab Farming.",
-["Turn the off features back on"] = "Bật lại các chức năng đang tắt",
-["Turn on Alt mode first."] = "Bật chế độ Acc phụ trước đã.",
-["Do quests"] = "Làm quest",
-["Also turns on Auto Quest. Turn off if you only want farming and buying."] = "Bật Auto Quest cùng lúc. Tắt nếu chỉ muốn farm và mua đồ.",
-["Pick gear for me"] = "Tự chọn sẵn đồ",
-["First time Alt mode is on: sets Target Build = Atlas Premium (item list below) and Auto Rejoin.\nNo quests are turned on. Done once, your own changes are kept."] = "Lần đầu bật chế độ Acc phụ: chọn Target Build = Atlas Premium (danh sách đồ bên dưới), bật Auto Rejoin.\nKhông bật nhiệm vụ nào. Chỉ chọn 1 lần, bạn sửa lại vẫn được giữ.",
-["Use the default item route again"] = "Chọn lại lộ trình đồ mặc định",
-["The Atlas Premium item route is set again."] = "Đã chọn lại lộ trình đồ Atlas Premium.",
 ["(no route yet)"] = "(chưa có lộ trình)",
 ["Buys in the order above. Items you cannot afford are skipped. Basic Eggs and hive slots are bought in between."] = "Mua theo thứ tự trên. Món chưa đủ mật/nguyên liệu thì bỏ qua, mua món sau. Trứng Basic và ô tổ được mua xen giữa.",
-["Default: no quests."] = "Mặc định: không làm nhiệm vụ nào.",
-["To do an NPC's quests, turn it on in the Quests tab, then turn on \"Do quests\" above."] = "Muốn làm nhiệm vụ của NPC nào thì bật ở tab Quests, rồi bật \"Làm quest\" ở trên.",
-["Black Bear (main)"] = "Black Bear (chính)",
-["Black Bear (repeatable)"] = "Black Bear (lặp lại)",
 ["Pick items and their order. Turn on \"Use my list\" and Progression follows it\n(codes, fields and event bees still follow the Atlas Premium route)."] = "Tự chọn món + thứ tự mua. Bật \"Dùng danh sách của tôi\" để Progression mua theo danh sách này\n(code, field, bee sự kiện vẫn theo lộ trình Atlas Premium).",
 ["Use my list"] = "Dùng danh sách của tôi",
 ["Make your own list"] = "Tự tạo danh sách",
@@ -2916,16 +2894,6 @@ local viDict = {
 ["Basic Eggs to keep"] = "Giữ lại số trứng Basic",
 ["Using eggs failed:"] = "Dùng trứng nâng ong lỗi:",
 ["Status: waiting (no slot or bee to upgrade, or no eggs left)"] = "Trạng thái: đang chờ (không còn ô/ong cần nâng hoặc hết trứng)",
-["Turn on all lag reduction with it"] = "Bật tất cả giảm lag khi bật",
-["Alt mode also presses \"Turn on all lag reduction\" in the Anti Lag tab. Good for many accounts on one computer."] = "Khi bật chế độ Acc phụ thì bấm luôn nút \"Bật tất cả giảm lag\" ở tab Anti Lag. Hợp khi chạy nhiều acc một máy.",
-["STOP (Stop Everything)"] = "DỪNG (Stop Everything)",
-["measuring..."] = "đang đo tốc độ...",
-["Alt Robo is on: only follows the main account, does NOT buy or hatch"] = "Alt Robo đang bật: chỉ theo acc chính, KHÔNG mua đồ / ấp trứng",
-["Next to buy: Auto Progression is off"] = "Sắp mua: Auto Progression đang tắt",
-["nothing yet"] = "chưa có món nào",
-["Hatching an egg"] = "Ấp trứng",
-["Buying a Basic Egg"] = "Mua trứng Basic",
-["Using Royal Jelly"] = "Dùng Royal Jelly",
 [" | Super: ON"] = " | Super: BẬT",
 ["For long sessions on a phone or tablet that gets slow or crashes."] = "Dùng khi treo trên điện thoại, tablet mà máy chậm dần hoặc bị văng.",
 ["Low RAM mode"] = "Chế độ ít RAM",
@@ -3398,6 +3366,7 @@ local viDict = {
 ["Vicious Hop: off"] = "Vicious Hop: tắt",
 ["Sprout Server Hop (1 account)"] = "Sprout Server Hop (1 acc tự dò)",
 ["Sprout Hop: off"] = "Sprout Hop: tắt",
+["Run again after a hop"] = "Tự chạy lại sau khi nhảy",
 ["After every server hop (Vicious/Sprout Hop, Scout, Main) Atlas Premium runs again by itself.\nAutoexec is fine too: only one copy runs per server."] = "Mỗi lần nhảy server (Vicious/Sprout Hop, Scout, Main), tự xếp lịch chạy lại Atlas Premium.\nCó autoexec rồi cũng không sao: script chỉ chạy 1 bản mỗi server.",
 ["Vicious Hop: running"] = "Vicious Hop: đang chạy",
 ["Sprout Hop: running"] = "Sprout Hop: đang chạy",
@@ -4461,6 +4430,7 @@ local viDict = {
 ["Quit After Round"] = "Thoát sau khi xong Round",
 ["RBC"] = "RBC",
 ["RBC Boosts"] = "Boost RBC",
+["Tool and mask"] = "Tool và mặt nạ",
 ["RBC Combat Tracking"] = "Theo dõi chiến đấu RBC",
 ["RBC GRAPH"] = "Biểu đồ RBC (RBC GRAPH)",
 ["RBC Materials"] = "Vật phẩm RBC",
@@ -6408,7 +6378,6 @@ uiParts.kcTabs = {}
 uiParts.kcTabInfo = {
 ["Home"] = "Today at a glance, honey goal and the emergency stop",
 ["Progression"] = "Buys gear, upgrades bees and completes milestones",
-["Auto Alt (Test)"] = "Alt account farms and gears up by itself",
 ["Farming"] = "Pick fields, how to farm and token pickup",
 ["Combat"] = "Bosses, monsters and Ant Challenge",
 ["Quests"] = "Pick the quests you want done",
@@ -6631,7 +6600,7 @@ S.fieldArt = {
 ["Pineapple Patch"] = A.pinefield, ["Stump Field"] = A.stump, ["Cactus Field"] = A.cactus, ["Pumpkin Patch"] = A.pumpkin, ["Pine Tree Forest"] = A.pine, ["Rose Field"] = A.rose, ["Mountain Top Field"] = A.mountain, ["Coconut Field"] = A.coconut, ["Pepper Patch"] = A.pepper,
 }
 S.tabArt = {
-Home = "house", Progression = "jelly", ["Auto Alt (Test)"] = "alt", Farming = "sunflower", Combat = "sword", Quests = "brown", Planters = "pot", Toys = "dice", Beesmas = "gift", RBC = "robot", Hop = "rocket",
+Home = "house", Progression = "jelly", Farming = "sunflower", ["Tool and mask"] = "shovel", Combat = "sword", Quests = "brown", Planters = "pot", Toys = "dice", Beesmas = "gift", RBC = "robot", Hop = "rocket",
 ["Anti Lag"] = "bolt", Webhook = "chat", ["Interface"] = "beans", Config = "gear", Debug = "beetle", QOL = "star", ["RBC Boosts"] = "drive", Dev = "beetle",
 }
 S.pageArt = {
@@ -12407,7 +12376,7 @@ UIListLayout3.FillDirection = Enum.FillDirection.Vertical
 UIListLayout3.VerticalAlignment = Enum.VerticalAlignment.Top
 UIListLayout3.Padding = UDim.new(0, 0)
 uiParts.kcTabRank = {}
-for i, name in ipairs({ "Home", "Progression", "Auto Alt (Test)", "Farming", "Combat", "Quests", "Planters", "Toys", "Beesmas", "RBC", "RBC Boosts", "Hop", "QOL", "Anti Lag", "Webhook", "Interface", "Config", "Dev", "Debug" }) do uiParts.kcTabRank[name] = i end
+for i, name in ipairs({ "Home", "Progression", "Farming", "Tool and mask", "Combat", "Quests", "Planters", "Toys", "Beesmas", "RBC", "RBC Boosts", "Hop", "QOL", "Anti Lag", "Webhook", "Interface", "Config", "Dev", "Debug" }) do uiParts.kcTabRank[name] = i end
 local comb = new("Frame", { Name = "KcHex", BackgroundTransparency = 1, Size = UDim2.new(0, 26, 0, 30), AnchorPoint = Vector2.new(0, 0.5) }, nil)
 for _, r in ipairs({ 0, 60, 120 }) do
 keep(new("Frame", { Name = "Side", BackgroundColor3 = HONEY, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(1, 0, 0.5, 0), Rotation = r }, comb))
@@ -12460,7 +12429,7 @@ tab.secs.Size = UDim2.new(0, S.secW - (wide and 14 or 8), 1, -(y + S.findH + 18)
 for _, sec in ipairs(tab.list) do S.fitSec(sec) end
 end
 local hops = {
-Home = { 0, -9, 0 }, Progression = { -8, 8, 0 }, ["Auto Alt (Test)"] = { -11, 0, 0 }, Farming = { 0, 0, -360 }, Combat = { 0, 0, -80 }, Quests = { 0, -10, -25 },
+Home = { 0, -9, 0 }, Progression = { -8, 8, 0 }, Farming = { 0, 0, -360 }, ["Tool and mask"] = { 0, 0, -60 }, Combat = { 0, 0, -80 }, Quests = { 0, -10, -25 },
 Planters = { 0, 11, 0 }, Toys = { 0, -8, 40 }, Beesmas = { 0, -10, 90 }, RBC = { 0, 0, 35 }, Hop = { 12, 0, 0 }, ["Anti Lag"] = { 0, 0, -200 },
 Webhook = { -12, 10, -20 }, ["Interface"] = { 0, 0, 180 }, Config = { 0, -12, 0 }, Debug = { 0, 0, -50 },
 }
@@ -15952,9 +15921,9 @@ end
 controls = {
 home = ui.AddTab("Home", "rbxassetid://10723407389", nil, true),
 antilag = ui.AddTab("Anti Lag", "rbxassetid://10723395708", true),
-kcalt = ui.AddTab("Auto Alt (Test)", "rbxassetid://10747373426", true),
 kctheme = ui.AddTab("Interface", "rbxassetid://10734910430", true),
 farming = ui.AddTab("Farming", "rbxassetid://10747830374", true),
+gear = ui.AddTab("Tool and mask", "rbxassetid://10747830374", true),
 combat = ui.AddTab("Combat", "rbxassetid://10734975692", true),
 hop = ui.AddTab("Hop", "rbxassetid://10734949856", true),
 quests = ui.AddTab("Quests", "rbxassetid://10734943448", true),
@@ -85045,7 +85014,6 @@ break
 end
 end
 
-if type(cfg.kcalt) == "table" and cfg.kcalt.enabled and cfg.kcalt.autofield == false then bestField = nil end
 if type(cfg.kcplus) == "table" and cfg.kcplus.autobest then bestField = nil end
 if bestField and state.progfield ~= bestField and cfg.autofarm.field1 ~= bestField and not (state.routeBuilder and state.routeBuilder.farmField) then
 
@@ -85760,7 +85728,7 @@ if state.kcAltRoute then
 local ok, myRoute = pcall(state.kcAltRoute, progression)
 if ok and type(myRoute) == "table" then
 self.farmField = nil
-self:Status(_G.KcT("My list (Auto Alt) in use", "Danh sách của tôi (Auto Alt) đang dùng"))
+self:Status(_G.KcT("Using my own list", "Danh sách của tôi đang dùng"))
 return myRoute
 end
 end
@@ -90273,6 +90241,25 @@ end
 
 
 
+if type(cfg.toys) == "table" and cfg.toys.kcprogoff ~= true then
+local was = cfg.toys.prog == true
+local xmas = type(cfg.beesmas) == "table" and cfg.beesmas.kitcetquests == true or type(cfg.autoquest) == "table" and cfg.autoquest.xmas == true
+if type(cfg.beesmas) == "table" and cfg.beesmas.kitcetquests then cfg.beesmas.kitcetquests = false end
+if type(cfg.autoquest) == "table" and cfg.autoquest.xmas then cfg.autoquest.xmas = false end
+cfg.toys.prog, cfg.toys.kcprogoff = false, true
+if type(cfg.kcalt) == "table" then cfg.kcalt.enabled = nil end
+saveConfig()
+if was then
+local text = _G.KcT("Auto Progression is off by default now. Turn it on in the Progression tab if you want it to buy gear.", "Auto Progression giờ mặc định tắt. Muốn tự mua đồ thì bật ở tab Progression.")
+logger.log(text)
+task.delay(8, function() pcall(function() ui.Notify("Auto Progression", text) end) end)
+end
+if xmas then
+local text = _G.KcT("Beesmas quests are off by default now. Turn them on in the Beesmas tab if you want them.", "Nhiệm vụ Beesmas giờ mặc định tắt. Muốn làm thì bật ở tab Beesmas.")
+logger.log(text)
+task.delay(12, function() pcall(function() ui.Notify("Beesmas", text) end) end)
+end
+end
 if type(cfg.stickbug) == "table" and cfg.stickbug.enabled and not cfg.stickbug.kcspawnv1 then
 cfg.stickbug.kcspawnv1, cfg.stickbug.spawn = true, true
 pcall(saveConfig)
@@ -90560,7 +90547,7 @@ local G = state.kcGear
 if type(cfg.kcgear) ~= "table" then cfg.kcgear = {} end
 local pick = cfg.kcgear
 pick.tool, pick.mask = pick.tool or "None", pick.mask or "None"
-local folder = farming.AddFolder(_G.KcT("Tool and mask", "Tool và mặt nạ"), true)
+local folder = controls.gear.AddFolder(_G.KcT("Tool and mask", "Tool và mặt nạ"))
 local label = folder.AddLabel("-")
 local function list(kind, now)
 local ok, names = pcall(G.Owned, kind)
@@ -96809,116 +96796,8 @@ end)
 do local function kitcetAltInit()
 if type(cfg.kcalt) ~= "table" then cfg.kcalt = {} end
 local altCfg = cfg.kcalt
-if altCfg.enabled == nil then altCfg.enabled = false end
-if altCfg.quest == nil then altCfg.quest = false end
-if altCfg.lowgfx == nil then altCfg.lowgfx = false end
-if altCfg.field == nil then altCfg.field = "Dandelion Field" end
-if altCfg.preset == nil then altCfg.preset = true end
-local function findCtl(name)
-if controls[name] and type(controls[name]) == "table" and controls[name].Set then return controls[name] end
-local e = _G.KitcetCtl and _G.KitcetCtl[string.lower(name)]
-return e and e.api
-end
-local function setOn(name, current)
-if current then return false end
-local c = findCtl(name)
-if c then pcall(c.Set, true) return true end
-return false
-end
-local statusLabel
-
-local questMain = { "Auto Black Bear", "Auto Mother Bear", "Auto Panda Bear", "Auto Science Bear", "Auto Dapper Bear", "Auto Onett", "Auto Spirit Bear" }
-local questRepeat = { "Auto Black Bear 2", "Auto Brown Bear", "Auto Bucko Bee", "Auto Riley Bee", "Auto Honey Bee", "Auto Polar Bear" }
-local claimNpcs = { "Black Bear", "Brown Bear", "Bucko Bee", "Dapper Bear", "Honey Bee", "Mother Bear", "Onett", "Panda Bear", "Polar Bear", "Riley Bee", "Science Bear", "Spirit Bear" }
-local function applyPreset()
-cfg.progression = cfg.progression or {}
-if cfg.progression.targetbuild ~= "KIT_CET" then
-cfg.progression.targetbuild = "KIT_CET"
-local tb = _G.KitcetCtl and _G.KitcetCtl["target build"]
-if tb and tb.api and tb.api.Set then pcall(tb.api.Set, "KIT_CET") end
-end
-
-
-local rj = findCtl("Auto Rejoin") if rj then pcall(rj.Set, true) end
-cfg.misc.autorejoin2 = true
-if type(cfg.kchop) == "table" then cfg.kchop.autoreload = true end
-local ar = findCtl("Run again after a hop") if ar then pcall(ar.Set, true) end
-altCfg.presetv1 = true
-pcall(saveConfig)
-end
-state.kcAltPreset = applyPreset
-local function apply(notify)
-if not altCfg.enabled then return end
-if state.stop then
-state.kcAltPending = true
-if notify then ui.Notify("Auto Alt", "Everything is stopped. Press \"Resume\" and Alt mode will turn its features on.") end
-return
-end
-state.kcAltPending = nil
-local changed = 0
-if altCfg.preset and not altCfg.presetv1 then
-pcall(applyPreset)
-if notify then ui.Notify("Auto Alt", "Set up: Atlas Premium item route, Auto Rejoin. No quests are turned on.") end
-end
-local af = cfg.autofarm or {}
-if (af.field1 == nil or af.field1 == "None" or af.field1 == "") and altCfg.field ~= "None" then
-af.field1 = altCfg.field
-if controls.Field and controls.Field.SetValue then pcall(controls.Field.SetValue, altCfg.field) end
-changed += 1
-end
-if setOn("Autofarm", af.enabled) then changed += 1 end
-if setOn("Auto Sprinkler", af.autosprinkler) then changed += 1 end
-if setOn("Auto Dig", af.autodig) then changed += 1 end
-if setOn("Auto Progression", cfg.toys and cfg.toys.prog) then changed += 1 end
-if altCfg.quest and setOn("Auto Quest", cfg.autoquest and cfg.autoquest.enabled) then changed += 1 end
-if changed > 0 then
-pcall(saveConfig)
-if notify then ui.Notify("Auto Alt", _G.KcT("Turned on ", "Đã bật ") .. changed .. _G.KcT(" features for the alt: farming, converting, sprinklers, gearing up", " chức năng cho acc phụ: farm, nộp mật, đặt sprinkler, tự lên đồ") .. (altCfg.quest and _G.KcT(", quests.", ", làm quest.") or ".")) end
-end
-if statusLabel then
-pcall(function()
-statusLabel.Text = _G.KcT("Status: ON | Field: ", "Trạng thái: BẬT | Field: ") .. tostring(af.field1) .. " | Bee: " .. tostring(state.bees or "?")
-end)
-end
-end
-local altFolder = controls.kcalt.AddFolder("Alt auto farm + gear up")
-altFolder.AddLabel("⚠ TEST: this part is still being tested in the game. If something breaks, send a screenshot of the Console.")
-altFolder.AddLabel("Turn on for an alt: starts Autofarm (farm + convert), Auto Sprinkler, Auto Dig, Auto Progression (items, eggs, hive slots, codes) and Auto Quest.\nPick a Target Build in the Progression tab first.")
-statusLabel = altFolder.AddLabel("Status: OFF")
-local altDoing = altFolder.AddLabel("")
-local altNext = altFolder.AddLabel("")
-local altWarn = altFolder.AddLabel("")
-local altSwitchReady = false
-altFolder.AddSwitch("Turn on Alt mode", function(v)
-if not altSwitchReady then return end
-if v then
-task.spawn(function()
-apply(true)
-if altCfg.lowgfx and state.kcMaxLag then pcall(state.kcMaxLag) end
-end)
-elseif statusLabel then
-state.kcAltPending = nil
-pcall(function() statusLabel.Text = _G.KcT("Status: OFF (features already on stay on, turn them off yourself if you want)", "Trạng thái: TẮT (các chức năng đã bật vẫn giữ, tắt tay nếu muốn)") end)
-end
-end, "kcalt", "enabled")
-altSwitchReady = true
-altFolder.AddDropdown("Field when none is picked", { "Dandelion Field", "Sunflower Field", "Mushroom Field", "Blue Flower Field", "Clover Field", "Bamboo Field", "Spider Field", "Strawberry Field", "Pineapple Patch", "Pine Tree Forest" }, false, nil, "kcalt", "field")
 if altCfg.autofield == nil then altCfg.autofield = true end
-altFolder.AddSwitch("Change field by number of bees", function(v) if state.kcAltFieldReady and v and state.kcAltFieldLast == false then cfg.toys.kcprogfield = nil end state.kcAltFieldLast = v == true state.progfield = nil; remoteData.time = nil end, "kcalt", "autofield", { Tooltip = "On: Progression moves to a better field when you have enough bees.\nOff: keeps the field picked in the Farming tab." })
-state.kcAltFieldReady, state.kcAltFieldLast = true, altCfg.autofield == true
-altFolder.AddButton("Turn the off features back on", function()
-if not altCfg.enabled then ui.Notify("Auto Alt", "Turn on Alt mode first.") return end
-task.spawn(apply, true)
-end)
-altFolder.AddSwitch("Do quests", nil, "kcalt", "quest", { Tooltip = "Also turns on Auto Quest. Turn off if you only want farming and buying." })
-altFolder.AddSwitch("Pick gear for me", nil, "kcalt", "preset", { Tooltip = "First time Alt mode is on: sets Target Build = Atlas Premium (item list below) and Auto Rejoin.\nNo quests are turned on. Done once, your own changes are kept." })
-altFolder.AddButton("Use the default item route again", function()
-task.spawn(function()
-pcall(applyPreset)
-ui.Notify("Auto Alt", "The Atlas Premium item route is set again.")
-end)
-end)
-local listFolder = controls.kcalt.AddFolder("Items to buy (Atlas Premium route)", true)
+local listFolder = controls.progression.AddFolder("Items to buy (Atlas Premium route)", true)
 do
 local names = {}
 for _, item in ipairs(type(remoteData) == "table" and remoteData.kitcetRoute or {}) do
@@ -96937,23 +96816,9 @@ end
 if #names == 0 then listFolder.AddLabel("(no route yet)") end
 listFolder.AddLabel("Buys in the order above. Items you cannot afford are skipped. Basic Eggs and hive slots are bought in between.")
 end
-local questFolder = controls.kcalt.AddFolder("Quests to do", true)
-questFolder.AddLabel("Default: no quests.")
-questFolder.AddLabel("To do an NPC's quests, turn it on in the Quests tab, then turn on \"Do quests\" above.")
-
 
 if type(altCfg.mylist) ~= "table" then altCfg.mylist = {} end
 if altCfg.usemylist == nil then altCfg.usemylist = false end
-local questKeys = {
-{ "Black Bear (main)", "Auto Black Bear" }, { "Mother Bear", "Auto Mother Bear" }, { "Panda Bear", "Auto Panda Bear" },
-{ "Science Bear", "Auto Science Bear" }, { "Dapper Bear", "Auto Dapper Bear" }, { "Onett", "Auto Onett" },
-{ "Spirit Bear", "Auto Spirit Bear" }, { "Black Bear (repeatable)", "Auto Black Bear 2" }, { "Brown Bear", "Auto Brown Bear" },
-{ "Bucko Bee", "Auto Bucko Bee" }, { "Riley Bee", "Auto Riley Bee" }, { "Honey Bee", "Auto Honey Bee" }, { "Polar Bear", "Auto Polar Bear" },
-}
-if type(altCfg.quests) ~= "table" then
-altCfg.quests = {}
-for _, q in ipairs(questKeys) do altCfg.quests[q[1]] = true end
-end
 
 local catalog, catalogLower = {}, {}
 for _, groupName in ipairs({ "tools", "backpacks", "sprinklers", "masks", "guards", "belts", "boots", "gliders", "planters" }) do
@@ -97005,7 +96870,7 @@ end
 return route
 end
 
-local makeFolder = controls.kcalt.AddFolder("Make your own item list")
+local makeFolder = controls.progression.AddFolder("Make your own item list", true)
 makeFolder.AddLabel("Pick items and their order. Turn on \"Use my list\" and Progression follows it\n(codes, fields and event bees still follow the Atlas Premium route).")
 makeFolder.AddSwitch("Use my list", function() remoteData.time = nil; remoteData.pendingPurchase = nil end, "kcalt", "usemylist")
 local countLabel = makeFolder.AddLabel("")
@@ -97157,7 +97022,7 @@ end
 end
 return nil
 end
-local eggFolder = controls.kcalt.AddFolder("Use Silver / Basic Eggs on the hive")
+local eggFolder = controls.progression.AddFolder("Use Silver / Basic Eggs on the hive", true)
 eggFolder.AddLabel("Empty slots: hatches Silver Eggs first (Rare bees), then Basic Eggs.\nAuto Progression also uses Silver first. Option: replace Basic Bees with Silver Eggs.")
 eggStatus = eggFolder.AddLabel("Status: off")
 eggFolder.AddSwitch("Use eggs on the hive", function(v)
@@ -97194,63 +97059,6 @@ end
 threads:Cancel("kcEggIdle")
 threads:Add("kcEggIdle", function()
 while task.wait(2) do pcall(state.kcEggTick, false) end
-end)
-altFolder.AddSwitch("Turn on all lag reduction with it", nil, "kcalt", "lowgfx", { Tooltip = "Alt mode also presses \"Turn on all lag reduction\" in the Anti Lag tab. Good for many accounts on one computer." })
-
-
-threads:Cancel("kcAltStatus")
-threads:Add("kcAltStatus", function()
-local samples, last, gained = {}, nil, 0
-local function short(n) local ok, s = pcall(formatNumber, math.floor(n)) return ok and tostring(s) or tostring(math.floor(n)) end
-while task.wait(3) do
-pcall(function()
-
-local honey = localPlayer.CoreStats.Honey.Value
-if last and honey > last then gained += honey - last end
-last = honey
-table.insert(samples, { os.clock(), gained })
-while #samples > 2 and os.clock() - samples[1][1] > 600 do table.remove(samples, 1) end
-local span = os.clock() - samples[1][1]
-local rate = span > 60 and (gained - samples[1][2]) / span or 0
-if altCfg.enabled and state.kcAltPending and not state.stop then task.spawn(apply, true) end
-if not altCfg.enabled then
-if altDoing.Text ~= "" then altDoing.Text, altNext.Text, altWarn.Text = "", "", "" end
-return
-end
-local bees = 0
-for _, col in pairs(gameApi:Cache("Honeycomb") or {}) do for _ in pairs(col) do bees += 1 end end
-local af = cfg.autofarm or {}
-statusLabel.Text = _G.KcT("Status: ", "Trạng thái: ") .. (state.stop and _G.KcT("STOP (Stop Everything)", "DỪNG (Stop Everything)") or _G.KcT("ON", "BẬT")) .. " | " .. bees .. _G.KcT(" bees | Field: ", " ong | Field: ") .. tostring(af.field1)
-altDoing.Text = _G.KcT("Honey: ", "Mật: ") .. short(honey) .. " | " .. (rate > 0 and short(rate * 3600) .. _G.KcT("/hr", "/giờ") or _G.KcT("measuring...", "đang đo tốc độ..."))
-local near = state.kcProgNear
-if cfg.misc and cfg.misc.kcrobo then
-altNext.Text = _G.KcT("Alt Robo is on: only follows the main account, does NOT buy or hatch", "Alt Robo đang bật: chỉ theo acc chính, KHÔNG mua đồ / ấp trứng")
-elseif not (cfg.toys and cfg.toys.prog) then
-altNext.Text = _G.KcT("Next to buy: Auto Progression is off", "Sắp mua: Auto Progression đang tắt")
-elseif near and os.clock() - near.at < 300 then
-altNext.Text = _G.KcT("Next to buy: ", "Sắp mua: ") .. near.item .. _G.KcT(" (missing ", " (thiếu ") .. short(near.miss) .. (rate > 0 and _G.KcT(", about ", ", khoảng ") .. math.max(1, math.ceil(near.miss / rate / 60)) .. _G.KcT(" min", " phút") or "") .. ")"
-else
-altNext.Text = _G.KcT("Waiting for: ", "Đang chờ: ") .. tostring(state.kcProgWaitFirst or _G.KcT("nothing yet", "chưa có món nào"))
-end
-local off = {}
-if not af.enabled then table.insert(off, "Autofarm") end
-if not af.autodig then table.insert(off, "Auto Dig") end
-if not af.autosprinkler then table.insert(off, "Auto Sprinkler") end
-if not (cfg.toys and cfg.toys.prog) then table.insert(off, "Auto Progression") end
-if altCfg.quest and not (cfg.autoquest and cfg.autoquest.enabled) then table.insert(off, "Auto Quest") end
-local extra = {}
-if state.kcEggWhy then table.insert(extra, _G.KcT("Eggs: ", "Trứng: ") .. state.kcEggWhy) end
-for key, e in pairs(cfg.toys and cfg.toys.prog and remoteData.kcRetry or {}) do
-if os.clock() < e.at then
-local what = key == "hatch" and _G.KcT("Hatching an egg", "Ấp trứng") or key == "egg" and _G.KcT("Buying a Basic Egg", "Mua trứng Basic") or key == "jelly" and _G.KcT("Using Royal Jelly", "Dùng Royal Jelly")
-or (string.sub(key, 1, 3) == "go " and _G.KcT("Going to ", "Đi tới ") .. string.sub(key, 4)) or key
-table.insert(extra, what .. _G.KcT(" failed, trying again in ", " chưa được, thử lại sau ") .. math.ceil(e.at - os.clock()) .. _G.KcT(" seconds", " giây"))
-end
-end
-if #off > 0 then table.insert(extra, 1, _G.KcT("⚠ Turned off: ", "⚠ Đang tắt: ") .. table.concat(off, ", ")) end
-altWarn.Text = table.concat(extra, " | ")
-end)
-end
 end)
 end local kcOk, kcErr = pcall(kitcetAltInit) if not kcOk then warn(_G.KcT("[KIT_CET] failed to start kitcetAltInit: ", "[KIT_CET] lỗi khởi tạo kitcetAltInit: ") .. tostring(kcErr)) end end
 
@@ -101083,7 +100891,7 @@ misc = { follow = true, kcrobo = true, kcrobomain = true, consoleposx = true, co
 kcalt = { enabled = true }, vicscout = { role = true, room = true }, sproutscout = { role = true, room = true },
 hive = { bee = true }, progression = { selectedcell = true, celllevels = true, autoplaybook = true },
 kcrbc = { runs = true, best = true, totalRounds = true, totalTime = true, last = true },
-kcplus = { goal = true, goaldone = true, hudy = true }, sprouts = { left = true }, toys = { kcprogfield = true }, antilag = { kcphonedone = true },
+kcplus = { goal = true, goaldone = true, hudy = true }, sprouts = { left = true }, toys = { kcprogfield = true, kcprogoff = true }, antilag = { kcphonedone = true },
 }
 
 local COPY_THEO_MAY = { antilag = { kcphone = true, kcrejoinram = true }, rbc = { uiscale = true } }
@@ -103648,6 +103456,9 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Auto Alt is gone, it was what switched Auto Progression on. Auto Progression is off by default, turn it on yourself if you want it", "Đã bỏ Auto Alt, chính nó tự bật Auto Progression. Auto Progression giờ mặc định tắt, muốn dùng thì tự bật" },
+{ "Beesmas quests are off by default. Autopilot and the free basics button no longer turn them on", "Nhiệm vụ Beesmas mặc định tắt. Autopilot và nút bật đồ miễn phí không tự bật nữa" },
+{ "Tool and mask has its own tab now, right under Farming", "Tool và mặt nạ giờ có tab riêng, ngay dưới Farming" },
 { "Auto Progression no longer puts Beekeeper's Mask back over a better one, and leaves the mask and tool you picked alone", "Auto Progression không đeo lại Beekeeper's Mask khi bạn có mũ xịn hơn, và không đổi mũ, tool bạn đã chọn" },
 { "Tool and mask: the mask you pick stays on. It no longer goes back to Diamond Mask after converting or a fight", "Tool và mặt nạ: mũ bạn chọn được giữ luôn, không tự đeo lại Diamond Mask sau khi đổi mật hay đánh quái" },
 { "Advice: stops telling you to turn a boss off once you have beaten it, only losses in a row count now", "Nên làm gì: thắng được boss rồi thì không khuyên tắt nữa, chỉ tính các trận thua liên tiếp" },
@@ -104221,7 +104032,6 @@ want(not cfg.autofarm.badgesclaim, "Auto Claim Badges")
 want(not cfg.misc.autorejoin2, "Auto Rejoin")
 want(not cfg.autoquest.enabled, "Auto Quest")
 if state.beesmas then
-want(not (cfg.beesmas and cfg.beesmas.kitcetquests), "Auto Beesmas quests")
 want(not cfg.autofarm.kcsnow, "Auto collect Snowflakes")
 want(not cfg.autofarm.kclobs, "Auto catch Lobs")
 end
@@ -115472,7 +115282,7 @@ if type(db) ~= "table" then db = {} end
 if type(db.modes) ~= "table" then db.modes = {} end
 local function save() return (pcall(function() writefile(FILE, HttpService:JSONEncode(db)) end)) end
 
-local BO_TAB = { Home = true, Webhook = true, ["Interface"] = true, Config = true, Debug = true, Dev = true, ["Auto Alt (Test)"] = true }
+local BO_TAB = { Home = true, Webhook = true, ["Interface"] = true, Config = true, Debug = true, Dev = true }
 
 local BO_KHOA = { bqdel2 = true, discardstickers = true, bqdelconf = true }
 

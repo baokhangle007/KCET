@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b315" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b316" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -1040,6 +1040,7 @@ local cfg = {
 		intwhitelist = false,
 		conversions = 2,
 		prog = false,
+		kcprogoff = false, -- b316: đã tắt Auto Progression 1 lần chưa (Auto Alt cũ từng tự bật nó)
 		progblender = true,
 		route = false,
         routebuilder = {enabled = false, steps = {}},
@@ -1987,6 +1988,9 @@ function configStore:Import(value)
 		result.progression.autoplaybook=false
 		self.importedPlaybookOff=true
 	end
+	if type(result.toys)=="table" then result.toys.prog=false result.toys.kcprogoff=true end -- b316: config nhập vào không tự bật Auto Progression, nhiệm vụ Beesmas
+	if type(result.beesmas)=="table" and result.beesmas.kitcetquests then result.beesmas.kitcetquests=false end
+	if type(result.autoquest)=="table" and result.autoquest.xmas then result.autoquest.xmas=false end
 	return result
 end
 configStore.customKeys={
@@ -2224,7 +2228,7 @@ end
 -- b152: các vòng chạy nền này gặp lỗi thì nghỉ một chút rồi chạy lại (trước đây chết hẳn tới khi chạy lại script)
 local kcKeepAlive = {
 	overlap = true, face = true, Stats = true, autodig = true, puffoverride = true, ["Boss Stats"] = true, PlanterStats = true,
-	webhook = true, dashboard = true, walkspeed = true, antistuck = true, kcEggIdle = true, kcAltStatus = true, kcRemote = true,
+	webhook = true, dashboard = true, walkspeed = true, antistuck = true, kcEggIdle = true, kcRemote = true,
 	kitcet_errsave = true, kcErrDc = true, kitcet_update = true, kcPlus = true, kcRescue = true, kcUnfreeze = true, kcOnList = true, kcRoboWatch = true,
 	kitcet_vicscout = true, kitcet_sproutscout = true, Autofarm = true, ["Progression Idle"] = true,
 }
@@ -3509,6 +3513,7 @@ do
 		["Quit After Round"] = "Thoát sau khi xong Round",
 		["RBC"] = "RBC",
 		["RBC Boosts"] = "Boost RBC",
+		["Tool and mask"] = "Tool và mặt nạ",
 		["RBC Combat Tracking"] = "Theo dõi chiến đấu RBC",
 		["RBC GRAPH"] = "Biểu đồ RBC (RBC GRAPH)",
 		["RBC Materials"] = "Vật phẩm RBC",
@@ -5456,7 +5461,6 @@ end))
 	uiParts.kcTabInfo = {
 		["Home"] = "Tình hình hôm nay, mục tiêu và nút dừng khẩn cấp",
 		["Progression"] = "Tự mua đồ, nâng ong và lên thành quả",
-		["Auto Alt (Test)"] = "Acc phụ tự farm và tự lên đồ",
 		["Farming"] = "Chọn field, cách farm, nhặt token",
 		["Combat"] = "Boss, quái và Ant Challenge",
 		["Quests"] = "Chọn nhiệm vụ muốn làm",
@@ -5679,7 +5683,7 @@ end))
 			["Pineapple Patch"] = A.pinefield, ["Stump Field"] = A.stump, ["Cactus Field"] = A.cactus, ["Pumpkin Patch"] = A.pumpkin, ["Pine Tree Forest"] = A.pine, ["Rose Field"] = A.rose, ["Mountain Top Field"] = A.mountain, ["Coconut Field"] = A.coconut, ["Pepper Patch"] = A.pepper,
 		}
 		S.tabArt = {
-			Home = "house", Progression = "jelly", ["Auto Alt (Test)"] = "alt", Farming = "sunflower", Combat = "sword", Quests = "brown", Planters = "pot", Toys = "dice", Beesmas = "gift", RBC = "robot", Hop = "rocket",
+			Home = "house", Progression = "jelly", Farming = "sunflower", ["Tool and mask"] = "shovel", Combat = "sword", Quests = "brown", Planters = "pot", Toys = "dice", Beesmas = "gift", RBC = "robot", Hop = "rocket",
 			["Anti Lag"] = "bolt", Webhook = "chat", ["Giao diện"] = "beans", Config = "gear", Debug = "beetle", QOL = "star", ["RBC Boosts"] = "drive", Dev = "beetle",
 		}
 		S.pageArt = {
@@ -11455,7 +11459,7 @@ end))
 		UIListLayout3.VerticalAlignment = Enum.VerticalAlignment.Top
 		UIListLayout3.Padding = UDim.new(0, 0)
 		uiParts.kcTabRank = {}
-		for i, name in ipairs({ "Home", "Progression", "Auto Alt (Test)", "Farming", "Combat", "Quests", "Planters", "Toys", "Beesmas", "RBC", "RBC Boosts", "Hop", "QOL", "Anti Lag", "Webhook", "Giao diện", "Config", "Dev", "Debug" }) do uiParts.kcTabRank[name] = i end
+		for i, name in ipairs({ "Home", "Progression", "Farming", "Tool and mask", "Combat", "Quests", "Planters", "Toys", "Beesmas", "RBC", "RBC Boosts", "Hop", "QOL", "Anti Lag", "Webhook", "Giao diện", "Config", "Dev", "Debug" }) do uiParts.kcTabRank[name] = i end
 		local comb = new("Frame", { Name = "KcHex", BackgroundTransparency = 1, Size = UDim2.new(0, 26, 0, 30), AnchorPoint = Vector2.new(0, 0.5) }, nil)
 		for _, r in ipairs({ 0, 60, 120 }) do
 			keep(new("Frame", { Name = "Side", BackgroundColor3 = HONEY, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0), Size = UDim2.new(1, 0, 0.5, 0), Rotation = r }, comb))
@@ -11508,7 +11512,7 @@ end))
 			for _, sec in ipairs(tab.list) do S.fitSec(sec) end
 		end
 		local hops = { -- dời x, dời y, xoay lúc bắt đầu
-			Home = { 0, -9, 0 }, Progression = { -8, 8, 0 }, ["Auto Alt (Test)"] = { -11, 0, 0 }, Farming = { 0, 0, -360 }, Combat = { 0, 0, -80 }, Quests = { 0, -10, -25 },
+			Home = { 0, -9, 0 }, Progression = { -8, 8, 0 }, Farming = { 0, 0, -360 }, ["Tool and mask"] = { 0, 0, -60 }, Combat = { 0, 0, -80 }, Quests = { 0, -10, -25 },
 			Planters = { 0, 11, 0 }, Toys = { 0, -8, 40 }, Beesmas = { 0, -10, 90 }, RBC = { 0, 0, 35 }, Hop = { 12, 0, 0 }, ["Anti Lag"] = { 0, 0, -200 },
 			Webhook = { -12, 10, -20 }, ["Giao diện"] = { 0, 0, 180 }, Config = { 0, -12, 0 }, Debug = { 0, 0, -50 },
 		}
@@ -15000,9 +15004,9 @@ end))
 	controls = {
 		home = ui.AddTab("Home", "rbxassetid://10723407389", nil, true),
 		antilag = ui.AddTab("Anti Lag", "rbxassetid://10723395708", true), -- KIT_CET: tab riêng cho giảm lag
-		kcalt = ui.AddTab("Auto Alt (Test)", "rbxassetid://10747373426", true), -- KIT_CET: acc phụ tự farm + tự lên đồ
 		kctheme = ui.AddTab("Giao diện", "rbxassetid://10734910430", true), -- KIT_CET: màu + hình theo ý người dùng
 		farming = ui.AddTab("Farming", "rbxassetid://10747830374", true),
+		gear = ui.AddTab("Tool and mask", "rbxassetid://10747830374", true), -- b316
 		combat = ui.AddTab("Combat", "rbxassetid://10734975692", true),
 		hop = ui.AddTab("Hop", "rbxassetid://10734949856", true), -- KIT_CET: gom mọi chức năng nhảy server
 		quests = ui.AddTab("Quests", "rbxassetid://10734943448", true),
@@ -84093,7 +84097,6 @@ local _bagSet = ownedSet("Backpacks") for _bn in pairs(ownedSet("Accessories")) 
 						end
 					end
 
-					if type(cfg.kcalt) == "table" and cfg.kcalt.enabled and cfg.kcalt.autofield == false then bestField = nil end -- KIT_CET: Auto Alt giữ field đã chọn
 					if type(cfg.kcplus) == "table" and cfg.kcplus.autobest then bestField = nil end -- KIT_CET b110: đang bật "Tự tìm field tốt nhất" thì để phần đó chọn
 					if bestField and state.progfield ~= bestField and cfg.autofarm.field1 ~= bestField and not (state.routeBuilder and state.routeBuilder.farmField) then
 						-- lúc mới chạy script cổng có thể chưa mở hết: field đang chọn phải bị khoá liền 60 giây mới tính là khoá
@@ -84808,7 +84811,7 @@ do
             local ok, myRoute = pcall(state.kcAltRoute, progression)
             if ok and type(myRoute) == "table" then
                 self.farmField = nil
-                self:Status("Danh sách của tôi (Auto Alt) đang dùng")
+                self:Status(_G.KcT("Using my own list", "Danh sách của tôi đang dùng"))
                 return myRoute
             end
         end
@@ -89321,6 +89324,25 @@ do
 	-- KIT_CET: Anti-Slide phanh nhân vật ở mỗi điểm -> farm bị khựng; tắt 1 lần cho mọi config cũ (bật lại tay được)
 	-- KIT_CET: bật lại Anti-Slide 1 lần cho mọi config (giống Atlas gốc: dừng đúng điểm, không trượt) - bản b38 đã lỡ tắt
 	-- b208: Auto Spawn trước đây bị ẩn nên chưa ai chọn được; đang bật Auto Stick Bug thì bật kèm 1 lần (chỉ dùng lượt miễn phí)
+	if type(cfg.toys) == "table" and cfg.toys.kcprogoff ~= true then -- b316
+		local was = cfg.toys.prog == true
+		local xmas = type(cfg.beesmas) == "table" and cfg.beesmas.kitcetquests == true or type(cfg.autoquest) == "table" and cfg.autoquest.xmas == true
+		if type(cfg.beesmas) == "table" and cfg.beesmas.kitcetquests then cfg.beesmas.kitcetquests = false end
+		if type(cfg.autoquest) == "table" and cfg.autoquest.xmas then cfg.autoquest.xmas = false end
+		cfg.toys.prog, cfg.toys.kcprogoff = false, true
+		if type(cfg.kcalt) == "table" then cfg.kcalt.enabled = nil end
+		saveConfig()
+		if was then
+			local text = _G.KcT("Auto Progression is off by default now. Turn it on in the Progression tab if you want it to buy gear.", "Auto Progression giờ mặc định tắt. Muốn tự mua đồ thì bật ở tab Progression.")
+			logger.log(text)
+			task.delay(8, function() pcall(function() ui.Notify("Auto Progression", text) end) end)
+		end
+		if xmas then
+			local text = _G.KcT("Beesmas quests are off by default now. Turn them on in the Beesmas tab if you want them.", "Nhiệm vụ Beesmas giờ mặc định tắt. Muốn làm thì bật ở tab Beesmas.")
+			logger.log(text)
+			task.delay(12, function() pcall(function() ui.Notify("Beesmas", text) end) end)
+		end
+	end
 	if type(cfg.stickbug) == "table" and cfg.stickbug.enabled and not cfg.stickbug.kcspawnv1 then
 		cfg.stickbug.kcspawnv1, cfg.stickbug.spawn = true, true
 		pcall(saveConfig)
@@ -89608,7 +89630,7 @@ do
 					if type(cfg.kcgear) ~= "table" then cfg.kcgear = {} end
 					local pick = cfg.kcgear
 					pick.tool, pick.mask = pick.tool or "None", pick.mask or "None"
-					local folder = farming.AddFolder(_G.KcT("Tool and mask", "Tool và mặt nạ"), true)
+					local folder = controls.gear.AddFolder(_G.KcT("Tool and mask", "Tool và mặt nạ"))
 					local label = folder.AddLabel("-")
 					local function list(kind, now)
 						local ok, names = pcall(G.Owned, kind)
@@ -95853,120 +95875,12 @@ Are you sure you want to enable it?]])
 					end
 				end)
 
-				-- KIT_CET: tab Auto Alt (acc phụ tự farm + tự lên đồ)
+				-- Danh sách đồ tự tạo và trứng Silver / Basic (b316: đã bỏ Auto Alt, 3 mục này chuyển sang tab Progression)
 				do local function kitcetAltInit()
 					if type(cfg.kcalt) ~= "table" then cfg.kcalt = {} end
 					local altCfg = cfg.kcalt
-					if altCfg.enabled == nil then altCfg.enabled = false end
-					if altCfg.quest == nil then altCfg.quest = false end
-					if altCfg.lowgfx == nil then altCfg.lowgfx = false end
-					if altCfg.field == nil then altCfg.field = "Dandelion Field" end
-					if altCfg.preset == nil then altCfg.preset = true end
-					local function findCtl(name)
-						if controls[name] and type(controls[name]) == "table" and controls[name].Set then return controls[name] end
-						local e = _G.KitcetCtl and _G.KitcetCtl[string.lower(name)]
-						return e and e.api
-					end
-					local function setOn(name, current)
-						if current then return false end
-						local c = findCtl(name)
-						if c then pcall(c.Set, true) return true end
-						return false
-					end
-					local statusLabel
-					-- Danh sách đồ + nhiệm vụ chọn sẵn (chạy 1 lần, sau đó bạn tự sửa vẫn được giữ)
-					local questMain = { "Auto Black Bear", "Auto Mother Bear", "Auto Panda Bear", "Auto Science Bear", "Auto Dapper Bear", "Auto Onett", "Auto Spirit Bear" }
-					local questRepeat = { "Auto Black Bear 2", "Auto Brown Bear", "Auto Bucko Bee", "Auto Riley Bee", "Auto Honey Bee", "Auto Polar Bear" }
-					local claimNpcs = { "Black Bear", "Brown Bear", "Bucko Bee", "Dapper Bear", "Honey Bee", "Mother Bear", "Onett", "Panda Bear", "Polar Bear", "Riley Bee", "Science Bear", "Spirit Bear" }
-					local function applyPreset()
-						cfg.progression = cfg.progression or {}
-						if cfg.progression.targetbuild ~= "KIT_CET" then
-							cfg.progression.targetbuild = "KIT_CET"
-							local tb = _G.KitcetCtl and _G.KitcetCtl["target build"]
-							if tb and tb.api and tb.api.Set then pcall(tb.api.Set, "KIT_CET") end
-						end
-						-- KIT_CET: mặc định KHÔNG bật nhiệm vụ nào; muốn làm quest thì tự bật ở tab Quests
-						-- treo lâu: bị kick thì tự vào lại và tự chạy lại script
-						local rj = findCtl("Auto Rejoin") if rj then pcall(rj.Set, true) end
-						cfg.misc.autorejoin2 = true
-						if type(cfg.kchop) == "table" then cfg.kchop.autoreload = true end
-						local ar = findCtl("Tự chạy lại sau khi nhảy") if ar then pcall(ar.Set, true) end
-						altCfg.presetv1 = true
-						pcall(saveConfig)
-					end
-					state.kcAltPreset = applyPreset
-					local function apply(notify)
-						if not altCfg.enabled then return end
-						if state.stop then -- KIT_CET b110: trước đây bật lúc đang Stop thì im lặng, không bật gì cả
-							state.kcAltPending = true
-							if notify then ui.Notify("Auto Alt", "Đang Dừng tất cả. Bấm \"Chạy lại\" thì chế độ Acc phụ sẽ tự bật các chức năng.") end
-							return
-						end
-						state.kcAltPending = nil
-						local changed = 0
-						if altCfg.preset and not altCfg.presetv1 then
-							pcall(applyPreset)
-							if notify then ui.Notify("Auto Alt", "Đã chọn sẵn: lộ trình đồ Atlas Premium, Auto Rejoin. Không bật nhiệm vụ nào.") end
-						end
-						local af = cfg.autofarm or {}
-						if (af.field1 == nil or af.field1 == "None" or af.field1 == "") and altCfg.field ~= "None" then
-							af.field1 = altCfg.field
-							if controls.Field and controls.Field.SetValue then pcall(controls.Field.SetValue, altCfg.field) end
-							changed += 1
-						end
-						if setOn("Autofarm", af.enabled) then changed += 1 end
-						if setOn("Auto Sprinkler", af.autosprinkler) then changed += 1 end
-						if setOn("Auto Dig", af.autodig) then changed += 1 end
-						if setOn("Auto Progression", cfg.toys and cfg.toys.prog) then changed += 1 end
-						if altCfg.quest and setOn("Auto Quest", cfg.autoquest and cfg.autoquest.enabled) then changed += 1 end
-						if changed > 0 then
-							pcall(saveConfig)
-							if notify then ui.Notify("Auto Alt", "Đã bật " .. changed .. " chức năng cho acc phụ: farm, nộp mật, đặt sprinkler, tự lên đồ" .. (altCfg.quest and ", làm quest." or ".")) end
-						end
-						if statusLabel then
-							pcall(function()
-								statusLabel.Text = "Trạng thái: BẬT | Field: " .. tostring(af.field1) .. " | Bee: " .. tostring(state.bees or "?")
-							end)
-						end
-					end
-					local altFolder = controls.kcalt.AddFolder("Acc phụ tự farm + tự lên đồ")
-					altFolder.AddLabel("⚠ TEST: phần này đang thử nghiệm, chưa kiểm tra kỹ trong game. Gặp lỗi thì chụp Console gửi lại.")
-					altFolder.AddLabel("Bật trên acc phụ: script tự bật Autofarm (farm + nộp mật), Auto Sprinkler, Auto Dig, Auto Progression (mua đồ, trứng, ô tổ, nhập code) và Auto Quest.\nNên chọn Target Build ở tab Progression trước.")
-					statusLabel = altFolder.AddLabel("Trạng thái: TẮT")
-					local altDoing = altFolder.AddLabel("")
-					local altNext = altFolder.AddLabel("")
-					local altWarn = altFolder.AddLabel("")
-					local altSwitchReady = false
-					altFolder.AddSwitch("Bật chế độ Acc phụ", function(v)
-						if not altSwitchReady then return end -- lúc tải config: không tự bật lại các chức năng
-						if v then
-							task.spawn(function()
-								apply(true)
-								if altCfg.lowgfx and state.kcMaxLag then pcall(state.kcMaxLag) end
-							end)
-						elseif statusLabel then
-							state.kcAltPending = nil
-							pcall(function() statusLabel.Text = "Trạng thái: TẮT (các chức năng đã bật vẫn giữ, tắt tay nếu muốn)" end)
-						end
-					end, "kcalt", "enabled")
-					altSwitchReady = true
-					altFolder.AddDropdown("Field khi chưa chọn field", { "Dandelion Field", "Sunflower Field", "Mushroom Field", "Blue Flower Field", "Clover Field", "Bamboo Field", "Spider Field", "Strawberry Field", "Pineapple Patch", "Pine Tree Forest" }, false, nil, "kcalt", "field")
 					if altCfg.autofield == nil then altCfg.autofield = true end
-					altFolder.AddSwitch("Tự đổi field theo số ong", function(v) if state.kcAltFieldReady and v and state.kcAltFieldLast == false then cfg.toys.kcprogfield = nil end state.kcAltFieldLast = v == true state.progfield = nil; remoteData.time = nil end, "kcalt", "autofield", { Tooltip = "Bật: Progression tự chuyển sang field tốt hơn khi đủ ong.\nTắt: giữ nguyên field bạn chọn ở tab Farming." })
-					state.kcAltFieldReady, state.kcAltFieldLast = true, altCfg.autofield == true
-					altFolder.AddButton("Bật lại các chức năng đang tắt", function()
-						if not altCfg.enabled then ui.Notify("Auto Alt", "Bật chế độ Acc phụ trước đã.") return end
-						task.spawn(apply, true)
-					end)
-					altFolder.AddSwitch("Làm quest", nil, "kcalt", "quest", { Tooltip = "Bật Auto Quest cùng lúc. Tắt nếu chỉ muốn farm và mua đồ." })
-					altFolder.AddSwitch("Tự chọn sẵn đồ", nil, "kcalt", "preset", { Tooltip = "Lần đầu bật chế độ Acc phụ: chọn Target Build = Atlas Premium (danh sách đồ bên dưới), bật Auto Rejoin.\nKhông bật nhiệm vụ nào. Chỉ chọn 1 lần, bạn sửa lại vẫn được giữ." })
-					altFolder.AddButton("Chọn lại lộ trình đồ mặc định", function()
-						task.spawn(function()
-							pcall(applyPreset)
-							ui.Notify("Auto Alt", "Đã chọn lại lộ trình đồ Atlas Premium.")
-						end)
-					end)
-					local listFolder = controls.kcalt.AddFolder("Danh sách đồ sẽ mua (lộ trình Atlas Premium)", true)
+					local listFolder = controls.progression.AddFolder("Danh sách đồ sẽ mua (lộ trình Atlas Premium)", true)
 					do
 						local names = {}
 						for _, item in ipairs(type(remoteData) == "table" and remoteData.kitcetRoute or {}) do
@@ -95985,23 +95899,9 @@ Are you sure you want to enable it?]])
 						if #names == 0 then listFolder.AddLabel("(chưa có lộ trình)") end
 						listFolder.AddLabel("Mua theo thứ tự trên. Món chưa đủ mật/nguyên liệu thì bỏ qua, mua món sau. Trứng Basic và ô tổ được mua xen giữa.")
 					end
-					local questFolder = controls.kcalt.AddFolder("Nhiệm vụ sẽ làm", true)
-					questFolder.AddLabel("Mặc định: không làm nhiệm vụ nào.")
-					questFolder.AddLabel("Muốn làm nhiệm vụ của NPC nào thì bật ở tab Quests, rồi bật \"Làm quest\" ở trên.")
-
 					-- ===== Tự tạo danh sách đồ + nhiệm vụ =====
 					if type(altCfg.mylist) ~= "table" then altCfg.mylist = {} end
 					if altCfg.usemylist == nil then altCfg.usemylist = false end
-					local questKeys = {
-						{ "Black Bear (chính)", "Auto Black Bear" }, { "Mother Bear", "Auto Mother Bear" }, { "Panda Bear", "Auto Panda Bear" },
-						{ "Science Bear", "Auto Science Bear" }, { "Dapper Bear", "Auto Dapper Bear" }, { "Onett", "Auto Onett" },
-						{ "Spirit Bear", "Auto Spirit Bear" }, { "Black Bear (lặp lại)", "Auto Black Bear 2" }, { "Brown Bear", "Auto Brown Bear" },
-						{ "Bucko Bee", "Auto Bucko Bee" }, { "Riley Bee", "Auto Riley Bee" }, { "Honey Bee", "Auto Honey Bee" }, { "Polar Bear", "Auto Polar Bear" },
-					}
-					if type(altCfg.quests) ~= "table" then
-						altCfg.quests = {}
-						for _, q in ipairs(questKeys) do altCfg.quests[q[1]] = true end
-					end
 					-- danh mục mọi món mua được
 					local catalog, catalogLower = {}, {}
 					for _, groupName in ipairs({ "tools", "backpacks", "sprinklers", "masks", "guards", "belts", "boots", "gliders", "planters" }) do
@@ -96053,7 +95953,7 @@ Are you sure you want to enable it?]])
 						return route
 					end
 
-					local makeFolder = controls.kcalt.AddFolder("Tự tạo danh sách đồ")
+					local makeFolder = controls.progression.AddFolder("Tự tạo danh sách đồ", true)
 					makeFolder.AddLabel("Tự chọn món + thứ tự mua. Bật \"Dùng danh sách của tôi\" để Progression mua theo danh sách này\n(code, field, bee sự kiện vẫn theo lộ trình Atlas Premium).")
 					makeFolder.AddSwitch("Dùng danh sách của tôi", function() remoteData.time = nil; remoteData.pendingPurchase = nil end, "kcalt", "usemylist")
 					local countLabel = makeFolder.AddLabel("")
@@ -96205,7 +96105,7 @@ Are you sure you want to enable it?]])
 						end
 						return nil
 					end
-					local eggFolder = controls.kcalt.AddFolder("Dùng trứng Silver / Basic nâng ong")
+					local eggFolder = controls.progression.AddFolder("Dùng trứng Silver / Basic nâng ong", true)
 					eggFolder.AddLabel("Ô trống: ấp trứng Silver trước (ra ong Rare), hết Silver thì ấp Basic.\nAuto Progression cũng ấp Silver vào ô trống trước. Tuỳ chọn: thay ong Basic bằng Silver.")
 					eggStatus = eggFolder.AddLabel("Trạng thái: tắt")
 					eggFolder.AddSwitch("Tự dùng trứng nâng ong", function(v)
@@ -96242,63 +96142,6 @@ Are you sure you want to enable it?]])
 					threads:Cancel("kcEggIdle")
 					threads:Add("kcEggIdle", function()
 						while task.wait(2) do pcall(state.kcEggTick, false) end
-					end)
-					altFolder.AddSwitch("Bật tất cả giảm lag khi bật", nil, "kcalt", "lowgfx", { Tooltip = "Khi bật chế độ Acc phụ thì bấm luôn nút \"Bật tất cả giảm lag\" ở tab Anti Lag. Hợp khi chạy nhiều acc một máy." })
-					-- KIT_CET: không tự bật lại nữa (trước đây cứ 30 giây / mỗi lần chạy script lại bật lại farm, quest... dù bạn đã tắt tay).
-					-- Chế độ Acc phụ chỉ bật các chức năng 1 lần lúc bạn gạt công tắc; cài đặt được lưu nên lần sau vẫn giữ nguyên.
-					threads:Cancel("kcAltStatus")
-					threads:Add("kcAltStatus", function()
-						local samples, last, gained = {}, nil, 0
-						local function short(n) local ok, s = pcall(formatNumber, math.floor(n)) return ok and tostring(s) or tostring(math.floor(n)) end
-						while task.wait(3) do
-							pcall(function()
-								-- mật/giờ: chỉ cộng phần tăng (mua đồ không làm tụt số), tính trong 10 phút gần nhất
-								local honey = localPlayer.CoreStats.Honey.Value
-								if last and honey > last then gained += honey - last end
-								last = honey
-								table.insert(samples, { os.clock(), gained })
-								while #samples > 2 and os.clock() - samples[1][1] > 600 do table.remove(samples, 1) end
-								local span = os.clock() - samples[1][1]
-								local rate = span > 60 and (gained - samples[1][2]) / span or 0
-								if altCfg.enabled and state.kcAltPending and not state.stop then task.spawn(apply, true) end
-								if not altCfg.enabled then
-									if altDoing.Text ~= "" then altDoing.Text, altNext.Text, altWarn.Text = "", "", "" end
-									return
-								end
-								local bees = 0
-								for _, col in pairs(gameApi:Cache("Honeycomb") or {}) do for _ in pairs(col) do bees += 1 end end
-								local af = cfg.autofarm or {}
-								statusLabel.Text = "Trạng thái: " .. (state.stop and "DỪNG (Stop Everything)" or "BẬT") .. " | " .. bees .. " ong | Field: " .. tostring(af.field1)
-								altDoing.Text = "Mật: " .. short(honey) .. " | " .. (rate > 0 and short(rate * 3600) .. "/giờ" or "đang đo tốc độ...")
-								local near = state.kcProgNear
-								if cfg.misc and cfg.misc.kcrobo then
-									altNext.Text = "Alt Robo đang bật: chỉ theo acc chính, KHÔNG mua đồ / ấp trứng"
-								elseif not (cfg.toys and cfg.toys.prog) then
-									altNext.Text = "Sắp mua: Auto Progression đang tắt"
-								elseif near and os.clock() - near.at < 300 then
-									altNext.Text = "Sắp mua: " .. near.item .. " (thiếu " .. short(near.miss) .. (rate > 0 and ", khoảng " .. math.max(1, math.ceil(near.miss / rate / 60)) .. " phút" or "") .. ")"
-								else
-									altNext.Text = "Đang chờ: " .. tostring(state.kcProgWaitFirst or "chưa có món nào")
-								end
-								local off = {}
-								if not af.enabled then table.insert(off, "Autofarm") end
-								if not af.autodig then table.insert(off, "Auto Dig") end
-								if not af.autosprinkler then table.insert(off, "Auto Sprinkler") end
-								if not (cfg.toys and cfg.toys.prog) then table.insert(off, "Auto Progression") end
-								if altCfg.quest and not (cfg.autoquest and cfg.autoquest.enabled) then table.insert(off, "Auto Quest") end
-								local extra = {}
-								if state.kcEggWhy then table.insert(extra, "Trứng: " .. state.kcEggWhy) end
-								for key, e in pairs(cfg.toys and cfg.toys.prog and remoteData.kcRetry or {}) do
-									if os.clock() < e.at then
-										local what = key == "hatch" and "Ấp trứng" or key == "egg" and "Mua trứng Basic" or key == "jelly" and "Dùng Royal Jelly"
-											or (string.sub(key, 1, 3) == "go " and "Đi tới " .. string.sub(key, 4)) or key
-										table.insert(extra, what .. " chưa được, thử lại sau " .. math.ceil(e.at - os.clock()) .. " giây")
-									end
-								end
-								if #off > 0 then table.insert(extra, 1, "⚠ Đang tắt: " .. table.concat(off, ", ")) end
-								altWarn.Text = table.concat(extra, " | ")
-							end)
-						end
 					end)
 				end local kcOk, kcErr = pcall(kitcetAltInit) if not kcOk then warn("[KIT_CET] lỗi khởi tạo kitcetAltInit: " .. tostring(kcErr)) end end
 
@@ -100131,7 +99974,7 @@ Fleeting Marks|Whirligig x20|Movespeed|02+Carpenter13+Precise22+Hasty20+Vector|+
 						kcalt = { enabled = true }, vicscout = { role = true, room = true }, sproutscout = { role = true, room = true },
 						hive = { bee = true }, progression = { selectedcell = true, celllevels = true, autoplaybook = true },
 						kcrbc = { runs = true, best = true, totalRounds = true, totalTime = true, last = true },
-						kcplus = { goal = true, goaldone = true, hudy = true }, sprouts = { left = true }, toys = { kcprogfield = true }, antilag = { kcphonedone = true },
+						kcplus = { goal = true, goaldone = true, hudy = true }, sprouts = { left = true }, toys = { kcprogfield = true, kcprogoff = true }, antilag = { kcphonedone = true },
 					}
 					-- hợp với từng máy (điện thoại / máy tính): chỉ chép khi chọn đúng tab đó, không đi theo "cả config"
 					local COPY_THEO_MAY = { antilag = { kcphone = true, kcrejoinram = true }, rbc = { uiscale = true } }
@@ -102696,6 +102539,9 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Auto Alt is gone, it was what switched Auto Progression on. Auto Progression is off by default, turn it on yourself if you want it", "Đã bỏ Auto Alt, chính nó tự bật Auto Progression. Auto Progression giờ mặc định tắt, muốn dùng thì tự bật" },
+						{ "Beesmas quests are off by default. Autopilot and the free basics button no longer turn them on", "Nhiệm vụ Beesmas mặc định tắt. Autopilot và nút bật đồ miễn phí không tự bật nữa" },
+						{ "Tool and mask has its own tab now, right under Farming", "Tool và mặt nạ giờ có tab riêng, ngay dưới Farming" },
 						{ "Auto Progression no longer puts Beekeeper's Mask back over a better one, and leaves the mask and tool you picked alone", "Auto Progression không đeo lại Beekeeper's Mask khi bạn có mũ xịn hơn, và không đổi mũ, tool bạn đã chọn" },
 						{ "Tool and mask: the mask you pick stays on. It no longer goes back to Diamond Mask after converting or a fight", "Tool và mặt nạ: mũ bạn chọn được giữ luôn, không tự đeo lại Diamond Mask sau khi đổi mật hay đánh quái" },
 						{ "Advice: stops telling you to turn a boss off once you have beaten it, only losses in a row count now", "Nên làm gì: thắng được boss rồi thì không khuyên tắt nữa, chỉ tính các trận thua liên tiếp" },
@@ -103269,7 +103115,6 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						want(not cfg.misc.autorejoin2, "Auto Rejoin")
 						want(not cfg.autoquest.enabled, "Auto Quest")
 						if state.beesmas then
-							want(not (cfg.beesmas and cfg.beesmas.kitcetquests), "Auto Beesmas quests")
 							want(not cfg.autofarm.kcsnow, "Auto collect Snowflakes")
 							want(not cfg.autofarm.kclobs, "Auto catch Lobs")
 						end
@@ -114520,7 +114365,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 				if type(db.modes) ~= "table" then db.modes = {} end
 				local function save() return (pcall(function() writefile(FILE, HttpService:JSONEncode(db)) end)) end
 				-- tab chứa cài đặt riêng của máy / của người dùng thì chế độ không đụng vào
-				local BO_TAB = { Home = true, Webhook = true, ["Giao diện"] = true, Config = true, Debug = true, Dev = true, ["Auto Alt (Test)"] = true }
+				local BO_TAB = { Home = true, Webhook = true, ["Giao diện"] = true, Config = true, Debug = true, Dev = true }
 				-- xoá đồ là không lấy lại được: chế độ không bao giờ tự bật hộ
 				local BO_KHOA = { bqdel2 = true, discardstickers = true, bqdelconf = true }
 
