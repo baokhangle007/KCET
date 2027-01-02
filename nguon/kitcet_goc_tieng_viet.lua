@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b317" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b318" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -632,6 +632,7 @@ local cfg = {
 		killScorpion = false,
 		killWerewolf = false,
 		killcrab = false,
+		kcfirst = true, -- b318: quái thường hồi là đi đánh trước, rồi mới farm
 		kccrabsafe = true, -- b307: cua còn sống thì không vào Coconut Field (trừ khi đi giết nó)
 		crabmethod = "Walk",
 		craboil = false,
@@ -75689,11 +75690,23 @@ do
 					state.kcCrabGo = nil
 
 					if cfg.combat.crabmethod ~= "Tween" then
-						goToField()
+						local came, why = pcall(goToField)
+						if not came then -- b318: đường tới bãi bị kẹt thì nghỉ rồi mới thử lại, và nói rõ kẹt ở đâu
+							if why == "return" and getHumanoid().Health > 0 and not state.stop and not state.break1 then
+								state.kcCrabFar = (state.kcCrabFar or 0) + 1
+								local rest = ({ 60, 180 })[state.kcCrabFar] or 600
+								toyUse.time.crab = os.clock() - 600 + rest
+								local at = getRootPart().Position
+								logger.warn(_G.KcT("Could not reach Coconut Field for the crab, stopped at ", "Không tới được Coconut Field để đánh cua, dừng ở ") .. math.floor(at.X) .. "," .. math.floor(at.Y) .. "," .. math.floor(at.Z) .. _G.KcT(", trying again in ", ", thử lại sau ") .. rest / 60 .. _G.KcT(" min", " phút"))
+							end
+							error(why, 0)
+						end
+						state.kcCrabFar = nil
 						local now, v131, v132 = os.clock()
+						local seen, back = nil, os.clock()
 						state.coconuts = 0
 
-						while not v131 and os.clock() - now < 6 do
+						while not v131 and os.clock() - now < 14 and getHumanoid().Health > 0 and not state.stop do -- b318: trước đây chờ đúng 6 giây, máy chậm là bỏ về, nghỉ 10 phút mà không báo
 							if not RunService.Heartbeat:Wait() then
 								break
 							end
@@ -75701,20 +75714,28 @@ do
 							for k in pairs(tracked.cococrab) do
 								local Target = k:FindFirstChild("Target")
 								local HumanoidRootPart = k:FindFirstChild("HumanoidRootPart")
+								local who = Target and Target.Value
 
-								if not (not HumanoidRootPart or not Target or not Target.Value or Target.Value.Name ~= localPlayer.Name) then
+								if HumanoidRootPart and who and who.Name == localPlayer.Name then
 									v132 = HumanoidRootPart
 									v131 = k
 									break
+								elseif HumanoidRootPart and k.Parent and not who and distanceTo(HumanoidRootPart.Position, true) < 110 then
+									seen = seen or os.clock()
+									if os.clock() - seen > 4 then v131, v132 = k, HumanoidRootPart break end -- đứng cùng bãi mà không đọc được nó nhắm ai: cứ đánh
 								end
 							end
+							if not v131 and os.clock() - back > 2 then back = os.clock() pcall(goToField) end -- bị đẩy ra khỏi bãi thì vào lại
 						end
 
 						if not v131 then
-							toyUse.time.crab = os.clock()
+							state.kcCrabMiss = (state.kcCrabMiss or 0) + 1
+							toyUse.time.crab = os.clock() - (state.kcCrabMiss < 3 and 540 or 0)
+							logger.warn(_G.KcT("Coconut Crab did not show up, trying again in ", "Không thấy Coconut Crab, thử lại sau ") .. (state.kcCrabMiss < 3 and 1 or 10) .. _G.KcT(" min", " phút"))
 							v127()
 							return
 						end
+						state.kcCrabMiss = nil
 
 						local v133 = nil
 						local target2 = nil
@@ -76479,12 +76500,12 @@ do
 			return true
 		end
 
-		v128 = function()
+		v128 = function(first)
 			if state.roboRepair and state.roboRepair:IsActive() then
 				return
 			end
 
-			if not ((not cfg.puffshrooms.enabled or not findPuffshroom()) and (not cfg.sprouts.enabled or not findSprout())) then
+			if first ~= true and not ((not cfg.puffshrooms.enabled or not findPuffshroom()) and (not cfg.sprouts.enabled or not findSprout())) then
 				return
 			end
 			local combat = cfg.combat
@@ -88674,6 +88695,7 @@ end
 		while RunService.Heartbeat:Wait() do
 			if not state.stop and not state.fasttween and not state.hiveProgression.busy and not state.amuletProgression.busy then
 				state.kcBeat = os.clock()
+				if (state.bees or 0) < 35 and os.clock() - (state.kcGateAt or 0) > 15 then state.kcGateAt = os.clock() pcall(refreshProgressionGates) end -- b318
 				if getHumanoid().Health == 0 then
 					state.kcRespawn()
 					task.wait(1)
@@ -88717,6 +88739,16 @@ end
 					if viciousFighting or (not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive())) then
 						state.kcGuard("Bosses", v127)
 						if cfg.stickbug.enabled and state.kcStickActive() and not state.kcStickBusy() and state.kcStickField() then return end -- gục giữa trận: vòng sau quay lại đánh ngay
+						if cfg.combat.kcfirst ~= false and not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) and os.clock() > (state.kcFirstRest or 0) then -- b318
+							local fine, why = pcall(state.kcGuard, "Monsters", v128, true)
+							if fine then
+								state.kcFirstFail = 0
+							else
+								state.kcFirstFail = (state.kcFirstFail or 0) + 1
+								if state.kcFirstFail >= 3 then state.kcFirstFail, state.kcFirstRest = 0, os.clock() + 300 end -- đi không tới 3 lần liền: farm 5 phút đã
+								error(why, 0)
+							end
+						end
 						v134()
 					end
 				end)
@@ -90423,6 +90455,7 @@ which bees and get all 3 targets if
 				local snailFolder = combat.AddFolder("Stump Snail", true)
 				local commandoFolder = combat.AddFolder("Commando Chick", true)
 				local combat2 = cfg.combat
+				Combat.AddSwitch(_G.KcT("Fight monsters before farming", "Đánh quái trước rồi mới farm"), nil, "combat", "kcfirst", { Tooltip = _G.KcT("On: monsters you turned on are fought as soon as they are back, before quests and farming.\nOff: monsters wait their turn.", "Bật: quái bạn đã chọn vừa sống lại là đi đánh ngay, trước nấm, Sprout, máy, nhiệm vụ và farm.\nTắt: quái chờ tới lượt.") })
 				controls["Auto Demon Mask"] = Combat.AddSwitch("Auto Demon Mask", nil, "combat", "demonmask", { Tween = true, Tooltip = "Default mask is located in\nconvert settings" })
 
 				local maskList = Combat.AddDropdown("Demon Mask Whitelist", {
@@ -90541,8 +90574,9 @@ which bees and get all 3 targets if
 				controls["Auto Donate Cloud Vials"] = windyFolder.AddSwitch("Auto Donate Cloud Vials", nil, "combat", "donatevials", { Tooltip = "Auto toys also needs to be enabled" })
 				windyFolder.AddSlider("Min Level", nil, 1, 25, "combat", "windymin", { Left = true })
 				windyFolder.AddSlider("Max Level", nil, 1, 25, "combat", "windymax", { Left = true })
-				controls["Auto Coconut Crab"] = crabFolder.AddSwitch("Auto Kill Coconut Crab", nil, "combat", "killcrab")
+				controls["Auto Coconut Crab"] = crabFolder.AddSwitch("Auto Kill Coconut Crab", function(on) if on and state.kcCrabWhy then toyUse.time.crab, state.kcCrabFar, state.kcCrabMiss = nil, nil, nil if state.kcFight and state.kcFight.rest then state.kcFight.rest["Coconut Crab"] = nil end local why = state.kcCrabWhy() if why then ui.Notify("Coconut Crab", why) end end end, "combat", "killcrab")
 				crabFolder.AddSwitch(_G.KcT("Stay out of its field while it lives", "Cua còn sống thì không vào bãi"), nil, "combat", "kccrabsafe", { Tooltip = _G.KcT("Farming and planters use another field until the crab is dead.\nFighting the crab still works.", "Farm và planter dùng bãi khác tới khi cua chết.\nĐi đánh cua thì vẫn vào.") })
+				state.kcCrabLabel = crabFolder.AddLabel("-")
 				local crabMethodDropdown = nil
 
 				crabMethodDropdown = crabFolder.AddDropdown("Kill Method", { "Walk", "Tween" }, nil, function(n)
@@ -90572,12 +90606,12 @@ which bees and get all 3 targets if
 				antFolder.AddSwitch("Auto Ant Amulet", nil, "amulet", "ant")
 				antFolder.AddSwitch("Auto Keep Old", nil, "amulet", "ant2")
 				antFolder.AddAmuletModal("Ant Amulet", "ant")
-				commandoFolder.AddSwitch("Auto Kill Commando Chick", nil, "combat", "killcommando", { Tween = true })
+				commandoFolder.AddSwitch("Auto Kill Commando Chick", function(on) if state.kcBossTold then state.kcBossTold("Commando Chick", on) end end, "combat", "killcommando", { Tween = true })
 				commandoFolder.AddDropdown("Kill Method", { "Walk", "Tween" }, nil, nil, "combat", "commandomethod")
 				commandoFolder.AddSwitch("Respawn When Shell", nil, "combat", "commandoshell")
 				commandoFolder.AddSwitch("Help Alt", nil, "combat", "commandohelp")
 				if _G.KitcetNoFly then commandoFolder.SetVisible(false) end
-				snailFolder.AddSwitch("Train Stump Snail", nil, "combat", "snail")
+				snailFolder.AddSwitch("Train Stump Snail", function(on) if state.kcBossTold then state.kcBossTold("Stump Snail", on) end end, "combat", "snail")
 				snailFolder.AddSwitch("Auto Shell Amulet", nil, "amulet", "snail")
 				snailFolder.AddSwitch("Auto Keep Old", nil, "amulet", "snail2")
 				snailFolder.AddAmuletModal("Shell Amulet", "snail")
@@ -102564,6 +102598,9 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Coconut Crab: fixed accounts that never went to fight it, because the 35 Bee Gate was only checked once at the start. The crab settings now say why it is not going", "Coconut Crab: sửa lỗi có máy không bao giờ đi đánh, vì cổng 35 ong chỉ được xem một lần lúc vào game. Mục cua giờ ghi rõ vì sao chưa đi" },
+						{ "Monsters first: when a monster you turned on is back, it is fought before farming. Switch in Combat", "Đánh quái trước: quái bạn chọn vừa sống lại là đi đánh rồi mới farm. Công tắc ở tab Combat" },
+						{ "Turning on Coconut Crab, Commando Chick or Stump Snail says how long until it is back", "Bật Coconut Crab, Commando Chick hay Stump Snail thì báo còn bao lâu nó sống lại" },
 						{ "King Beetle: no longer walks away right after jumping into the cave. It mistook the end of the previous step for a failed trip", "King Beetle: không còn vừa nhảy vào hang đã bỏ ra. Nó nhầm tín hiệu của bước đi trước là đi hỏng" },
 						{ "Auto Alt is gone, it was what switched Auto Progression on. Auto Progression is off by default, turn it on yourself if you want it", "Đã bỏ Auto Alt, chính nó tự bật Auto Progression. Auto Progression giờ mặc định tắt, muốn dùng thì tự bật" },
 						{ "Beesmas quests are off by default. Autopilot and the free basics button no longer turn them on", "Nhiệm vụ Beesmas mặc định tắt. Autopilot và nút bật đồ miễn phí không tự bật nữa" },
@@ -114207,6 +114244,38 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						local _, left = state.kcBossBack(name)
 						if left then ui.Notify(name, T("On. It was beaten already and comes back in ", "Đã bật. Con này bị hạ rồi, còn ") .. left .. T(name == "King Beetle" and ". The game gives it 24 hours." or ".", " nữa mới sống lại.")) end
 					end
+
+					state.kcCrabWhy = function() -- b318: vì sao chưa đi đánh cua, nil = sẵn sàng
+						if (state.bees or 0) ~= 35 then
+							local own = 0
+							pcall(function() for _, column in pairs(gameApi:Cache("Honeycomb") or {}) do for _ in pairs(column) do own += 1 end end end)
+							return own >= 35 and T("The 35 Bee Gate still looks closed here, checking again every 15 s.", "Cổng 35 ong ở máy này vẫn đang đóng, 15 giây xem lại một lần.") or T("Needs 35 bees, this account has ", "Cần 35 ong, acc này có ") .. own
+						end
+						local _, left = state.kcBossBack("Coconut Crab")
+						if left then return T("Already beaten, it comes back in ", "Con này bị hạ rồi, sống lại sau ") .. left end
+						local till = state.kcFight and state.kcFight.rest and state.kcFight.rest["Coconut Crab"]
+						if till and till > os.clock() then return T("Lost to it, resting for ", "Vừa thua nó, nghỉ thêm ") .. math.ceil((till - os.clock()) / 60) .. T(" min", " phút") end
+						local last = toyUse and toyUse.time.crab
+						if last and os.clock() - last < 600 then return T("Last trip failed, trying again in ", "Lượt trước chưa được, thử lại sau ") .. math.ceil((600 - os.clock() + last) / 60) .. T(" min", " phút") end
+						local guard = state.kcGuards and state.kcGuards.Bosses
+						if guard and guard.untilAt and guard.untilAt > os.clock() then return T("Boss fights hit an error: ", "Phần đánh boss bị lỗi: ") .. tostring(guard.err) end
+						return nil
+					end
+					threads:Cancel("kcCrabWhy")
+					threads:Add("kcCrabWhy", function()
+						local said, saidAt, born = nil, 0, os.clock()
+						while cfg and state and task.wait(3) do
+							pcall(function()
+								local why = state.kcCrabWhy()
+								if state.kcCrabLabel then state.kcCrabLabel.Text = cfg.combat.killcrab and (why or T("Ready, it goes as soon as it can.", "Sẵn sàng, tới lượt là đi đánh.")) or why or T("The crab is alive. Turn the switch on to fight it.", "Cua đang sống. Bật công tắc để đánh.") end
+								local kind = why and string.gsub(why, "%d+", "")
+								if cfg.combat.killcrab and why and os.clock() - born > 30 and (kind ~= said or os.clock() - saidAt > 3600) then
+									said, saidAt = kind, os.clock()
+									logger.log("Coconut Crab: " .. why)
+								end
+							end)
+						end
+					end)
 
 					threads:Cancel("kcSting")
 					threads:Add("kcSting", function()
