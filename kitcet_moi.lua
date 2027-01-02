@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b306"
+_G.KitcetBuild = "b309"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -632,6 +632,7 @@ killMantis = false,
 killScorpion = false,
 killWerewolf = false,
 killcrab = false,
+kccrabsafe = true,
 crabmethod = "Walk",
 craboil = false,
 killcommando = false,
@@ -16015,6 +16016,16 @@ vector = nil
 availableFields = {}
 
 setField = function(fieldName)
+if fieldName == "Coconut Field" and state.kcCrabHome and state.kcCrabHome() then
+local other = state.kcCrabAlt()
+if other then
+fieldName = other
+if not state.kcCrabSaid or os.clock() - state.kcCrabSaid > 1800 then
+state.kcCrabSaid = os.clock()
+ui.Notify("Coconut Crab", _G.KcT("The crab is alive in Coconut Field, so it uses ", "Cua còn sống trong Coconut Field nên tạm dùng ") .. other .. _G.KcT(". Turn on Auto Kill Coconut Crab, or allow the field in Combat.", ". Hãy bật Auto Kill Coconut Crab, hoặc cho phép vào bãi ở tab Combat."))
+end
+end
+end
 if currentFieldName ~= fieldName then
 
 local zone = type(fieldName) == "string" and workspace.FlowerZones:FindFirstChild(fieldName)
@@ -17996,6 +18007,27 @@ setTimer(spawner.Name, nil)
 end
 end
 
+state.kcCrabHome = function()
+if state.kcCrabGo or cfg.combat.kccrabsafe == false or state.kcStickBattle and state.kcStickBattle() then return false end
+local nest = monsterSpawners and monsterSpawners.CoconutCrab
+if not nest then return false end
+local ok, waiting = pcall(mobCooldown, nest)
+return ok and not waiting
+end
+
+state.kcSafeFields = function()
+if not availableFields["Coconut Field"] or not state.kcCrabHome() then return availableFields end
+local list = table.clone(availableFields)
+list["Coconut Field"] = nil
+return list
+end
+
+state.kcCrabAlt = function()
+for _, other in ipairs({ "Spider Field", "Pineapple Patch", "Pumpkin Patch", "Sunflower Field", "Dandelion Field" }) do
+if availableFields[other] then return other end
+end
+end
+
 
 
 local buffs
@@ -18924,7 +18956,7 @@ path = smoothed
 end
 end
 
-for _, waypoint in ipairs(path) do
+for kcStep, waypoint in ipairs(path) do
 if not (not state.break1 and getHumanoid().Health ~= 0) then
 break
 end
@@ -18934,7 +18966,7 @@ local steer = kcCannonOpen[waypoint.Label] and not (state.kcFlights and state.kc
 if steer then
 if not steer(waypoint.Position, waypoint.Label) then stopMovement() return end
 else
-handlers[waypoint.Label](waypoint.Position)
+if handlers[waypoint.Label](waypoint.Position) == false then stopMovement() return end
 end
 continue
 end
@@ -18986,6 +19018,9 @@ getHumanoid():MoveTo(waypoint.Position)
 local kcSmart = cfg.vars.kcpath ~= false
 local kcBest, kcPT, kcRe, kcTry, kcDet = distanceTo(waypoint.Position, true), os.clock(), os.clock(), 0, false
 
+local kcRise = (waypoint.Label == "Jump" or waypoint.Label == "Jump1") and path[kcStep - 1] and waypoint.Position.Y - path[kcStep - 1].Position.Y or 0
+local kcHopAt = os.clock()
+
 while distanceTo(waypoint.Position, true) > 4 do
 if not RunService.Heartbeat:Wait() then
 break
@@ -19005,9 +19040,15 @@ kcRe = now
 getHumanoid():MoveTo(waypoint.Position)
 end
 local kcDist = distanceTo(waypoint.Position, true)
+local kcLow = kcRise > 1.5 and rootPos.Y - position2.Y < kcRise - 1.5
+if kcLow and now - kcHopAt > 0.3 and getHumanoid().FloorMaterial ~= Enum.Material.Air then
+kcHopAt = now
+disableJumpRequests()
+getHumanoid():MoveTo(waypoint.Position)
+end
 if kcDist < kcBest - 1 then
 kcBest, kcPT = kcDist, now
-elseif now - kcPT > 0.8 then
+elseif now - kcPT > (kcLow and kcTry == 0 and 2.5 or 0.8) then
 kcTry += 1
 kcPT, kcBest = now, kcDist
 if kcTry == 1 or kcTry == 3 then
@@ -19768,6 +19809,26 @@ end
 end
 end
 
+
+state.kcReach = { n = {}, rest = {} }
+state.kcReach.Resting = function(name) return os.clock() < (state.kcReach.rest[name] or 0) end
+state.kcReach.Go = function(target, name)
+local R = state.kcReach
+local ok, err = pcall(goTo, target, name)
+if ok then R.n[name], R.rest[name] = nil, nil return end
+if err == "return" and getHumanoid().Health > 0 and not state.stop and not state.break1 and distanceTo(target) > 10 then
+R.n[name] = (R.n[name] or 0) + 1
+local rest = ({ 60, 180 })[R.n[name]] or 600
+R.rest[name] = os.clock() + rest
+state.stopface = nil
+local spot = getRootPart().Position
+state.kcStuckAt = state.kcStuckAt or {}
+table.insert(state.kcStuckAt, string.format("HONG %s %d,%d,%d", name, spot.X, spot.Y, spot.Z))
+if #state.kcStuckAt > 12 then table.remove(state.kcStuckAt, 1) end
+logger.warn(_G.KcT("Could not reach ", "Không tới được ") .. name .. _G.KcT(", stopped at ", ", dừng ở ") .. math.floor(spot.X) .. "," .. math.floor(spot.Y) .. "," .. math.floor(spot.Z) .. _G.KcT(", trying again in ", ", thử lại sau ") .. math.ceil(rest / 60) .. _G.KcT(" min", " phút"))
+end
+error(err, 0)
+end
 goToField = function()
 if state.kcPingPong then state.kcPingPong(position, currentFieldName) end
 threads.KcHold(currentFieldName)
@@ -20087,17 +20148,39 @@ input.pressKey(Enum.KeyCode.Space)
 waitForLanding()
 end
 
-handlers.Drop = function()
-task.wait(0.5)
+
+handlers.Drop = function(target)
+local began, top = os.clock(), getRootPart().Position.Y
+local pushes = { 0, 2, 4, 6, 8, -2 }
+local push, pushAt, fell = 1, os.clock(), false
+while os.clock() - began < 9 and getHumanoid().Health > 0 and not state.stop and not state.break1 do
+local spot = getRootPart().Position
+if top - spot.Y > 8 then fell = true end
+if fell then
+if spot.Y < target.Y + 14 then break end
+if getHumanoid().FloorMaterial ~= Enum.Material.Air then return false end
+elseif os.clock() - pushAt > 0.6 then
+pushAt = os.clock()
+push += 1
+if push > #pushes then return false end
+if push > 3 then disableJumpRequests() end
+end
+getHumanoid():MoveTo(Vector3.new(target.X, spot.Y, target.Z + (pushes[push] or 0)))
+RunService.Heartbeat:Wait()
+end
+if getHumanoid().Health > 0 and getRootPart().Position.Y > target.Y + 20 then return false end
 waitForLanding()
 end
 
 handlers.Wait = function(waypoint)
-task.wait(0.2)
+local began, top = os.clock(), nil
+while os.clock() - began < 3 and getHumanoid().Health > 0 and not state.stop do
+local spot = getRootPart().Position
+top = math.max(top or spot.Y, spot.Y)
+if distanceTo(waypoint, true) < 1.5 or top - spot.Y > 3 then break end
 getHumanoid():MoveTo(waypoint)
-task.wait(0.2)
-getHumanoid():MoveTo(waypoint + Vector3.new(0, 0, 2))
-task.wait(0.2)
+RunService.Heartbeat:Wait()
+end
 end
 
 handlers["Glue Dispenser"] = function(target)
@@ -67354,7 +67437,7 @@ rune.text = nil
 end
 rune.Press = function(item)
 local module = lib()
-if not module or not item.field then return end
+if not module or not item.field or item.field == "Coconut Field" and state.kcCrabHome() then return end
 rune.rest[item.model] = os.clock() + 180
 rune.text = _G.KcT("Going to the rune at ", "Đang tới rune ở ") .. item.field
 if state.kcSnow then state.kcSnow.quiet = os.clock() + 240 end
@@ -68071,6 +68154,64 @@ RunService.Heartbeat:Wait()
 end
 end
 
+
+
+state.kcBearBrain = function()
+local M = { passes = 0, baits = 0, mode = "lead", dir = 1 }
+local WEST, EAST, REACH = 298, 547, 20
+local aimAt, lungeAt, tries, side = nil, nil, 0, -1
+local stuckAt, lastX, lastZ = 0, nil, nil
+local seen = {}
+local function lane(x, s) if x < 403 then return s < 0 and -52 or -42 end return s < 0 and -55 or -40 end
+M.Step = function(now, x, z, bx, bz, speed)
+local gap = math.sqrt((x - bx) ^ 2 + (z - bz) ^ 2)
+
+seen[#seen + 1] = { now, bx, bz }
+while #seen > 2 and now - seen[1][1] > 0.2 do table.remove(seen, 1) end
+local span = now - seen[1][1]
+if span > 0.08 then speed = math.max(speed, math.sqrt((bx - seen[1][2]) ^ 2 + (bz - seen[1][3]) ^ 2) / span) end
+if M.mode ~= "pass" and math.abs(x - bx) > 4 then M.dir = x >= bx and 1 or -1 end
+local dir = M.dir
+local wall = dir > 0 and EAST or WEST
+local left, room = (wall - bx) * dir, (wall - x) * dir
+if gap < REACH and not aimAt and M.mode ~= "pass" then aimAt, lungeAt = now, nil end
+if aimAt and speed > 10 then lungeAt = now end
+local function pass() M.mode, aimAt, lungeAt, tries = "pass", nil, nil, 0 side = bz > -47 and -1 or 1 end
+local goX, goZ
+if M.mode ~= "pass" and aimAt then
+M.mode = "away"
+local missed = lungeAt and now - lungeAt > 0.1
+if missed then
+M.baits += 1
+if left < 90 then pass() else M.mode, aimAt, lungeAt = "lead", nil, nil end
+elseif now - aimAt > 2.7 then
+tries += 1
+aimAt = nil
+if tries >= 2 or left < 48 then pass() else M.mode = "lead" end
+end
+end
+if M.mode == "pass" then
+goX, goZ = bx - dir * 60, lane(x, side)
+if (x - bx) * dir < -29 then M.mode, M.passes = "lead", M.passes + 1 end
+elseif M.mode == "away" then
+goX, goZ = bx + dir * 32, lane(x, side)
+else
+side = bz > -47 and -1 or 1
+local lead = left < 90 and 16 or 30
+goX, goZ = bx + dir * lead, lane(x, side)
+if lead == 30 and (x - bx) * dir > lead then goX = x end
+end
+goX = math.clamp(goX, WEST, EAST)
+
+if lastX and math.abs(goX - x) > 4 and math.sqrt((x - lastX) ^ 2 + (z - lastZ) ^ 2) < 0.4 then
+if now - stuckAt > 0.35 then goZ = -46 end
+else
+stuckAt, lastX, lastZ = now, x, z
+end
+return goX, goZ, M.mode
+end
+return M
+end
 state.kcBossWatch = function(model)
 local began, low, lowAt = os.clock(), 1, os.clock()
 return function()
@@ -68224,6 +68365,10 @@ end
 return gone()
 end
 local function harvestPlanter(planterData)
+if planterData.field == "Coconut Field" and state.kcCrabHome and state.kcCrabHome() then
+if state.kcLogOnce then state.kcLogOnce(_G.KcT("Planter in Coconut Field waits until the crab is dead", "Planter ở Coconut Field đợi cua chết mới thu")) end
+return
+end
 
 state.kcPlantFail = state.kcPlantFail or {}
 local tries = state.kcPlantFail[planterData.name]
@@ -68276,6 +68421,7 @@ farmFor({ loot = true }, planterData.name == "The Planter Of Plenty" and 50 or 4
 end
 
 local function plantMonthly(planterName, fieldName, suffix)
+if fieldName == "Coconut Field" and state.kcCrabHome and state.kcCrabHome() then return end
 local ok = not inventory.time[planterName]
 
 if not ok then
@@ -68316,6 +68462,7 @@ end
 end
 
 local function pickPlanterField(candidateFields, planterName)
+local safeFields = state.kcSafeFields and state.kcSafeFields() or availableFields
 local bestGrowth = 0
 local bestPlanter = nil
 local bestField = nil
@@ -68323,7 +68470,7 @@ local allowedplanters = cfg.autoquest.allowedplanters
 
 if not (not candidateFields or not planterName or not inventory.planters[planterName]) then
 for _, candidateField in ipairs(candidateFields) do
-if availableFields[candidateField] then
+if safeFields[candidateField] then
 local growth = planterInfo.planters[planterName].GrowthFields[candidateField] or 0
 
 if bestGrowth < growth then
@@ -68346,7 +68493,7 @@ end
 end
 elseif not planterName or not inventory.planters[planterName] then
 if not candidateFields then
-for k in pairs(availableFields) do
+for k in pairs(safeFields) do
 local occupied = nil
 
 for _, planter in ipairs(tracked.planters) do
@@ -68372,7 +68519,7 @@ end
 end
 else
 for _, candidateField in ipairs(candidateFields) do
-if availableFields[candidateField] then
+if safeFields[candidateField] then
 local occupied = nil
 
 for _, planter in ipairs(tracked.planters) do
@@ -68399,7 +68546,7 @@ end
 end
 end
 else
-for k in pairs(availableFields) do
+for k in pairs(safeFields) do
 local growth = planterInfo.planters[planterName].GrowthFields[k] or 0
 
 if bestGrowth < growth then
@@ -68518,6 +68665,7 @@ ui.Notify("Plant Planters", _G.KcT("No planter was picked for quests, so it uses
 return true
 end
 planterRewards = function()
+local safeFields = state.kcSafeFields and state.kcSafeFields() or availableFields
 
 local own = cfg.planters.enabled == true
 if state.kcNectarLive then state.kcNectarLive() end
@@ -68777,7 +68925,7 @@ entry.Description = description
 entry.Title = quest.Name
 
 if entry.Type == "Planter Tokens" then
-local match2 = findMatch(availableFields, entry.Description, true)
+local match2 = findMatch(safeFields, entry.Description, true)
 local match = findMatch(planterInfo.planters, entry.Description, true)
 
 if match2 then
@@ -69051,7 +69199,7 @@ entry.Description = description
 entry.Title = quest.Name
 
 if entry.Type == "Planter Tokens" then
-local match2 = findMatch(availableFields, entry.Description, true)
+local match2 = findMatch(safeFields, entry.Description, true)
 local match = findMatch(planterInfo.planters, entry.Description, true)
 
 if match2 then
@@ -69251,7 +69399,7 @@ for _, nectarKey in ipairs(keys) do
 for _, candidateField in ipairs(planterInfo[nectarKey]) do
 local occupied = nil
 for _, pot in ipairs(tracked.planters) do if pot.field == candidateField then occupied = true break end end
-if not occupied and availableFields[candidateField] then
+if not occupied and safeFields[candidateField] then
 for k, planter in pairs(planterInfo.planters) do
 local miss = state.kcPlantMiss and state.kcPlantMiss[k]
 if allowedplanters[k] and not findPlanter(k) and inventory.planters[k] and not (miss and os.clock() < miss.untilT) then
@@ -69294,7 +69442,7 @@ local active = table.clone(tracked.planters)
 for attempt = 1, 3 do
 if #active >= 3 or not cfg.planters.optimize then break end
 local choice = planterInfo.optimizer.choose(cfg.planters.nectar, buffs.Nectar,
-active, inventory.planters, availableFields, excluded)
+active, inventory.planters, safeFields, excluded)
 if not choice then break end
 excluded[choice.name] = true
 if plantMonthly(choice.name, choice.field, choice.key .. " optimized") then
@@ -69395,7 +69543,7 @@ break
 end
 end
 
-if not occupied and not (not availableFields[candidateField] or not nectar.ignorefielddeg and nectar[name .. "lastfield"] == candidateField or not (not nectar.blacklistedfields or not nectar.blacklistedfields[candidateField])) then
+if not occupied and not (not safeFields[candidateField] or not nectar.ignorefielddeg and nectar[name .. "lastfield"] == candidateField or not (not nectar.blacklistedfields or not nectar.blacklistedfields[candidateField])) then
 for k, planter in pairs(planterInfo.planters) do
 if not (not allowedplanters[k] or not (not findPlanter(k) and inventory.planters[k])) then
 local nectarBonus = planter.NectarTypes[name] or 0
@@ -72590,7 +72738,7 @@ local firefly = findFirefly()
 if firefly then
 local field2 = getFieldAt(firefly.Position)
 
-if not (not field2 or not availableFields[field2.Name]) then
+if not (not field2 or not availableFields[field2.Name] or field2.Name == "Coconut Field" and state.kcCrabHome()) then
 local now = os.clock()
 local seenFireflies = {}
 reportStatus(3)
@@ -74316,7 +74464,7 @@ return nil
 end
 tr.Trip = function()
 if state.stop or not state.kcConvertedAt or os.clock() - state.kcConvertedAt > 20 or tr.Bag() < 1 then return end
-for _, one in ipairs({ { "Riley Bee", "RileyBeeTranslated", cfg.autoquest.enabled and cfg.autoquest.rileybee }, { "Bucko Bee", "BuckoBeeTranslated", cfg.autoquest.enabled and cfg.autoquest.buckobee } }) do
+for _, one in ipairs({ { "Riley Bee", "RileyBeeTranslated", cfg.autoquest.enabled and cfg.autoquest.rileybee and state.redhq }, { "Bucko Bee", "BuckoBeeTranslated", cfg.autoquest.enabled and cfg.autoquest.buckobee and state.bluehq } }) do
 local npc = one[3] and workspace.NPCs:FindFirstChild(one[1])
 if npc and npc:FindFirstChild("Platform") and tr.Has(one[2]) == false and (tr.rest[one[1]] or 0) < os.clock() then
 tr.rest[one[1]] = os.clock() + 1800
@@ -76046,7 +76194,7 @@ local kingbeetle = toyUse.time.kingbeetle
 ok5 = not not (os.clock() - kingbeetle > 600)
 end
 
-if not (not ok5 or (state.kcFight and state.kcFight.Rest(monsterSpawners["King Beetle Cave"]) or mobCooldown(monsterSpawners["King Beetle Cave"]))) then
+if not (not ok5 or (state.kcReach.Resting("King Beetle") or state.kcFight and state.kcFight.Rest(monsterSpawners["King Beetle Cave"]) or mobCooldown(monsterSpawners["King Beetle Cave"]))) then
 if not (not cfg.combat.demonmask or not cfg.combat.dmwhitelist or not cfg.combat.dmwhitelist["King Beetle"]) then
 if not localPlayer.Character:FindFirstChild("Demon Mask") then
 equipAccessory("Demon Mask")
@@ -76055,7 +76203,7 @@ end
 
 logger.log("Killing King Beetle")
 toyUse.time.kingbeetle = os.clock() - 420
-goTo(Vector3.new(182, 9, 150), "King Beetle")
+state.kcReach.Go(Vector3.new(182, 9, 150), "King Beetle")
 toyUse.time.kingbeetle = nil
 
 local v131 = state.kcBossWait("kingbeetle", Vector3.new(182, 5, 186), 14)
@@ -76164,7 +76312,7 @@ local tunnelbear = toyUse.time.tunnelbear
 ok3 = not not (os.clock() - tunnelbear > 600)
 end
 
-if not (not ok3 or (state.kcFight and state.kcFight.Rest(monsterSpawners.TunnelBear) or mobCooldown(monsterSpawners.TunnelBear))) then
+if not (not ok3 or (state.kcReach.Resting("Tunnel Bear") or state.kcFight and state.kcFight.Rest(monsterSpawners.TunnelBear) or mobCooldown(monsterSpawners.TunnelBear))) then
 if not (not cfg.combat.demonmask or not cfg.combat.dmwhitelist or not cfg.combat.dmwhitelist["Tunnel Bear"]) then
 if not localPlayer.Character:FindFirstChild("Demon Mask") then
 equipAccessory("Demon Mask")
@@ -76182,19 +76330,19 @@ Part.CanCollide = true
 Part.Transparency = 1
 Part.Position = Vector3.new(284.25, 75, -61)
 Part.Orientation = Vector3.new(135, 0, 0)
-Part.Size = Vector3.new(10, 1, 30)
+Part.Size = Vector3.new(16, 1, 30)
 Part.Parent = workspace
 else
 platform.Position = Vector3.new(284.25, 75, -61)
 platform.Orientation = Vector3.new(135, 0, 0)
-platform.Size = Vector3.new(10, 1, 30)
+platform.Size = Vector3.new(16, 1, 30)
 end
 end
 
 reportStatus(3)
 logger.log("Killing Tunnel Bear")
 local vector2 = Vector3.new(403, 7, -37)
-goTo(vector2, "Tunnel Bear")
+state.kcReach.Go(vector2, "Tunnel Bear")
 local now = os.clock()
 local v131 = nil
 local v132 = nil
@@ -76231,192 +76379,44 @@ end
 
 state.stopfasttween = true
 
-local tunnelWaypoints = {
-vector2,
-vector2 + Vector3.new(50, 0, 0),
-vector2 + Vector3.new(100, 0, 0),
-vector2 + Vector3.new(150, 0, 0),
-vector2 + Vector3.new(150, 0, -22),
-vector2 + Vector3.new(100, 0, -22),
-vector2 + Vector3.new(50, 0, -22),
-vector2 + Vector3.new(0, 0, -22),
-}
-local tunnelWpIndex = 1
-local tunnelLogAt = 0
-local tunnelDodgeLogAt = 0
-local tunnelPinnedLogAt = 0
-local tunnelMinDist = 999
-local tunnelDodges = 0
-local tunnelPinned = 0
-local tunnelTurning = false
-local tunnelTurnHeading = 1
-local tunnelTurns = 0
-local tunnelTurnPhase = 0
-local tunnelWallZ = -56
-logger.log("Tunnel Bear lead: start kite lead 26")
 state.tunnelFighting = true
-
-while not (not v131.Parent or getHumanoid().Health == 0 or not (os.clock() - now < 150)) do
-if RunService.Heartbeat:Wait() then
+local brain = state.kcBearBrain()
+local trace, traceAt, moveAt, bearHp, won = {}, 0, 0, 1, false
+while v131.Parent and getHumanoid().Health > 0 and not state.stop and os.clock() - now < 170 do
+RunService.Heartbeat:Wait()
 local ok, result = pcall(function()
-local root = getRootPart()
-local bearPos = v132.Position
-local flatDist = distanceTo(bearPos, true)
-if flatDist < tunnelMinDist then tunnelMinDist = flatDist end
-if os.clock() - tunnelLogAt >= 5 then
-tunnelLogAt = os.clock()
-logger.log("Tunnel Bear lead: dist", math.floor(flatDist), "bearX", math.floor(bearPos.X), "playerX", math.floor(root.Position.X), "hp", math.floor(getHumanoid().Health))
+local me, bear, vel, at = getRootPart().Position, v132.Position, v132.AssemblyLinearVelocity, os.clock()
+local body = v131:FindFirstChildOfClass("Humanoid")
+if body and body.MaxHealth > 0 then bearHp = body.Health / body.MaxHealth end
+local x, z, mode = brain.Step(at, me.X, me.Z, bear.X, bear.Z, math.sqrt(vel.X * vel.X + vel.Z * vel.Z))
+if at - moveAt > 0.05 then
+moveAt = at
+getHumanoid():MoveTo(Vector3.new(x, me.Y, z))
 end
-local toPlayer = Vector3.new(root.Position.X - bearPos.X, 0, root.Position.Z - bearPos.Z)
-
-if toPlayer.Magnitude > 0 then
-toPlayer = toPlayer.Unit
-
-local bearVel = v132.AssemblyLinearVelocity
-local flatVel = Vector3.new(bearVel.X, 0, bearVel.Z)
-local charging = flatVel.Magnitude > 8 and flatVel.Unit:Dot(toPlayer) > 0.5
-
-if flatDist < 34 and (charging or flatDist < 22) then
-local side = Vector3.new(-toPlayer.Z, 0, toPlayer.X)
-local cand1 = root.Position + side * 24
-local cand2 = root.Position - side * 24
-
-local function insideTunnel(p)
-return p.X >= 406 and p.X <= 550 and p.Z >= -57 and p.Z <= -39
-end
-
-local target = insideTunnel(cand1) and cand1 or (insideTunnel(cand2) and cand2 or cand1)
-
-target = Vector3.new(math.clamp(target.X, 406, 550), vector2.Y, math.clamp(target.Z, -57, -39))
-if tunnelTurning and tunnelTurnPhase == 1 then
-target = Vector3.new(tunnelTurnHeading > 0 and 545 or 411, vector2.Y, tunnelWallZ == -56 and -39 or -56)
-tunnelTurnPhase = 2
-logger.log("Tunnel Bear turn: loop around (charge) dist", math.floor(flatDist))
-end
-tunnelDodges += 1
-if os.clock() - tunnelDodgeLogAt >= 2 then
-tunnelDodgeLogAt = os.clock()
-logger.log("Tunnel Bear dodge: dist", math.floor(flatDist), "charging", charging)
-end
-walkTo(target, true, 3)
-
-return
-end
-end
-
-
-
-
-
-local bearVel = v132.AssemblyLinearVelocity
-local bearHum = v131:FindFirstChild("Humanoid")
-local hpFrac = 1
-
-if bearHum and bearHum.MaxHealth and bearHum.MaxHealth > 0 then
-hpFrac = bearHum.Health / bearHum.MaxHealth
-end
-
-local heading = 0
-
-if math.abs(root.Position.X - bearPos.X) > 10 then
-heading = root.Position.X >= bearPos.X and 1 or -1
-elseif math.abs(bearVel.X) > 2 then
-heading = bearVel.X > 0 and 1 or -1
-else
-heading = root.Position.X >= bearPos.X and 1 or -1
-end
-
-local laneZ = tunnelWallZ
-local lead = 26
-local remaining = heading > 0 and (548 - root.Position.X) or (root.Position.X - 408)
-
-if hpFrac > 0.95 and remaining > 60 then
-tunnelTurning = false
-end
-
-
-
-if not tunnelTurning and remaining < 34 and hpFrac > 0.2 and flatDist < 60 then
-tunnelTurning = true
-tunnelTurnPhase = 1
-tunnelTurnHeading = heading
-tunnelTurns += 1
-logger.log("Tunnel Bear turn: start hp", math.floor(hpFrac * 100), "remaining", math.floor(remaining), "dist", math.floor(flatDist))
-end
-
-local target
-
-if tunnelTurning then
-local otherWallZ = tunnelWallZ == -56 and -39 or -56
-local endX = tunnelTurnHeading > 0 and 545 or 411
-
-if tunnelTurnPhase == 3 then
-
-
-target = Vector3.new(math.clamp(bearPos.X - tunnelTurnHeading * 36, 408, 548), vector2.Y, otherWallZ)
-
-if (root.Position.X - bearPos.X) * tunnelTurnHeading < -24 then
-tunnelTurning = false
-tunnelTurnPhase = 0
-tunnelWallZ = otherWallZ
-logger.log("Tunnel Bear turn: done, leading back")
-end
-elseif tunnelTurnPhase == 2 then
-
-target = Vector3.new(endX, vector2.Y, otherWallZ)
-
-if math.abs(root.Position.Z - otherWallZ) < 3 then
-tunnelTurnPhase = 3
-logger.log("Tunnel Bear turn: crossed end wall")
-end
-else
-
-
-
-target = Vector3.new(endX, vector2.Y, tunnelWallZ)
-
-if flatDist < 16 then
-tunnelTurnPhase = 2
-logger.log("Tunnel Bear turn: loop around (close) dist", math.floor(flatDist))
-end
-end
-else
-
-
-local predictedX = bearPos.X + math.clamp(bearVel.X * 0.35, -12, 12)
-target = Vector3.new(math.clamp(predictedX + heading * lead, 408, 548), vector2.Y, laneZ)
-end
-
-local dir = Vector3.new(target.X - root.Position.X, 0, target.Z - root.Position.Z)
-
-if dir.Magnitude > 2 then
-
-
-local step = root.Position + dir.Unit * math.min(9, dir.Magnitude)
-
-walkTo(Vector3.new(step.X, vector2.Y, step.Z), true, 2)
-else
-task.wait(0.05)
+if at - traceAt > (math.abs(me.X - bear.X) < 40 and 0.15 or 1) and #trace < 900 then
+traceAt = at
+trace[#trace + 1] = string.format("%.2f me %d,%d bear %d,%d v%d hp%d %s", at - now, me.X, me.Z, bear.X, bear.Z, vel.Magnitude, bearHp * 100, mode)
 end
 end)
-
-if not ok and result ~= "return" then
-task.wait()
+if not ok then
 logger.warn(result)
-end
+task.wait(0.1)
 end
 end
 
 state.tunnelFighting = nil
-logger.log("Tunnel Bear lead: end", (not v131.Parent and "bear_dead") or (getHumanoid().Health == 0 and "player_dead") or "timeout", "minDist", math.floor(tunnelMinDist), "dodges", tunnelDodges, "pinned", tunnelPinned, "turns", tunnelTurns, "seconds", math.floor(os.clock() - now))
+local died = getHumanoid().Health <= 0
+won = not died and not v131.Parent and (bearHp < 0.12 or os.clock() - now < 140)
+logger.log("Tunnel Bear:", won and "won" or died and "died" or "ran out of time", "after", math.floor(os.clock() - now), "s, bear health left", math.floor(bearHp * 100) .. "%, passes", brain.passes)
+if died and getHumanoid().WalkSpeed < 31 then logger.warn(_G.KcT("Tunnel Bear: this character walks at ", "Tunnel Bear: nhân vật này chạy tốc độ ") .. math.floor(getHumanoid().WalkSpeed) .. _G.KcT(", it needs about 32 to run past the bear safely", ", cần khoảng 32 mới chạy vượt qua gấu an toàn")) end
+if writefile then pcall(writefile, "kitcet_gau_" .. localPlayer.Name .. ".txt", _G.KitcetBuild .. " speed " .. math.floor(getHumanoid().WalkSpeed) .. " " .. (won and "WON" or died and "DIED" or "TIME") .. "\n" .. table.concat(trace, "\n")) end
 
-if not (cfg.vars.movement ~= "Walk" or not (os.clock() - now >= 150)) then
+if not won then
+if not died and cfg.vars.movement == "Walk" and not state.stop then
 state.kcSelfDie = os.clock(); getHumanoid().Health = 0
 state.kcRespawn()
 task.wait(1)
 end
-
-if getHumanoid().Health == 0 or os.clock() - now >= 150 then
 toyUse.time.tunnelbear = os.clock()
 state.stopfasttween = nil
 v127()
@@ -76472,7 +76472,9 @@ end
 end
 
 logger.log("Killing Coconut Crab")
+state.kcCrabGo = true
 setField("Coconut Field")
+state.kcCrabGo = nil
 
 if cfg.combat.crabmethod ~= "Tween" then
 goToField()
@@ -77671,6 +77673,7 @@ local dialog = gameGui.Dialog
 local OnettWithStickers, imageLabel
 if questData.claimwait[label] and os.clock() < questData.claimwait[label] then return end
 if label ~= "Onett" and not workspace.NPCs:FindFirstChild(label) then return end
+if state.kcReach.Resting(label) or label == "Bucko Bee" and not state.bluehq or label == "Riley Bee" and not state.redhq then return end
 
 if label ~= "Onett" then
 OnettWithStickers = workspace.NPCs[label]
@@ -77694,7 +77697,7 @@ exitTo = 1
 break
 else
 v134 += 1
-goTo(OnettWithStickers.Platform.Position, label)
+state.kcReach.Go(OnettWithStickers.Platform.Position, label)
 secureCall(gameApi.NPCs, localPlayer, OnettWithStickers)
 local now = os.clock()
 
@@ -78798,7 +78801,7 @@ end
 
 function roboRepair:HarvestPlanterIfFull()
 for _, planter in ipairs(tracked.planters) do
-if planter.percent and planter.percent.Value >= 1 then
+if planter.percent and planter.percent.Value >= 1 and not (planter.field == "Coconut Field" and state.kcCrabHome()) then
 reportStatus(3)
 self:Status(_G.KcT("Harvesting ", "Thu hoạch ") .. planter.name .. _G.KcT(" in ", " ở ") .. planter.field)
 setField(planter.field)
@@ -82318,6 +82321,7 @@ state.kcRbcBlocked = function(tasks)
 for _, text in ipairs(tasks) do
 for _, zone in ipairs(workspace.FlowerZones:GetChildren()) do
 if string.find(text, zone.Name, 1, true) and not availableFields[zone.Name] then return true end
+if zone.Name == "Coconut Field" and string.find(text, zone.Name, 1, true) and state.kcCrabHome and state.kcCrabHome() then return true end
 end
 end
 return false
@@ -83302,7 +83306,9 @@ end
 end
 
 reportStatus(1, v140.Field)
+state.kcCrabGo = v140.Field == "Coconut Field" and not v140.Pollen or nil
 setField(v140.Field)
+state.kcCrabGo = nil
 goToField()
 state.kcRbcDrive(mainFrame, v140)
 state.rbcCombat:AutoGlitter(currentRound,pollenTasks)
@@ -89402,6 +89408,7 @@ end
 if plr and C.mate then return C.mate end
 C.mate = nil
 local field = cfg.autofarm.field1
+if field == "Coconut Field" and state.kcCrabHome() then field = state.kcCrabAlt() end
 return availableFields[field] and field or "Dandelion Field"
 end
 C.Step = function()
@@ -91297,6 +91304,7 @@ controls["Auto Donate Cloud Vials"] = windyFolder.AddSwitch("Auto Donate Cloud V
 windyFolder.AddSlider("Min Level", nil, 1, 25, "combat", "windymin", { Left = true })
 windyFolder.AddSlider("Max Level", nil, 1, 25, "combat", "windymax", { Left = true })
 controls["Auto Coconut Crab"] = crabFolder.AddSwitch("Auto Kill Coconut Crab", nil, "combat", "killcrab")
+crabFolder.AddSwitch(_G.KcT("Stay out of its field while it lives", "Cua còn sống thì không vào bãi"), nil, "combat", "kccrabsafe", { Tooltip = _G.KcT("Farming and planters use another field until the crab is dead.\nFighting the crab still works.", "Farm và planter dùng bãi khác tới khi cua chết.\nĐi đánh cua thì vẫn vào.") })
 local crabMethodDropdown = nil
 
 crabMethodDropdown = crabFolder.AddDropdown("Kill Method", { "Walk", "Tween" }, nil, function(n)
@@ -103495,6 +103503,9 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Tunnel Bear: new way of dodging. Uses the whole tunnel, makes the bear miss before running past it", "Tunnel Bear: cách né mới. Chạy hết chiều dài hầm, nhử cho gấu lao hụt rồi mới vượt qua" },
+{ "Tunnel Bear: drops into the hole properly instead of missing it on slower devices. Bucko Bee: keeps jumping until it is on the step, and rests instead of pushing the wall forever", "Tunnel Bear: rơi đúng vào lỗ, máy chậm không còn nhảy hụt. Bucko Bee: nhảy tới khi lên được bục, không lên được thì nghỉ chứ không húc tường mãi" },
+{ "No more running into the Coconut Crab: farming, planters and quests stay out of Coconut Field while it is alive. Switch in Combat", "Hết cảnh đâm vào cua: farm, planter và quest không vào Coconut Field khi cua còn sống. Công tắc ở tab Combat" },
 { "King Beetle: waits for it inside the cave instead of leaving after 2 seconds, and keeps fighting as long as its health goes down instead of stopping at 5 minutes", "King Beetle: vào trong hang đợi nó ra, không bỏ đi sau 2 giây nữa; còn rút được máu thì đánh tiếp, không dừng ở phút thứ 5" },
 { "Robo Bear Challenge: no longer mistakes itself for being in a round on some screens, where it kept farming and never took a quest. Precision in Rose Field takes 45 seconds at most", "Robo Bear Challenge: hết cảnh một số máy nhận nhầm là đang trong round nên cứ farm, không nhận nhiệm vụ. Lấy Precision ở Rose tối đa 45 giây" },
 { "Nectar fixed: Plant Planters in Quests works without Auto Planters, and Method Nectar no longer switches itself off when nothing is picked", "Sửa nectar: Plant Planters trong Quests chạy được khi Auto Planters tắt, Method Nectar không còn tự tắt khi chưa chọn gì" },
