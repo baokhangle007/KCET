@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b309" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b310" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -15875,6 +15875,7 @@ end))
 				tracked.showers[n] = os.time()
 			elseif n.Size.X > 38 then
 				tracked.crabcoconuts[n] = os.time()
+				if state.kcNuts then state.kcNuts.Add(n.Position, 2.45) end
 
 				if state.coconuts then
 					state.coconuts += 1
@@ -53603,6 +53604,7 @@ do
 							end
 						elseif effectData.Radius == 20 then
 							local trackedEntry = { Name = true, Position = effectData.Pos }
+							if state.kcNuts then state.kcNuts.Add(effectData.Pos, tonumber(effectData.Dur) or 2.6) end
 
 							if state.coconuts then
 								state.coconuts = state.coconuts + 1
@@ -67202,57 +67204,128 @@ end
 			end
 		end
 		-- b306: còn đáng đánh tiếp không. 5 phút đầu luôn đánh; sau đó đánh tiếp chừng nào máu nó còn giảm (tối đa 25 phút)
-		-- b309: né Tunnel Bear. Trận thật 2027-01-02: gấu đi 6 stud/giây, vào gần 26 stud là nó ngắm (vẫn vừa đi vừa ngắm), khoảng 1,5 giây sau lao tới, cách 18-24 stud vẫn chết.
-		-- Nên: dắt nó chạy suốt chiều dài hầm; gần hết đường thì vào sát cho nó ngắm, lùi ra xa cho nó lao hụt, rồi mới chạy vượt qua lúc nó chưa kịp đánh tiếp.
+		-- b310: né dừa rơi của Coconut Crab. Game báo chỗ rơi trước khoảng 2,6 giây, trúng trong vòng 20 stud
+		do
+			local N = { list = {}, seen = 0, dodged = 0, under = 0 }
+			state.kcNuts = N
+			local SAFE = 23.5
+			N.Reset = function() N.list, N.seen, N.dodged, N.under, N.busy = {}, 0, 0, 0, nil end
+			N.Add = function(spot, wait)
+				if typeof(spot) ~= "Vector3" then return end
+				local now = os.clock()
+				for _, nut in ipairs(N.list) do -- cùng một trái mà báo hai đường
+					if nut.at > now and math.abs(nut.x - spot.X) < 2 and math.abs(nut.z - spot.Z) < 2 and math.abs(nut.at - now - wait) < 0.6 then return end
+				end
+				N.list[#N.list + 1] = { x = spot.X, z = spot.Z, at = now + wait }
+				N.seen += 1
+			end
+			-- đi từ (x,z) tới (gx,gz): lúc trái nào rơi mà mình đang ở trong vòng thì cộng điểm phạt
+			local function risk(now, x, z, gx, gz, speed)
+				local dx, dz = gx - x, gz - z
+				local far = math.sqrt(dx * dx + dz * dz)
+				local bad = 0
+				for _, nut in ipairs(N.list) do
+					for _, slip in ipairs({ -0.15, 0.15 }) do -- mạng trễ: tính sớm và muộn một chút
+						local part = far > 0.01 and math.clamp((nut.at + slip - now) * speed * 0.92 / far, 0, 1) or 1
+						local d = math.sqrt((x + dx * part - nut.x) ^ 2 + (z + dz * part - nut.z) ^ 2)
+						if d < SAFE then bad += 100 + (SAFE - d) * 4 end
+					end
+				end
+				return bad, far
+			end
+			N.Step = function(me, goal, speed, crab)
+				local now = os.clock()
+				for i = #N.list, 1, -1 do
+					local nut = N.list[i]
+					if now > nut.at + 0.15 then
+						if math.sqrt((me.X - nut.x) ^ 2 + (me.Z - nut.z) ^ 2) < 20 then N.under += 1 end
+						table.remove(N.list, i)
+					end
+				end
+				if #N.list == 0 then N.busy = nil return nil end
+				if N.thinkAt and now - N.thinkAt < 0.07 and now >= N.thinkAt then return N.busy end -- khoảng 14 lần mỗi giây là đủ, máy yếu không bị giật
+				N.thinkAt = now
+				speed = math.max(tonumber(speed) or 16, 8)
+				local here = risk(now, me.X, me.Z, goal and goal.X or me.X, goal and goal.Z or me.Z, speed)
+				if here == 0 and not N.busy then return nil end -- đường đang đi an toàn
+				if N.busy and here == 0 and risk(now, me.X, me.Z, me.X, me.Z, speed) == 0 then N.busy = nil return nil end
+				if not N.busy then N.dodged += 1 end
+				local halfX, halfZ = math.max(vector.X / 2 - 3, 4), math.max(vector.Z / 2 - 3, 4)
+				local best, low = nil, math.huge
+				local function try(x, z)
+					x = math.clamp(x, position.X - halfX, position.X + halfX)
+					z = math.clamp(z, position.Z - halfZ, position.Z + halfZ)
+					local bad, far = risk(now, me.X, me.Z, x, z, speed)
+					local score = bad + far * 0.5
+					local cx, cz = math.abs(x - crab.X), math.abs(z - crab.Z)
+					local near = math.sqrt(cx * cx + cz * cz)
+					if near < 50 then score += (50 - near) * 2.5 end
+					if cz < 28 and cx < 160 then score += (28 - cz) * 1.5 end -- cua quét ngang hàng của nó
+					if score < low then low, best = score, Vector3.new(x, me.Y, z) end
+				end
+				if N.busy then try(N.busy.X, N.busy.Z) low -= 6 end -- đừng đổi hướng liên tục
+				try(me.X, me.Z)
+				for turn = 0, 23 do
+					local c, s = math.cos(turn * math.pi / 12), math.sin(turn * math.pi / 12)
+					for _, far in ipairs({ 8, 16, 25, 36, 50 }) do try(me.X + c * far, me.Z + s * far) end
+				end
+				N.busy = best
+				return best
+			end
+		end
+		-- b310: né Tunnel Bear, theo trận thật 2027-01-02 14:44: gấu đi 5,6 stud/giây, cách 18 stud vẫn chưa đánh (tầm của game là 15), chạm người là chết.
+		-- Dắt nó sát hơn cho ong đánh nhiều, hết hầm thì nhử nó đánh hụt, sang hẳn làn bên kia rồi mới chạy thẳng qua.
 		state.kcBearBrain = function()
 			local M = { passes = 0, baits = 0, mode = "lead", dir = 1 }
-			local WEST, EAST, REACH = 298, 547, 20 -- vào hẳn trong tầm rồi mới lùi, lùi sớm là nó không lao
-			local aimAt, lungeAt, tries, side = nil, nil, 0, -1
+			local WEST, EAST = 298, 547
+			local aimAt, lungeAt, tries, side, hold = nil, nil, 0, -1, -1
 			local stuckAt, lastX, lastZ = 0, nil, nil
 			local seen = {}
-			local function lane(x, s) if x < 403 then return s < 0 and -52 or -42 end return s < 0 and -55 or -40 end
+			local function lane(x, s) if x < 403 then return s < 0 and -52 or -42 end return s < 0 and -56 or -38.5 end
 			M.Step = function(now, x, z, bx, bz, speed)
 				local gap = math.sqrt((x - bx) ^ 2 + (z - bz) ^ 2)
-				-- tốc độ thật của gấu, tính từ quãng nó vừa đi
 				seen[#seen + 1] = { now, bx, bz }
 				while #seen > 2 and now - seen[1][1] > 0.2 do table.remove(seen, 1) end
 				local span = now - seen[1][1]
 				if span > 0.08 then speed = math.max(speed, math.sqrt((bx - seen[1][2]) ^ 2 + (bz - seen[1][3]) ^ 2) / span) end
-				if M.mode ~= "pass" and math.abs(x - bx) > 4 then M.dir = x >= bx and 1 or -1 end
+				local passing = M.mode == "shift" or M.mode == "pass"
+				if not passing and math.abs(x - bx) > 4 then M.dir = x >= bx and 1 or -1 end
 				local dir = M.dir
 				local wall = dir > 0 and EAST or WEST
-				local left, room = (wall - bx) * dir, (wall - x) * dir
-				if gap < REACH and not aimAt and M.mode ~= "pass" then aimAt, lungeAt = now, nil end
+				local left = (wall - bx) * dir
+				if gap < 14.5 and not aimAt and not passing then aimAt, lungeAt = now, nil end
 				if aimAt and speed > 10 then lungeAt = now end
-				local function pass() M.mode, aimAt, lungeAt, tries = "pass", nil, nil, 0 side = bz > -47 and -1 or 1 end
-				local goX, goZ
-				if M.mode ~= "pass" and aimAt then
-					M.mode = "away" -- nó đang ngắm / đang lao: lùi ra ngoài tầm
-					local missed = lungeAt and now - lungeAt > 0.1
-					if missed then
-						M.baits += 1
-						if left < 90 then pass() else M.mode, aimAt, lungeAt = "lead", nil, nil end
-					elseif now - aimAt > 2.7 then -- không thấy nó lao: nhử lại, hết chỗ thì vượt
-						tries += 1
-						aimAt = nil
-						if tries >= 2 or left < 48 then pass() else M.mode = "lead" end
+				if aimAt and not passing then
+					M.mode = "away"
+					if lungeAt and now - lungeAt > 0.1 or now - aimAt > 2.5 then
+						if lungeAt then M.baits += 1 end
+						aimAt, lungeAt = nil, nil
+						M.mode, side = "shift", -hold
 					end
+				elseif not passing then
+					M.mode = "lead"
+				end
+				local goX, goZ
+				if M.mode == "shift" then -- sang làn bên kia khi còn cách xa, không cắt ngang mặt nó
+					goX, goZ = x, lane(x, side)
+					if gap < 27 and left > 32 then goX = bx + dir * 30 end
+					if math.abs(z - goZ) < 2.5 or gap < 21 and left < 32 then M.mode = "pass" end
 				end
 				if M.mode == "pass" then
 					goX, goZ = bx - dir * 60, lane(x, side)
-					if (x - bx) * dir < -29 then M.mode, M.passes = "lead", M.passes + 1 end
+					if math.abs(x - bx) < 40 then goX = x - dir * 30 end -- chạy thẳng dọc vách
+					if (x - bx) * dir < -19 then M.mode, M.passes, hold = "lead", M.passes + 1, side end
 				elseif M.mode == "away" then
-					goX, goZ = bx + dir * 32, lane(x, side)
-				else
-					side = bz > -47 and -1 or 1
-					local lead = left < 90 and 16 or 30 -- gần hết hầm mới nhử
-					goX, goZ = bx + dir * lead, lane(x, side)
-					if lead == 30 and (x - bx) * dir > lead then goX = x end
+					goX, goZ = bx + dir * 31, lane(x, hold)
+				elseif M.mode == "lead" then
+					local lead = left < 58 and 12 or 20 -- gần hết hầm mới vào sát cho nó đánh hụt
+					goX, goZ = bx + dir * lead, lane(x, hold) -- đứng yên một làn để gấu lệch hẳn về phía đó
+					if lead == 12 then goZ = bz + hold * 5 end
+					if lead == 20 and (x - bx) * dir > lead then goX = x end
 				end
 				goX = math.clamp(goX, WEST, EAST)
-				-- kẹt vách: về giữa hầm
 				if lastX and math.abs(goX - x) > 4 and math.sqrt((x - lastX) ^ 2 + (z - lastZ) ^ 2) < 0.4 then
-					if now - stuckAt > 0.35 then goZ = -46 end
+					if now - stuckAt > 0.35 and not passing then goZ = -46 end
 				else
 					stuckAt, lastX, lastZ = now, x, z
 				end
@@ -75441,7 +75514,7 @@ do
 								moveAt = at
 								getHumanoid():MoveTo(Vector3.new(x, me.Y, z))
 							end
-							if at - traceAt > (math.abs(me.X - bear.X) < 40 and 0.15 or 1) and #trace < 900 then
+							if at - traceAt > (math.abs(me.X - bear.X) < 24 and 0.05 or math.abs(me.X - bear.X) < 40 and 0.2 or 1) and #trace < 1500 then
 								traceAt = at
 								trace[#trace + 1] = string.format("%.2f me %d,%d bear %d,%d v%d hp%d %s", at - now, me.X, me.Z, bear.X, bear.Z, vel.Magnitude, bearHp * 100, mode)
 							end
@@ -75457,7 +75530,7 @@ do
 					won = not died and not v131.Parent and (bearHp < 0.12 or os.clock() - now < 140)
 					logger.log("Tunnel Bear:", won and "won" or died and "died" or "ran out of time", "after", math.floor(os.clock() - now), "s, bear health left", math.floor(bearHp * 100) .. "%, passes", brain.passes)
 					if died and getHumanoid().WalkSpeed < 31 then logger.warn(_G.KcT("Tunnel Bear: this character walks at ", "Tunnel Bear: nhân vật này chạy tốc độ ") .. math.floor(getHumanoid().WalkSpeed) .. _G.KcT(", it needs about 32 to run past the bear safely", ", cần khoảng 32 mới chạy vượt qua gấu an toàn")) end
-					if writefile then pcall(writefile, "kitcet_gau_" .. localPlayer.Name .. ".txt", _G.KitcetBuild .. " speed " .. math.floor(getHumanoid().WalkSpeed) .. " " .. (won and "WON" or died and "DIED" or "TIME") .. "\n" .. table.concat(trace, "\n")) end
+					if writefile then pcall(writefile, "kitcet_gau_" .. localPlayer.Name .. "_" .. (math.floor(os.time() / 600) % 6) .. ".txt", _G.KitcetBuild .. " speed " .. math.floor(getHumanoid().WalkSpeed) .. " " .. (won and "WON" or died and "DIED" or "TIME") .. "\n" .. table.concat(trace, "\n")) end
 
 					if not won then
 						if not died and cfg.vars.movement == "Walk" and not state.stop then -- hết giờ, gấu đã về: hồi sinh để ra khỏi hầm
@@ -75467,9 +75540,17 @@ do
 						end
 						toyUse.time.tunnelbear = os.clock()
 						state.stopfasttween = nil
+						-- b310: tổ chưa đủ mạnh thì nghỉ 10 phút -> 1 giờ -> 3 giờ -> 8 giờ, không chết hoài
+						state.kcBearLost = (state.kcBearLost or 0) + 1
+						local rest = bearHp < 0.15 and 600 or ({ 600, 3600, 10800 })[state.kcBearLost] or 28800
+						state.kcReach.rest["Tunnel Bear"] = os.clock() + rest
+						local used = math.max(os.clock() - now, 1)
+						local need = bearHp < 0.995 and math.floor(used / (1 - bearHp)) or 999
+						logger.warn(_G.KcT("Tunnel Bear: the bees need about ", "Tunnel Bear: ong cần khoảng ") .. need .. _G.KcT(" s to kill it, this fight lasted ", " giây mới giết được, trận này kéo dài ") .. math.floor(used) .. _G.KcT(" s. Next try in ", " giây. Thử lại sau ") .. math.floor(rest / 60) .. _G.KcT(" min", " phút"))
 						v127()
 						return
 					end
+					state.kcBearLost = nil
 
 					local options = {
 						origin = Vector3.new(550, 5, -50),
@@ -75558,6 +75639,7 @@ do
 						reportStatus(3)
 
 						local kcFightAt = os.clock()
+						state.kcNuts.Reset()
 						while not (not v131.Parent or getHumanoid().Health == 0) and not state.stop do
 							if os.clock() - kcFightAt > 1200 then -- b156: đánh 20 phút không chết thì thôi, nửa tiếng sau thử lại
 								setTimer(monsterSpawners.CoconutCrab.Name, os.time() + 1800)
@@ -75570,6 +75652,14 @@ do
 
 							local ok2, result = pcall(function()
 								goToField()
+								-- b310: né dừa rơi trước, mọi việc khác để sau
+								local me = getRootPart().Position
+								local dodge = state.kcNuts.Step(me, v133 and target2 or nil, getHumanoid().WalkSpeed, v132.Position)
+								if dodge then
+									v133, target2 = nil, nil
+									getHumanoid():MoveTo(Vector3.new(dodge.X, me.Y, dodge.Z))
+									return
+								end
 								local coconutCrab = cfg.combat.stingers and cfg.combat.wlstingers and cfg.combat.wlstingers["Coconut Crab"]
 								local coconutCrab2 = cfg.combat.starsaw and cfg.combat.wlstarsaw and cfg.combat.wlstarsaw["Coconut Crab"]
 
@@ -75603,7 +75693,7 @@ do
 									v133 = nil
 								end
 
-								if (not v133 or os.clock() - nextMoveTime > 2) and not collectTarget(constraints) then
+								if (not v133 or os.clock() - (nextMoveTime or 0) > 2) and not collectTarget(constraints) then
 									local target = randomFieldPosition(constraints, nil, true)
 
 									if not target then
@@ -75625,6 +75715,7 @@ do
 							end
 						end
 
+						logger.log("Coconut Crab:", getHumanoid().Health == 0 and "died" or "over", "after", math.floor(os.clock() - kcFightAt), "s, coconuts", state.kcNuts.seen, "dodged", state.kcNuts.dodged, "under", state.kcNuts.under)
 						if getHumanoid().Health == 0 then
 							toyUse.time.crab = os.clock()
 							state.stopfasttween = nil
@@ -96385,6 +96476,7 @@ Are you sure you want to enable it?]])
 					end
 
 					local function camApply()
+					if not cfg then return end -- b310: script đã tắt mà nhân vật vừa hồi sinh
 						if not camState.on then return end
 						local zoom = math.clamp(tonumber(cfg.camera.zoom) or 400, 50, 1000)
 						local fov = math.clamp(tonumber(cfg.camera.fov) or 90, 70, 120)
@@ -102551,6 +102643,8 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "Tunnel Bear: dodging rebuilt from a recorded real fight, and it rests longer after each loss instead of dying every 10 minutes", "Tunnel Bear: làm lại cách né theo trận thật đã ghi, thua thì nghỉ dài dần chứ không chết hoài mỗi 10 phút" },
+						{ "Coconut Crab: dodges the falling coconuts, picks the nearest way out and re-checks all the time", "Coconut Crab: né dừa rơi từ trên trời, chọn lối thoát gần nhất và tính lại liên tục" },
 						{ "Tunnel Bear: new way of dodging. Uses the whole tunnel, makes the bear miss before running past it", "Tunnel Bear: cách né mới. Chạy hết chiều dài hầm, nhử cho gấu lao hụt rồi mới vượt qua" },
 						{ "Tunnel Bear: drops into the hole properly instead of missing it on slower devices. Bucko Bee: keeps jumping until it is on the step, and rests instead of pushing the wall forever", "Tunnel Bear: rơi đúng vào lỗ, máy chậm không còn nhảy hụt. Bucko Bee: nhảy tới khi lên được bục, không lên được thì nghỉ chứ không húc tường mãi" },
 						{ "No more running into the Coconut Crab: farming, planters and quests stay out of Coconut Field while it is alive. Switch in Combat", "Hết cảnh đâm vào cua: farm, planter và quest không vào Coconut Field khi cua còn sống. Công tắc ở tab Combat" },
