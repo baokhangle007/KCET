@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b310"
+_G.KitcetBuild = "b311"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -68227,61 +68227,63 @@ end
 end
 
 
+
 state.kcBearBrain = function()
-local M = { passes = 0, baits = 0, mode = "lead", dir = 1 }
-local WEST, EAST = 298, 547
-local aimAt, lungeAt, tries, side, hold = nil, nil, 0, -1, -1
+local M = { passes = 0, baits = 0, mode = "lead", dir = 1, closest = 999 }
+local WEST, EAST, LOW, HIGH = 408, 547, -59.5, -37
+local hold, side = -1, 1
 local stuckAt, lastX, lastZ = 0, nil, nil
-local seen = {}
-local function lane(x, s) if x < 403 then return s < 0 and -52 or -42 end return s < 0 and -56 or -38.5 end
-M.Step = function(now, x, z, bx, bz, speed)
+M.Walls = function(low, high)
+if low and low > -75 and low < -52 then LOW = low + 1.5 end
+if high and high < -20 and high > -42 then HIGH = high - 1.5 end
+M.width = HIGH - LOW
+end
+local function lane(s) return s < 0 and LOW or HIGH end
+M.Step = function(now, x, z, bx, bz, speed, walk)
+walk = math.max(tonumber(walk) or 28, 16)
 local gap = math.sqrt((x - bx) ^ 2 + (z - bz) ^ 2)
-seen[#seen + 1] = { now, bx, bz }
-while #seen > 2 and now - seen[1][1] > 0.2 do table.remove(seen, 1) end
-local span = now - seen[1][1]
-if span > 0.08 then speed = math.max(speed, math.sqrt((bx - seen[1][2]) ^ 2 + (bz - seen[1][3]) ^ 2) / span) end
-local passing = M.mode == "shift" or M.mode == "pass"
-if not passing and math.abs(x - bx) > 4 then M.dir = x >= bx and 1 or -1 end
+if gap < M.closest then M.closest = gap end
+local moving = M.mode == "ahead" or M.mode == "shift" or M.mode == "pass"
+if not moving and math.abs(x - bx) > 4 then M.dir = x >= bx and 1 or -1 end
 local dir = M.dir
 local wall = dir > 0 and EAST or WEST
+local ahead = (x - bx) * dir
 local left = (wall - bx) * dir
-if gap < 14.5 and not aimAt and not passing then aimAt, lungeAt = now, nil end
-if aimAt and speed > 10 then lungeAt = now end
-if aimAt and not passing then
-M.mode = "away"
-if lungeAt and now - lungeAt > 0.1 or now - aimAt > 2.5 then
-if lungeAt then M.baits += 1 end
-aimAt, lungeAt = nil, nil
-M.mode, side = "shift", -hold
-end
-elseif not passing then
+if not moving then
 M.mode = "lead"
+
+
+local cross = math.abs(lane(-hold) - lane(hold))
+M.room = math.abs(lane(-hold) - bz) - 5.6 * (cross / walk * 0.45 + 33 / (walk + 5.6) * 0.72)
+if left < (M.room > 15.5 and 39 or 24) and bx > WEST - 30 then M.mode, side = "ahead", -hold end
 end
 local goX, goZ
+if M.mode == "ahead" then
+goX, goZ = wall, lane(hold)
+if ahead > 31 or math.abs(wall - x) < 2 then M.mode = "shift" end
+end
 if M.mode == "shift" then
-goX, goZ = x, lane(x, side)
-if gap < 27 and left > 32 then goX = bx + dir * 30 end
-if math.abs(z - goZ) < 2.5 or gap < 21 and left < 32 then M.mode = "pass" end
+goX, goZ = x, lane(side)
+if math.abs(z - goZ) < 2 then M.mode = "pass" end
 end
 if M.mode == "pass" then
-goX, goZ = bx - dir * 60, lane(x, side)
-if math.abs(x - bx) < 40 then goX = x - dir * 30 end
-if (x - bx) * dir < -19 then M.mode, M.passes, hold = "lead", M.passes + 1, side end
-elseif M.mode == "away" then
-goX, goZ = bx + dir * 31, lane(x, hold)
+goX, goZ = x - dir * 30, lane(side)
+if ahead < -27 then M.mode, M.passes, hold = "lead", M.passes + 1, side end
 elseif M.mode == "lead" then
-local lead = left < 58 and 12 or 20
-goX, goZ = bx + dir * lead, lane(x, hold)
-if lead == 12 then goZ = bz + hold * 5 end
-if lead == 20 and (x - bx) * dir > lead then goX = x end
+goX, goZ = bx + dir * 27, lane(hold)
+if ahead > 27 then goX = x end
 end
-goX = math.clamp(goX, WEST, EAST)
+goX = math.clamp(goX, M.mode == "pass" and 300 or WEST, EAST)
 if lastX and math.abs(goX - x) > 4 and math.sqrt((x - lastX) ^ 2 + (z - lastZ) ^ 2) < 0.4 then
-if now - stuckAt > 0.35 and not passing then goZ = -46 end
+if now - stuckAt > 0.3 then goZ = math.clamp(goZ, LOW + 3, HIGH - 3) end
 else
 stuckAt, lastX, lastZ = now, x, z
 end
-return goX, goZ, M.mode
+
+local meet = ahead / (walk + 5.6)
+local hop = M.mode == "pass" and ahead > 0 and meet < 0.3 and meet > 0.05 and not M.hopped
+if hop then M.hopped = true elseif M.mode ~= "pass" then M.hopped = nil end
+return goX, goZ, M.mode, hop
 end
 return M
 end
@@ -76454,17 +76456,26 @@ state.stopfasttween = true
 
 state.tunnelFighting = true
 local brain = state.kcBearBrain()
-local trace, traceAt, moveAt, bearHp, won = {}, 0, 0, 1, false
+local trace, traceAt, moveAt, bearHp, won, wallAt, walls = {}, 0, 0, 1, false, 0, "?"
 while v131.Parent and getHumanoid().Health > 0 and not state.stop and os.clock() - now < 170 do
 RunService.Heartbeat:Wait()
 local ok, result = pcall(function()
 local me, bear, vel, at = getRootPart().Position, v132.Position, v132.AssemblyLinearVelocity, os.clock()
 local body = v131:FindFirstChildOfClass("Humanoid")
 if body and body.MaxHealth > 0 then bearHp = body.Health / body.MaxHealth end
-local x, z, mode = brain.Step(at, me.X, me.Z, bear.X, bear.Z, math.sqrt(vel.X * vel.X + vel.Z * vel.Z))
-if at - moveAt > 0.05 then
+local x, z, mode, hop = brain.Step(at, me.X, me.Z, bear.X, bear.Z, math.sqrt(vel.X * vel.X + vel.Z * vel.Z), getHumanoid().WalkSpeed)
+if at - moveAt > 0.03 then
 moveAt = at
 getHumanoid():MoveTo(Vector3.new(x, me.Y, z))
+end
+if hop then disableJumpRequests() end
+if at - wallAt > 0.5 and me.X > 412 and me.X < 545 then
+wallAt = at
+local params = state.kcRayParams()
+local south = workspace:Raycast(me, Vector3.new(0, 0, -45), params)
+local north = workspace:Raycast(me, Vector3.new(0, 0, 45), params)
+brain.Walls(south and south.Position.Z, north and north.Position.Z)
+walls = (south and math.floor(south.Position.Z * 10) / 10 or "?") .. ".." .. (north and math.floor(north.Position.Z * 10) / 10 or "?")
 end
 if at - traceAt > (math.abs(me.X - bear.X) < 24 and 0.05 or math.abs(me.X - bear.X) < 40 and 0.2 or 1) and #trace < 1500 then
 traceAt = at
@@ -76480,9 +76491,9 @@ end
 state.tunnelFighting = nil
 local died = getHumanoid().Health <= 0
 won = not died and not v131.Parent and (bearHp < 0.12 or os.clock() - now < 140)
-logger.log("Tunnel Bear:", won and "won" or died and "died" or "ran out of time", "after", math.floor(os.clock() - now), "s, bear health left", math.floor(bearHp * 100) .. "%, passes", brain.passes)
+logger.log("Tunnel Bear:", won and "won" or died and "died" or "ran out of time", "after", math.floor(os.clock() - now), "s, bear health left", math.floor(bearHp * 100) .. "%, passes", brain.passes, "closest", math.floor(brain.closest))
 if died and getHumanoid().WalkSpeed < 31 then logger.warn(_G.KcT("Tunnel Bear: this character walks at ", "Tunnel Bear: nhân vật này chạy tốc độ ") .. math.floor(getHumanoid().WalkSpeed) .. _G.KcT(", it needs about 32 to run past the bear safely", ", cần khoảng 32 mới chạy vượt qua gấu an toàn")) end
-if writefile then pcall(writefile, "kitcet_gau_" .. localPlayer.Name .. "_" .. (math.floor(os.time() / 600) % 6) .. ".txt", _G.KitcetBuild .. " speed " .. math.floor(getHumanoid().WalkSpeed) .. " " .. (won and "WON" or died and "DIED" or "TIME") .. "\n" .. table.concat(trace, "\n")) end
+if writefile then pcall(writefile, "kitcet_gau_" .. localPlayer.Name .. "_" .. (math.floor(os.time() / 600) % 6) .. ".txt", _G.KitcetBuild .. " speed " .. math.floor(getHumanoid().WalkSpeed) .. " " .. (won and "WON" or died and "DIED" or "TIME") .. " walls " .. walls .. " room " .. math.floor(brain.room or 0) .. "\n" .. table.concat(trace, "\n")) end
 
 if not won then
 if not died and cfg.vars.movement == "Walk" and not state.stop then
@@ -103595,6 +103606,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Tunnel Bear: keeps further away and never goes near it. Lures it to one wall, then sprints along the other wall", "Tunnel Bear: chạy xa gấu hơn, không lại gần nữa. Dụ nó sang một vách rồi chạy hết tốc lực qua vách bên kia" },
 { "Tunnel Bear: dodging rebuilt from a recorded real fight, and it rests longer after each loss instead of dying every 10 minutes", "Tunnel Bear: làm lại cách né theo trận thật đã ghi, thua thì nghỉ dài dần chứ không chết hoài mỗi 10 phút" },
 { "Coconut Crab: dodges the falling coconuts, picks the nearest way out and re-checks all the time", "Coconut Crab: né dừa rơi từ trên trời, chọn lối thoát gần nhất và tính lại liên tục" },
 { "Tunnel Bear: new way of dodging. Uses the whole tunnel, makes the bear miss before running past it", "Tunnel Bear: cách né mới. Chạy hết chiều dài hầm, nhử cho gấu lao hụt rồi mới vượt qua" },
