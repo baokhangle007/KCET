@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b304"
+_G.KitcetBuild = "b305"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -9,6 +9,11 @@ _G.KitcetFallbackRun = false
 _G.KitcetNoSpeed = false
 _G.KitcetShown = function(gui)
 if not gui or not gui.Visible then return false end
+
+if _G.KitcetRound and gui.Name == "RBChallengeInfo" then
+local real = _G.KitcetRound(gui)
+if real ~= nil then return real end
+end
 local x = gui.Position.X
 return x.Scale < 0.9 or x.Offset < -20
 end
@@ -1688,6 +1693,35 @@ api.kcSlowUpdates = (api.kcSlowUpdates or 0) + 1
 if api.kcSlowUpdates <= 3 then warn(_G.KcT("[KIT_CET] CacheUpdate took over 4 seconds, using old data", "[KIT_CET] CacheUpdate quá 4 giây, dùng dữ liệu cũ")) end
 end
 return result
+end
+
+do
+local seen = {}
+_G.KitcetRound = function(panel)
+local now = os.clock()
+
+pcall(function()
+if not panel then return end
+local text = panel.MainFrame.TimeLabel.Text
+if seen.text and seen.text ~= text and now - (seen.textAt or -99) < 5 then seen.tickAt = now end
+seen.text, seen.textAt = text, now
+end)
+if seen.at and now - seen.at < 0.25 then return seen.real end
+local real = nil
+pcall(function()
+local data = gameApi:Cache()
+if type(data) ~= "table" or type(data.Eggs) ~= "table" then return end
+local robo = data.RoboChallenges
+local active = type(robo) == "table" and robo.ActiveChallenge or nil
+local step = type(active) == "table" and active.RoundState or nil
+real = step ~= nil and step ~= false and step ~= "Complete" and step ~= "Lost"
+end)
+local ticking = seen.tickAt and now - seen.tickAt < 2.5
+if real and ticking then seen.trust = true end
+if not real and ticking and not seen.trust then real = true end
+seen.at, seen.real = now, real
+return real
+end
 end
 
 gameApi.CacheSet = function(api, ...)
@@ -82022,6 +82056,37 @@ end
 state.kcRbcOn = function()
 return rbc.challenge.Visible and _G.KitcetShown(rbc.challenge) and true or false
 end
+
+
+state.kcRbcPreciseLeft = function(here)
+local P = state.kcRbcPrecise or {}
+state.kcRbcPrecise = P
+local now, round = os.clock(), "moi"
+pcall(function() local active = gameApi:Cache({ "RoboChallenges", "ActiveChallenge" }) round = active and active.Round or "moi" end)
+if P.round ~= round then P.round, P.spent, P.seen = round, 0, nil if round == "moi" then P.off = nil end end
+if not P.checkAt or now - P.checkAt > 120 then
+P.checkAt, P.has = now, true
+pcall(function()
+local found, cells = false, 0
+for _, row in pairs(gameApi:Cache("Honeycomb")) do
+for _, cell in pairs(row) do if type(cell) == "table" and cell.Type then cells += 1 if cell.Type == "Precise" then found = true end end end
+end
+if cells > 0 then P.has = found end
+end)
+if not P.has and not P.said then P.said = true logger.warn(_G.KcT("Maintain 10x Precision is on but there is no Precise Bee in the hive, skipping it", "Đang bật Maintain 10x Precision nhưng tổ không có Precise Bee, bỏ qua mục này")) end
+end
+if not P.has or P.off then return 0 end
+if here then
+if P.seen and now - P.seen < 3 then P.spent += now - P.seen end
+P.seen = now
+local stack = 0
+pcall(function() stack = tonumber(string.match(buffs.Precision.Text.Text, "%d+")) or 1 end)
+if stack > (P.stack or 0) then P.upAt = P.spent end
+P.stack = stack
+if P.spent - (P.upAt or 0) > 20 then P.off = true logger.warn(_G.KcT("Precision does not go up in Rose Field, going to Robo Bear", "Precision không tăng ở Rose Field, đi gặp Robo Bear luôn")) end
+end
+return P.off and 0 or 45 - P.spent
+end
 state.kcRbcMenu = function() return rbc.frame.Visible == true end
 
 state.kcRbcGold = function(chasing)
@@ -83483,7 +83548,7 @@ end
 end
 end
 
-if cfg.rbc.precise then
+if cfg.rbc.precise and state.kcRbcPreciseLeft() > 0 then
 local activeChallenge = gameApi:Cache({ "RoboChallenges", "ActiveChallenge" })
 local precision = buffs.Precision
 
@@ -83492,7 +83557,7 @@ logger.log("Maintaining 10x Precision")
 setField("Rose Field")
 local now = os.clock()
 
-while not (not (os.clock() - now < 90) or not (not buffs.Precision or buffs.Precision.Text.Text ~= "x10" or buffs.Precision.Percent.Size.Y.Scale < 0.5)) do
+while not (not (os.clock() - now < 90 and state.kcRbcPreciseLeft(true) > 0 and not state.stop and cfg.rbc.enabled) or not (not buffs.Precision or buffs.Precision.Text.Text ~= "x10" or buffs.Precision.Percent.Size.Y.Scale < 0.5)) do
 if not RunService.Heartbeat:Wait() then
 break
 end
@@ -88487,7 +88552,7 @@ if guard.fails >= 3 then
 guard.rests = math.min(guard.rests + 1, 5)
 local rest = math.min(300 * 2 ^ (guard.rests - 1), 3600)
 if name == "Stick Bug" and state.kcStickBattle() then rest, guard.rests = 6, 0 end
-if name == "RBC" and state.kcRbcOn and (state.kcRbcOn() or state.kcRbcMenu()) then rest, guard.rests = 8, 0 end
+if name == "RBC" and state.kcRbcOn then rest, guard.rests = (state.kcRbcOn() or state.kcRbcMenu()) and 8 or 20, 0 end
 
 guard.fails, guard.untilAt = 0, os.clock() + rest
 logger.warn(name .. " keeps failing, skipped for " .. (rest < 60 and rest .. " seconds:" or math.floor(rest / 60) .. " minutes:"), guard.err)
@@ -93620,10 +93685,12 @@ if not cfg.autofarm.enabled then return _G.KcT("Auto RBC needs Autofarm. Turn Au
 if state.roboRepair and state.roboRepair:IsActive() then return _G.KcT("Waiting: Auto Robo Bear Repair is on.", "Đang chờ: Auto Robo Bear Repair đang bật.") end
 if cfg.misc.kcrobo then return _G.KcT("Waiting: Alt Robo is on.", "Đang chờ: Alt Robo đang bật.") end
 if cfg.stickbug.enabled and state.kcStickBattle and state.kcStickBattle() then return _G.KcT("Waiting for the Stick Bug fight to end.", "Đang chờ đánh xong Stick Bug.") end
+local guard = state.kcGuards and state.kcGuards.RBC
+if guard and guard.untilAt and guard.untilAt > os.clock() then return _G.KcT("Something went wrong: ", "Bị lỗi: ") .. tostring(guard.err) end
 local rest = (state.kcRbcRest or 0) - os.clock()
 if rest > 0 then return tostring(state.kcRbcRestWhy or "") .. " " .. _G.KcT("Trying again in ", "Thử lại sau ") .. math.ceil(rest) .. "s" end
 local eggs = gameApi:Cache("Eggs") or {}
-if (eggs.RoboPass or 0) <= 0 and (eggs.Cog or 0) <= 0 then return _G.KcT("You have no Robo Pass.", "Bạn hết Robo Pass.") end
+if (eggs.RoboPass or 0) <= 0 and (eggs.Cog or 0) <= 0 then return _G.KcT("You have no Robo Pass, so it farms for now. Get one from the Robo Pass Dispenser, or turn on Auto Buy Robo Pass.", "Bạn hết Robo Pass nên tạm thời đi farm. Lấy ở Robo Pass Dispenser, hoặc bật Auto Buy Robo Pass.") end
 end
 state.kcRbcAsk = function()
 local shell = uiParts.kcShell
@@ -93856,7 +93923,9 @@ end
 state.kcRbcEnd = endRun
 state.kcRbcLine = function()
 local R, guard = state.kcRbcRun, state.kcGuards.RBC
-return (cfg.rbc.enabled and "bat" or "tat") .. " luot=" .. s.runs .. " cao nhat=" .. s.best .. " drive=" .. R.drives .. " mua them=" .. R.spent .. " loi=" .. tostring(guard and guard.err)
+local real, panel = _G.KitcetRound and _G.KitcetRound(), nil
+pcall(function() local box = gui("info") local p = box.Position.X panel = tostring(box.Visible) .. " " .. math.floor(p.Scale * 100) / 100 .. "," .. math.floor(p.Offset) end)
+return (cfg.rbc.enabled and "bat" or "tat") .. " round that=" .. tostring(real) .. " bang=" .. tostring(panel) .. " vi sao cho=" .. tostring(cfg.rbc.enabled and state.kcRbcIdle() or nil) .. " luot=" .. s.runs .. " cao nhat=" .. s.best .. " drive=" .. R.drives .. " mua them=" .. R.spent .. " loi=" .. tostring(guard and guard.err)
 .. (live.inRun and live.info and " | dang round " .. tostring(live.info.round) .. " con " .. tostring(live.info.left) .. "s" or "") .. " | " .. s.last .. " | " .. tostring(s.why)
 end
 state.kcRbcText = function()
@@ -103392,6 +103461,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Robo Bear Challenge: no longer mistakes itself for being in a round on some screens, where it kept farming and never took a quest. Precision in Rose Field takes 45 seconds at most", "Robo Bear Challenge: hết cảnh một số máy nhận nhầm là đang trong round nên cứ farm, không nhận nhiệm vụ. Lấy Precision ở Rose tối đa 45 giây" },
 { "Nectar fixed: Plant Planters in Quests works without Auto Planters, and Method Nectar no longer switches itself off when nothing is picked", "Sửa nectar: Plant Planters trong Quests chạy được khi Auto Planters tắt, Method Nectar không còn tự tắt khi chưa chọn gì" },
 { "New in Farming: Tool and mask. Pick one, press Wear now, or send it to all your accounts", "Mới ở tab Farming: Tool và mặt nạ. Chọn món, bấm Đeo ngay, hoặc gửi cho mọi acc của bạn" },
 { "Robo Bear Challenge avoids big Convert quests: filling the bag takes about 8 times longer than collecting the same pollen", "Robo Bear Challenge né nhiệm vụ Convert lớn: gom đủ phấn để đổi lâu gấp khoảng 8 lần so với nhặt phấn" },
