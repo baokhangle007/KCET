@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b316"
+_G.KitcetBuild = "b317"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -18462,8 +18462,16 @@ end
 
 getHumanoid():MoveTo(target)
 local now, finished = os.clock()
+local late = 0
+
+
 
 connections:Add("movetofinished", getHumanoid().MoveToFinished:Connect(function()
+if late < 3 and os.clock() - now < 1 and distanceTo(target, true) > math.max(range or 5, 4) and getHumanoid().Health > 0 then
+late += 1
+getHumanoid():MoveTo(target)
+return
+end
 finished = true
 connections:Cancel("movetofinished")
 end))
@@ -19782,9 +19790,14 @@ end
 
 state.kcReach = { n = {}, rest = {} }
 state.kcReach.Resting = function(name) return os.clock() < (state.kcReach.rest[name] or 0) end
-state.kcReach.Go = function(target, name)
+state.kcReach.Go = function(target, name, here)
 local R = state.kcReach
 local ok, err = pcall(goTo, target, name)
+if not ok and here and err == "return" and not state.stop and not state.break1 then
+local since = os.clock()
+while os.clock() - since < 2 and not here() and getHumanoid().Health > 0 do task.wait(0.1) end
+if here() and getHumanoid().Health > 0 then ok, state.stopface = true, nil end
+end
 if ok then R.n[name], R.rest[name] = nil, nil return end
 if err == "return" and getHumanoid().Health > 0 and not state.stop and not state.break1 and distanceTo(target) > 10 then
 R.n[name] = (R.n[name] or 0) + 1
@@ -20244,19 +20257,31 @@ break
 end
 end
 
-handlers.KingBeetle = function()
-if not workspace.Decorations.Misc:FindFirstChild("Blue Flower 5") then
-walkTo(Vector3.new(219, 2, 125), true, 0)
-task.wait(0.35)
-disableJumpRequests()
-walkTo(Vector3.new(219, 2, 150), true)
-else
-walkTo(Vector3.new(227, 2, 120), true, 0)
-task.wait(0.35)
-disableJumpRequests()
-walkTo(Vector3.new(219, 18, 132), true)
-walkTo(Vector3.new(219, 2, 150), true)
+state.kcInKing = function()
+local at = getRootPart().Position
+return at.Y < 14 and at.X > 115 and at.X < 250 and at.Z > 143 and at.Z < 246
 end
+handlers.KingBeetle = function()
+for _ = 1, 3 do
+if state.kcInKing() then return end
+local flower = workspace.Decorations.Misc:FindFirstChild("Blue Flower 5") ~= nil
+walkTo(flower and Vector3.new(227, 2, 120) or Vector3.new(219, 2, 125), true, 0)
+task.wait(0.35)
+disableJumpRequests()
+local since, hopAt, over = os.clock(), os.clock(), not flower
+while os.clock() - since < 5 and getHumanoid().Health > 0 and not state.stop and not state.break1 do
+if state.kcInKing() then return end
+if distanceTo(Vector3.new(219, 18, 132), true) < 5 then over = true end
+getHumanoid():MoveTo(over and Vector3.new(219, 2, 150) or Vector3.new(219, 18, 132))
+if os.clock() - hopAt > 1.2 and getHumanoid().FloorMaterial ~= Enum.Material.Air then
+hopAt = os.clock()
+disableJumpRequests()
+end
+task.wait(0.05)
+end
+if getHumanoid().Health <= 0 or state.stop or state.break1 then return false end
+end
+return state.kcInKing()
 end
 
 handlers.Night = function(waypoint)
@@ -76290,7 +76315,7 @@ end
 
 logger.log("Killing King Beetle")
 toyUse.time.kingbeetle = os.clock() - 420
-state.kcReach.Go(Vector3.new(182, 9, 150), "King Beetle")
+state.kcReach.Go(Vector3.new(182, 9, 150), "King Beetle", state.kcInKing)
 toyUse.time.kingbeetle = nil
 
 local v131 = state.kcBossWait("kingbeetle", Vector3.new(182, 5, 186), 14)
@@ -103456,6 +103481,7 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "King Beetle: no longer walks away right after jumping into the cave. It mistook the end of the previous step for a failed trip", "King Beetle: không còn vừa nhảy vào hang đã bỏ ra. Nó nhầm tín hiệu của bước đi trước là đi hỏng" },
 { "Auto Alt is gone, it was what switched Auto Progression on. Auto Progression is off by default, turn it on yourself if you want it", "Đã bỏ Auto Alt, chính nó tự bật Auto Progression. Auto Progression giờ mặc định tắt, muốn dùng thì tự bật" },
 { "Beesmas quests are off by default. Autopilot and the free basics button no longer turn them on", "Nhiệm vụ Beesmas mặc định tắt. Autopilot và nút bật đồ miễn phí không tự bật nữa" },
 { "Tool and mask has its own tab now, right under Farming", "Tool và mặt nạ giờ có tab riêng, ngay dưới Farming" },

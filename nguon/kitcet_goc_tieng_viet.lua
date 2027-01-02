@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0" -- KIT_CET: số phiên bản, chỉ đổi khi người dùng bảo
 _G.KitcetNoFly = true -- KIT_CET b129: tạm TẮT + ẨN mọi kiểu kéo/bay nhân vật (Tween); đổi thành false là có lại như cũ. Tốc độ chạy đã mở lại từ b134, tối đa 45
-_G.KitcetBuild = "b316" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
+_G.KitcetBuild = "b317" -- KIT_CET: số bản dựng nội bộ (tăng mỗi lần đẩy, dùng để làm mới bản lưu tạm)
 -- KIT_CET: giao diện mới bo tròn (chỉ tắt khi bấm nút "Dùng giao diện cũ" -> file kitcet_classic_v2.txt)
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -17545,8 +17545,16 @@ local function walkTo(target, timeout, range)
 
 	getHumanoid():MoveTo(target)
 	local now, finished = os.clock()
+	local late = 0
 
+	-- b317: tín hiệu "đã tới" của bước đi TRƯỚC có thể tới muộn. Còn xa mà báo xong trong 1 giây đầu thì đi tiếp,
+	-- trước đây coi là hỏng: đang nhảy vào hang King Beetle thì bỏ về
 	connections:Add("movetofinished", getHumanoid().MoveToFinished:Connect(function()
+		if late < 3 and os.clock() - now < 1 and distanceTo(target, true) > math.max(range or 5, 4) and getHumanoid().Health > 0 then
+			late += 1
+			getHumanoid():MoveTo(target)
+			return
+		end
 		finished = true
 		connections:Cancel("movetofinished")
 	end))
@@ -18865,9 +18873,14 @@ do
 	-- b308: đi tới một chỗ mà hỏng thì nghỉ 1 -> 3 -> 10 phút rồi mới thử lại; trước đây vòng farm gọi lại ngay nên cứ húc tường mãi
 	state.kcReach = { n = {}, rest = {} }
 	state.kcReach.Resting = function(name) return os.clock() < (state.kcReach.rest[name] or 0) end
-	state.kcReach.Go = function(target, name)
+	state.kcReach.Go = function(target, name, here)
 		local R = state.kcReach
 		local ok, err = pcall(goTo, target, name)
+		if not ok and here and err == "return" and not state.stop and not state.break1 then -- b317: đang rơi vào hang thì chờ chạm đất rồi mới kết luận
+			local since = os.clock()
+			while os.clock() - since < 2 and not here() and getHumanoid().Health > 0 do task.wait(0.1) end
+			if here() and getHumanoid().Health > 0 then ok, state.stopface = true, nil end
+		end
 		if ok then R.n[name], R.rest[name] = nil, nil return end
 		if err == "return" and getHumanoid().Health > 0 and not state.stop and not state.break1 and distanceTo(target) > 10 then
 			R.n[name] = (R.n[name] or 0) + 1
@@ -19327,19 +19340,31 @@ do
 		end
 	end
 
-	handlers.KingBeetle = function()
-		if not workspace.Decorations.Misc:FindFirstChild("Blue Flower 5") then
-			walkTo(Vector3.new(219, 2, 125), true, 0)
+	state.kcInKing = function() -- đang ở trong hang King Beetle
+		local at = getRootPart().Position
+		return at.Y < 14 and at.X > 115 and at.X < 250 and at.Z > 143 and at.Z < 246
+	end
+	handlers.KingBeetle = function() -- b317: theo vị trí thật, chưa lọt vào hang thì nhảy lại, tối đa 3 lần
+		for _ = 1, 3 do
+			if state.kcInKing() then return end
+			local flower = workspace.Decorations.Misc:FindFirstChild("Blue Flower 5") ~= nil
+			walkTo(flower and Vector3.new(227, 2, 120) or Vector3.new(219, 2, 125), true, 0)
 			task.wait(0.35)
 			disableJumpRequests()
-			walkTo(Vector3.new(219, 2, 150), true)
-		else
-			walkTo(Vector3.new(227, 2, 120), true, 0)
-			task.wait(0.35)
-			disableJumpRequests()
-			walkTo(Vector3.new(219, 18, 132), true)
-			walkTo(Vector3.new(219, 2, 150), true)
+			local since, hopAt, over = os.clock(), os.clock(), not flower
+			while os.clock() - since < 5 and getHumanoid().Health > 0 and not state.stop and not state.break1 do
+				if state.kcInKing() then return end
+				if distanceTo(Vector3.new(219, 18, 132), true) < 5 then over = true end
+				getHumanoid():MoveTo(over and Vector3.new(219, 2, 150) or Vector3.new(219, 18, 132))
+				if os.clock() - hopAt > 1.2 and getHumanoid().FloorMaterial ~= Enum.Material.Air then
+					hopAt = os.clock()
+					disableJumpRequests()
+				end
+				task.wait(0.05)
+			end
+			if getHumanoid().Health <= 0 or state.stop or state.break1 then return false end
 		end
+		return state.kcInKing()
 	end
 
 	handlers.Night = function(waypoint)
@@ -75373,7 +75398,7 @@ do
 
 					logger.log("Killing King Beetle")
 					toyUse.time.kingbeetle = os.clock() - 420 -- b253: đi không tới (goTo báo lỗi) thì nghỉ 3 phút, khỏi thử lại liên tục
-					state.kcReach.Go(Vector3.new(182, 9, 150), "King Beetle")
+					state.kcReach.Go(Vector3.new(182, 9, 150), "King Beetle", state.kcInKing)
 					toyUse.time.kingbeetle = nil
 					-- b306: trước đây đứng ở cửa hang đợi đúng 2 giây, mạng chậm là bỏ đi, nghỉ 10 phút
 					local v131 = state.kcBossWait("kingbeetle", Vector3.new(182, 5, 186), 14)
@@ -102539,6 +102564,7 @@ Xmas Flying Festive Bee Sticker 26|Flying Festive Bee Sticker|20000|0|A Sticker 
 						{ "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 						{ "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 						{ "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+						{ "King Beetle: no longer walks away right after jumping into the cave. It mistook the end of the previous step for a failed trip", "King Beetle: không còn vừa nhảy vào hang đã bỏ ra. Nó nhầm tín hiệu của bước đi trước là đi hỏng" },
 						{ "Auto Alt is gone, it was what switched Auto Progression on. Auto Progression is off by default, turn it on yourself if you want it", "Đã bỏ Auto Alt, chính nó tự bật Auto Progression. Auto Progression giờ mặc định tắt, muốn dùng thì tự bật" },
 						{ "Beesmas quests are off by default. Autopilot and the free basics button no longer turn them on", "Nhiệm vụ Beesmas mặc định tắt. Autopilot và nút bật đồ miễn phí không tự bật nữa" },
 						{ "Tool and mask has its own tab now, right under Farming", "Tool và mặt nạ giờ có tab riêng, ngay dưới Farming" },
