@@ -1,6 +1,6 @@
 _G.KitcetVersion = "1.1.0"
 _G.KitcetNoFly = true
-_G.KitcetBuild = "b303"
+_G.KitcetBuild = "b304"
 
 _G.KitcetModernUI = true
 _G.KitcetFallbackRun = false
@@ -68009,6 +68009,117 @@ farmFor({ ignoreprio = true, loot2 = true, loot = true, origin = mobPosition, ra
 end
 end
 
+
+state.kcNectarLive = function()
+local ok, list = pcall(function()
+local tiles, clock = require(ReplicatedStorage.Gui.TileDisplay.BuffTile), secureCall(require(ReplicatedStorage.OsTime))
+local found = {}
+for _, name in ipairs({ "Comforting", "Motivating", "Satisfying", "Refreshing", "Invigorating" }) do
+local tile = secureCall(tiles.GetBuffTile, name .. " Nectar")
+local from, long = tile and tonumber(tile.TimerStart), tile and tonumber(tile.TimerDur)
+if from and long then found[name] = math.clamp((from + long - clock) / 86400, 0, 1) end
+end
+return found
+end)
+if not ok or not buffs or not buffs.Nectar then return end
+for _, name in ipairs({ "Comforting", "Motivating", "Satisfying", "Refreshing", "Invigorating" }) do
+local part, now = list[name] or 0, buffs.Nectar[name]
+if type(now) == "table" and now.kcLive then
+if part > 0 then now.Size.Y.Scale = part else buffs.Nectar[name] = nil end
+elseif not now and part > 0 then
+buffs.Nectar[name] = { kcLive = true, Size = { Y = { Scale = part } } }
+end
+end
+end
+
+do
+local G = { text = "", queue = {} }
+state.kcGear = G
+local function shopOf(name)
+local shops = workspace:FindFirstChild("Shops")
+for _, shop in ipairs(shops and shops:GetChildren() or {}) do
+local items = shop:FindFirstChild("Items")
+local item = items and items:FindFirstChild(name)
+if item then
+local ok, at = pcall(function() return item:IsA("Model") and item:GetPivot().Position or item.Position end)
+return shop.Name, ok and at or nil
+end
+end
+end
+G.Worn = function(kind)
+if kind == "Tool" then return gameApi:Cache("EquippedCollector") end
+local on = gameApi:Cache("EquippedAccessories")
+return type(on) == "table" and on.Hat or nil
+end
+G.Owned = function(kind)
+local out = {}
+for key, value in pairs(gameApi:Cache(kind == "Tool" and "Collectors" or "Accessories") or {}) do
+local name = type(value) == "string" and value or type(key) == "string" and value and key
+if name and name ~= "None" then
+local right = kind == "Tool"
+if not right then
+local ok, slot = pcall(function() return secureCall(require(ReplicatedStorage.Accessories).Get, name).Slot end)
+right = ok and slot == "Hat" or not ok and string.find(name, "Mask", 1, true) ~= nil
+end
+if right and not table.find(out, name) then table.insert(out, name) end
+end
+end
+table.sort(out)
+return out
+end
+G.Ask = function(tool, mask)
+G.queue = {}
+for _, one in ipairs({ { "Tool", tool }, { "Mask", mask } }) do
+if one[2] and one[2] ~= "None" and G.Worn(one[1]) ~= one[2] then table.insert(G.queue, { kind = one[1], name = one[2], tries = 0 }) end
+end
+if (not tool or tool == "None") and (not mask or mask == "None") then G.text = _G.KcT("Pick a tool or a mask first", "Hãy chọn tool hoặc mặt nạ trước") ui.Notify("Tool and mask", G.text) return end
+if #G.queue == 0 then G.text = _G.KcT("Already wearing it", "Đang đeo sẵn rồi") return end
+G.text = _G.KcT("Going to change: ", "Đang đi đổi: ") .. G.queue[1].name .. (G.queue[2] and ", " .. G.queue[2].name or "")
+if state.stop then G.text = _G.KcT("Stop Everything is on. Turn it off first.", "Đang bật Dừng tất cả. Hãy tắt nó trước.") G.queue = {} ui.Notify("Tool and mask", G.text) return end
+if not cfg.autofarm.enabled then task.spawn(function() while G.queue[1] and not state.stop and not cfg.autofarm.enabled do pcall(G.Step) task.wait(0.5) end end) end
+end
+G.Busy = function() return G.queue[1] ~= nil and not (cfg.rbc.enabled and state.kcRbcOn and state.kcRbcOn()) end
+G.Step = function()
+local one = G.queue[1]
+if not one then return end
+local function finish(text, bad)
+table.remove(G.queue, 1)
+G.text = text
+ui.Notify("Tool and mask", text)
+if bad then logger.warn(text) end
+end
+if G.Worn(one.kind) == one.name then return finish(_G.KcT("Now wearing ", "Đã đeo ") .. one.name) end
+if not table.find(G.Owned(one.kind), one.name) then return finish(_G.KcT("You do not own ", "Bạn chưa có ") .. one.name, true) end
+one.tries += 1
+if one.tries > 5 then return finish(_G.KcT("Could not change to ", "Chưa đổi được sang ") .. one.name .. _G.KcT(". The shop may still be locked.", ". Có thể shop đó chưa mở khoá."), true) end
+reportStatus(3)
+local shop, at = shopOf(one.name)
+local far = shop == "GummyBearShop"
+if far then
+if distanceTo(locations.GummyBearShop) > 500 then handlers["Glue Dispenser"](locations.GummyBearShop) end
+elseif shop then
+local door = locations[shop] or at
+if door and distanceTo(door) > 10 then goTo(door, shop) end
+end
+if at and distanceTo(at) > 14 then walkTo(at, 2, 8) end
+task.wait(0.25)
+gameApi:Event("ItemPackageEvent", "Equip", { Type = one.name, Category = one.kind == "Tool" and "Collector" or "Accessory" })
+local since = os.clock()
+while os.clock() - since < 3 and G.Worn(one.kind) ~= one.name do
+task.wait(0.3)
+pcall(function() gameApi:CacheUpdate() end)
+end
+if G.Worn(one.kind) == one.name then
+if one.kind == "Mask" and cfg.convert.autoHoneyMask then cfg.convert.defaultMask = one.name saveConfig() end
+finish(_G.KcT("Now wearing ", "Đã đeo ") .. one.name)
+end
+if far and not (G.queue[1] and shopOf(G.queue[1].name) == "GummyBearShop") then
+state.kcSelfDie = os.clock(); getHumanoid().Health = 0
+state.kcRespawn()
+task.wait(1)
+end
+end
+end
 findPlanter = function(planterName)
 for _, planter in ipairs(tracked.planters) do
 if planter.name ~= planterName then
@@ -68243,7 +68354,7 @@ end
 state.kcPlanterQuick = function()
 local P = cfg.planters
 state.kcNoPlanter = nil
-if P.rewards and P.rewards.enabled then return end
+if P.rewards and P.rewards.enabled and not P.optimize and P.method ~= "Nectar" then return end
 
 local manual = P.manual
 local blank = not P.optimize and P.method == "Manual" and not (manual.planter1.plant or manual.planter1.harvest or manual.planter2.plant or manual.planter2.harvest or manual.planter3.plant or manual.planter3.harvest)
@@ -68272,8 +68383,10 @@ end
 flip(controls["Optimize Planters"], P, "optimize")
 state.kcPlanterAuto = true
 end
-if not P.optimize then return end
+
+if not P.optimize and P.method ~= "Nectar" then return end
 local nectar, added = P.nectar, {}
+if not P.optimize and not nectar.harvestatpercentage and not nectar.harvestaftertime then flip(controls["Nectar Harvest After Time"], nectar, "harvestaftertime") end
 if type(nectar.allowedplanters) ~= "table" or not next(nectar.allowedplanters) then
 local owned, single = {}, {}
 local function note(name)
@@ -68309,13 +68422,39 @@ saveConfig()
 ui.Notify("Auto Planters", _G.KcT("Nothing was picked, so it uses the planters you own: ", "Chưa chọn gì nên dùng luôn các planter bạn có: ") .. table.concat(added, ", "))
 end
 end
+
+state.kcQuestPots = function()
+local quest = cfg.autoquest
+if not quest.enabled or not quest.planters then return false end
+if type(quest.allowedplanters) == "table" and next(quest.allowedplanters) then return true end
+local names = {}
+local function note(name)
+if type(name) ~= "string" or not planterInfo.planters[name] or name == "Paper Planter" or name == "Ticket Planter" or name == "Festive Planter" or name == "Sticker Planter" then return end
+names[name] = true
+end
+for name, count in pairs(inventory:Fetch() or {}) do if count ~= 0 and count ~= false then note(name) end end
+for _, pot in ipairs(tracked.planters) do note(pot.name) end
+if not next(names) then return false end
+quest.allowedplanters = names
+saveConfig()
+local list = {}
+for name in pairs(names) do table.insert(list, name) end
+table.sort(list)
+ui.Notify("Plant Planters", _G.KcT("No planter was picked for quests, so it uses the ones you own: ", "Chưa chọn planter cho quest nên dùng các planter bạn có: ") .. table.concat(list, ", "))
+return true
+end
 planterRewards = function()
-if state.kcPlanterQuick() then return end
-local method = cfg.planters.optimize and "Nectar" or cfg.planters.method
+
+local own = cfg.planters.enabled == true
+if state.kcNectarLive then state.kcNectarLive() end
+if own and state.kcPlanterQuick() then if not (cfg.autoquest.enabled and cfg.autoquest.planters) then return end own = false end
+local questOn = state.kcQuestPots()
+if not own and not questOn then return end
+local method = not own and "Quest" or cfg.planters.optimize and "Nectar" or cfg.planters.method
 local busyPlanters = {}
 local lastcycle = nil
 
-if not (not cfg.planters.rewards.enabled or cfg.planters.rewards.smoothie) then
+if own and not (not cfg.planters.rewards.enabled or cfg.planters.rewards.smoothie) then
 local rewards = cfg.planters.rewards
 local selectedCount = 0
 
@@ -68479,24 +68618,7 @@ return
 end
 end
 
-if not (not cfg.autoquest.enabled or not cfg.autoquest.planters) then
-local allowedplanters = cfg.autoquest.allowedplanters
-local allowedCount = 0
-
-if allowedplanters then
-for k in pairs(allowedplanters) do
-allowedCount += 1
-end
-end
-
-if allowedCount == 0 then
-controls["Auto Quest Planters"].Set(false)
-ui.Notify("Auto Quest Planters", "You must select at least one planter")
-return
-end
-end
-
-if cfg.planters.rewards.enabled then
+if own and cfg.planters.rewards.enabled then
 for i = #tracked.planters, 1, -1 do
 local trackedPlanter = tracked.planters[i]
 local swirledInfo = planterInfo.swirled[trackedPlanter.name]
@@ -68531,7 +68653,7 @@ end
 end
 end
 
-if not (not cfg.autoquest.enabled or not cfg.autoquest.planters) then
+if questOn then
 local ok2 = not planterInfo.data
 
 if not ok2 then
@@ -68631,6 +68753,18 @@ else
 harvestPlanter(planter)
 end
 end
+elseif questEntry.Type == "Planter Nectar" then
+
+local need = (questEntry.Progress[3] - questEntry.Progress[2]) / 3600
+for i = #tracked.planters, 1, -1 do
+local pot = tracked.planters[i]
+local key = planterInfo.optimizer.nectarForField(pot.field)
+if key and (not questEntry.NectarType or key == string.lower(questEntry.NectarType)) then
+local yieldHours = planterInfo.optimizer.estimate(pot.name, pot.field, key)
+local grown = pot.percent.Value
+if grown >= 1 or yieldHours and grown > 0.1 and yieldHours * grown >= need * 1.1 + 0.2 then harvestPlanter(pot) end
+end
+end
 end
 else
 for _, planter in ipairs(tracked.planters) do
@@ -68644,6 +68778,14 @@ end
 end
 end
 end
+end
+end
+
+
+if not own and questOn and #tracked.planters > 2 and planterInfo.data and planterInfo.data[1] then
+for i = #tracked.planters, 1, -1 do
+local pot = tracked.planters[i]
+if pot and pot.percent.Value >= 1 and not busyPlanters[pot.name] then harvestPlanter(pot) break end
 end
 end
 
@@ -68720,7 +68862,9 @@ end
 end
 end
 
-if not (not (#tracked.planters < 3) or inventory.planters) then
+
+if #tracked.planters < 3 and (not inventory.planters or os.clock() - (state.kcPotsAt or 0) > 120) then
+state.kcPotsAt = os.clock()
 local inventoryItems = inventory:Fetch()
 if not inventoryItems then
 return
@@ -68741,7 +68885,7 @@ inventory.planters = planters
 end
 
 if #tracked.planters < 3 then
-if cfg.planters.rewards.enabled then
+if own and cfg.planters.rewards.enabled then
 local rewards = cfg.planters.rewards
 
 if not (not rewards.swirledwax or not rewards.swirledwaxp) then
@@ -68783,7 +68927,7 @@ plantMonthly("The Planter Of Plenty", "Bamboo Field", "super smoothie monthly")
 end
 end
 
-if not (not cfg.autoquest.enabled or not cfg.autoquest.planters) then
+if questOn then
 local ok3 = not planterInfo.data
 
 if not ok3 then
@@ -69017,56 +69161,35 @@ return
 end
 
 if questEntry.Type ~= "Planter Tokens" then
-if not (questEntry.Type ~= "Planter Nectar" or not questEntry.NectarType) then
-local nectarNeeded = questEntry.Progress[3] - questEntry.Progress[2]
-local attempts = 0
-local plantedHours = 0
+if questEntry.Type == "Planter Nectar" then
 
-for _, planter in ipairs(tracked.planters) do
-local field = planter.field
-
-if table.find(planterInfo[string.lower(questEntry.NectarType)], field) then
-plantedHours += planterInfo[planter.name] or 0
-end
-end
-
-while attempts <= 3 and plantedHours * 3600 < nectarNeeded do
-attempts += 1
+local keys = questEntry.NectarType and { string.lower(questEntry.NectarType) } or { "comforting", "motivating", "satisfying", "refreshing", "invigorating" }
+local need, have = (questEntry.Progress[3] - questEntry.Progress[2]) / 3600, 0
 local allowedplanters = cfg.autoquest.allowedplanters
-local nectarKey = string.lower(questEntry.NectarType)
-local bestScore = 0
-local bestPlanter = nil
-local fieldName = nil
-
+for _, pot in ipairs(tracked.planters) do
+local key = planterInfo.optimizer.nectarForField(pot.field)
+if key and table.find(keys, key) then have += planterInfo[pot.name] or 0 end
+end
+for _ = 1, 3 do
+if have >= need or #tracked.planters > 2 then break end
+local bestScore, bestPlanter, fieldName, bestKey = 0, nil, nil, nil
+for _, nectarKey in ipairs(keys) do
 for _, candidateField in ipairs(planterInfo[nectarKey]) do
 local occupied = nil
-
-for _, planter in ipairs(tracked.planters) do
-if planter.field == candidateField then
-occupied = true
-break
-end
-end
-
+for _, pot in ipairs(tracked.planters) do if pot.field == candidateField then occupied = true break end end
 if not occupied and availableFields[candidateField] then
 for k, planter in pairs(planterInfo.planters) do
-if not (not allowedplanters[k] or not (not findPlanter(k) and inventory.planters[k])) then
-local nectarBonus = planter.NectarTypes[nectarKey] or 0
-local growthBonus = planter.GrowthFields[candidateField] or 0
-
-if bestScore < nectarBonus + growthBonus then
-bestScore = nectarBonus + growthBonus
-bestPlanter = k
-fieldName = candidateField
+local miss = state.kcPlantMiss and state.kcPlantMiss[k]
+if allowedplanters[k] and not findPlanter(k) and inventory.planters[k] and not (miss and os.clock() < miss.untilT) then
+local score = (planter.NectarTypes[nectarKey] or 0) + (planter.GrowthFields[candidateField] or 0)
+if bestScore < score then bestScore, bestPlanter, fieldName, bestKey = score, k, candidateField, nectarKey end
 end
 end
 end
 end
 end
-
-if bestPlanter then
-plantMonthly(bestPlanter, fieldName, questEntry.Title .. ": " .. questEntry.NectarType)
-end
+if not bestPlanter then break end
+if plantMonthly(bestPlanter, fieldName, questEntry.Title .. ": " .. bestKey) then have += planterInfo[bestPlanter] or 0 end
 end
 end
 else
@@ -69090,7 +69213,7 @@ end
 end
 end
 
-if cfg.planters.optimize then
+if own and cfg.planters.optimize then
 local excluded = {}
 
 local active = table.clone(tracked.planters)
@@ -83346,7 +83469,7 @@ if not (not interrupt and not intwhitelist.Combat) then
 v128()
 end
 
-if not (not cfg.planters.enabled or not interrupt and not intwhitelist.Planters) then
+if not (not (cfg.planters.enabled or cfg.autoquest.enabled and cfg.autoquest.planters) or not interrupt and not intwhitelist.Planters) then
 planterRewards()
 end
 
@@ -88473,7 +88596,7 @@ end
 
 
 
-if not (not cfg.planters.enabled or not interrupt and not intwhitelist.Planters) and not (state.roboRepair and state.roboRepair:IsActive()) then
+if not (not (cfg.planters.enabled or cfg.autoquest.enabled and cfg.autoquest.planters) or not interrupt and not intwhitelist.Planters) and not (state.roboRepair and state.roboRepair:IsActive()) then
 state.kcGuard("Planters", planterRewards)
 end
 
@@ -89246,6 +89369,7 @@ state.kcRoboStep()
 return
 end
 if state.kcStickFirst and state.kcStickFirst() then return end
+if state.kcGear and state.kcGear.Busy() then state.kcGuard("Gear", state.kcGear.Step) return end
 if state.bluePlaybook then pcall(function() state.bluePlaybook:Evaluate(false) end) end
 if not (state.roboRepair and state.roboRepair:IsActive()) and not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) and (state.hiveProgression.treasureQueued or not state.amuletProgression:Step()) then state.hiveProgression:Step() end
 if not (state.sproutHop and state.sproutHop:IsActive()) and not (state.viciousHop and state.viciousHop:IsActive()) and not (state.roboRepair and state.roboRepair:IsActive() and not state.roboRepair.puffNeeded) and puffChase.findOverride() then
@@ -90182,6 +90306,62 @@ do
 local farming = controls.farming
 local Farming = farming.AddFolder("Farming")
 local farmFolder = farming.AddFolder("Farm Settings")
+do local function kitcetGearInit()
+local G = state.kcGear
+if type(cfg.kcgear) ~= "table" then cfg.kcgear = {} end
+local pick = cfg.kcgear
+pick.tool, pick.mask = pick.tool or "None", pick.mask or "None"
+local folder = farming.AddFolder(_G.KcT("Tool and mask", "Tool và mặt nạ"), true)
+local label = folder.AddLabel("-")
+local function list(kind, now)
+local ok, names = pcall(G.Owned, kind)
+names = ok and names or {}
+if now ~= "None" and not table.find(names, now) then table.insert(names, now) end
+table.insert(names, 1, "None")
+return names
+end
+local shown, drops = { Tool = list("Tool", pick.tool), Mask = list("Mask", pick.mask) }, {}
+drops.Tool = folder.AddDropdown(_G.KcT("Tool to wear", "Tool muốn đeo"), shown.Tool, nil, nil, "kcgear", "tool", { Width = 250 })
+drops.Mask = folder.AddDropdown(_G.KcT("Mask to wear", "Mặt nạ muốn đeo"), shown.Mask, nil, nil, "kcgear", "mask", { Width = 250 })
+folder.AddButton(_G.KcT("Wear now", "Đeo ngay"), function() G.Ask(pick.tool, pick.mask) end, 110)
+folder.AddButton(_G.KcT("Wear on all my accounts", "Cho mọi acc cùng đeo"), function() if state.kcTeam and state.kcTeam.Send then state.kcTeam.Send("gear", { tool = pick.tool, mask = pick.mask }) else G.Ask(pick.tool, pick.mask) end end, 190)
+folder.AddLabel(_G.KcT("It walks to the shop that sells the item, the game only lets you change there. Sticker-Seeker finds stickers in fields.", "Nhân vật đi tới shop bán món đó, vì game chỉ cho đổi ở đó. Sticker-Seeker giúp tìm sticker trong bãi."))
+task.spawn(function()
+local turn = 0
+while cfg and state do
+task.wait(2)
+turn += 1
+pcall(function()
+label.Text = _G.KcT("Wearing: ", "Đang đeo: ") .. tostring(G.Worn("Tool") or "-") .. ", " .. tostring(G.Worn("Mask") or "-") .. (G.text ~= "" and ". " .. G.text or "")
+end)
+if turn % 10 == 1 then
+for _, kind in ipairs({ "Tool", "Mask" }) do
+pcall(function()
+for _, name in ipairs(G.Owned(kind)) do
+if not table.find(shown[kind], name) then table.insert(shown[kind], name) drops[kind].Add(name) end
+end
+end)
+end
+
+pcall(function()
+if state.kcNectarLive then state.kcNectarLive() end
+if state.kcNectarHint or not cfg.autoquest.enabled or cfg.autoquest.planters or cfg.planters.enabled then return end
+for _, active in ipairs(gameApi:Cache().Quests.Active) do
+local quest = secureCall(gameApi.Quests.Get, nil, active.Name)
+local done = quest and not quest.Hidden and secureCall(gameApi.Quests.Progress, nil, active.Name, gameApi:Cache())
+for index, part in pairs(type(done) == "table" and done or {}) do
+if type(part) == "table" and (tonumber(part[1]) or 1) < 1 and state.kcTask(quest, index, gameApi:Cache()).Type == "Collect Nectar" then
+state.kcNectarHint = true
+ui.Notify(_G.KcT("Quest needs nectar", "Quest cần nectar"), _G.KcT("Turn on Plant Planters in Quests > Quest Settings, or Auto Planters. Nectar only comes from planters.", "Hãy bật Plant Planters ở Quests > Quest Settings, hoặc Auto Planters. Nectar chỉ có từ planter."))
+return
+end
+end
+end
+end)
+end
+end
+end)
+end local kcOk, kcErr = pcall(kitcetGearInit) if not kcOk then warn("[KIT_CET] kitcetGearInit: " .. tostring(kcErr)) end end
 local convertFolder = farming.AddFolder("Convert Settings")
 local guidingStarFolder = farming.AddFolder("Guiding Star Settings")
 local sproutFolder = farming.AddFolder("Sprout Settings", true)
@@ -101901,6 +102081,8 @@ elseif cmd.a == "pilot" then
 if state.kcPilot then state.kcPilot.Set(cmd.v == true) end
 elseif cmd.a == "goal" then
 if state.kcPilot then state.kcPilot.Goal(cmd.v) end
+elseif cmd.a == "gear" then
+if type(cmd.v) == "table" and state.kcGear then state.kcGear.Ask(tostring(cmd.v.tool or "None"), tostring(cmd.v.mask or "None")) end
 elseif cmd.a == "update" then
 if state.kcForceUpdate then state.kcForceUpdate() end
 else
@@ -103210,6 +103392,8 @@ local NEWS = {
 { "Autopilot: one switch runs the whole account", "Tự lái: 1 công tắc lo cả acc", "Autopilot" },
 { "Live map on Home: tap a field to farm there", "Bản đồ sống trên Home: bấm bãi nào farm bãi đó", "Autopilot" },
 { "Home pages: your bees, the road to better gear, statistics", "Trang Home: tổ ong của bạn, đường lên đồ, thống kê", "Autopilot" },
+{ "Nectar fixed: Plant Planters in Quests works without Auto Planters, and Method Nectar no longer switches itself off when nothing is picked", "Sửa nectar: Plant Planters trong Quests chạy được khi Auto Planters tắt, Method Nectar không còn tự tắt khi chưa chọn gì" },
+{ "New in Farming: Tool and mask. Pick one, press Wear now, or send it to all your accounts", "Mới ở tab Farming: Tool và mặt nạ. Chọn món, bấm Đeo ngay, hoặc gửi cho mọi acc của bạn" },
 { "Robo Bear Challenge avoids big Convert quests: filling the bag takes about 8 times longer than collecting the same pollen", "Robo Bear Challenge né nhiệm vụ Convert lớn: gom đủ phấn để đổi lâu gấp khoảng 8 lần so với nhặt phấn" },
 { "Robo Bear Challenge: stays at the hive until a Convert quest is really done. Leaving early gave all the pollen back and the quest stayed at 0%", "Robo Bear Challenge: đứng ở tổ tới khi việc Convert xong hẳn. Trước đây đi sớm là game trả hết phấn lại, việc vẫn 0%" },
 { "Waits until the bees finish making honey before leaving the hive. Robo Bear Challenge: no useless trips home, no more 10 minute pause, asks to turn off Stop Everything", "Đợi ong làm xong mật mới rời tổ. Robo Bear Challenge: không về tổ vô ích, hết cảnh nghỉ 10 phút, hỏi bạn có tắt Dừng tất cả không" },
